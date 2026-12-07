@@ -113,13 +113,35 @@ async def resolve_channel(guild: discord.Guild, channel_id: int):
         return "unknown", None
 
 
+# delete_meeting_channel_outcome의 결과. DELETE_DONE은 채널이 사라졌다는 뜻(호출자가 API로 다시 확인한다).
+DELETE_DONE = frozenset({"deleted", "gone"})
+# 안전 확인에서 거부: 다시 시도해도 결과가 같으므로 사람이 확인해야 한다 (오삭제 방지).
+DELETE_REFUSED = frozenset({"protected", "not_text", "marker"})
+
+
 async def delete_meeting_channel(
     guild: discord.Guild,
     channel_id: int,
     recruit_id: int,
     protected_ids=frozenset(),
     should_abort=None,
+    reason: str = "PlayMate 모임 채널 비활성 삭제",
 ) -> bool:
+    """`delete_meeting_channel_outcome`과 같다. 채널이 삭제되었거나 이미 없으면 True."""
+    outcome = await delete_meeting_channel_outcome(
+        guild, channel_id, recruit_id, protected_ids, should_abort, reason,
+    )
+    return outcome in DELETE_DONE
+
+
+async def delete_meeting_channel_outcome(
+    guild: discord.Guild,
+    channel_id: int,
+    recruit_id: int,
+    protected_ids=frozenset(),
+    should_abort=None,
+    reason: str = "PlayMate 모임 채널 비활성 삭제",
+) -> str:
     """저장된 채널 ID 하나만 삭제한다. 카테고리나 다른 채널은 절대 지우지 않는다.
 
     공식 서버에는 모임과 무관한 채널이 많으므로 삭제 전에 안전 확인을 한다:
@@ -129,39 +151,41 @@ async def delete_meeting_channel(
            (DB의 ID가 잘못되어 엉뚱한 채널을 지우는 일을 막는다).
     should_abort: 안전 확인을 모두 마친 뒤 `channel.delete()`를 부르기 직전에 한 번 더 호출되는 동기 함수.
     True를 돌려주면 삭제하지 않는다 (그 사이 사용자 활동이 감지된 경우 등).
-    반환: 채널이 삭제되었거나 이미 없으면 True, 삭제하지 않았거나 실패했으면 False.
+    reason: Discord 감사 로그에 남길 삭제 사유.
+    반환(문자열): "deleted"/"gone"(삭제됨/이미 없음), "protected"/"not_text"/"marker"(안전 확인에서 거부),
+    "unknown"(조회 불명확), "aborted"(should_abort), "forbidden"(403), "rate_limited"(429), "http"(그 밖의 HTTP 오류).
     호출자는 반환값을 믿지 말고 API로 사라졌는지 따로 확인해야 한다.
     """
     if channel_id in protected_ids:
         print(f'보호된 채널이라 삭제하지 않음: {channel_id}')
-        return False
+        return "protected"
     state, channel = await resolve_channel(guild, channel_id)
     if state == "gone":
         print(f'채널이 이미 삭제됨: {channel_id}')
-        return True
+        return "gone"
     if state == "unknown":
         print(f'채널 조회가 불명확해 삭제하지 않음: {channel_id}')
-        return False
+        return "unknown"
     if getattr(channel, "type", None) is not discord.ChannelType.text:
         print(f'텍스트 채널이 아니라 삭제하지 않음: {channel_id}')
-        return False
+        return "not_text"
     marker = f"PlayMate 모임 #{recruit_id} "
     if not (getattr(channel, "topic", None) or "").startswith(marker):
         print(f'모임 채널 표지가 달라 삭제하지 않음: {channel_id} (recruit_id={recruit_id})')
-        return False
+        return "marker"
     if should_abort is not None and should_abort():
         print(f'삭제 직전 활동이 감지되어 삭제하지 않음: {channel_id}')
-        return False
+        return "aborted"
     try:
-        await channel.delete(reason='PlayMate 모임 채널 비활성 삭제')
+        await channel.delete(reason=reason)
         print(f'모임 채널 삭제 완료: {channel.name} (ID: {channel_id})')
-        return True
+        return "deleted"
     except discord.NotFound:
         print(f'채널이 이미 삭제됨: {channel_id}')
-        return True
+        return "gone"
     except discord.Forbidden:
         print(f'채널 삭제 권한 없음: {channel_id}')
-        return False
+        return "forbidden"
     except discord.HTTPException as error:
         print(f'채널 삭제 실패: {channel_id} / {error}')
-        return False
+        return "rate_limited" if getattr(error, "status", None) == 429 else "http"

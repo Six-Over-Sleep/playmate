@@ -513,3 +513,15 @@ html, body, body * {
 .pm-board-feed .button.board-delete:hover:not(:disabled) {
   background: #fdf1f0;
 }
+
+/* 게시판 댓글 좋아요 (#215). 답글 버튼 앞에 두고, 누른 상태만 강조한다. */
+.comment-actions > button.comment-like {
+  margin-right: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.comment-actions > button.comment-like.liked,
+.board-shell.pm-board-detail-page .pm-board-detail-card .comment-actions > button.comment-like.liked,
+.board-shell.pm-board-detail-page .pm-board-detail-card .comment-actions > button.comment-like.liked:hover:not(:disabled) {
+  color: #e0526f;
+  font-weight: 600;
+}

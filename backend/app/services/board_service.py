@@ -659,6 +659,10 @@ def like_post(
         # 1. 게시글 존재 여부 확인
         _require_post(cursor, board_id, post_id)
 
+        # 본인 글에는 좋아요를 누를 수 없다 (취소는 허용)
+        if repository.get_post_author_id(cursor, post_id) == member_id:
+            raise HTTPException(status_code=403, detail=OWN_POST_LIKE_MESSAGE)
+
         # 2. 좋아요 등록
         # 처음 등록하면 True, 중복 요청이면 False
         is_new_like = repository.like_post(
@@ -685,6 +689,37 @@ def unlike_post(board_id: int, post_id: int, member_id: int) -> dict[str, Any]:
         _require_post(cursor, board_id, post_id)
         repository.unlike_post(cursor, post_id, member_id)
         return repository.get_post_like(cursor, post_id, member_id)
+
+
+OWN_POST_LIKE_MESSAGE = "내가 쓴 글은 공감할 수 없습니다."
+OWN_COMMENT_LIKE_MESSAGE = "내가 쓴 댓글은 공감할 수 없습니다."
+
+
+def _require_likeable_comment(cursor, comment_id: int, member_id: int) -> dict[str, Any]:
+    """게시판 댓글인지와 읽기 권한을 확인한다. 모임·취업 댓글이나 삭제 댓글은 404."""
+    comment = repository.get_board_comment_for_like(cursor, comment_id)
+    if comment is None:
+        raise HTTPException(status_code=404, detail="댓글을 찾을 수 없습니다.")
+    _require_board_reader(cursor, comment["board_id"], member_id)
+    return comment
+
+
+def like_comment(comment_id: int, member_id: int) -> dict[str, Any]:
+    """게시판 댓글 좋아요. 본인 댓글은 403, 중복 요청은 현재 상태를 반환한다. XP·알림은 없다."""
+    with db_cursor(commit=True) as cursor:
+        comment = _require_likeable_comment(cursor, comment_id, member_id)
+        if comment["author_member_id"] == member_id:
+            raise HTTPException(status_code=403, detail=OWN_COMMENT_LIKE_MESSAGE)
+        repository.like_comment(cursor, comment_id, member_id)
+        return repository.get_comment_like(cursor, comment_id, member_id)
+
+
+def unlike_comment(comment_id: int, member_id: int) -> dict[str, Any]:
+    """게시판 댓글 좋아요 취소. 누른 적이 없어도 성공한다."""
+    with db_cursor(commit=True) as cursor:
+        _require_likeable_comment(cursor, comment_id, member_id)
+        repository.unlike_comment(cursor, comment_id, member_id)
+        return repository.get_comment_like(cursor, comment_id, member_id)
 
 
 def scrap_post(board_id: int, post_id: int, member_id: int) -> dict[str, Any]:

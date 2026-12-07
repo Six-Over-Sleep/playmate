@@ -58,6 +58,7 @@ def comment_db():
     connection.executescript(
         f"""
         CREATE TABLE posts (post_id INTEGER PRIMARY KEY, author_member_id INTEGER);
+        CREATE TABLE comment_likes (comment_id INTEGER, member_id INTEGER, PRIMARY KEY (comment_id, member_id));
         INSERT INTO posts VALUES (10, 99);
         CREATE TABLE members (
             member_id INTEGER PRIMARY KEY, nickname TEXT, profile_image_url TEXT, member_status TEXT

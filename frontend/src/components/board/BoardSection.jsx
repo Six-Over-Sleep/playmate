@@ -122,6 +122,7 @@ export default function BoardSection({ resetVersion, memberCourse, memberCohort 
               onComment={boardState.addComment}
               onEditComment={boardState.editComment}
               onDeleteComment={boardState.deleteComment}
+              onLikeComment={boardState.toggleCommentLike}
             />
           )}
         </>

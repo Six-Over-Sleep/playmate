@@ -28,6 +28,7 @@ from app.core.uploads import remove_saved_images, store_validated_images, valida
 from app.schemas.board import (
     BoardCreate,
     BoardResponse,
+    CommentLikeResponse,
     CommentResponse,
     CommentWrite,
     PostLikeResponse,
@@ -333,6 +334,18 @@ def update_comment(
     return board_service.update_comment(
         comment_id, payload.body, member_id, is_anonymous
     )
+
+
+# PUT /api/comments/{comment_id}/like : 게시판 댓글 좋아요 (본인 댓글 403, 중복은 현재 상태)
+@router.put("/comments/{comment_id}/like", response_model=CommentLikeResponse)
+def like_comment(comment_id: int, member_id: int = Depends(get_current_member_id)):
+    return board_service.like_comment(comment_id, member_id)
+
+
+# DELETE /api/comments/{comment_id}/like : 게시판 댓글 좋아요 취소 (없어도 성공)
+@router.delete("/comments/{comment_id}/like", response_model=CommentLikeResponse)
+def unlike_comment(comment_id: int, member_id: int = Depends(get_current_member_id)):
+    return board_service.unlike_comment(comment_id, member_id)
 
 
 # DELETE /api/comments/{comment_id} : 기존 댓글 삭제

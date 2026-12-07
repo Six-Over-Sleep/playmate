@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { canManageComment, canReplyTo, markReplyTargetDeleted, replyMention } from './commentReply.js'
+import { canManageComment, canReplyTo, commentAuthorClass, markReplyTargetDeleted, replyMention } from './commentReply.js'
 
 const root = { id: 1, parent_comment_id: null, reply_to_comment_id: null, reply_to_author_name: null, reply_to_is_deleted: false }
 
@@ -57,4 +57,14 @@ test('지운 댓글을 대상으로 한 답글만 삭제 대상으로 바꾼다'
   const next = markReplyTargetDeleted(rows, 2, 'comment_id')
   assert.equal(next[0], rows[0])
   assert.deepEqual(next[1], { ...rows[1], reply_to_author_name: null, reply_to_is_deleted: true })
+})
+
+test('게시글 작성자의 익명 댓글에만 강조 클래스를 준다', () => {
+  assert.equal(commentAuthorClass({ is_anonymous: true, is_post_author: true }), 'comment-author-op')
+  assert.equal(commentAuthorClass({ is_anonymous: true, is_post_author: false }), undefined)
+  // 실명 댓글이나 삭제된 자리표시는 서버 값과 상관없이 강조하지 않는다
+  assert.equal(commentAuthorClass({ is_anonymous: false, is_post_author: true }), undefined)
+  assert.equal(commentAuthorClass({ is_anonymous: true, is_post_author: true, is_deleted: true }), undefined)
+  // 필드가 없는 구버전 응답
+  assert.equal(commentAuthorClass({ is_anonymous: true }), undefined)
 })

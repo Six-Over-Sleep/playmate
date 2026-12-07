@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import { useCommentEditor } from '../../hooks/board/useBoardForms'
 import { formatBoardDate } from '../../utils/board'
-import { canManageComment, canReplyTo } from '../../utils/commentReply'
+import { canManageComment, canReplyTo, commentAuthorClass } from '../../utils/commentReply'
 import CommentBodyText from '../comment/CommentBodyText'
 import CommentForm from './CommentForm'
 
@@ -71,7 +71,7 @@ function Comment({ comment, busy, onEdit, onDelete, onReply, canReply, replying,
       <CommentAvatar comment={comment} />
       <div className="comment-content">
         <div>
-          <strong>{comment.author_name}</strong>
+          <strong className={commentAuthorClass(comment)}>{comment.author_name}</strong>
           <time>{formatBoardDate(comment.created_at)}</time>
         </div>
         {editor.editing ? (

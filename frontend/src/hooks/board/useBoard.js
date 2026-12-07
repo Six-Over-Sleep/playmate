@@ -767,6 +767,23 @@ export function useBoard(resetVersion) {
     setModal(true)
   }
 
+  /** 관리자 전용: 확인 후 게시판을 삭제하고 기본 게시판으로 이동한다. */
+  function deleteBoard(target = board) {
+    if (!target?.can_delete || mutationLock.current) return null
+    if (!window.confirm(`'${target.name}' 게시판을 삭제할까요?
+게시판의 글도 함께 보이지 않게 됩니다.`)) return null
+    const remaining = boards.filter((item) => String(item.id) !== String(target.id))
+    return mutate(() => boardApi.deleteBoard(target.id), () => {
+      setBoards(remaining)
+      notify('게시판을 삭제했습니다.')
+    }).then((result) => {
+      // 변경 잠금이 풀린 뒤에 기본 게시판을 선택한다(selectBoard는 잠금 중에는 동작하지 않는다).
+      const fallback = findDefaultBoard(remaining)
+      if (result && mounted.current && fallback) selectBoard(fallback)
+      return result
+    })
+  }
+
   /** 저장 도중 닫기를 막아 성공·실패 처리의 대상 화면을 유지한다. */
   function closeModal() {
     if (mutationLock.current) return
@@ -779,7 +796,7 @@ export function useBoard(resetVersion) {
     page, sort, hasNext, previewVersion, loadPreview,
     changePage: (next) => { if (!mutationLock.current && next >= 0) loadPosts(board, query, next, paging.current.sort) },
     changeSort: (order) => { if (!mutationLock.current) loadPosts(board, query, 0, order) },
-    selectBoard, searchPosts, openPost, backToList, createBoard, savePost,
+    selectBoard, searchPosts, openPost, backToList, createBoard, deleteBoard, savePost,
     deletePost, addComment, editComment, deleteComment, openEditor,
     editPost, cancelEditor, openModal, closeModal, toggleLike, toggleScrap, reportPost,
   }

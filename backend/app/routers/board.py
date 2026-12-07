@@ -73,6 +73,13 @@ def get_board(board_id: int, member_id: int = Depends(get_current_member_id)):
     return board_service.get_board(board_id, member_id)
 
 
+# DELETE /api/boards/{board_id} : 관리자 게시판 삭제(논리 삭제, 게시글도 함께 숨김)
+@router.delete("/boards/{board_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_board(board_id: int, member_id: int = Depends(get_current_member_id)):
+    board_service.delete_board(board_id, member_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 # =========================================================
 # 2. 게시글 목록 조회 및 생성
 # =========================================================

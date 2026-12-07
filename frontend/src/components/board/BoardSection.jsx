@@ -71,6 +71,7 @@ export default function BoardSection({ resetVersion, memberCourse, memberCohort 
               busy={busy || !initialized}
               onSelectBoard={boardState.selectBoard}
               onCreateBoard={boardState.openModal}
+              onDeleteBoard={boardState.deleteBoard}
               page={boardState.page}
               sort={boardState.sort}
               hasNext={boardState.hasNext}

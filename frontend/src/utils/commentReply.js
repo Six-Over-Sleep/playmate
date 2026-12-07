@@ -42,3 +42,10 @@ export function markReplyTargetDeleted(comments, deletedId, idKey = 'id') {
       : item
   ))
 }
+
+// 게시글 작성자가 단 익명 댓글("익명(글쓴이)")만 강조 클래스를 준다. 판단은 서버 값(is_post_author)만 쓴다.
+export function commentAuthorClass(comment) {
+  return comment?.is_anonymous && comment?.is_post_author && !comment?.is_deleted
+    ? 'comment-author-op'
+    : undefined
+}

@@ -27,13 +27,16 @@ INACTIVITY_GRACE_HOURS = 24
 # 24시간 유예를 크게 어기지 않도록 하루 1번이 아니라 1시간마다 점검한다 (테스트 모드는 1분).
 CHECK_INTERVAL_SECONDS = 60 if TEST_MODE else 60 * 60
 
-# Discord 채널을 만드는 모임 방식. 모집 마감(deadline_at) 시점에 방식과 관계없이 모임 채널 하나를 만든다.
+# Discord 채널을 만드는 모임 방식. HOST(작성자)를 뺀 일반 참여자가 처음 JOINED되면 마감 전후·방식과
+# 관계없이 다음 동기화에서 모임 채널 하나를 만든다. HOST 혼자인 모임은 만들지 않는다.
 CHANNEL_RECRUIT_MODES = ("regular", "short")
-# 마감을 놓친 모임(Bot 장애/재시작)은 기간 제한 없이 "마감이 지났고 채널이 없는 모임"으로 복구한다.
-# 오래된 데이터에 채널이 한꺼번에 생기지 않도록 한 번의 동기화(poll)에서 만드는 채널 수에 상한을 둔다.
+# 놓친 모임(Bot 장애/재시작)은 같은 조회("참여자가 있고 채널 행이 없는 모임")로 복구한다.
+# 배포 직후 모집 중 모임이나 오래된 데이터에 채널이 한꺼번에 생기지 않도록 한 번의 동기화(poll)에서 만드는 채널 수에 상한을 둔다.
 CHANNEL_PROVISION_BATCH_LIMIT = int(os.getenv("PLAYMATE_PROVISION_BATCH_LIMIT") or 5)
-# 운영자가 처음 배포할 때 아주 오래된 과거 모임을 제외하고 싶다면 환경변수로 복구 범위(일)를 지정한다.
-# 기본값은 None(제한 없음)이다. 정책으로 확정된 값이 아니므로 코드에 고정하지 않는다.
+# 웹에서 삭제된 모임의 채널을 한 번의 동기화에서 지우는 최대 개수 (나머지는 다음 poll).
+CHANNEL_RETIRE_BATCH_LIMIT = int(os.getenv("PLAYMATE_RETIRE_BATCH_LIMIT") or 5)
+# 운영자가 아주 오래된 과거 모임을 제외하고 싶다면 환경변수로 범위(일)를 지정한다: 모집 마감이 이보다 오래 전인 모임은
+# 채널을 만들지 않는다. 기본값은 None(제한 없음)이다. 정책으로 확정된 값이 아니므로 코드에 고정하지 않는다.
 CHANNEL_CATCHUP_DAYS = int(os.getenv("PLAYMATE_CATCHUP_DAYS") or 0) or None
 
 # 공식 서버 구조. 모임 채널은 모임별 Category 없이 이 공용 카테고리 아래에 채널 하나씩 만든다.

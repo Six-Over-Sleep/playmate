@@ -542,7 +542,8 @@ SET search_path = bot_audit;
 CREATE TABLE members (member_id bigint PRIMARY KEY, discord_id varchar(30),
                       member_status varchar(20) NOT NULL DEFAULT 'ACTIVE', updated_at timestamp DEFAULT now());
 CREATE UNIQUE INDEX uq_members_discord_id ON members (discord_id);
-CREATE TABLE posts (post_id bigint PRIMARY KEY, title varchar(100) NOT NULL, post_status varchar(20));
+CREATE TABLE posts (post_id bigint PRIMARY KEY, title varchar(100) NOT NULL, post_status varchar(20),
+                    author_member_id bigint);
 CREATE TABLE recruits (recruit_id bigint PRIMARY KEY, post_id bigint NOT NULL UNIQUE REFERENCES posts(post_id),
                        recruit_mode varchar(20) NOT NULL, state varchar(20) NOT NULL, deadline_at timestamp,
                        regular_start_date date, meeting_start timestamp, meeting_end timestamp);

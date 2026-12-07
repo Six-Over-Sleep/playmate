@@ -4,20 +4,23 @@
 채널 ID는 기존 컬럼 discord_text_channel_id에 저장한다 (discord_category_id / discord_voice_channel_id는
 새 구조에서 쓰지 않고 NULL로 둔다). 예전 카테고리 방식 행(discord_category_id가 있는 행)은 건드리지 않는다.
 
-생성은 모집 마감(deadline_at) 이후에 한다. lifecycle/활동 상태는 목적별 조건부 연산으로만 바꾼다.
+생성은 HOST·작성자를 뺀 유효한 일반 참여자가 처음 JOINED된 뒤 다음 polling에서 한다 (마감 전후 무관).
+웹에서 모임(게시글)이 삭제되면 다음 polling에서 채널을 지운다. lifecycle/활동 상태는 목적별 조건부 연산으로만 바꾼다.
 저장된 상태가 전제 조건과 같을 때만 적용되므로 오래된 snapshot이 더 새로운 상태를 덮어쓸 수 없다.
 저장소 메서드는 동기 함수이며, 비동기 코드는 `call()`로 worker thread에서 실행한다.
 """
 import asyncio
 import threading
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Callable, Protocol
 
 from config import (
     CHANNEL_CATCHUP_DAYS,
     CHANNEL_PROVISION_BATCH_LIMIT,
     CHANNEL_RECRUIT_MODES,
+    CHANNEL_RETIRE_BATCH_LIMIT,
+    INACTIVITY_DAYS,
     STRAY_WITHDRAWN_WINDOW_DAYS,
     DB_LOCK_IDLE_IN_TRANSACTION_MS,
     DB_LOCK_TIMEOUT_MS,
@@ -42,6 +45,16 @@ def kst_naive_now() -> datetime:
     같은 기준으로 비교하려고 Bot의 KST 시각에서 timezone만 뗀다 (UTC 변환을 새로 섞지 않는다).
     """
     return datetime.now(KST).replace(tzinfo=None)
+
+
+def grace_cutoff(at: datetime) -> datetime:
+    """모집 보호 기간 판정 기준 (KST naive): 마감이 이 시각보다 뒤면 아직 무활동 경고/삭제를 하지 않는다.
+
+    마감 시점부터 최소 INACTIVITY_DAYS의 무활동 기간을 보장하려는 것이다. 마감 전(모집 중)이면 당연히 보호된다.
+    """
+    if at.tzinfo is not None:
+        at = at.astimezone(KST).replace(tzinfo=None)
+    return at - timedelta(days=INACTIVITY_DAYS)
 
 
 class GuardRejected(Exception):
@@ -84,6 +97,8 @@ class MeetingRepository(Protocol):
 
     def cancel_schedule(self, channel_id: int) -> bool: ...
 
+    def cancel_schedule_in_grace(self, channel_id: int, now: datetime) -> bool: ...
+
     def is_delete_due(self, channel_id: int, now: datetime) -> bool: ...
 
     def meeting_lock(self, recruit_id: int): ...
@@ -124,12 +139,23 @@ class InMemoryMeetingRepository:
         meeting["scheduled_delete_at"] = None
         return True
 
+    @staticmethod
+    def _in_grace(meeting: Meeting, at: datetime) -> bool:
+        """PostgreSQL의 _in_recruit_grace와 같은 의미 (마감이 at - INACTIVITY_DAYS보다 뒤)."""
+        deadline = meeting.get("recruit_deadline_at")
+        if deadline is None:
+            return False
+        if deadline.tzinfo is not None:
+            deadline = deadline.astimezone(KST).replace(tzinfo=None)
+        return deadline > grace_cutoff(at)
+
     def record_warning(self, channel_id, warned_at, scheduled_at, expected_last_activity) -> bool:
         meeting = self._live(channel_id)
         if (meeting is None
                 or meeting.get("inactivity_warned_at") is not None
                 or meeting.get("scheduled_delete_at") is not None
-                or meeting.get("last_activity_at") != expected_last_activity):
+                or meeting.get("last_activity_at") != expected_last_activity
+                or self._in_grace(meeting, warned_at)):
             return False
         meeting["inactivity_warned_at"] = warned_at
         meeting["scheduled_delete_at"] = scheduled_at
@@ -150,11 +176,21 @@ class InMemoryMeetingRepository:
         meeting["scheduled_delete_at"] = None
         return True
 
+    def cancel_schedule_in_grace(self, channel_id: int, now: datetime) -> bool:
+        meeting = self._live(channel_id)
+        if (meeting is None or meeting.get("scheduled_delete_at") is None
+                or not self._in_grace(meeting, now)):
+            return False
+        meeting["inactivity_warned_at"] = None
+        meeting["scheduled_delete_at"] = None
+        return True
+
     def is_delete_due(self, channel_id: int, now: datetime) -> bool:
         meeting = self._live(channel_id)
         scheduled = None if meeting is None else meeting.get("scheduled_delete_at")
         return not (meeting is None or scheduled is None or scheduled > now
-                    or self._active_after_warning(meeting))
+                    or self._active_after_warning(meeting)
+                    or self._in_grace(meeting, now))
 
     def mark_deleted(self, channel_id: int, now: datetime) -> bool:
         meeting = self._live(channel_id)
@@ -237,6 +273,38 @@ _DEADLINE_SQL = """COALESCE(
             WHEN 'short' THEN date_trunc('day', r.meeting_start)
         END)"""
 
+# 채널을 만들 조건: HOST·작성자를 뺀 유효한 일반 참여자가 한 명 이상 JOINED 상태.
+# 후보 조회, 선점, SUCCESS 확정 직전 재확인이 모두 이 조건 하나를 쓴다 (r = recruits, p = posts 별칭).
+#   - 프로그램형 모임은 확정(ACCEPTED)된 신청만 recruit_members에 JOINED로 동기화되므로 대기(WAITING)는 자동 제외된다.
+#   - 관리자가 개설한 프로그램은 HOST 행이 없고 관리자도 신청자가 아니므로 첫 확정 참여자가 조건을 채운다.
+#   - 작성자 제외는 role이 비어 있는 예전 행을 위한 보조 조건이다 (작성자 = HOST).
+#   - 탈퇴 회원(백엔드 withdraw_member가 discord_id를 'w<member_id>'로 바꾼다)과 숫자가 아닌 Discord ID는
+#     숫자 형식 검사로 제외한다. members.member_status는 운영 스키마에 없을 수 있어(백엔드 recruit_program_repository
+#     참고) 10초 주기 조회에서 참조하지 않는다.
+#     Discord ID가 있어도 서버 미가입일 수 있다: 생성 때는 건너뛰고, 서버에 들어오면 권한 동기화가 부여한다.
+_HAS_GUEST_SQL = """EXISTS (
+        SELECT 1 FROM recruit_members gm JOIN members gmm ON gmm.member_id = gm.member_id
+         WHERE gm.recruit_id = r.recruit_id
+           AND gm.status = 'JOINED'
+           AND gm.role IS DISTINCT FROM 'HOST'
+           AND gm.member_id IS DISTINCT FROM p.author_member_id
+           AND gm.member_id <> -1
+           AND gmm.discord_id ~ '^[1-9][0-9]{0,19}$')"""
+
+# 웹에서 삭제(논리 삭제)되지 않은 모임. 삭제된 모임의 채널은 권한 동기화·무활동 관리 대상이 아니고
+# 다음 동기화에서 삭제된다 (list_deleted_meeting_channels).
+def _post_alive(alias: str) -> str:
+    return (f"EXISTS (SELECT 1 FROM recruits lr JOIN posts lp ON lp.post_id = lr.post_id"
+            f" WHERE lr.recruit_id = {alias}.recruit_id AND lp.post_status IS DISTINCT FROM 'DELETED')")
+
+
+# 무활동 기준 시각 보정: 모집 마감 전에는 경고/삭제하지 않고, 마감 뒤에도 최소 INACTIVITY_DAYS를 보장한다.
+# 파라미터 하나(cutoff = 지금 KST naive - INACTIVITY_DAYS)를 받는다. 마감이 cutoff보다 뒤면 아직 보호 기간이다.
+def _in_recruit_grace(alias: str) -> str:
+    return (f"EXISTS (SELECT 1 FROM recruits r WHERE r.recruit_id = {alias}.recruit_id"
+            f" AND {_DEADLINE_SQL} > %s)")
+
+
 # discord_deleted_at은 살아 있는 대상 모임에만 기록한다. 일반 저장소 메서드와
 # 락 트랜잭션 안의 기록이 같은 SQL을 쓰도록 한 곳에 둔다.
 _MARK_DELETED_SQL = f"""
@@ -260,12 +328,14 @@ class PostgresMeetingRepository:
     _LIFECYCLE_SELECT = f"""
         SELECT rc.recruit_id, rc.discord_text_channel_id, rc.last_activity_at,
                rc.inactivity_warned_at, rc.scheduled_delete_at,
-               rc.discord_deleted_at
+               rc.discord_deleted_at,
+               (SELECT {_DEADLINE_SQL} FROM recruits r WHERE r.recruit_id = rc.recruit_id) AS recruit_deadline_at
           FROM recruit_discord_channels rc
          WHERE rc.sync_status = 'SUCCESS'
            AND rc.discord_deleted_at IS NULL
            AND {_CHANNEL_ROW}
            AND {_managed('rc')}
+           AND {_post_alive('rc')}
     """
 
     def __init__(self, connect: Callable[[], Any], lock_connect: Callable[[], Any] | None = None):
@@ -357,6 +427,8 @@ class PostgresMeetingRepository:
             "inactivity_warned_at": _aware(row["inactivity_warned_at"]),
             "scheduled_delete_at": _aware(row["scheduled_delete_at"]),
             "discord_deleted_at": _aware(row["discord_deleted_at"]),
+            # 모집 마감(KST). 무활동 기간은 max(last_activity_at, 마감)부터 센다 (lifecycle).
+            "recruit_deadline_at": _aware(row.get("recruit_deadline_at")),
         }
 
     def list_managed_meetings(self) -> list[tuple[int, Meeting]]:
@@ -404,17 +476,33 @@ class PostgresMeetingRepository:
         """경고/삭제 예약을 저장한다.
 
         읽어 둔 상태 그대로일 때만 저장하므로, 경고 메시지를 보내는 동안 새 활동이 있었다면
-        오래된 경고가 그 활동을 덮어쓰지 못한다.
+        오래된 경고가 그 활동을 덮어쓰지 못한다. 그 사이 마감이 미뤄져 다시 보호 기간이 되었거나
+        모임이 삭제되었어도 저장하지 않는다.
         """
         return bool(self._execute(
             f"""
             UPDATE recruit_discord_channels rc
                SET inactivity_warned_at = %s, scheduled_delete_at = %s, updated_at = now()
-             WHERE {self._LIVE} AND {_managed('rc')}
+             WHERE {self._LIVE} AND {_managed('rc')} AND {_post_alive('rc')}
                AND rc.inactivity_warned_at IS NULL AND rc.scheduled_delete_at IS NULL
                AND rc.last_activity_at IS NOT DISTINCT FROM %s
+               AND NOT {_in_recruit_grace('rc')}
             """,
-            (warned_at, scheduled_at, str(channel_id), expected_last_activity),
+            (warned_at, scheduled_at, str(channel_id), expected_last_activity,
+             grace_cutoff(warned_at)),
+        ))
+
+    def cancel_schedule_in_grace(self, channel_id: int, now: datetime) -> bool:
+        """경고 뒤 마감이 미뤄져 다시 모집 보호 기간이 된 모임의 경고/삭제 예약을 취소한다. 취소했으면 True."""
+        return bool(self._execute(
+            f"""
+            UPDATE recruit_discord_channels rc
+               SET inactivity_warned_at = NULL, scheduled_delete_at = NULL, updated_at = now()
+             WHERE {self._LIVE} AND {_managed('rc')}
+               AND rc.scheduled_delete_at IS NOT NULL
+               AND {_in_recruit_grace('rc')}
+            """,
+            (str(channel_id), grace_cutoff(now)),
         ))
 
     def cancel_schedule(self, channel_id: int) -> bool:
@@ -435,6 +523,7 @@ class PostgresMeetingRepository:
         """예약 시각이 지났고 경고 이후 활동이 없는지 읽기 전용으로 확인한다.
 
         아무것도 쓰지 않는다. 삭제 기록은 Discord에서 삭제가 확인된 뒤 mark_deleted로만 남긴다.
+        마감이 미뤄져 모집 보호 기간이면 삭제 대상이 아니다 (락 아래 최종 확인에서도 같은 조건).
         """
         row = self._execute(
             f"""
@@ -444,8 +533,9 @@ class PostgresMeetingRepository:
                AND rc.scheduled_delete_at IS NOT NULL AND rc.scheduled_delete_at <= %s
                AND NOT (rc.inactivity_warned_at IS NOT NULL
                         AND rc.last_activity_at > rc.inactivity_warned_at)
+               AND NOT {_in_recruit_grace('rc')}
             """,
-            (str(channel_id), now), fetch="one",
+            (str(channel_id), now, grace_cutoff(now)), fetch="one",
         )
         return row is not None
 
@@ -476,15 +566,18 @@ class PostgresMeetingRepository:
             (recruit_id,), fetch="one",
         ) is not None
 
-    # -- 생성(provisioning): 모집 마감된 모임 -> Discord 채널 ---------------------
-    # 선점/재시도 시 "아직 채널을 만들 시점인 모임인가"를 SQL 안에서 다시 확인한다.
-    # 파라미터: (recruit_id, now)
-    _CLAIMABLE_RECRUIT = f"""
-        EXISTS (SELECT 1 FROM recruits r JOIN posts p ON p.post_id = r.post_id
-                 WHERE r.recruit_id = %s AND r.recruit_mode IN {_MODES_SQL}
+    # -- 생성(provisioning): 첫 일반 참여자가 확정된 모임 -> Discord 채널 ---------------------
+    # 채널을 만들 모임인가: 대상 방식, 글 미삭제, 마감 기준 존재(없으면 MANUAL, record_unschedulable_recruits),
+    # 유효한 일반 참여자 JOINED. 후보 조회, 선점, SUCCESS 확정 직전 재확인이 같은 조건을 쓴다 (r, p 별칭).
+    _PROVISIONABLE_SQL = f"""r.recruit_mode IN {_MODES_SQL}
                    AND p.post_status IS DISTINCT FROM 'DELETED'
                    AND {_DEADLINE_SQL} IS NOT NULL
-                   AND {_DEADLINE_SQL} <= %s)
+                   AND {_HAS_GUEST_SQL}"""
+
+    # 선점/재시도 시 "아직 채널을 만들 모임인가"를 SQL 안에서 다시 확인한다. 파라미터: (recruit_id)
+    _CLAIMABLE_RECRUIT = f"""
+        EXISTS (SELECT 1 FROM recruits r JOIN posts p ON p.post_id = r.post_id
+                 WHERE r.recruit_id = %s AND {_PROVISIONABLE_SQL})
     """
 
     _RETRYABLE = """
@@ -498,12 +591,12 @@ class PostgresMeetingRepository:
     def list_provisionable_recruits(self, now: datetime,
                                     limit: int = CHANNEL_PROVISION_BATCH_LIMIT,
                                     catchup_days: int | None = CHANNEL_CATCHUP_DAYS) -> list[dict]:
-        """지금 채널을 만들 모임 (마감이 지났고, 행이 없거나 재시도 가능한 FAILED). 마감이 오래된 순서.
+        """지금 채널을 만들 모임 (일반 참여자 확정, 행이 없거나 재시도 가능한 FAILED). 오래된 모임부터.
 
-        마감 시각은 deadline_at, 없는 예전 데이터만 시작일 당일 00:00이다. 마감이 얼마나 오래 전이든
-        대상이다(기간 제한 없음). 오래된 데이터가 한꺼번에 채널이 되지 않도록 한 번에 limit개까지만
-        돌려주고, 나머지는 다음 poll에서 처리한다. 운영자가 catchup_days를 지정했을 때만 그보다 오래된
-        마감은 제외한다. now는 timezone 없는 KST 시각이다 (`kst_naive_now`). recruits.state는 보지 않는다.
+        마감 전후와 무관하다. 채널 행이 이미 있는 모임(SUCCESS, 무활동/웹 삭제 기록, MANUAL/ABORTED)은 다시
+        만들지 않는다. 오래된 데이터나 배포 직후 모집 중 모임이 한꺼번에 채널이 되지 않도록 한 번에 limit개까지만
+        돌려주고, 나머지는 다음 poll에서 처리한다. 운영자가 catchup_days를 지정했을 때만 마감이 그보다 오래 전인
+        모임은 제외한다. now는 timezone 없는 KST 시각이다 (`kst_naive_now`). recruits.state는 보지 않는다.
         """
         cutoff_sql, cutoff_params = "", ()
         if catchup_days:
@@ -514,16 +607,13 @@ class PostgresMeetingRepository:
               FROM recruits r
               JOIN posts p ON p.post_id = r.post_id
               LEFT JOIN recruit_discord_channels rc ON rc.recruit_id = r.recruit_id
-             WHERE r.recruit_mode IN {_MODES_SQL}
-               AND p.post_status IS DISTINCT FROM 'DELETED'
-               AND {_DEADLINE_SQL} IS NOT NULL
-               AND {_DEADLINE_SQL} <= %s
+             WHERE {self._PROVISIONABLE_SQL}
                {cutoff_sql}
                AND (rc.recruit_id IS NULL OR ({self._RETRYABLE}))
-             ORDER BY due_at, r.recruit_id
+             ORDER BY r.recruit_id
              LIMIT %s
             """,
-            (now, *cutoff_params, SYNC_RETRY_AFTER_SECONDS, limit), fetch="all",
+            (*cutoff_params, SYNC_RETRY_AFTER_SECONDS, limit), fetch="all",
         )
 
     def record_unschedulable_recruits(self) -> list[int]:
@@ -556,8 +646,8 @@ class PostgresMeetingRepository:
     def claim_provisioning(self, recruit_id: int, now: datetime) -> bool:
         """채널 생성 권한을 PENDING 행으로 선점한다 (선점한 한 곳만 True). 채널 중복 생성을 막는다.
 
-        대상 모임 방식·미삭제·마감 경과 여부를 같은 SQL에서 다시 확인하므로, 조회 뒤에 마감이
-        미뤄지거나 모임이 삭제된 경우는 선점되지 않는다.
+        대상 모임 방식·미삭제·일반 참여자 확정 여부를 같은 SQL에서 다시 확인하므로, 조회 뒤에 참여자가
+        모두 취소했거나 모임이 삭제된 경우는 선점되지 않는다. now는 예전 호출과의 호환용이다.
         """
         if self._execute(
             f"""
@@ -567,7 +657,7 @@ class PostgresMeetingRepository:
              WHERE {self._CLAIMABLE_RECRUIT}
             ON CONFLICT (recruit_id) DO NOTHING
             """,
-            (recruit_id, recruit_id, now),
+            (recruit_id, recruit_id),
         ):
             return True
         return bool(self._execute(
@@ -577,7 +667,7 @@ class PostgresMeetingRepository:
              WHERE rc.recruit_id = %s AND {self._RETRYABLE}
                AND {self._CLAIMABLE_RECRUIT}
             """,
-            (recruit_id, SYNC_RETRY_AFTER_SECONDS, recruit_id, now),
+            (recruit_id, SYNC_RETRY_AFTER_SECONDS, recruit_id),
         ))
 
     def complete_provisioning(self, recruit_id: int, channel_id: int, now: datetime) -> None:
@@ -615,9 +705,11 @@ class PostgresMeetingRepository:
     def _complete_atomically(self, sql: str, params: tuple, recruit_id: int) -> int:
         """recruits 행을 FOR SHARE로 잠그고 지금도 채널을 만들 모임일 때만 SUCCESS를 확정한다 (한 트랜잭션).
 
-        채널을 만드는 동안 Backend가 마감을 미루거나 글을 지우거나 모임 방식을 바꿀 수 있으므로, 확정 직전에
-        선점할 때와 같은 조건(대상 방식, 글 미삭제, 마감 경과)을 다시 확인한다. Backend의 변경이 진행 중이면
-        기다리고, 먼저 commit되었다면 ProvisioningRejected로 거부해서 SUCCESS로 남지 않게 한다.
+        채널을 만드는 동안 참여자가 모두 취소하거나 글이 지워지거나 모임 방식이 바뀔 수 있으므로, 확정 직전에
+        선점할 때와 같은 조건(대상 방식, 글 미삭제, 일반 참여자 확정)을 다시 확인한다. Backend의 참여/취소는
+        recruits 행을 FOR UPDATE로 잠그므로 진행 중이면 기다리고, 먼저 commit되었다면 ProvisioningRejected로
+        거부해서 SUCCESS로 남지 않게 한다. 글 삭제는 posts만 바꾸므로 이 락과 직렬화되지 않는다: 이 확인 직후에
+        삭제가 commit되면 SUCCESS로 남지만, 다음 polling의 웹 삭제 정리(list_deleted_meeting_channels)가 지운다.
         필요 권한: recruits SELECT ... FOR SHARE.
         """
         import psycopg
@@ -630,15 +722,13 @@ class PostgresMeetingRepository:
                         cur.execute(
                             f"""
                             SELECT 1 FROM recruits r JOIN posts p ON p.post_id = r.post_id
-                             WHERE r.recruit_id = %s AND r.recruit_mode IN {_MODES_SQL}
-                               AND p.post_status IS DISTINCT FROM 'DELETED'
-                               AND {_DEADLINE_SQL} IS NOT NULL AND {_DEADLINE_SQL} <= %s
+                             WHERE r.recruit_id = %s AND {self._PROVISIONABLE_SQL}
                                FOR SHARE OF r
                             """,
-                            (recruit_id, kst_naive_now()),
+                            (recruit_id,),
                         )
                         if cur.fetchone() is None:
-                            # 원인만 구분한다: 방식이 바뀐 것과(재시도 안 함) 마감 연장/글 삭제(조건이 다시 맞으면 재시도).
+                            # 원인만 구분한다: 방식이 바뀐 것과(재시도 안 함) 참여 취소/글 삭제(조건이 다시 맞으면 재시도).
                             cur.execute(
                                 f"SELECT 1 FROM recruits WHERE recruit_id = %s AND recruit_mode IN {_MODES_SQL}",
                                 (recruit_id,),
@@ -711,6 +801,7 @@ class PostgresMeetingRepository:
                AND rc.discord_deleted_at IS NULL
                AND {_CHANNEL_ROW}
                AND {_managed('rc')}
+               AND {_post_alive('rc')}
                AND m.member_id <> -1
                AND m.discord_id IS NOT NULL
                AND rm.status IN ('JOINED', 'CANCELED')
@@ -772,6 +863,7 @@ class PostgresMeetingRepository:
                AND rc.discord_deleted_at IS NULL
                AND {_CHANNEL_ROW}
                AND {_managed('rc')}
+               AND {_post_alive('rc')}
                AND m.member_id <> -1
                AND m.discord_id = %s
                AND rm.status IN ('JOINED', 'CANCELED')
@@ -796,6 +888,36 @@ class PostgresMeetingRepository:
             (recruit_id,), fetch="all",
         )
         return [i for i in (_to_int(r["discord_id"]) for r in rows) if i is not None]
+
+    # -- 웹 삭제: 삭제된 모임 -> Discord 채널 삭제 ------------------------------------
+    def list_deleted_meeting_channels(self, limit: int = CHANNEL_RETIRE_BATCH_LIMIT) -> list[dict]:
+        """웹에서 삭제(posts.post_status='DELETED')되었는데 Discord 채널이 아직 살아 있다고 기록된 모임.
+
+        새 구조 채널 행(SUCCESS, 채널 ID 있음, 삭제 기록 없음)만 대상이다. 한 번에 limit개까지, 오래된 모임부터.
+        잘못된 채널 ID 행은 건너뛴다. DB 락을 잡지 않는 단순 조회다 (삭제도 DB 락 없이 채널 락만 잡고 한다).
+        """
+        rows = self._execute(
+            f"""
+            SELECT rc.recruit_id, rc.discord_text_channel_id
+              FROM recruit_discord_channels rc
+             WHERE rc.sync_status = 'SUCCESS'
+               AND rc.discord_deleted_at IS NULL
+               AND {_CHANNEL_ROW}
+               AND {_managed('rc')}
+               AND NOT {_post_alive('rc')}
+             ORDER BY rc.recruit_id
+             LIMIT %s
+            """,
+            (limit,), fetch="all",
+        )
+        found = []
+        for row in rows:
+            channel_id = _to_int(row["discord_text_channel_id"])
+            if channel_id is None:
+                print(f"잘못된 discord_text_channel_id 건너뜀: recruit_id={row['recruit_id']}")
+                continue
+            found.append({"recruit_id": row["recruit_id"], "channel_id": channel_id})
+        return found
 
 
 class _PostgresMeetingLock:

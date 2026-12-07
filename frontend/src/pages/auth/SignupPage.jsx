@@ -2,8 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import logo from '../../assets/playmate-auth-logo.png'
 import { getAuthUrl } from '../../config/api'
 import { apiRequest } from '../../services/apiClient'
+import DiscordJoinGuide from './DiscordJoinGuide'
 
 export default function SignupPage({ onBack, onComplete }) {
+  // 새로 가입을 마친 경우에만 Discord 서버 가입 안내를 보여 준다 (기존 회원 로그인에는 나오지 않음).
+  const [joinedNow, setJoinedNow] = useState(false)
   const [form, setForm] = useState({
     discordId: '',
     nickname: '',
@@ -119,8 +122,7 @@ export default function SignupPage({ onBack, onComplete }) {
           cohort_id: cohort.cohort_id,
         }),
       })
-      alert('회원가입이 완료되었습니다.')
-      onComplete?.()
+      setJoinedNow(true)
     } catch (error) {
       if (error.status === 409 && error.data?.detail === '이미 가입된 회원입니다.') {
         alert(error.data.detail)
@@ -136,6 +138,10 @@ export default function SignupPage({ onBack, onComplete }) {
 
   const isVerified = discordStatus === 'verified'
   const isChecking = discordStatus === 'checking'
+
+  if (joinedNow) {
+    return <DiscordJoinGuide onContinue={() => onComplete?.()} />
+  }
 
   return (
     <div className="auth-page">

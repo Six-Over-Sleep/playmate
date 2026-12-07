@@ -601,3 +601,32 @@
   .board-shell.pm-board-dashboard .pm-board-feed .board-pagination { gap: 7px; }
   .board-shell.pm-board-dashboard .pm-board-feed .board-pagination button { min-width: 60px; }
 }
+
+/* 관리자 게시판 삭제 버튼(#212): 글쓰기 버튼과 함께 묶은 영역이 기존 글쓰기 버튼 자리를 그대로 쓴다. */
+@media (max-width: 1024px) {
+  .board-shell.pm-board-dashboard .pm-board-feed .feed-head .feed-head-actions {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    justify-self: end;
+    align-self: start;
+    margin: 17px 0 0;
+  }
+  .board-shell.pm-board-dashboard .pm-board-feed .feed-head .feed-head-actions .button.mint.write {
+    margin: 0;
+  }
+  .board-shell.pm-board-dashboard .pm-board-feed .feed-head .feed-head-actions .button.board-delete {
+    min-height: 46px;
+    padding: 11px 12px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 580px) {
+  .board-shell.pm-board-dashboard .pm-board-feed .feed-head .feed-head-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .board-shell.pm-board-dashboard .pm-board-feed .feed-head .feed-head-actions .button.board-delete {
+    width: 112px;
+  }
+}

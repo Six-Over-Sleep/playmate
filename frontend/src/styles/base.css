@@ -501,7 +501,7 @@ html, body, body * {
 /* 관리자 전용 게시판 삭제 버튼: 글쓰기 버튼 옆에 둔다. */
 .pm-board-feed .feed-head-actions {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 8px;
 }
 .pm-board-feed .button.board-delete {

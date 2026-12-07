@@ -264,11 +264,11 @@ def test_anonymous_target_receives_without_identity_exposure(env, path_name):
     hidden = path.write("anon", "익명 대댓글", reply_to=a["id"], anonymous=True)
     reply = path.write("other", "익명에게 답글", reply_to=hidden["id"])
     assert notifications(reply["id"]) == [(m["anon"], "REPLY")]      # 내부에서는 실제 회원으로 찾음
-    assert reply["reply_to_author_name"] == "익명"
+    assert reply["reply_to_author_name"] == "익명1"      # 게시글 안 익명 번호(#212)
     rows = path.list()
     assert all("anon-" not in str(value) for row in rows for value in row.values())   # 실제 닉네임 없음
     assert all(row["author_id"] != m["anon"] for row in rows)                         # 실제 회원 ID 없음
-    assert {row["id"]: row for row in rows}[reply["id"]]["reply_to_author_name"] == "익명"
+    assert {row["id"]: row for row in rows}[reply["id"]]["reply_to_author_name"] == "익명1"
 
 
 @pytest.mark.parametrize("path_name", PATHS)

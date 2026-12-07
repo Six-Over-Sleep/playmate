@@ -13,7 +13,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 # Post : 모임에 연결되는 게시글 모델
-from backend.app.models.post import Post
+from backend.app.models.post import POST_STATUS_DELETED, Post, is_hidden_recruit_post
 # Recruit / RecruitMember : 모임 기본 정보 / 참여자 정보 모델
 from backend.app.models.recruit import (
     Recruit,
@@ -280,21 +280,18 @@ def update_recruit(db: Session, recruit_id: int, data: RecruitUpdate):
     # 전달하지 않은 기존 필드는 그대로 유지하여 부분 수정(PATCH)을 구현함.
     changes = data.model_dump(exclude_unset=True)
 
-    # 정원 변경은 참여 처리와 동일한 모임 행 잠금을 사용함.
-    # 다른 필드만 수정하는 요청에는 기존 조회를 그대로 사용함.
-    if "capacity" in changes:
-        # FOR UPDATE 행 잠금으로 다른 참여 요청과 정원 변경이 겹치지 않도록 함.
-        recruit = recruit_repo.get_recruit_for_update(db, recruit_id)
-    else:
-        # 정원 변경이 없는 요청은 일반 조회를 사용함.
-        recruit = recruit_repo.get_recruit(db, recruit_id)
+    # 정원 변경 여부와 관계없이 모임(recruits) 행을 먼저 FOR UPDATE로 잠근 뒤 게시글을 수정함.
+    # 참여·직접 삭제·모임장 탈퇴(#211)와 같은 recruits → posts 잠금 순서를 지켜 교착을 막음.
+    recruit = recruit_repo.get_recruit_for_update(db, recruit_id)
 
     if recruit is None:
         raise HTTPException(status_code=404, detail="모임이 없습니다.")
 
-    # 연결된 게시글이 삭제되어 있으면 모임 수정도 허용하지 않음.
-    post = recruit_repo.get_post(db, recruit.post_id)
-    if post is None or post.post_status == "DELETED":
+    # 잠금을 얻은 뒤 게시글을 DB에서 다시 읽어 숨김 상태를 확인함.
+    # (작성자 확인 단계에서 읽어 둔 객체는 탈퇴 정리 전 값일 수 있으므로 새로 읽음)
+    # 삭제·모임장 탈퇴로 숨겨진 모임은 수정으로 다시 활성화할 수 없음.
+    post = db.get(Post, recruit.post_id, populate_existing=True)
+    if post is None or is_hidden_recruit_post(post):
         raise HTTPException(status_code=404, detail="모임이 없습니다.")
 
     # DB에 저장된 기존 일정·정원 정보를 먼저 딕셔너리에 담음.
@@ -410,6 +407,11 @@ def _validate_recruit_update(values: dict):
 
 def delete_recruit(db: Session, recruit_id: int):
     """모임이 존재하면 Post는 삭제 상태로, Recruit는 종료 상태로 저장함."""
+    # 모임장 회원 탈퇴 정리(member_service.withdraw_member)와 같은 순서(recruits → posts)로 잠근다.
+    # 잠금을 기다리는 동안 탈퇴 정리가 끝났다면 아래 조회가 숨김 상태를 보고 404를 낸다:
+    # HOST_WITHDRAWN(Discord 채널 유지)을 DELETED(채널 삭제)로 덮어쓰지 않는다.
+    if recruit_repo.get_recruit_for_update(db, recruit_id) is None:
+        raise HTTPException(status_code=404, detail="모임이 없습니다.")
     # 삭제되지 않은 모임과 게시글을 조회하여 존재 여부를 확인함.
     result = recruit_repo.find_recruit_with_post(db, recruit_id)
     if result is None:
@@ -417,7 +419,7 @@ def delete_recruit(db: Session, recruit_id: int):
 
     post, recruit = result
     # DB에서 행을 제거하지 않고 삭제 상태만 기록하는 논리 삭제(Soft Delete)임.
-    post.post_status = "DELETED"
+    post.post_status = POST_STATUS_DELETED
     post.deleted_at = datetime.now()
     # 모집 정보는 종료 상태로 바꿔 추가 모집을 막는 데 활용함.
     recruit.state = "CLOSED"

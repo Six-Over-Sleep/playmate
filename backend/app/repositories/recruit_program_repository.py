@@ -22,7 +22,7 @@ from sqlalchemy import (
 
 from backend.app.domain.recruit_program import Application, PolicyError, Program
 from backend.app.models.member import Member
-from backend.app.models.post import Post
+from backend.app.models.post import Post, is_hidden_recruit_post, recruit_post_visible
 from backend.app.models.post_like import PostLike
 from backend.app.models.post_scrap import PostScrap
 from backend.app.models.recruit import Recruit, RecruitMember
@@ -83,10 +83,10 @@ class ProgramRepository:
 
     @staticmethod
     def visible_post():
-        """기존 게시글의 두 논리 삭제 표식을 모두 확인한다."""
+        """기존 게시글의 논리 삭제 표식(deleted_at, 삭제·모임장 탈퇴 정리 상태)을 모두 확인한다."""
         return and_(
             Post.deleted_at.is_(None),
-            or_(Post.post_status != "DELETED", Post.post_status.is_(None)),
+            recruit_post_visible(),
         )
 
     def actor(self, member_id, lock=False):
@@ -919,7 +919,7 @@ class ProgramRepository:
             query = query.with_for_update().execution_options(populate_existing=True)
         recruit = self.session.scalar(query)
         post = self.session.get(Post, recruit.post_id) if recruit else None
-        if post is None or post.post_status == "DELETED":
+        if post is None or is_hidden_recruit_post(post):
             raise PolicyError("모임이 없습니다.", 404)
         history = exists().where(
             RecruitMember.recruit_id == recruit_id,

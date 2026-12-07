@@ -311,6 +311,24 @@ PENDING 행 선점 (중복 생성 방지) → JOINED 참여자 조회 (HOST 포�
 - 확정(SUCCESS) 직후 글이 삭제되는 경합도 다음 polling이 지우므로 고아 채널이 남지 않습니다.
 - 한 번에 5개까지(`PLAYMATE_RETIRE_BATCH_LIMIT`), 나머지는 다음 polling.
 
+### 모임장 회원 탈퇴 (#211)
+
+모임장이 PlayMate 회원 탈퇴하면 Backend(`withdraw_member`)가 같은 트랜잭션에서 그 회원이 개설자이자 HOST인
+**일반 모임**(프로그램형 제외)의 글을 `posts.post_status='HOST_WITHDRAWN'`으로 바꾸고 모집을 닫습니다(`recruits.state='CLOSED'`).
+직접 삭제(`DELETED`)와 구분되는 값이라 Bot은 다음처럼 다르게 처리합니다.
+
+| | 직접 삭제 `DELETED` | 모임장 탈퇴 `HOST_WITHDRAWN` |
+|---|---|---|
+| 기존 Discord 채널 | 다음 polling에 삭제 | **유지** (웹 삭제 정리 대상 아님) |
+| 권한 동기화 · 활동 기록 · 잔여 권한 감사 | 제외 | 그대로 |
+| 무활동 경고/삭제 (모집 마감 보호, 7일, 24시간 유예) | 제외 (이미 삭제) | 그대로 적용 |
+| 신규 채널 생성 · 실패 재시도 · MANUAL 기록 | 안 함 | **안 함** |
+
+- 조건은 두 개로 나뉩니다: 채널 관리는 `_post_alive`(DELETED만 제외), 채널 생성은 `_POST_OPEN_SQL`(DELETED, HOST_WITHDRAWN 제외).
+- 채널 생성 확정(`_complete_atomically`)은 `recruits` 행 락을 먼저 단독 문장으로 잡고 조건은 다음 문장에서 확인합니다.
+  탈퇴도 `recruits` 행을 먼저 `FOR UPDATE`로 잠그므로, 탈퇴가 먼저 확정되면 확정을 거부하고 방금 만든 채널만 정리하며(RECHECK),
+  확정이 먼저면 기존 채널로 유지됩니다.
+
 - Bot 메시지는 활동으로 세지 않습니다. 활동 감지는 `message.channel.id`로 모임을 찾습니다.
 - 상태 변경은 목적별 **조건부 UPDATE**로만 하므로, 오래된 값이 최신 활동을 덮어쓰지 못합니다.
 - 경고 메시지를 보내지 못하면(권한 없음 등) 삭제 예약을 저장하지 않고 다음 주기에 다시 시도합니다.

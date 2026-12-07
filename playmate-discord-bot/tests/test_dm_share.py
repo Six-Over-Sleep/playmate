@@ -392,10 +392,13 @@ CREATE TABLE members (member_id BIGINT PRIMARY KEY, discord_id VARCHAR(64), nick
     member_status VARCHAR(20) DEFAULT 'ACTIVE', role_code VARCHAR(20) DEFAULT 'USER', course VARCHAR(40), cohort INT,
     profile_image_url TEXT, external_dm_opt_in BOOLEAN, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE posts (post_id BIGINT PRIMARY KEY, board_id BIGINT, post_type VARCHAR(30), title VARCHAR(100),
-    author_member_id BIGINT, deleted_at TIMESTAMP);
+    author_member_id BIGINT, deleted_at TIMESTAMP, post_status VARCHAR(20), updated_at TIMESTAMP);
 CREATE TABLE comments (comment_id BIGINT PRIMARY KEY, post_id BIGINT REFERENCES posts(post_id), author_member_id BIGINT,
     deleted_at TIMESTAMP);
-CREATE TABLE recruits (recruit_id BIGINT PRIMARY KEY, post_id BIGINT UNIQUE);
+CREATE TABLE recruits (recruit_id BIGINT PRIMARY KEY, post_id BIGINT UNIQUE, state VARCHAR(20), updated_at TIMESTAMP);
+-- 회원 탈퇴의 모임장 모임 정리(Issue #211)가 읽는 참여자 테이블
+CREATE TABLE recruit_members (recruit_id BIGINT REFERENCES recruits(recruit_id), member_id BIGINT, role VARCHAR(20),
+    status VARCHAR(20), PRIMARY KEY (recruit_id, member_id));
 -- develop 039/040과 같은 구조: career 기본 테이블 + career_posts 호환 뷰 (PR #174가 이 뷰를 지운다)
 CREATE TABLE career (post_id BIGINT PRIMARY KEY REFERENCES posts(post_id) ON DELETE CASCADE, category_code VARCHAR(20));
 CREATE VIEW career_posts AS SELECT c.post_id, c.category_code FROM career c JOIN posts p ON p.post_id = c.post_id;

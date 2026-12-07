@@ -685,6 +685,17 @@
   outline-offset: 3px;
 }
 
+/* 모임장 탈퇴로 상세를 볼 수 없는 모임(#211): 참여 기록만 표시하고 이동 효과를 끈다 */
+.mypage-meetup-card.is-unavailable {
+  cursor: default;
+}
+
+.mypage-meetup-card.is-unavailable:hover {
+  transform: none;
+  border-color: #e8e5f1;
+  box-shadow: none;
+}
+
 .mypage-meetup-top,
 .mypage-meetup-footer {
   display: flex;
@@ -1770,6 +1781,11 @@
 .pm-mypage.pm-mypage--refined .pm-mypage-activities .mypage-meetup-card:focus-visible {
   outline: 2px solid #6b98d7;
   outline-offset: 3px;
+}
+.pm-mypage.pm-mypage--refined .pm-mypage-activities .mypage-meetup-card.is-unavailable:hover {
+  border-color: #dce8f7;
+  background: #fff;
+  box-shadow: none;
 }
 .pm-mypage.pm-mypage--refined .pm-mypage-activities .mypage-meetup-category {
   padding: 7px 11px;

@@ -291,8 +291,16 @@ _HAS_GUEST_SQL = """EXISTS (
            AND gm.member_id <> -1
            AND gmm.discord_id ~ '^[1-9][0-9]{0,19}$')"""
 
-# 웹에서 삭제(논리 삭제)되지 않은 모임. 삭제된 모임의 채널은 권한 동기화·무활동 관리 대상이 아니고
-# 다음 동기화에서 삭제된다 (list_deleted_meeting_channels).
+# 게시글 상태는 두 조건으로 나눠 쓴다 (Issue #211).
+#   - 채널 관리(_post_alive): 직접 삭제(DELETED)만 제외한다. 모임장 회원 탈퇴로 모집글만 정리된 모임(HOST_WITHDRAWN)의
+#     기존 채널은 그대로 관리한다 (권한 동기화, 활동 기록, 무활동 경고/삭제, 모집 마감 보호). 웹 삭제 정리 대상도 아니다.
+#   - 채널 생성(_POST_OPEN_SQL): DELETED와 HOST_WITHDRAWN을 모두 제외한다. 모집글이 정리된 모임에는 새 채널을 만들지 않는다.
+POST_HOST_WITHDRAWN = "HOST_WITHDRAWN"
+_POST_OPEN_SQL = f"COALESCE(p.post_status, '') NOT IN ('DELETED', '{POST_HOST_WITHDRAWN}')"
+
+
+# 웹에서 직접 삭제(논리 삭제)되지 않은 모임. 삭제된 모임의 채널은 권한 동기화·무활동 관리 대상이 아니고
+# 다음 동기화에서 삭제된다 (list_deleted_meeting_channels). HOST_WITHDRAWN은 살아 있는 모임으로 본다.
 def _post_alive(alias: str) -> str:
     return (f"EXISTS (SELECT 1 FROM recruits lr JOIN posts lp ON lp.post_id = lr.post_id"
             f" WHERE lr.recruit_id = {alias}.recruit_id AND lp.post_status IS DISTINCT FROM 'DELETED')")
@@ -570,7 +578,7 @@ class PostgresMeetingRepository:
     # 채널을 만들 모임인가: 대상 방식, 글 미삭제, 마감 기준 존재(없으면 MANUAL, record_unschedulable_recruits),
     # 유효한 일반 참여자 JOINED. 후보 조회, 선점, SUCCESS 확정 직전 재확인이 같은 조건을 쓴다 (r, p 별칭).
     _PROVISIONABLE_SQL = f"""r.recruit_mode IN {_MODES_SQL}
-                   AND p.post_status IS DISTINCT FROM 'DELETED'
+                   AND {_POST_OPEN_SQL}
                    AND {_DEADLINE_SQL} IS NOT NULL
                    AND {_HAS_GUEST_SQL}"""
 
@@ -633,7 +641,7 @@ class PostgresMeetingRepository:
               JOIN posts p ON p.post_id = r.post_id
               LEFT JOIN recruit_discord_channels rc ON rc.recruit_id = r.recruit_id
              WHERE r.recruit_mode IN {_MODES_SQL}
-               AND p.post_status IS DISTINCT FROM 'DELETED'
+               AND {_POST_OPEN_SQL}
                AND rc.recruit_id IS NULL
                AND {_DEADLINE_SQL} IS NULL
             ON CONFLICT (recruit_id) DO NOTHING
@@ -708,8 +716,16 @@ class PostgresMeetingRepository:
         채널을 만드는 동안 참여자가 모두 취소하거나 글이 지워지거나 모임 방식이 바뀔 수 있으므로, 확정 직전에
         선점할 때와 같은 조건(대상 방식, 글 미삭제, 일반 참여자 확정)을 다시 확인한다. Backend의 참여/취소는
         recruits 행을 FOR UPDATE로 잠그므로 진행 중이면 기다리고, 먼저 commit되었다면 ProvisioningRejected로
-        거부해서 SUCCESS로 남지 않게 한다. 글 삭제는 posts만 바꾸므로 이 락과 직렬화되지 않는다: 이 확인 직후에
-        삭제가 commit되면 SUCCESS로 남지만, 다음 polling의 웹 삭제 정리(list_deleted_meeting_channels)가 지운다.
+        거부해서 SUCCESS로 남지 않게 한다.
+
+        recruits 행 락을 먼저 단독 문장으로 잡고, 조건은 그 다음 문장에서 확인한다 (READ COMMITTED는 문장마다 새
+        스냅샷을 쓰므로, 락을 기다리는 동안 commit된 변경을 조건 확인이 본다. 한 문장에서 잠그고 확인하면 락을 얻은 뒤에도
+        잠그지 않은 posts는 문장 시작 시점의 값으로 판정된다). 잠금 순서는 recruits 한 행뿐이므로 Backend의
+        recruits → posts 순서와 교착하지 않는다.
+        - 모임장 회원 탈퇴(HOST_WITHDRAWN)는 recruits 행을 FOR UPDATE로 잠근 뒤 글을 바꾸므로 이 락과 직렬화된다:
+          탈퇴가 먼저 확정되면 거부(방금 만든 채널만 정리), 이 확정이 먼저면 기존 채널로 유지된다.
+        - 직접 삭제도 recruits 행을 먼저 잠근다 (delete_recruit). 확정 직후 삭제되면 다음 polling의 웹 삭제 정리
+          (list_deleted_meeting_channels)가 지운다 (#209 동작 그대로).
         필요 권한: recruits SELECT ... FOR SHARE.
         """
         import psycopg
@@ -719,16 +735,18 @@ class PostgresMeetingRepository:
                 conn = self._connection()
                 with conn.transaction():
                     with conn.cursor() as cur:
+                        # 1) 락만 잡는다. 2) 새 스냅샷으로 조건을 확인한다 (위 docstring).
+                        cur.execute("SELECT 1 FROM recruits WHERE recruit_id = %s FOR SHARE", (recruit_id,))
                         cur.execute(
                             f"""
                             SELECT 1 FROM recruits r JOIN posts p ON p.post_id = r.post_id
                              WHERE r.recruit_id = %s AND {self._PROVISIONABLE_SQL}
-                               FOR SHARE OF r
                             """,
                             (recruit_id,),
                         )
                         if cur.fetchone() is None:
-                            # 원인만 구분한다: 방식이 바뀐 것과(재시도 안 함) 참여 취소/글 삭제(조건이 다시 맞으면 재시도).
+                            # 원인만 구분한다: 방식이 바뀐 것과(재시도 안 함) 참여 취소/글 삭제·모임장 탈퇴 정리
+                            # (조건이 다시 맞으면 재시도. HOST_WITHDRAWN은 조건이 다시 맞지 않으므로 재시도되지 않는다).
                             cur.execute(
                                 f"SELECT 1 FROM recruits WHERE recruit_id = %s AND recruit_mode IN {_MODES_SQL}",
                                 (recruit_id,),

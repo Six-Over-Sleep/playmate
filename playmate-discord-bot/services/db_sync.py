@@ -1,6 +1,7 @@
 """공용 DB를 주기적으로 읽어 Discord에 반영한다 (DB polling).
 
 0. 웹 삭제: 웹에서 삭제된(posts.post_status='DELETED') 모임의 채널을 지우고 discord_deleted_at을 기록한다.
+   모임장 회원 탈퇴로 정리된 모임(post_status='HOST_WITHDRAWN', #211)의 채널은 지우지 않고 계속 관리한다 (새로 만들지는 않는다).
 1. 생성: HOST(작성자)를 뺀 유효한 일반 참여자가 처음 JOINED된 모임에 Discord 채널 하나를 만들고,
    그 시점의 JOINED 참여자(HOST 포함)에게 권한을 준 뒤 채널 ID를 저장한다. 모집 마감 전후, 모임 방식
    (regular/short)과 무관하다. HOST 혼자인 모임은 만들지 않는다.

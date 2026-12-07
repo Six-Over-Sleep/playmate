@@ -1692,6 +1692,96 @@ async def main():
         retire(item)
     await sync.run_once()
 
+    # =====================================================================
+    # #211: 모임장 회원 탈퇴(posts.post_status='HOST_WITHDRAWN') -> 기존 채널 유지, 신규 생성 차단
+    # (Backend withdraw_member가 쓰는 값. Backend 쪽 정리·잠금 경합은 tests/test_host_withdrawal.py)
+    # =====================================================================
+    def host_withdrawn(recruit_id):
+        conn.execute("UPDATE posts SET post_status='HOST_WITHDRAWN' WHERE post_id=%s", (recruit_id,))
+
+    kept_id, kept_channel = await create_meeting("모임장 탈퇴 모임", members=[(11, "HOST", "JOINED"), (9, "MEMBER", "JOINED")])
+    await sync.run_once()
+    check(_joined_ok(kept_channel, 9009), "탈퇴 전: 참여자 권한 부여")
+    direct_id, direct_channel = await create_meeting("같은 때 직접 삭제한 모임", members=[(11, "HOST", "JOINED")])
+    host_withdrawn(kept_id)
+    retire(direct_id)
+    deletes = guild.delete_calls
+    for _ in range(3):
+        await sync.run_once()
+    await DbSync(client, PostgresMeetingRepository(connect)).run_once()  # Bot 재시작
+    check(kept_channel.id in guild.channels and not recorded(kept_id) and row_of(kept_id)["sync_status"] == "SUCCESS",
+          "모임장 탈퇴: 기존 채널은 웹 삭제 정리 대상이 아니다 (반복 polling·재시작에도 유지)")
+    check(direct_channel.id not in guild.channels and recorded(direct_id) and guild.delete_calls == deletes + 1,
+          "직접 삭제(DELETED)는 #209대로 채널을 지운다")
+    check(_joined_ok(kept_channel, 9009) and _joined_ok(kept_channel, 1011),
+          "모임장 탈퇴: 기존 참여자의 읽기·쓰기 권한 유지")
+    check(any(s["recruit_id"] == kept_id for s in repo.list_participant_states())
+          and repo.participant_status(kept_id, 9009) == "JOINED", "권한 동기화 대상에 남는다")
+    # (main 안에서 cancel 이름이 뒤에 다른 값으로 바뀌므로 SQL을 직접 쓴다)
+    conn.execute("UPDATE recruit_members SET status='CANCELED' WHERE recruit_id=%s AND member_id=9", (kept_id,))
+    await sync.run_once()
+    check(_revoked_ok(kept_channel, 9009, "PUBLIC"), "탈퇴 후에도 참여 취소 동기화(권한 회수)는 동작한다")
+    join(kept_id, 9)
+    expire_backoff()
+    await sync.run_once()
+    check(_joined_ok(kept_channel, 9009), "참여 상태가 돌아오면 다시 부여한다 (기존 동기화 그대로)")
+    check(any(r["recruit_id"] == kept_id for r in repo.list_audit_rows()), "잔여 권한 감사 대상에 남는다")
+    check(repo.get_managed_meeting(kept_channel.id) is not None, "무활동 관리 대상에 남는다")
+    check(life.record_activity(kept_channel.id, datetime.now(KST)), "Discord 활동 시간 기록 유지")
+
+    # 장기 관리: 기존 모집 마감 보호, 7일 무활동 경고, 24시간 유예 후 삭제를 그대로 적용한다
+    kept_grace_id, kept_grace_channel = await create_meeting("탈퇴 모임 마감 전", deadline="future",
+                                                             members=[(11, "HOST", "JOINED")])
+    host_withdrawn(kept_grace_id)
+    set_activity(kept_grace_id, last=timedelta(days=20))
+    await lifecycle.check_meeting_lifecycle(client, life)
+    check(row_of(kept_grace_id)["inactivity_warned_at"] is None, "탈퇴 모임도 모집 마감 보호 기간에는 경고하지 않는다")
+    set_activity(kept_id, last=timedelta(days=9))
+    await lifecycle.check_meeting_lifecycle(client, life)
+    check(row_of(kept_id)["inactivity_warned_at"] is not None and kept_channel.id in guild.channels,
+          "탈퇴 모임도 7일 무활동이면 경고만 하고 즉시 삭제하지 않는다")
+    due_for_delete(kept_id)
+    await lifecycle.check_meeting_lifecycle(client, life)
+    check(kept_channel.id not in guild.channels and recorded(kept_id), "24시간 유예가 지나면 기존 정책대로 삭제")
+
+    # 신규 생성 차단: 후보 조회, 선점, 실패 재시도, 마감 없는 모임의 MANUAL 기록
+    fresh_id = new_recruit("탈퇴 모임(채널 없음)", members=[(11, "HOST", "JOINED")])
+    retry_id = new_recruit("탈퇴 모임(생성 실패 이력)", members=[(11, "HOST", "JOINED")])
+    conn.execute("INSERT INTO recruit_discord_channels (recruit_id, sync_status, sync_error, updated_at)"
+                 " VALUES (%s, 'FAILED', 'RECHECK: 이전 시도', now() - interval '1 hour')", (retry_id,))
+    check({fresh_id, retry_id} <= candidates(), "탈퇴 전에는 생성/재시도 후보")
+    no_due_id = new_recruit("탈퇴 모임(마감 정보 없음)", deadline=None, members=[(11, "HOST", "JOINED")])
+    for item in (fresh_id, retry_id, no_due_id):
+        host_withdrawn(item)
+    check(not ({fresh_id, retry_id} & candidates()), "모임장 탈퇴 모임은 생성/재시도 후보가 아니다")
+    check(repo.claim_provisioning(fresh_id, kst_naive_now()) is False
+          and repo.claim_provisioning(retry_id, kst_naive_now()) is False, "선점(신규·재시도)도 거부된다")
+    check(no_due_id not in repo.record_unschedulable_recruits() and row_of(no_due_id) is None,
+          "마감 정보가 없어도 MANUAL 행을 새로 남기지 않는다")
+    created = guild.created_channels
+    await sync.run_once()
+    check(guild.created_channels == created and row_of(fresh_id) is None
+          and row_of(retry_id)["sync_error"] == "RECHECK: 이전 시도", "동기화가 채널을 만들지 않고 기존 행도 그대로")
+
+    # 채널을 만드는 도중 모임장 탈퇴가 확정됨 -> SUCCESS로 확정하지 않고 방금 만든 채널만 정리 (기존 보상 경로)
+    race_id = new_recruit("생성 중 모임장 탈퇴", members=[(11, "HOST", "JOINED")])
+    guild.after_create_channel = lambda: host_withdrawn(race_id)
+    known = set(guild.channels)
+    await sync.run_once()
+    guild.after_create_channel = None
+    row = row_of(race_id)
+    leftovers = [c for i, c in guild.channels.items() if i not in known
+                 and (c.topic or "").startswith(f"PlayMate 모임 #{race_id} ")]
+    check(row["sync_status"] == "FAILED" and row["sync_error"].startswith("RECHECK:") and leftovers == [],
+          "생성 중 탈퇴: SUCCESS로 남기지 않고 방금 만든 채널을 정리")
+    conn.execute("UPDATE recruit_discord_channels SET updated_at=now()-interval '1 hour' WHERE recruit_id=%s", (race_id,))
+    created = guild.created_channels
+    await sync.run_once()
+    check(guild.created_channels == created, "정리 뒤에도 재시도하지 않는다 (HOST_WITHDRAWN은 생성 조건을 다시 채우지 않음)")
+    for item in (kept_grace_id, fresh_id, retry_id, no_due_id, race_id):
+        retire(item)
+    await sync.run_once()
+
     check(idle_in_tx() == 0, "모든 락 세션이 끝난 뒤 열린 transaction/연결이 남지 않음")
     conn.close()
     admin.execute("DROP SCHEMA bot_test CASCADE")

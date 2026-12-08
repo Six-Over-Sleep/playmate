@@ -40,6 +40,7 @@ def anon_db():
     connection.executescript(
         """
         CREATE TABLE posts (post_id INTEGER PRIMARY KEY, author_member_id INTEGER);
+        CREATE TABLE comment_likes (comment_id INTEGER, member_id INTEGER, PRIMARY KEY (comment_id, member_id));
         CREATE TABLE members (member_id INTEGER PRIMARY KEY, nickname TEXT, profile_image_url TEXT, member_status TEXT);
         CREATE TABLE comments (
             comment_id INTEGER PRIMARY KEY, post_id INTEGER, parent_comment_id INTEGER, reply_to_comment_id INTEGER,

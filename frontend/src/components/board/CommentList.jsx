@@ -40,7 +40,7 @@ function CommentAvatar({ comment }) {
   )
 }
 
-function Comment({ comment, busy, onEdit, onDelete, onReply, canReply, replying, onToggleReply }) {
+function Comment({ comment, busy, onEdit, onDelete, onLike, onReply, canReply, replying, onToggleReply }) {
   const editor = useCommentEditor(comment, busy, onEdit)
   const isReply = Boolean(comment.parent_comment_id)
 
@@ -102,6 +102,18 @@ function Comment({ comment, busy, onEdit, onDelete, onReply, canReply, replying,
         )}
         {!editor.editing && (
           <div className="comment-actions">
+            {onLike && (
+              <button
+                type="button"
+                className={`comment-like${comment.liked_by_me ? ' liked' : ''}`}
+                aria-pressed={Boolean(comment.liked_by_me)}
+                aria-label={`댓글 좋아요 ${comment.like_count ?? 0}`}
+                disabled={busy}
+                onClick={() => onLike(comment.id)}
+              >
+                {comment.liked_by_me ? '♥' : '♡'} {comment.like_count ?? 0}
+              </button>
+            )}
             {canReply && canReplyTo(comment) && (
               <button disabled={busy} onClick={() => onToggleReply(replying ? null : comment.id)}>
                 {replying ? '답글 취소' : '답글'}
@@ -129,7 +141,7 @@ function Comment({ comment, busy, onEdit, onDelete, onReply, canReply, replying,
 }
 
 /** 서버의 댓글 순서와 id를 유지해 편집 중인 댓글의 상태가 다른 댓글로 이동하지 않게 한다. */
-export default function CommentList({ comments, busy, onEdit, onDelete, onReply, canReply = true }) {
+export default function CommentList({ comments, busy, onEdit, onDelete, onLike, onReply, canReply = true }) {
   // 답글 대상 댓글 id. 다른 댓글의 답글을 누르면 대상이 바뀌고, 취소·작성 성공 시 null로 초기화한다.
   const [replyTargetId, setReplyTargetId] = useState(null)
 
@@ -144,6 +156,7 @@ export default function CommentList({ comments, busy, onEdit, onDelete, onReply,
           busy={busy}
           onEdit={onEdit}
           onDelete={onDelete}
+          onLike={onLike}
           onReply={onReply}
           canReply={canReply}
           replying={replyTargetId === comment.id}

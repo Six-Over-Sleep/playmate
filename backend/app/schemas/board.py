@@ -119,6 +119,13 @@ class PostLikeResponse(BaseModel):
     liked_by_me: bool
 
 
+# 댓글 좋아요 등록·취소 후 반환하는 데이터
+class CommentLikeResponse(BaseModel):
+    comment_id: int
+    like_count: int
+    liked_by_me: bool
+
+
 # 스크랩 등록·취소 후 반환하는 데이터 (스크랩 수는 제공하지 않음)
 class PostScrapResponse(BaseModel):
     post_id: int
@@ -172,3 +179,7 @@ class CommentResponse(BaseModel):
 
     # 삭제된 부모 댓글 여부
     is_deleted: bool = False
+
+    # 댓글 좋아요 수와 현재 회원의 좋아요 여부 (삭제 댓글은 0/False)
+    like_count: int = 0
+    liked_by_me: bool = False

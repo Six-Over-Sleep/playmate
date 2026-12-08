@@ -620,6 +620,76 @@ def get_post_like(cursor, post_id: int, member_id: int) -> dict[str, Any]:
     return row
 
 
+# 게시글 작성자 회원 ID (본인 글 좋아요 금지 검사용)
+def get_post_author_id(cursor, post_id: int) -> int | None:
+    cursor.execute("SELECT author_member_id FROM posts WHERE post_id = %s", (post_id,))
+    row = cursor.fetchone()
+    return row["author_member_id"] if row else None
+
+
+# 댓글 좋아요(070). 게시판 글의 살아 있는 댓글만 대상이며 모임·취업 댓글은 제외한다.
+def get_board_comment_for_like(cursor, comment_id: int) -> dict[str, Any] | None:
+    """좋아요 대상 댓글의 작성자와 게시판을 조회한다. 게시판 댓글이 아니거나 삭제됐으면 None.
+
+    댓글 행은 FOR SHARE로 잠가 검사와 저장 사이에 댓글이 삭제되지 않게 한다.
+    """
+    cursor.execute(
+        f"""
+        SELECT
+            c.comment_id,
+            c.author_member_id,
+            p.board_id
+        FROM comments AS c
+        JOIN posts AS p ON p.post_id = c.post_id
+        WHERE c.comment_id = %s
+          AND c.deleted_at IS NULL
+          AND p.board_id IS NOT NULL
+          AND p.post_type = '{BOARD_POST_TYPE}'
+          AND {_board_post_guard()}
+        FOR SHARE OF c
+        """,
+        (comment_id,),
+    )
+    return cursor.fetchone()
+
+
+def like_comment(cursor, comment_id: int, member_id: int) -> bool:
+    """댓글 좋아요를 저장한다. 이미 누른 경우 무시하고 False를 반환한다."""
+    cursor.execute(
+        """
+        INSERT INTO comment_likes (comment_id, member_id)
+        VALUES (%s, %s)
+        ON CONFLICT (comment_id, member_id) DO NOTHING
+        """,
+        (comment_id, member_id),
+    )
+    return cursor.rowcount > 0
+
+
+def unlike_comment(cursor, comment_id: int, member_id: int) -> bool:
+    cursor.execute(
+        "DELETE FROM comment_likes WHERE comment_id = %s AND member_id = %s",
+        (comment_id, member_id),
+    )
+    return cursor.rowcount > 0
+
+
+def get_comment_like(cursor, comment_id: int, member_id: int) -> dict[str, Any]:
+    """댓글 좋아요 수와 회원의 좋아요 여부. 누른 사람 목록은 내보내지 않는다."""
+    cursor.execute(
+        """
+        SELECT
+            %s AS comment_id,
+            (SELECT COUNT(*) FROM comment_likes WHERE comment_id = %s) AS like_count,
+            EXISTS (
+                SELECT 1 FROM comment_likes WHERE comment_id = %s AND member_id = %s
+            ) AS liked_by_me
+        """,
+        (comment_id, comment_id, comment_id, member_id),
+    )
+    return cursor.fetchone()
+
+
 # 게시글 스크랩 저장 (중복 요청은 무시)
 def scrap_post(cursor, post_id: int, member_id: int) -> None:
     """게시글 스크랩을 저장한다. 이미 스크랩한 글은 기본키 충돌을 무시한다."""
@@ -730,6 +800,19 @@ _ANON_JOINS = """
 """
 
 
+# 댓글 좋아요 수와 내 좋아요 여부(070). 삭제된 댓글 자리표시는 0·False로 내보낸다.
+# 자리표시자 %s 하나(현재 회원 ID)를 쓴다.
+_COMMENT_LIKE_COLUMNS = """
+            CASE WHEN c.deleted_at IS NOT NULL THEN 0 ELSE (
+                SELECT COUNT(*) FROM comment_likes AS cl WHERE cl.comment_id = c.comment_id
+            ) END AS like_count,
+            (c.deleted_at IS NULL AND EXISTS (
+                SELECT 1 FROM comment_likes AS cl
+                WHERE cl.comment_id = c.comment_id AND cl.member_id = %s
+            )) AS liked_by_me,
+"""
+
+
 def list_comments(cursor, post_id: int, member_id: int) -> list[dict[str, Any]]:
     """댓글과 대댓글을 조회한다. 익명 작성자의 정보를 공개하지 않는다."""
     cursor.execute(
@@ -774,7 +857,7 @@ def list_comments(cursor, post_id: int, member_id: int) -> list[dict[str, Any]]:
 
             (c.deleted_at IS NULL AND c.author_member_id = %s) AS is_owner,
             (c.deleted_at IS NOT NULL) AS is_deleted,
-""" + _REPLY_TARGET_COLUMNS + """
+""" + _COMMENT_LIKE_COLUMNS + _REPLY_TARGET_COLUMNS + """
         FROM comments AS c
         JOIN members AS m ON m.member_id = c.author_member_id
 """ + _ANON_JOINS + """
@@ -802,7 +885,7 @@ def list_comments(cursor, post_id: int, member_id: int) -> list[dict[str, Any]]:
             c.created_at,
             c.comment_id
         """,
-        (post_id, member_id, post_id),
+        (post_id, member_id, member_id, post_id),
     )
 
     return [_with_timezone(cursor, row) for row in cursor.fetchall()]
@@ -953,14 +1036,14 @@ def get_comment(cursor, comment_id: int, member_id: int) -> dict[str, Any] | Non
             c.updated_at,
 
             (c.author_member_id = %s) AS is_owner,
-""" + _REPLY_TARGET_COLUMNS + """
+""" + _COMMENT_LIKE_COLUMNS + _REPLY_TARGET_COLUMNS + """
         FROM comments AS c
         JOIN members AS m ON m.member_id = c.author_member_id
 """ + _ANON_JOINS + _REPLY_TARGET_JOINS + """
         WHERE c.comment_id = %s
           AND c.deleted_at IS NULL
         """,
-        (comment_id, member_id, comment_id),
+        (comment_id, member_id, member_id, comment_id),
     )
 
     return _with_timezone(cursor, cursor.fetchone())

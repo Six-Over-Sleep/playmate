@@ -144,6 +144,16 @@ export const boardApi = {
     })
   },
 
+  /** 게시판 댓글 좋아요를 등록하고 { comment_id, like_count, liked_by_me }를 반환한다. 본인 댓글은 403이다. */
+  likeComment(commentId) {
+    return request(`/comments/${commentId}/like`, { method: 'PUT' })
+  },
+
+  /** 게시판 댓글 좋아요를 취소한다. 누른 적이 없어도 성공한다. */
+  unlikeComment(commentId) {
+    return request(`/comments/${commentId}/like`, { method: 'DELETE' })
+  },
+
   /** 댓글 삭제를 요청한다. 삭제 성공의 빈 응답 처리 방식은 글 삭제와 동일하다. */
   deleteComment(commentId) {
     return request(`/comments/${commentId}`, { method: 'DELETE' })

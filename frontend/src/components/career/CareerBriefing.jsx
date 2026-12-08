@@ -327,7 +327,12 @@ export default function CareerBriefing({ menus }) {
                                         aria-label={`${article.title} ${article.scrapped_by_me ? '스크랩 취소' : '스크랩'}`}
                                         aria-pressed={Boolean(article.scrapped_by_me)}
                                     >
-                                        {article.scrapped_by_me ? '♥' : '♡'}
+                                        <svg width="16" height="16" viewBox="0 0 24 24"
+                                            fill={article.scrapped_by_me ? 'currentColor' : 'none'} stroke="currentColor"
+                                            strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"
+                                            style={{ verticalAlign: 'middle' }} aria-hidden="true">
+                                            <path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1Z" />
+                                        </svg>
                                     </button>
                                 </div>
                             </article>

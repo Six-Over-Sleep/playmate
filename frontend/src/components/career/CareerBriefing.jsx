@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import CareerNewsDetailPage from '../../pages/career/CareerNewsDetailPage'
+import CareerNewsDetailPage, { articleLink } from '../../pages/career/CareerNewsDetailPage'
 import {
     getCareerNews,
     getCareerNewsItem,
@@ -132,10 +132,6 @@ export default function CareerBriefing({ menus }) {
         setActiveMenu(menu)
         setInput('')
         setKeyword('')
-    }
-
-    function openDetail(article) {
-        navigate(`${LIST_PATH}/news/${article.id}`, { state: { fromBriefing: true } })
     }
 
     // 목록에서 열었으면 브라우저 기록을 되돌리고, 직접 접속·마이페이지에서 왔으면 목록으로 이동한다.
@@ -290,7 +286,9 @@ export default function CareerBriefing({ menus }) {
                     </p>
 
                     <div className="career-news-list">
-                        {articles.length > 0 ? articles.map((article) => (
+                        {articles.length > 0 ? articles.map((article) => {
+                            const link = articleLink(article)
+                            return (
                             <article key={article.id} className="career-news-item">
                                 <div className="career-news-meta">
                                     <span className="career-news-category-pill">{article.category}</span>
@@ -298,16 +296,22 @@ export default function CareerBriefing({ menus }) {
                                     <span>{formatDate(article.published_at)}</span>
                                 </div>
 
-                                <button
-                                    type="button"
-                                    className="career-news-title"
-                                    onClick={() => openDetail(article)}
-                                    aria-label={`${article.title} 상세 보기`}
-                                >
-                                    {article.title}
-                                </button>
+                                {link ? (
+                                    <a
+                                        className="career-news-title"
+                                        href={link.href}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label={`${article.title} (새 탭에서 기사 열기)`}
+                                    >
+                                        {article.title}
+                                    </a>
+                                ) : (
+                                    <span className="career-news-title" style={{ cursor: 'default' }}>
+                                        {article.title} <small>(기사 링크 없음)</small>
+                                    </span>
+                                )}
 
-                                {article.summary && <p className="career-news-summary">{article.summary}</p>}
                                 <div className="career-news-bottom">
                                     <span>{article.publisher || '출처 정보 없음'}</span>
                                     <div className="career-news-tags">
@@ -327,7 +331,8 @@ export default function CareerBriefing({ menus }) {
                                     </button>
                                 </div>
                             </article>
-                        )) : news.length === 0 ? (
+                            )
+                        }) : news.length === 0 ? (
                             <div className="career-news-empty">
                                 <strong>
                                     {FIELD_CODES[activeMenu] ? `${activeMenu} 분야에 ` : ''}최근 30일 동안 수집된 뉴스가 없어요.

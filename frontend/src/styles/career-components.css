@@ -2281,6 +2281,7 @@
 }
 
 .career-news-title {
+    text-decoration: none;
     display: block;
     width: 100%;
     margin: 14px 0 9px;

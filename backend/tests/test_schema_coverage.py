@@ -16,6 +16,7 @@ NOT_TABLES = {
     "target", "claimed", "personal", "daily", "likes", "skills", "set", "generate_series",
     "latest", "ranked", "counts", "visible", "base", "recent", "totals", "member_counts",
     "scraps", "news", "items", "lateral", "unnest", "values",
+    "anon_rank",  # board_repository._ANON_RANK_CTE: 댓글 조회 SQL과 다른 문자열 블록에 정의한 CTE
 }
 
 

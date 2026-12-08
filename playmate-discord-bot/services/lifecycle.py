@@ -1,5 +1,10 @@
 """모임 채널 비활성 정책: 7일 무활동이면 채널에 Bot 경고, 24시간 안에 활동이 없으면 채널 삭제.
 
+무활동 기간은 max(마지막 활동, 모집 마감)부터 센다. 그래서 모집 중(마감 전)인 모임은 무활동으로 삭제되지 않고,
+마감 뒤에도 최소 7일 + 24시간 유예가 보장된다 (채널은 첫 일반 참여자가 생기면 마감 전에 만들어지므로).
+마감이 미뤄져 다시 보호 기간이 되면 걸려 있던 경고/삭제 예약을 취소한다. 마감 기준이 없는 예전 데이터는
+마지막 활동만 기준으로 한다(기존 정책). 웹에서 삭제된 모임은 여기서 다루지 않고 db_sync가 바로 지운다.
+
 경고는 DM이 아니라 해당 모임 채널에 Bot 메시지로 남긴다. 유예 중 메시지가 생기면 삭제 예약이 취소된다
 (취소 처리는 message_handler). 프로젝트/스터디 등 모임 방식과 상관없이 같은 정책이다.
 상시 오픈채팅 채널은 DB 모임 행이 없어 대상이 아니다 (삭제 함수도 보호 목록 채널을 거부한다).
@@ -37,6 +42,13 @@ INACTIVITY_WARNING_TEXT = (
     f"{INACTIVITY_GRACE_HOURS}시간 이내에 대화가 발생하면 삭제가 자동으로 취소됩니다."
 )
 DELETE_CANCELLED_TEXT = "대화가 다시 시작되어 채널 삭제 예약이 취소되었습니다."
+RECRUIT_GRACE_CANCELLED_TEXT = "모집 기간이 연장되어 채널 삭제 예약이 취소되었습니다."
+
+
+def inactivity_baseline(meeting) -> datetime | None:
+    """무활동 기간을 셀 기준 시각: max(마지막 활동, 모집 마감). 둘 다 없으면 None."""
+    candidates = [v for v in (meeting.get("last_activity_at"), meeting.get("recruit_deadline_at")) if v is not None]
+    return max(candidates) if candidates else None
 
 # 삭제 직전에 Discord 채널의 최근 메시지를 확인할 때 훑어볼 최대 개수 (최신순).
 HISTORY_CHECK_LIMIT = 50
@@ -199,6 +211,26 @@ async def _delete_checked(guild, repository, lock, recruit_id, channel_id, now, 
         print(f"삭제 기록 0행, 기록하지 않음: recruit_id={recruit_id} ({reason})")
 
 
+async def _cancel_if_recruit_grace(guild, repository, channel_id, recruit_id, meeting, now) -> bool:
+    """모집 마감이 보호 기간(마감 + INACTIVITY_DAYS 이전)이면 경고/삭제 예약 취소를 시도한다.
+
+    보호 기간이면 True(호출자는 이번 검사를 끝낸다). 실제 취소는 SQL 조건부 UPDATE가 결정하므로 안내 메시지는
+    예약을 실제로 지운 한 번만 보낸다. 마지막 활동은 보지 않는다: 경고 뒤 활동은 기존 취소 경로가 처리한다.
+    """
+    deadline_at = meeting.get("recruit_deadline_at")
+    if deadline_at is None or now - deadline_at >= timedelta(days=INACTIVITY_DAYS):
+        return False
+    if await call(repository.cancel_schedule_in_grace, channel_id, now):
+        print(f"모집 마감 연장으로 삭제 예약 취소: recruit_id={recruit_id}")
+        state, channel = await resolve_channel(guild, channel_id)
+        if state == "present":
+            try:
+                await channel.send(RECRUIT_GRACE_CANCELLED_TEXT)
+            except Exception as error:
+                print(f"삭제 예약 취소 안내 전송 실패: recruit_id={recruit_id} / {error!r}")
+    return True
+
+
 async def _check_meeting(guild, repository, channel_id, meeting, now):
     """모임 채널 하나에 해당하는 첫 번째 단계만 실행한다.
 
@@ -224,6 +256,9 @@ async def _check_meeting(guild, repository, channel_id, meeting, now):
 
     if scheduled_delete_at is not None:
         print(f"[모임 채널] recruit_id={recruit_id} | 삭제예정={scheduled_delete_at:%Y-%m-%d %H:%M:%S}")
+        # 경고 뒤 모집 마감이 미뤄져 다시 보호 기간이면 예약 시각을 기다리지 않고 바로 취소한다.
+        if await _cancel_if_recruit_grace(guild, repository, channel_id, recruit_id, meeting, now):
+            return
         if now < scheduled_delete_at:
             return
 
@@ -237,6 +272,10 @@ async def _check_meeting(guild, repository, channel_id, meeting, now):
             return
         last_activity_at = fresh.get("last_activity_at")
         inactivity_warned_at = fresh.get("inactivity_warned_at")
+
+        # 다시 읽은 상태로 한 번 더 확인한다 (목록을 읽은 뒤 마감이 미뤄졌을 수 있다).
+        if await _cancel_if_recruit_grace(guild, repository, channel_id, recruit_id, fresh, now):
+            return
 
         # 경고 이후 메시지가 하나라도 있으면 마지막 확인 단계에서도 삭제를 취소한다.
         if (
@@ -274,7 +313,9 @@ async def _check_meeting(guild, repository, channel_id, meeting, now):
     if last_activity_at is None:
         return
 
-    inactive_duration = now - last_activity_at
+    # 모집 중이면 마감까지, 마감 뒤에도 마감 시점부터 최소 INACTIVITY_DAYS를 보장한다.
+    baseline = inactivity_baseline(meeting)
+    inactive_duration = now - baseline
     print(f"[모임 채널] recruit_id={recruit_id} | 비활성 기간={inactive_duration.days}일")
     if inactive_duration < timedelta(days=INACTIVITY_DAYS):
         return

@@ -23,6 +23,11 @@ export const boardApi = {
     })
   },
 
+  /** 관리자 전용: 게시판을 삭제(논리 삭제)한다. 게시판의 게시글도 함께 숨겨진다. */
+  deleteBoard(boardId) {
+    return request(`/boards/${boardId}`, { method: 'DELETE' })
+  },
+
   /** 옵션을 생략하면 기존 전체 목록. 새 화면은 서버 정렬·페이지·요약을 요청한다. */
   posts(boardId, query = '', options = {}) {
     const { limit, offset, sort = 'latest', summary, ...requestOptions } = options
@@ -137,6 +142,16 @@ export const boardApi = {
       // 익명 값이 없는 구형 호출은 상태를 변경하지 않습니다.
       body: JSON.stringify({ body, is_anonymous: isAnonymous }),
     })
+  },
+
+  /** 게시판 댓글 좋아요를 등록하고 { comment_id, like_count, liked_by_me }를 반환한다. 본인 댓글은 403이다. */
+  likeComment(commentId) {
+    return request(`/comments/${commentId}/like`, { method: 'PUT' })
+  },
+
+  /** 게시판 댓글 좋아요를 취소한다. 누른 적이 없어도 성공한다. */
+  unlikeComment(commentId) {
+    return request(`/comments/${commentId}/like`, { method: 'DELETE' })
   },
 
   /** 댓글 삭제를 요청한다. 삭제 성공의 빈 응답 처리 방식은 글 삭제와 동일하다. */

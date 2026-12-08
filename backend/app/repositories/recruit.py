@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session, aliased
 # 댓글 작성자 닉네임 조회에 사용하는 회원 ORM 모델
 from backend.app.models.member import Member
 # 모임 게시글, 모임 정보, 모임 참여자 ORM 모델
-from backend.app.models.post import Post
+from backend.app.models.post import Post, recruit_post_visible
 # 좋아요·스크랩·댓글 ORM 모델 (공통 posts 기준 테이블)
 from backend.app.models.comment import Comment
 from backend.app.models.post_like import PostLike
@@ -37,8 +37,8 @@ def find_recruit_with_post(db: Session, recruit_id: int):
         .join(Recruit, Post.post_id == Recruit.post_id)  # 두 테이블을 post_id로 연결함
         .filter(
             Recruit.recruit_id == recruit_id,  # 요청한 모임 ID만 선택함
-            # 삭제 상태가 아니거나 상태값이 없는 게시글만 조회함
-            or_(Post.post_status != "DELETED", Post.post_status.is_(None)),
+            # 삭제·모임장 탈퇴 정리 상태가 아니거나 상태값이 없는 게시글만 조회함
+            recruit_post_visible(),
         )
         .first()  # 조회 결과 중 첫 번째 항목 반환, 없으면 None
     )
@@ -118,7 +118,7 @@ def legacy_detail_snapshot(
         .join(Recruit, Post.post_id == Recruit.post_id)
         .filter(
             Recruit.recruit_id == recruit_id,
-            or_(Post.post_status != "DELETED", Post.post_status.is_(None)),
+            recruit_post_visible(),
         )
     )
     if member_id is not None:
@@ -204,8 +204,8 @@ def list_recruits_with_posts(db: Session, category: str | None = None):
         # 좋아요가 없는 모임도 포함함
         .outerjoin(like_counts, like_counts.c.post_id == Post.post_id)
         .filter(
-            or_(Post.post_status != "DELETED", Post.post_status.is_(None))
-        )  # 삭제 상태인 게시글은 제외함
+            recruit_post_visible()
+        )  # 삭제·모임장 탈퇴 정리 상태인 게시글은 제외함
     )
     if category is not None:
         query = query.filter(Recruit.category == category)
@@ -321,10 +321,7 @@ def get_recruit_capacity_and_count(db: Session, recruit_id: int):
         )  # JOINED 참여자만 연결; 참여자가 0명인 모임도 조회함
         .filter(
             Recruit.recruit_id == recruit_id,
-            or_(
-                Post.post_status != "DELETED",
-                Post.post_status.is_(None),
-            ),  # 삭제 상태가 아닌 게시글에 속한 모임만 대상으로 함
+            recruit_post_visible(),  # 삭제·모임장 탈퇴 정리 상태가 아닌 게시글에 속한 모임만 대상으로 함
         )
         .group_by(Recruit.recruit_id, Recruit.capacity)  # 모임별 참여 인원 집계
         .first()  # 모집 정원과 현재 인원 반환, 없으면 None

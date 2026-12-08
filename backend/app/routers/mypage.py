@@ -493,8 +493,10 @@ def get_my_posts(
                 p.post_id,
                 p.board_id,
                 p.post_type,
+                -- 모임장 탈퇴(HOST_WITHDRAWN)로 상세가 닫힌 모임 글은 recruit_id를 비워 상세 링크를 만들지 않는다(#211)
                 (SELECT r.recruit_id FROM recruits r
-                 WHERE r.post_id = p.post_id LIMIT 1) AS recruit_id,
+                 WHERE r.post_id = p.post_id
+                   AND COALESCE(p.post_status, '') <> 'HOST_WITHDRAWN' LIMIT 1) AS recruit_id,
                 cp.category_code AS career_category,
                 CASE
                     WHEN p.post_type = 'CAREER' THEN
@@ -569,10 +571,12 @@ def get_my_comments(
                 c.comment_id,
                 c.post_id,
                 p.board_id,
+                -- 모임장 탈퇴(HOST_WITHDRAWN)로 상세가 닫힌 모임 글은 recruit_id를 비워 상세 링크를 만들지 않는다(#211)
                 (
                     SELECT r.recruit_id
                     FROM recruits r
                     WHERE r.post_id = p.post_id
+                      AND COALESCE(p.post_status, '') <> 'HOST_WITHDRAWN'
                     LIMIT 1
                 ) AS recruit_id,
                 p.post_type,
@@ -643,8 +647,10 @@ def get_my_scraps(
             SELECT
                 p.post_id,
                 p.board_id,
+                -- 모임장 탈퇴(HOST_WITHDRAWN)로 상세가 닫힌 모임 글은 recruit_id를 비워 상세 링크를 만들지 않는다(#211)
                 (SELECT r.recruit_id FROM recruits r
-                 WHERE r.post_id = p.post_id LIMIT 1) AS recruit_id,
+                 WHERE r.post_id = p.post_id
+                   AND COALESCE(p.post_status, '') <> 'HOST_WITHDRAWN' LIMIT 1) AS recruit_id,
                 p.post_type,
                 cp.category_code AS career_category,
                 CASE
@@ -714,6 +720,8 @@ def get_my_meetups(
                 r.category,
                 r.recruit_mode,
                 r.state,
+                -- 모임장 탈퇴로 모집이 종료된 모임: 참여 기록은 유지하고 화면에서 상세 이동만 막는다(#211)
+                (COALESCE(p.post_status, '') = 'HOST_WITHDRAWN') AS host_withdrawn,
                 r.created_at::timestamptz AS created_at
             FROM recruit_members rm
             JOIN recruits r ON rm.recruit_id = r.recruit_id
@@ -1073,7 +1081,9 @@ def get_my_liked_posts_dashboard_v1(
                 p.board_id,
                 p.post_type,
                 cp.category_code AS career_category,
-                r.recruit_id,
+                -- 모임장 탈퇴(HOST_WITHDRAWN)로 상세가 닫힌 모임 글은 recruit_id를 비워 상세 링크를 만들지 않는다(#211)
+                CASE WHEN COALESCE(p.post_status, '') = 'HOST_WITHDRAWN' THEN NULL
+                     ELSE r.recruit_id END AS recruit_id,
                 COALESCE(p.title, '제목 없음') AS title,
                 CASE
                     WHEN p.post_type = 'CAREER' THEN

@@ -57,6 +57,9 @@ def comment_db():
     connection.row_factory = sqlite3.Row
     connection.executescript(
         f"""
+        CREATE TABLE posts (post_id INTEGER PRIMARY KEY, author_member_id INTEGER);
+        CREATE TABLE comment_likes (comment_id INTEGER, member_id INTEGER, PRIMARY KEY (comment_id, member_id));
+        INSERT INTO posts VALUES (10, 99);
         CREATE TABLE members (
             member_id INTEGER PRIMARY KEY, nickname TEXT, profile_image_url TEXT, member_status TEXT
         );
@@ -99,10 +102,10 @@ def test_list_comments_redacts_anonymous_and_deleted_avatar(comment_db):
 
     assert set(rows) == {101, 102, 103, 104, 105, 106, 107}  # 답글 없는 삭제 댓글(108)은 제외
     assert author_view(rows[101]) == (1, "일반회원", AVATAR.format(1), False)
-    assert author_view(rows[102]) == (None, "익명", None, True)
+    assert author_view(rows[102]) == (None, "익명1", None, True)
     assert author_view(rows[103]) == (3, "빈이미지", None, False)  # 빈 이미지 문자열은 NULL
     assert author_view(rows[104]) == (None, "탈퇴한 사용자", None, False)
-    assert author_view(rows[105]) == (None, "익명", None, True)
+    assert author_view(rows[105]) == (None, "익명2", None, True)
     assert author_view(rows[106]) == (None, "", None, False)
     assert rows[106]["body"] == "" and bool(rows[106]["is_deleted"])
     assert author_view(rows[107]) == (1, "일반회원", AVATAR.format(1), False)
@@ -117,10 +120,10 @@ def test_comment_detail_redacts_anonymous_avatar(comment_db):
         return board_repository.get_comment(SqliteCursor(comment_db), comment_id, 1)
 
     assert author_view(detail(101)) == (1, "일반회원", AVATAR.format(1), False)
-    assert author_view(detail(102)) == (None, "익명", None, True)
+    assert author_view(detail(102)) == (None, "익명1", None, True)
     assert author_view(detail(103)) == (3, "빈이미지", None, False)
     assert author_view(detail(104)) == (None, "탈퇴한 사용자", None, False)
-    assert author_view(detail(105)) == (None, "익명", None, True)
+    assert author_view(detail(105)) == (None, "익명2", None, True)
     assert detail(106) is None and detail(108) is None
     assert bool(detail(101)["is_owner"]) is True and bool(detail(104)["is_owner"]) is False
 

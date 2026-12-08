@@ -7,7 +7,8 @@ Gateway 전환·baseline·DB 시간대 확인 후 명시적으로 활성화해�
 PlayMate의 **모임 기능과 Discord를 연결하기 위한 Bot 모듈**입니다.
 
 모임 Discord 채널은 **모임 하나당 채널 하나**입니다 (모임별 Category / 음성 채널은 만들지 않습니다).
-채널은 모임 생성 즉시가 아니라 **모집 마감(`recruits.deadline_at`) 시점**에 만들고, 그때의 최종 참여자에게 권한을 줍니다.
+채널은 **HOST(작성자)를 뺀 유효한 일반 참여자가 처음 JOINED된 뒤 다음 polling**에서 만듭니다 (모집 마감 전후 무관, #209).
+HOST 혼자인 모임은 만들지 않고, 웹에서 모임을 삭제하면 다음 polling에서 채널을 지웁니다.
 공용 PostgreSQL(`recruit_discord_channels`)과 **DB polling** 방식으로 연결하며, Bot이 DB를 주기적으로 읽어 Discord에 반영합니다.
 PUBLIC/PRIVATE 저장 위치와 실제 로그인 사용자 연동은 아직 미완료입니다.
 무엇이 구현되었고 무엇이 실환경에서 확인되었는지는 "2. 현재 개발 상태"와 "13. 실환경에서 확인된 내용"을 참고하세요.
@@ -19,20 +20,24 @@ PUBLIC/PRIVATE 저장 위치와 실제 로그인 사용자 연동은 아직 미�
 ## 요약
 
 ```text
-모임 생성 → (모집 중: Discord 채널 없음)
+모임 생성 → (HOST 혼자: Discord 채널 없음)
         ↓
-모집 마감(deadline_at) 도달
+첫 일반 참여자 JOINED (모집 마감 전이어도)
         ↓
-Bot이 최종 참여자 조회 → 공용 카테고리 "모임별 채널" 아래에 모임 채널 1개 생성 → 참여자 권한 부여
-        ↓
-7일 동안 메시지 없음 → 해당 모임 채널에 Bot 경고 → 24시간 안에 메시지 없으면 채널 삭제
+Bot이 JOINED 참여자 조회 → 공용 카테고리 "모임별 채널" 아래에 모임 채널 1개 생성 → 참여자 권한 부여
+        ↓  (이후 참여자는 같은 채널에 권한만, 취소자는 권한 회수)
+모집 중에는 무활동 삭제 없음. max(마지막 활동, 모집 마감)부터 7일 동안 메시지 없음
+        → 해당 모임 채널에 Bot 경고 → 24시간 안에 메시지 없으면 채널 삭제 (다시 만들지 않음)
                                      └ 메시지가 생기면 삭제 예약 취소 (취소 안내 Bot 메시지)
+웹에서 모임 삭제 → 다음 polling(10초)에서 채널 삭제 + discord_deleted_at 기록
 ```
 
 정책 요약:
 
-- `recruit_mode`가 `regular`든 `short`든 마감 시점에 모임 채널을 만듭니다 (프로젝트 / 스터디 구분 없이 같은 정책).
+- `recruit_mode`가 `regular`든 `short`든 같은 정책입니다 (프로젝트 / 스터디 구분 없음). 프로그램형 모임은 확정(ACCEPTED) 참여자만
+  `recruit_members`에 JOINED로 동기화되므로 대기(WAITING)는 생성 조건이 아니고, 관리자 개설 프로그램은 첫 확정 참여자가 조건을 채웁니다.
 - `recruits.state`(OPEN/CLOSED 등)는 **모집 상태**일 뿐이며 채널 생성·삭제 기준이 아닙니다. `meeting_end`도 사용하지 않습니다.
+  무활동 보호 기간은 모집 마감(`deadline_at`, 없으면 시작일)으로 판단합니다.
 - HOST도 일반 참여자입니다. HOST 전용 권한(`manage_channels` 등)과 HOST DM은 없습니다.
 - 상시 오픈채팅(자격증 / 기술스택 / 직무)은 모임과 무관한 채널이며 자동 삭제되지 않습니다.
 
@@ -57,13 +62,13 @@ PlayMate 공식 Discord 서버
 
 현재 구현된 핵심 기능은 다음과 같습니다.
 
-- 모집 마감(`deadline_at`) 시점에 모임 채널 1개 생성 + 최종 참여자(HOST 포함) 권한 부여
-  (`deadline_at`이 없는 예전 데이터만 regular는 `regular_start_date` 당일 00:00, short는 `meeting_start` 날짜 00:00 기준,
-  그 기준도 없으면 만들지 않고 `MANUAL:` 실패 행을 남깁니다)
-- Bot이 꺼져 있던 동안 마감된 모임도 다음 polling에서 복구해 생성 (기간 제한 없음, 한 번에 5개까지, 아래 참고)
+- 첫 일반 참여자 JOINED 시 모임 채널 1개 생성 + JOINED 참여자(HOST 포함) 권한 부여 (마감 전후 무관)
+  (마감 기준 — `deadline_at`, 없는 예전 데이터는 시작일 — 이 전혀 없으면 만들지 않고 `MANUAL:` 실패 행을 남깁니다)
+- Bot이 꺼져 있던 동안 참여자가 생긴 모임도 다음 polling에서 복구해 생성 (기간 제한 없음, 한 번에 5개까지, 아래 참고)
+- 웹에서 삭제된 모임의 채널을 다음 polling에서 삭제 (한 번에 5개까지, `PLAYMATE_RETIRE_BATCH_LIMIT`)
 - PUBLIC / PRIVATE 모임 권한 처리, 참여 취소 시 권한 회수
 - 모임 채널 활동 시각 추적 (DB `last_activity_at`, 채널 ID 기준)
-- 7일 동안 메시지가 없으면 **해당 모임 채널에** Bot 경고 메시지 (DM 아님)
+- 모집 마감 뒤 max(마지막 활동, 마감)부터 7일 동안 메시지가 없으면 **해당 모임 채널에** Bot 경고 메시지 (DM 아님)
 - 경고 후 24시간 안에 메시지가 없으면 채널 자동 삭제, 메시지가 생기면 삭제 예약 취소 + 취소 안내 메시지
 - 삭제 직전 최신 활동 여부를 다시 확인하는 안전장치, 매핑된 채널 **하나만** 삭제
 - 상시 오픈채팅 채널 3개 확인/생성 (중복 생성 없음, 삭제 보호)
@@ -82,7 +87,7 @@ PlayMate 공식 Discord 서버
 ### 구현됨 (자동 테스트로 확인)
 
 - Discord Bot 로그인 / Guild 연결
-- 모집 마감(`deadline_at`) 기준 모임 채널 생성 (마감 전에는 생성 안 함, 놓친 마감 복구, 중복 생성 방지, 실패 복구)
+- 첫 일반 참여자 기준 모임 채널 생성 (HOST 단독은 생성 안 함, 놓친 모임 복구, 중복 생성 방지, 실패 복구), 웹 삭제 시 채널 삭제
 - Category / 음성 채널 없이 **모임 하나에 채널 하나**, 채널 ID는 `recruit_discord_channels.discord_text_channel_id`에 저장
 - 최종 참여자 권한 부여 (`recruit_members` → `members.discord_id`), HOST는 일반 참여자, 취소·무효 ID·`member_id=-1` 제외
 - PUBLIC / PRIVATE 권한 정책 (코드 유지, 현재 DB 연동은 임시로 PUBLIC)
@@ -174,7 +179,7 @@ playmate-discord-bot/
 | `services/meeting_space.py` | 모임 채널 1개 생성 / 매핑된 채널 하나만 삭제 (공용 카테고리 확보, 삭제 안전 확인) |
 | `services/permissions.py` | 참여자 / 참여 취소 권한 처리 (HOST도 같은 정책) |
 | `services/lifecycle.py` | 7일 무활동 채널 경고 / 24시간 뒤 삭제 정책과 주기 검사 |
-| `services/db_sync.py` | DB polling: 마감된 모임의 채널 생성, 참여자 권한 동기화 |
+| `services/db_sync.py` | DB polling: 웹 삭제 모임의 채널 삭제, 첫 일반 참여자 모임의 채널 생성, 참여자 권한 동기화 |
 | `services/official_channels.py` | 상시 오픈채팅 채널 확인/생성, 삭제 보호 목록 |
 | `handlers/message_handler.py` | 모임 채널(채널 ID 기준) 활동 감지, 삭제 예약 취소와 안내 메시지 |
 | `repositories/meeting_repository.py` | 저장소 경계. 메모리 구현(DB 설정 없을 때)과 PostgreSQL 구현 |
@@ -228,31 +233,37 @@ Bot의 활동 감지와 삭제 대상 추적이 어긋날 수 있습니다. 음�
 
 ## 5. 모임 채널 라이프사이클
 
-### 채널 생성 (모집 마감 시점)
+### 채널 생성 (첫 일반 참여자 확정 시점, #209)
 
 ```text
-모임 생성 (recruits.deadline_at = 모집 마감 시각)
-    ↓  (모집 중에는 Discord 채널 없음)
-deadline_at 도달
+모임 생성 (HOST가 recruit_members에 HOST/JOINED로 등록, 채널 없음)
     ↓
-Bot polling이 "마감이 지났고 채널 행이 없는 모임"을 조회 (재시작/장애로 놓친 모임도 같은 조회로 복구)
+HOST·작성자가 아닌 유효한 참여자가 JOINED (모집 마감 전후 무관)
     ↓
-PENDING 행 선점 (중복 생성 방지) → 최종 JOINED 참여자 조회 (HOST 포함) → 채널 생성 + 권한 → 채널 ID 저장 (SUCCESS)
+Bot polling이 "일반 참여자가 있고 채널 행이 없는 모임"을 조회 (재시작/장애로 놓친 모임도 같은 조회로 복구)
+    ↓
+PENDING 행 선점 (중복 생성 방지) → JOINED 참여자 조회 (HOST 포함) → 채널 생성 + 권한 → 채널 ID 저장 (SUCCESS)
 ```
 
-- 마감 시각은 `deadline_at`입니다. **`deadline_at`이 없는 예전 데이터만** regular는 `regular_start_date` 당일 00:00,
-  short는 `meeting_start` 날짜 00:00을 대신 씁니다. 기준이 전혀 없으면 임의로 지금 만들지 않고
-  `sync_error`가 `MANUAL:`로 시작하는 실패 행을 남깁니다.
+- 유효한 일반 참여자: `recruit_members.status='JOINED'`, `role`이 `HOST`가 아니고 게시글 작성자(`posts.author_member_id`)도 아님,
+  `member_id <> -1`, `members.discord_id`가 숫자 형식(탈퇴 회원 `w<id>`, 비어 있음, 비숫자 제외). 후보 조회·선점·확정 직전 재확인이
+  같은 조건(`_PROVISIONABLE_SQL`)을 씁니다. Discord ID가 있어도 서버 미가입일 수 있습니다: 생성 때는 건너뛰고, 서버에 들어오면
+  권한 동기화가 부여합니다.
+- 채널 행이 이미 있는 모임(SUCCESS, 무활동/웹 삭제 기록, `MANUAL:`/`ABORTED:`)은 다시 만들지 않습니다. 무활동으로 삭제된 채널도 재생성하지 않습니다.
+- 마감 기준은 `deadline_at`입니다. **`deadline_at`이 없는 예전 데이터만** regular는 `regular_start_date` 당일 00:00,
+  short는 `meeting_start` 날짜 00:00을 대신 씁니다. 기준이 전혀 없으면 만들지 않고
+  `sync_error`가 `MANUAL:`로 시작하는 실패 행을 남깁니다 (무활동 보호 기간을 정할 수 없기 때문, 기존 동작 유지).
 - 시각은 Backend와 같은 기준(timezone 없는 한국 시각)으로 비교합니다. `deadline_at`은 프론트가 보낸 한국 시각이 timezone 없이
   저장된 값입니다. Bot은 서버 timezone과 무관하게 KST 시각에서 timezone만 떼서 비교하고, Backend의 마감 후 참여 차단도 같은 기준
   (`kst_now()`)으로 비교합니다. 서버가 UTC로 실행돼도 마감 판단이 9시간 어긋나지 않습니다.
-- **복구에는 기간 제한이 없습니다.** "마감이 지났고, 채널이 아직 없고, 글이 삭제되지 않은 모임"이면 얼마나 오래전에 마감됐든 만듭니다
+- **복구에는 기간 제한이 없습니다.** "일반 참여자가 있고, 채널이 아직 없고, 글이 삭제되지 않은 모임"이면 얼마나 오래된 모임이든 만듭니다
   (7일 같은 값은 회의에서 정한 정책이 아니므로 코드에 고정하지 않았습니다). 대신 과거 데이터가 한꺼번에 채널이 되지 않도록
-  **한 번의 polling에서 5개까지만**(`PLAYMATE_PROVISION_BATCH_LIMIT`) 마감이 오래된 순서로 만들고 나머지는 다음 polling에서 만듭니다.
+  **한 번의 polling에서 5개까지만**(`PLAYMATE_PROVISION_BATCH_LIMIT`) 오래된 모임(recruit_id) 순서로 만들고 나머지는 다음 polling에서 만듭니다.
   Backend의 `state` / 종료 상태가 아직 완전하지 않아 "지금도 채널이 필요한 모임인지"를 정확히 가를 수 없기 때문입니다.
-  **처음 배포할 때** 오래된 모임이 많다면 환경변수 `PLAYMATE_CATCHUP_DAYS=<일>`로 복구 범위를 정할 수 있습니다 (기본값은 제한 없음).
+  **처음 배포할 때** 오래된 모임이 많다면 환경변수 `PLAYMATE_CATCHUP_DAYS=<일>`로 마감이 그보다 오래된 모임을 제외할 수 있습니다 (기본값은 제한 없음).
 - **생성 중 상태 변경 재검증**: 채널을 만든 뒤 SUCCESS로 확정하기 직전에, 같은 트랜잭션에서 `recruits` 행을 잠그고
-  ① 대상 모임 방식 ② 글이 삭제되지 않았는지 ③ `deadline_at`이 지났는지를 다시 확인합니다. 그 사이 마감이 연장되었거나 글이 삭제되었다면
+  ① 대상 모임 방식 ② 글이 삭제되지 않았는지 ③ 일반 참여자가 아직 JOINED인지 다시 확인합니다. Backend 참여/취소는 같은 `recruits` 행을
+  `FOR UPDATE`로 잠그므로 이 확인과 직렬화됩니다. 그 사이 참여자가 모두 취소했거나 글이 삭제되었다면
   SUCCESS로 기록하지 않고 **방금 만든 그 채널만** 삭제합니다 (`sync_error`는 `RECHECK:`, 조건이 다시 맞으면 5분 뒤 자동 재시도).
   모임 방식이 바뀐 경우는 `ABORTED:`, 정리에 실패하면 `MANUAL:`입니다.
 - 참여자는 채널 생성 시점에 한 번 조회해서 권한을 줍니다. 이후에도 polling이 JOINED / CANCELED 변화를 같은 정책으로 반영합니다
@@ -275,6 +286,49 @@ PENDING 행 선점 (중복 생성 방지) → 최종 JOINED 참여자 조회 (HO
 경고 문구: "최근 7일 동안 대화가 없어 이 채널은 삭제 예정입니다. 24시간 이내에 대화가 발생하면 삭제가 자동으로 취소됩니다."
 점검 주기는 24시간 유예를 지키려고 **1시간**입니다 (테스트 모드 1분).
 
+- **모집 중 보호 (#209)**: 채널이 모집 마감 전에 생길 수 있으므로 무활동 기간은 `max(last_activity_at, 모집 마감)`부터 셉니다.
+  모집 중(마감 전)에는 경고/삭제하지 않고, 마감 뒤에도 마감 시점부터 최소 7일 + 24시간 유예가 보장됩니다. 경고 뒤 마감이 미뤄져
+  다시 보호 기간이 되면 예약을 취소하고 "모집 기간이 연장되어 채널 삭제 예약이 취소되었습니다." 메시지를 남깁니다.
+  경고 저장(`record_warning`)과 삭제 직전 최종 확인(`is_delete_due`, 락 아래)도 같은 조건을 SQL로 다시 봅니다.
+  마감 기준이 없는 예전 채널은 마지막 활동만 기준으로 합니다(기존 동작). 일반 참여자가 모두 취소해도 모임이 삭제되지 않았다면
+  채널은 즉시 지우지 않습니다.
+
+### 웹에서 모임 삭제 (#209)
+
+```text
+웹에서 모임 삭제 (posts.post_status='DELETED', 논리 삭제. recruits / recruit_members / recruit_discord_channels는 보존)
+    ↓  다음 DB polling (10초, 1시간 lifecycle 검사를 기다리지 않음)
+채널 락(프로세스 내 asyncio) → 채널 ID + 주제 표지 확인 후 그 채널 하나만 삭제   ← DB 락·트랜잭션 없음
+    → API로 사라졌는지 확인(NotFound) → 공유 연결의 조건부 UPDATE로 discord_deleted_at 기록
+```
+
+- 삭제된 모임의 채널은 그 즉시 권한 동기화·무활동 관리·활동 감지 대상에서 빠집니다.
+- 웹 삭제는 되돌릴 수 없는 상태이므로 `recruits` 행 락(meeting_lock)을 잡지 않습니다. Discord 호출(429 대기 포함) 동안
+  DB 행 락·전용 연결·열린 트랜잭션이 없어 Backend의 참여/취소(`FOR UPDATE`)를 막지 않습니다. 무활동 관리와는 같은 채널 락으로 직렬화됩니다.
+- Discord 오류(403/429/5xx/조회 불명확/30초 초과)는 기록하지 않고 채널별 backoff(30초 → 최대 300초)로 재시도합니다.
+- Discord에서 지운 뒤 DB 기록이 실패하면 다음 polling이 "이미 없음"을 확인하고 기록합니다. 채널이 이미 없으면 delete 호출 없이 기록합니다.
+- 보호 채널 / 텍스트 채널 아님 / 주제 표지 불일치는 지우지 않고 1시간마다 로그만 남깁니다 (운영자 확인).
+- 확정(SUCCESS) 직후 글이 삭제되는 경합도 다음 polling이 지우므로 고아 채널이 남지 않습니다.
+- 한 번에 5개까지(`PLAYMATE_RETIRE_BATCH_LIMIT`), 나머지는 다음 polling.
+
+### 모임장 회원 탈퇴 (#211)
+
+모임장이 PlayMate 회원 탈퇴하면 Backend(`withdraw_member`)가 같은 트랜잭션에서 그 회원이 개설자이자 HOST인
+**일반 모임**(프로그램형 제외)의 글을 `posts.post_status='HOST_WITHDRAWN'`으로 바꾸고 모집을 닫습니다(`recruits.state='CLOSED'`).
+직접 삭제(`DELETED`)와 구분되는 값이라 Bot은 다음처럼 다르게 처리합니다.
+
+| | 직접 삭제 `DELETED` | 모임장 탈퇴 `HOST_WITHDRAWN` |
+|---|---|---|
+| 기존 Discord 채널 | 다음 polling에 삭제 | **유지** (웹 삭제 정리 대상 아님) |
+| 권한 동기화 · 활동 기록 · 잔여 권한 감사 | 제외 | 그대로 |
+| 무활동 경고/삭제 (모집 마감 보호, 7일, 24시간 유예) | 제외 (이미 삭제) | 그대로 적용 |
+| 신규 채널 생성 · 실패 재시도 · MANUAL 기록 | 안 함 | **안 함** |
+
+- 조건은 두 개로 나뉩니다: 채널 관리는 `_post_alive`(DELETED만 제외), 채널 생성은 `_POST_OPEN_SQL`(DELETED, HOST_WITHDRAWN 제외).
+- 채널 생성 확정(`_complete_atomically`)은 `recruits` 행 락을 먼저 단독 문장으로 잡고 조건은 다음 문장에서 확인합니다.
+  탈퇴도 `recruits` 행을 먼저 `FOR UPDATE`로 잠그므로, 탈퇴가 먼저 확정되면 확정을 거부하고 방금 만든 채널만 정리하며(RECHECK),
+  확정이 먼저면 기존 채널로 유지됩니다.
+
 - Bot 메시지는 활동으로 세지 않습니다. 활동 감지는 `message.channel.id`로 모임을 찾습니다.
 - 상태 변경은 목적별 **조건부 UPDATE**로만 하므로, 오래된 값이 최신 활동을 덮어쓰지 못합니다.
 - 경고 메시지를 보내지 못하면(권한 없음 등) 삭제 예약을 저장하지 않고 다음 주기에 다시 시도합니다.
@@ -283,7 +337,7 @@ PENDING 행 선점 (중복 생성 방지) → 최종 JOINED 참여자 조회 (HO
   어느 하나라도 맞지 않으면 삭제하지 않고 삭제 완료로도 기록하지 않습니다.
 - 채널이 캐시에 없다는 것은 "없음"의 근거가 아닙니다. `fetch_channel`로 확인하고, Forbidden / HTTP 오류 / 타임아웃은
   "삭제 미완료"로 취급합니다. `discord_deleted_at`은 API가 NotFound를 돌려준 뒤에만 기록합니다.
-- **모임 방식 변경 직렬화 (DB row lock, 채널 삭제만)**: 채널 삭제는 `recruits` 행에 `SELECT ... FOR SHARE`를 잡은 트랜잭션 안에서
+- **모임 방식 변경 직렬화 (DB row lock, 무활동 채널 삭제만)**: 무활동 채널 삭제는 `recruits` 행에 `SELECT ... FOR SHARE`를 잡은 트랜잭션 안에서
   실행합니다. 작업이 끝날 때까지 락을 유지하므로 Backend의 모임 방식 변경 UPDATE는 그동안 대기하고, 이미 대상이 아니게 commit되었다면
   Bot은 락을 얻은 뒤 이를 확인하고 Discord를 건드리지 않습니다. **참여자 권한 동기화는 이 락을 쓰지 않습니다**(아래 "참여자 권한 동기화"
   참고). 타임아웃은 세 가지로 구분됩니다.
@@ -351,7 +405,7 @@ tzdata 2026.5           (Asia/Seoul 시간대. 일부 리눅스 이미지는 시
 운영 DB 계정은 `recruit_discord_channels`와 `recruits`/`posts`/`recruit_members`/`members`를 조회·수정할 수 있어야 하고,
 `recruits`에 대한 `SELECT ... FOR SHARE`(UPDATE 권한)가 필요합니다
 (SUCCESS 확정과 삭제가 recruit_mode 변경과 엇갈리지 않게 행을 잠그기 위함).
-채널 삭제의 락 세션은 DB 연결을 하나 더 사용합니다 (삭제는 순차 처리라 동시에 1개). 참여자 권한 동기화는 전용 연결을 열지 않습니다.
+무활동 채널 삭제의 락 세션은 DB 연결을 하나 더 사용합니다 (삭제는 순차 처리라 동시에 1개). 웹 삭제 모임의 채널 삭제는 공유 연결만 씁니다. 참여자 권한 동기화는 전용 연결을 열지 않습니다.
 Bot의 동시 DB 연결은 보통 3개입니다: 모임 공유 연결 1, 알림/HOT/취업 공지 연결 1, 삭제 락 연결 1 (삭제 중에만).
 
 ### Discord Bot 준비

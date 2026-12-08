@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { getMyActivities, getMyLikes } from '../../services/mypageApi'
 import { getMyScraps, NEWS_SCRAP_LIMIT } from '../../services/myScrapsApi'
 import { formatKstDateTime } from '../../utils/scrapTime'
+import { getMyMeetupView } from '../../utils/myMeetupStatus'
 
 const PAGE_SIZE = 10
 
@@ -90,15 +91,6 @@ function getDisplay(type, item) {
       }
     default:
       return { title: '', description: '', meta: '' }
-  }
-}
-
-function getMeetupStatus(state) {
-  switch (String(state || '').toUpperCase()) {
-    case 'OPEN': return '모집 중'
-    case 'CLOSED':
-    case 'CLOSE': return '모집 마감'
-    default: return state || '상태 미정'
   }
 }
 
@@ -253,27 +245,33 @@ export default function MyActivity({ onOpenMeetup, onOpenPost }) {
         ) : activeTab === 'meetups' ? (
           <div className="mypage-meetup-grid">
             {items.map((item) => {
-              const isOpen = String(item.state || '').toUpperCase() === 'OPEN'
+              const { label: statusLabel, isOpen, linkable } = getMyMeetupView(item)
               const isHost = String(item.role || '').toUpperCase() === 'HOST'
+              // 모임장 탈퇴로 상세를 볼 수 없는 모임은 참여 기록만 보여 주고 상세로 이동하지 않는다.
+              const linkProps = linkable
+                ? {
+                    role: 'link',
+                    tabIndex: 0,
+                    title: '모임 상세 보기',
+                    onClick: () => openMeetup(item.recruit_id),
+                    onKeyDown: (event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        openMeetup(item.recruit_id)
+                      }
+                    },
+                  }
+                : {}
               return (
                 <article
                   key={item.recruit_id}
-                  className="mypage-meetup-card"
-                  role="link"
-                  tabIndex={0}
-                  title="모임 상세 보기"
-                  onClick={() => openMeetup(item.recruit_id)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault()
-                      openMeetup(item.recruit_id)
-                    }
-                  }}
+                  className={linkable ? 'mypage-meetup-card' : 'mypage-meetup-card is-unavailable'}
+                  {...linkProps}
                 >
                   <div className="mypage-meetup-top">
                     <span className="mypage-meetup-category">{getMeetupCategory(item.category)}</span>
                     <span className={isOpen ? 'mypage-meetup-status open' : 'mypage-meetup-status'}>
-                      {isOpen ? '● ' : ''}{getMeetupStatus(item.state)}
+                      {isOpen ? '● ' : ''}{statusLabel}
                     </span>
                   </div>
                   <h3>{item.title}</h3>

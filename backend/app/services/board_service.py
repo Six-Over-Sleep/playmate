@@ -310,9 +310,14 @@ def list_boards(member_id: int | None = None) -> list[dict[str, Any]]:
     with db_cursor(read_only=True) as cursor:
         boards = repository.list_boards(cursor, member_id)
         if member_id is None:
-            return [b for b in boards if b.get("scope_type", "LEGACY") == "LEGACY"]
+            return [
+                {**b, "can_delete": False}
+                for b in boards
+                if b.get("scope_type", "LEGACY") == "LEGACY"
+            ]
 
         member = _get_board_member(cursor, member_id)
+        is_admin = _is_admin(member)
         needs_enrollment = any(
             b.get("scope_type", "LEGACY") != "LEGACY" for b in boards
         )
@@ -327,9 +332,10 @@ def list_boards(member_id: int | None = None) -> list[dict[str, Any]]:
             )
             # 공지사항은 별도의 관리자 전용 작성 정책을 유지합니다.
             if board.get("name") == "공지사항":
-                board["can_write"] = (
-                    (member.get("role_code") or "").strip().upper() == "ADMIN"
-                )
+                board["can_write"] = is_admin
+            # 관리자는 회원이 만든 일반 게시판만 삭제할 수 있다(069).
+            deletable = bool(board.pop("deletable", False))
+            board["can_delete"] = is_admin and deletable
             visible.append(board)
         return visible
 
@@ -358,6 +364,31 @@ def create_board(
 
 
 
+
+
+def _is_admin(member: dict[str, Any] | None) -> bool:
+    return bool(member) and (member.get("role_code") or "").strip().upper() == "ADMIN"
+
+
+def delete_board(board_id: int, member_id: int) -> None:
+    """관리자가 회원이 만든 게시판을 논리 삭제한다. 그 게시판의 게시글도 함께 숨긴다.
+
+    관리자가 아니면 403, 없거나 이미 삭제됐으면 404, 운영 게시판이면 409이다.
+    """
+    with db_cursor(commit=True) as cursor:
+        member = _get_board_member(cursor, member_id)
+        if not _is_admin(member):
+            raise HTTPException(status_code=403, detail="게시판은 관리자만 삭제할 수 있습니다.")
+        board = repository.get_board_for_delete(cursor, board_id)
+        if board is None:
+            raise HTTPException(status_code=404, detail="게시판을 찾을 수 없습니다.")
+        if not board["deletable"]:
+            raise HTTPException(status_code=409, detail="운영 게시판은 삭제할 수 없습니다.")
+        hidden_posts = repository.soft_delete_board(cursor, board_id, member_id)
+    logger.info(
+        "관리자 게시판 삭제: board_id=%s admin_member_id=%s hidden_posts=%s",
+        board_id, member_id, hidden_posts,
+    )
 
 
 def get_board(board_id: int, member_id: int | None = None) -> dict[str, Any]:
@@ -628,6 +659,10 @@ def like_post(
         # 1. 게시글 존재 여부 확인
         _require_post(cursor, board_id, post_id)
 
+        # 본인 글에는 좋아요를 누를 수 없다 (취소는 허용)
+        if repository.get_post_author_id(cursor, post_id) == member_id:
+            raise HTTPException(status_code=403, detail=OWN_POST_LIKE_MESSAGE)
+
         # 2. 좋아요 등록
         # 처음 등록하면 True, 중복 요청이면 False
         is_new_like = repository.like_post(
@@ -654,6 +689,37 @@ def unlike_post(board_id: int, post_id: int, member_id: int) -> dict[str, Any]:
         _require_post(cursor, board_id, post_id)
         repository.unlike_post(cursor, post_id, member_id)
         return repository.get_post_like(cursor, post_id, member_id)
+
+
+OWN_POST_LIKE_MESSAGE = "내가 쓴 글은 공감할 수 없습니다."
+OWN_COMMENT_LIKE_MESSAGE = "내가 쓴 댓글은 공감할 수 없습니다."
+
+
+def _require_likeable_comment(cursor, comment_id: int, member_id: int) -> dict[str, Any]:
+    """게시판 댓글인지와 읽기 권한을 확인한다. 모임·취업 댓글이나 삭제 댓글은 404."""
+    comment = repository.get_board_comment_for_like(cursor, comment_id)
+    if comment is None:
+        raise HTTPException(status_code=404, detail="댓글을 찾을 수 없습니다.")
+    _require_board_reader(cursor, comment["board_id"], member_id)
+    return comment
+
+
+def like_comment(comment_id: int, member_id: int) -> dict[str, Any]:
+    """게시판 댓글 좋아요. 본인 댓글은 403, 중복 요청은 현재 상태를 반환한다. XP·알림은 없다."""
+    with db_cursor(commit=True) as cursor:
+        comment = _require_likeable_comment(cursor, comment_id, member_id)
+        if comment["author_member_id"] == member_id:
+            raise HTTPException(status_code=403, detail=OWN_COMMENT_LIKE_MESSAGE)
+        repository.like_comment(cursor, comment_id, member_id)
+        return repository.get_comment_like(cursor, comment_id, member_id)
+
+
+def unlike_comment(comment_id: int, member_id: int) -> dict[str, Any]:
+    """게시판 댓글 좋아요 취소. 누른 적이 없어도 성공한다."""
+    with db_cursor(commit=True) as cursor:
+        _require_likeable_comment(cursor, comment_id, member_id)
+        repository.unlike_comment(cursor, comment_id, member_id)
+        return repository.get_comment_like(cursor, comment_id, member_id)
 
 
 def scrap_post(board_id: int, post_id: int, member_id: int) -> dict[str, Any]:

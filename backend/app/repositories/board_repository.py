@@ -114,9 +114,13 @@ def list_boards(cursor, member_id: int | None = None) -> list[dict[str, Any]]:
                    b.course_code, b.cohort,
                    b.scope_type, b.institution_id, b.program_id, b.cohort_id,
                    b.read_policy, b.write_policy,
+                   (b.created_by IS NOT NULL AND NOT COALESCE(b.is_default, FALSE)
+                    AND b.course_code IS NULL AND b.scope_type = 'LEGACY'
+                    AND b.board_name <> '공지사항') AS deletable,
                    b.created_at::timestamptz AS created_at
             FROM boards AS b
             {join}
+            WHERE b.deleted_at IS NULL
             ORDER BY CASE WHEN b.board_name = '공지사항' THEN 0 ELSE 1 END,
                      {order} b.is_default DESC, b.created_at, b.board_id
         """, (member_id,) if personalized else ())
@@ -181,12 +185,61 @@ def get_board(cursor, board_id: int) -> dict[str, Any] | None:
             created_at::timestamptz AS created_at
         FROM boards
         WHERE board_id = %s
+          AND deleted_at IS NULL
         """,
         (board_id,),
     )
-    # 해당 게시판이 없으면 fetchone() 결과는 None임
+    # 해당 게시판이 없거나 삭제됐으면 fetchone() 결과는 None임
     row = cursor.fetchone()
     return row
+
+
+# 관리자 게시판 삭제(논리 삭제, 069). 회원이 만든 일반 게시판만 대상이다.
+# 운영 게시판(공지사항·기본 게시판·과정/기수 게시판·범위 게시판)은 지우지 않는다.
+def get_board_for_delete(cursor, board_id: int) -> dict[str, Any] | None:
+    """삭제 검사용으로 게시판과 삭제 가능 여부를 잠가 조회한다. 없거나 이미 삭제됐으면 None."""
+    cursor.execute(
+        """
+        SELECT
+            board_id AS id,
+            board_name AS name,
+            (created_by IS NOT NULL AND NOT COALESCE(is_default, FALSE)
+             AND course_code IS NULL AND scope_type = 'LEGACY'
+             AND board_name <> '공지사항') AS deletable
+        FROM boards
+        WHERE board_id = %s
+          AND deleted_at IS NULL
+        FOR UPDATE
+        """,
+        (board_id,),
+    )
+    return cursor.fetchone()
+
+
+def soft_delete_board(cursor, board_id: int, admin_member_id: int) -> int:
+    """게시판과 그 게시판의 살아 있는 게시글에 삭제 시각을 기록하고 숨긴 게시글 수를 반환한다."""
+    cursor.execute(
+        """
+        UPDATE boards
+        SET deleted_at = CURRENT_TIMESTAMP,
+            deleted_by = %s,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE board_id = %s
+          AND deleted_at IS NULL
+        """,
+        (admin_member_id, board_id),
+    )
+    cursor.execute(
+        """
+        UPDATE posts
+        SET deleted_at = CURRENT_TIMESTAMP,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE board_id = %s
+          AND deleted_at IS NULL
+        """,
+        (board_id,),
+    )
+    return cursor.rowcount
 
 
 # 특정 게시판의 게시글 목록과 댓글 수, 첨부 이미지를 조회함
@@ -567,6 +620,76 @@ def get_post_like(cursor, post_id: int, member_id: int) -> dict[str, Any]:
     return row
 
 
+# 게시글 작성자 회원 ID (본인 글 좋아요 금지 검사용)
+def get_post_author_id(cursor, post_id: int) -> int | None:
+    cursor.execute("SELECT author_member_id FROM posts WHERE post_id = %s", (post_id,))
+    row = cursor.fetchone()
+    return row["author_member_id"] if row else None
+
+
+# 댓글 좋아요(070). 게시판 글의 살아 있는 댓글만 대상이며 모임·취업 댓글은 제외한다.
+def get_board_comment_for_like(cursor, comment_id: int) -> dict[str, Any] | None:
+    """좋아요 대상 댓글의 작성자와 게시판을 조회한다. 게시판 댓글이 아니거나 삭제됐으면 None.
+
+    댓글 행은 FOR SHARE로 잠가 검사와 저장 사이에 댓글이 삭제되지 않게 한다.
+    """
+    cursor.execute(
+        f"""
+        SELECT
+            c.comment_id,
+            c.author_member_id,
+            p.board_id
+        FROM comments AS c
+        JOIN posts AS p ON p.post_id = c.post_id
+        WHERE c.comment_id = %s
+          AND c.deleted_at IS NULL
+          AND p.board_id IS NOT NULL
+          AND p.post_type = '{BOARD_POST_TYPE}'
+          AND {_board_post_guard()}
+        FOR SHARE OF c
+        """,
+        (comment_id,),
+    )
+    return cursor.fetchone()
+
+
+def like_comment(cursor, comment_id: int, member_id: int) -> bool:
+    """댓글 좋아요를 저장한다. 이미 누른 경우 무시하고 False를 반환한다."""
+    cursor.execute(
+        """
+        INSERT INTO comment_likes (comment_id, member_id)
+        VALUES (%s, %s)
+        ON CONFLICT (comment_id, member_id) DO NOTHING
+        """,
+        (comment_id, member_id),
+    )
+    return cursor.rowcount > 0
+
+
+def unlike_comment(cursor, comment_id: int, member_id: int) -> bool:
+    cursor.execute(
+        "DELETE FROM comment_likes WHERE comment_id = %s AND member_id = %s",
+        (comment_id, member_id),
+    )
+    return cursor.rowcount > 0
+
+
+def get_comment_like(cursor, comment_id: int, member_id: int) -> dict[str, Any]:
+    """댓글 좋아요 수와 회원의 좋아요 여부. 누른 사람 목록은 내보내지 않는다."""
+    cursor.execute(
+        """
+        SELECT
+            %s AS comment_id,
+            (SELECT COUNT(*) FROM comment_likes WHERE comment_id = %s) AS like_count,
+            EXISTS (
+                SELECT 1 FROM comment_likes WHERE comment_id = %s AND member_id = %s
+            ) AS liked_by_me
+        """,
+        (comment_id, comment_id, comment_id, member_id),
+    )
+    return cursor.fetchone()
+
+
 # 게시글 스크랩 저장 (중복 요청은 무시)
 def scrap_post(cursor, post_id: int, member_id: int) -> None:
     """게시글 스크랩을 저장한다. 이미 스크랩한 글은 기본키 충돌을 무시한다."""
@@ -623,7 +746,8 @@ _REPLY_TARGET_COLUMNS = """
             CASE
                 WHEN c.parent_comment_id IS NULL OR target.comment_id IS NULL
                     OR target.deleted_at IS NOT NULL THEN NULL
-                WHEN target.is_anonymous THEN '익명'
+                WHEN target.is_anonymous AND target.author_member_id = p.author_member_id THEN '글쓴이'
+                WHEN target.is_anonymous THEN '익명' || COALESCE(CAST(target_anon.anon_no AS TEXT), '')
                 WHEN target_member.member_status = 'WITHDRAWN' THEN '탈퇴한 사용자'
                 ELSE COALESCE(NULLIF(target_member.nickname, ''), '익명')
             END AS reply_to_author_name,
@@ -636,13 +760,63 @@ _REPLY_TARGET_JOINS = """
             ON target.comment_id = COALESCE(c.reply_to_comment_id, c.parent_comment_id)
         LEFT JOIN members AS target_member
             ON target_member.member_id = target.author_member_id
+        LEFT JOIN anon_rank AS target_anon
+            ON target_anon.author_member_id = target.author_member_id
+"""
+
+# 게시글 안의 익명 작성자 번호(익명1, 익명2 …). 글쓴이는 번호 없이 "글쓴이"로 표시하므로 제외한다.
+# 작성자별 첫 익명 댓글 순서로 매기며, 삭제된 댓글도 포함해 삭제 후에도 다른 사람의 번호가 바뀌지 않는다.
+# {post_id}에는 게시글 ID를 가리키는 SQL 식(자리표시자 포함)을 넣는다.
+_ANON_RANK_CTE = """
+        WITH anon_rank AS (
+            SELECT
+                f.author_member_id,
+                ROW_NUMBER() OVER (ORDER BY f.first_at, f.first_id) AS anon_no
+            FROM (
+                SELECT
+                    ac.author_member_id,
+                    MIN(ac.created_at) AS first_at,
+                    MIN(ac.comment_id) AS first_id
+                FROM comments AS ac
+                JOIN posts AS ap ON ap.post_id = ac.post_id
+                WHERE ac.post_id = {post_id}
+                  AND ac.is_anonymous
+                  AND (ap.author_member_id IS NULL OR ac.author_member_id <> ap.author_member_id)
+                GROUP BY ac.author_member_id
+            ) AS f
+        )
+"""
+
+# 익명 댓글 작성자 표시 이름: 글쓴이는 "글쓴이", 나머지는 게시글 안 번호를 붙인 "익명N".
+_ANON_AUTHOR_NAME = """
+                WHEN c.is_anonymous AND c.author_member_id = p.author_member_id THEN '글쓴이'
+                WHEN c.is_anonymous THEN '익명' || COALESCE(CAST(anon.anon_no AS TEXT), '')
+"""
+
+_ANON_JOINS = """
+        JOIN posts AS p ON p.post_id = c.post_id
+        LEFT JOIN anon_rank AS anon
+            ON anon.author_member_id = c.author_member_id
+"""
+
+
+# 댓글 좋아요 수와 내 좋아요 여부(070). 삭제된 댓글 자리표시는 0·False로 내보낸다.
+# 자리표시자 %s 하나(현재 회원 ID)를 쓴다.
+_COMMENT_LIKE_COLUMNS = """
+            CASE WHEN c.deleted_at IS NOT NULL THEN 0 ELSE (
+                SELECT COUNT(*) FROM comment_likes AS cl WHERE cl.comment_id = c.comment_id
+            ) END AS like_count,
+            (c.deleted_at IS NULL AND EXISTS (
+                SELECT 1 FROM comment_likes AS cl
+                WHERE cl.comment_id = c.comment_id AND cl.member_id = %s
+            )) AS liked_by_me,
 """
 
 
 def list_comments(cursor, post_id: int, member_id: int) -> list[dict[str, Any]]:
     """댓글과 대댓글을 조회한다. 익명 작성자의 정보를 공개하지 않는다."""
     cursor.execute(
-        """
+        _ANON_RANK_CTE.format(post_id="%s") + """
         SELECT
             c.comment_id AS id,
             c.post_id,
@@ -660,7 +834,7 @@ def list_comments(cursor, post_id: int, member_id: int) -> list[dict[str, Any]]:
 
             CASE
                 WHEN c.deleted_at IS NOT NULL THEN ''
-                WHEN c.is_anonymous THEN '익명'
+""" + _ANON_AUTHOR_NAME + """
                 WHEN m.member_status = 'WITHDRAWN' THEN '탈퇴한 사용자'
                 ELSE COALESCE(NULLIF(m.nickname, ''), '익명')
             END AS author_name,
@@ -675,14 +849,18 @@ def list_comments(cursor, post_id: int, member_id: int) -> list[dict[str, Any]]:
                 ELSE c.is_anonymous
             END AS is_anonymous,
 
+            (c.deleted_at IS NULL AND c.is_anonymous
+                AND c.author_member_id = p.author_member_id) AS is_post_author,
+
             c.created_at,
             c.updated_at,
 
             (c.deleted_at IS NULL AND c.author_member_id = %s) AS is_owner,
             (c.deleted_at IS NOT NULL) AS is_deleted,
-""" + _REPLY_TARGET_COLUMNS + """
+""" + _COMMENT_LIKE_COLUMNS + _REPLY_TARGET_COLUMNS + """
         FROM comments AS c
         JOIN members AS m ON m.member_id = c.author_member_id
+""" + _ANON_JOINS + """
         LEFT JOIN comments AS parent
             ON parent.comment_id = c.parent_comment_id
 """ + _REPLY_TARGET_JOINS + """
@@ -707,7 +885,7 @@ def list_comments(cursor, post_id: int, member_id: int) -> list[dict[str, Any]]:
             c.created_at,
             c.comment_id
         """,
-        (member_id, post_id),
+        (post_id, member_id, member_id, post_id),
     )
 
     return [_with_timezone(cursor, row) for row in cursor.fetchall()]
@@ -829,7 +1007,7 @@ def get_reply_target(cursor, comment_id: int) -> dict[str, Any] | None:
 def get_comment(cursor, comment_id: int, member_id: int) -> dict[str, Any] | None:
     """댓글 한 건을 조회한다. 익명 여부와 작성자 권한을 함께 반환한다."""
     cursor.execute(
-        """
+        _ANON_RANK_CTE.format(post_id="(SELECT post_id FROM comments WHERE comment_id = %s)") + """
         SELECT
             c.comment_id AS id,
             c.post_id,
@@ -842,7 +1020,7 @@ def get_comment(cursor, comment_id: int, member_id: int) -> dict[str, Any] | Non
             END AS author_id,
 
             CASE
-                WHEN c.is_anonymous THEN '익명'
+""" + _ANON_AUTHOR_NAME + """
                 WHEN m.member_status = 'WITHDRAWN' THEN '탈퇴한 사용자'
                 ELSE COALESCE(NULLIF(m.nickname, ''), '익명')
             END AS author_name,
@@ -853,18 +1031,19 @@ def get_comment(cursor, comment_id: int, member_id: int) -> dict[str, Any] | Non
             END AS author_avatar_url,
 
             c.is_anonymous,
+            (c.is_anonymous AND c.author_member_id = p.author_member_id) AS is_post_author,
             c.created_at,
             c.updated_at,
 
             (c.author_member_id = %s) AS is_owner,
-""" + _REPLY_TARGET_COLUMNS + """
+""" + _COMMENT_LIKE_COLUMNS + _REPLY_TARGET_COLUMNS + """
         FROM comments AS c
         JOIN members AS m ON m.member_id = c.author_member_id
-""" + _REPLY_TARGET_JOINS + """
+""" + _ANON_JOINS + _REPLY_TARGET_JOINS + """
         WHERE c.comment_id = %s
           AND c.deleted_at IS NULL
         """,
-        (member_id, comment_id),
+        (comment_id, member_id, member_id, comment_id),
     )
 
     return _with_timezone(cursor, cursor.fetchone())

@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 # RecruitMember : 모임 참여 회원 정보를 저장하는 ORM 모델
+from backend.app.models.post import is_hidden_recruit_post
 from backend.app.models.recruit import Recruit, RecruitMember
 
 # recruit_repo : 모임·참여자 조회 및 등록을 담당하는 Repository
@@ -118,7 +119,7 @@ def join_recruit(
             recruit.post_id,
         )
 
-        if post is None or post.post_status == "DELETED":
+        if post is None or is_hidden_recruit_post(post):
             raise HTTPException(
                 status_code=400,
                 detail="삭제된 모임입니다.",

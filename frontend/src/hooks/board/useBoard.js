@@ -7,6 +7,9 @@ import policy, { BOARD_PAGE_SIZE, NOTICE_BOARD_NAME, FREE_BOARD_NAME } from '../
 import { markReplyTargetDeleted } from '../../utils/commentReply'
 import { useLocation, useNavigate } from 'react-router-dom'
 
+export const OWN_POST_LIKE_MESSAGE = '내가 쓴 글은 공감할 수 없습니다.'
+export const OWN_COMMENT_LIKE_MESSAGE = '내가 쓴 댓글은 공감할 수 없습니다.'
+
 /**
  * 게시판의 조회·화면 전환·변경 흐름을 관리한다.
  * 목록은 이 인스턴스의 현재 검색 결과만 재사용하고 변경 후 무효화한다.
@@ -604,6 +607,11 @@ export function useBoard(resetVersion) {
    * 목록 카드도 like_count를 표시하므로 댓글 수처럼 목록 상태를 함께 맞춘다.
    */
   function toggleLike() {
+    // 본인 글은 요청하지 않고 안내만 한다. 예전에 눌러 둔 좋아요의 취소는 허용한다.
+    if (post?.is_owner && !post.liked_by_me) {
+      notify(OWN_POST_LIKE_MESSAGE)
+      return null
+    }
     return mutate(
       () => post.liked_by_me
         ? boardApi.unlikePost(board.id, post.id)
@@ -701,6 +709,27 @@ export function useBoard(resetVersion) {
     )
   }
 
+  /**
+   * 게시판 댓글 좋아요 등록·취소. 서버가 돌려준 개수·여부만 해당 댓글에 반영한다.
+   * 본인 댓글은 요청하지 않고 안내만 한다(취소는 허용).
+   */
+  function toggleCommentLike(id) {
+    const target = comments.find((item) => item.id === id)
+    if (!target || target.is_deleted) return null
+    if (target.is_owner && !target.liked_by_me) {
+      notify(OWN_COMMENT_LIKE_MESSAGE)
+      return null
+    }
+    return mutate(
+      () => target.liked_by_me ? boardApi.unlikeComment(id) : boardApi.likeComment(id),
+      (result) => applyComments(comments.map((item) => (
+        item.id === id
+          ? { ...item, like_count: result.like_count, liked_by_me: result.liked_by_me }
+          : item
+      ))),
+    )
+  }
+
   /** id가 일치하는 댓글만 서버 응답으로 교체한다. 실패 null이면 편집 화면은 닫지 않는다. */
   function editComment(id, body, isAnonymous = undefined) {
     return mutate(
@@ -767,6 +796,23 @@ export function useBoard(resetVersion) {
     setModal(true)
   }
 
+  /** 관리자 전용: 확인 후 게시판을 삭제하고 기본 게시판으로 이동한다. */
+  function deleteBoard(target = board) {
+    if (!target?.can_delete || mutationLock.current) return null
+    if (!window.confirm(`'${target.name}' 게시판을 삭제할까요?
+게시판의 글도 함께 보이지 않게 됩니다.`)) return null
+    const remaining = boards.filter((item) => String(item.id) !== String(target.id))
+    return mutate(() => boardApi.deleteBoard(target.id), () => {
+      setBoards(remaining)
+      notify('게시판을 삭제했습니다.')
+    }).then((result) => {
+      // 변경 잠금이 풀린 뒤에 기본 게시판을 선택한다(selectBoard는 잠금 중에는 동작하지 않는다).
+      const fallback = findDefaultBoard(remaining)
+      if (result && mounted.current && fallback) selectBoard(fallback)
+      return result
+    })
+  }
+
   /** 저장 도중 닫기를 막아 성공·실패 처리의 대상 화면을 유지한다. */
   function closeModal() {
     if (mutationLock.current) return
@@ -779,8 +825,8 @@ export function useBoard(resetVersion) {
     page, sort, hasNext, previewVersion, loadPreview,
     changePage: (next) => { if (!mutationLock.current && next >= 0) loadPosts(board, query, next, paging.current.sort) },
     changeSort: (order) => { if (!mutationLock.current) loadPosts(board, query, 0, order) },
-    selectBoard, searchPosts, openPost, backToList, createBoard, savePost,
+    selectBoard, searchPosts, openPost, backToList, createBoard, deleteBoard, savePost,
     deletePost, addComment, editComment, deleteComment, openEditor,
-    editPost, cancelEditor, openModal, closeModal, toggleLike, toggleScrap, reportPost,
+    editPost, cancelEditor, openModal, closeModal, toggleLike, toggleCommentLike, toggleScrap, reportPost,
   }
 }

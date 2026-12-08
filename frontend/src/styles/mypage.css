@@ -132,6 +132,45 @@
 .pm-mypage--refined .pm-mypage-aside-card .mypage-nav-copy small { font-size: 10px; color: #92a4b8; }
 .pm-mypage--refined .pm-mypage-aside-card .pm-mypage-nav-arrow { font-size: 17px; }
 
+/* PlayMate Discord 서버 가입 링크 (사이드 카드 안, 메뉴 아래) */
+.pm-mypage--refined .pm-mypage-aside-card > .pm-mypage-discord {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px 4px 0;
+  border-top: 1px solid #eaf0f8;
+}
+.pm-mypage--refined .pm-mypage-discord-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pm-mypage--refined .pm-mypage-discord-copy strong { color: #2f4b6b; font-size: 12px; font-weight: 800; }
+.pm-mypage--refined .pm-mypage-discord-copy small {
+  color: #8296ac;
+  font-size: 11px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.pm-mypage--refined .pm-mypage-discord-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #cddff4;
+  border-radius: 11px;
+  background: #edf5ff;
+  color: #376fb2;
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+  transition: background .18s ease, border-color .18s ease;
+}
+.pm-mypage--refined .pm-mypage-discord-button:hover { background: #e3efff; border-color: #adcbf0; }
+.pm-mypage--refined .pm-mypage-discord-button:focus-visible {
+  outline: 3px solid rgba(91, 164, 234, .42);
+  outline-offset: 2px;
+}
+
 /* 대시보드 카드 간격과 중복 제목 정리 */
 .pm-mypage--refined .pm-mypage-main .pm-mypage-content-card {
   min-width: 0;
@@ -312,6 +351,19 @@
   }
   .pm-mypage.mypage-dashboard-v3 .pm-mypage-aside-card .mypage-nav-item { min-width: 0; justify-content: center; }
   .pm-mypage--refined .pm-mypage-aside-card .pm-mypage-nav-arrow { display: none; }
+  .pm-mypage--refined .pm-mypage-aside-card > .pm-mypage-discord {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 0;
+    padding: 12px 0 0;
+  }
+  .pm-mypage--refined .pm-mypage-discord-button { flex: 0 0 auto; }
+}
+@media (max-width: 580px) {
+  .pm-mypage--refined .pm-mypage-aside-card > .pm-mypage-discord { flex-direction: column; align-items: stretch; gap: 10px; }
 }
 @media (max-width: 700px) {
   .pm-mypage--refined .pm-mypage-overview-card .mypage-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -12,7 +12,7 @@ import { formatBoardDate } from '../../utils/board'
 /** 상세 화면을 구성한다. 소유자 표시는 서버 응답을 따르고 실제 인가는 백엔드가 수행한다. */
 export default function PostDetailPage({
   boards, board, post, comments, busy, memberCourse, memberCohort, onSelectBoard, onCreateBoard,
-  onBack, onEdit, onDelete, onLike, onScrap, onReport, onComment, onEditComment, onDeleteComment,
+  onBack, onEdit, onDelete, onLike, onScrap, onReport, onComment, onEditComment, onDeleteComment, onLikeComment,
 }) {
   const canWrite = board.can_write !== false
   const [reportOpen, setReportOpen] = useState(false)
@@ -138,6 +138,7 @@ export default function PostDetailPage({
             busy={busy}
             onEdit={onEditComment}
             onDelete={onDeleteComment}
+            onLike={onLikeComment}
             onReply={onComment}
           />
           {canWrite && <CommentForm busy={busy} onSubmit={onComment} />}

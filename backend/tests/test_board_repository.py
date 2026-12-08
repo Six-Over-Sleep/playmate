@@ -488,15 +488,20 @@ def like_row(post_id=2, like_count=1, liked_by_me=True):
     return dict(post_id=post_id, like_count=like_count, liked_by_me=liked_by_me)
 
 
+# 좋아요를 누르는 회원(1, 7)과 다른 게시글 작성자
+AUTHOR = {"author_member_id": 99}
+
+
 def test_like_post_single_transaction(database):
-    cursor, connection, factory = database([{"exists": 1}, None, like_row()])
+    cursor, connection, factory = database([{"exists": 1}, AUTHOR, None, like_row()])
     assert service.like_post(1, 2, 1) == like_row()
-    sql, params = cursor.queries[1]
+    assert "SELECT author_member_id FROM posts WHERE post_id = %s" in cursor.queries[1][0]
+    sql, params = cursor.queries[2]
     assert "INSERT INTO post_reactions (post_id, member_id, reaction_type)" in sql and "'LIKE'" in sql
     assert "ON CONFLICT (post_id, reaction_type, member_id) DO NOTHING" in sql
     assert "ON CONFLICT (post_id, reaction_type, member_id) DO NOTHING" in sql
     assert params == (2, 1)
-    assert cursor.queries[2][1] == (2, 1, 2)
+    assert cursor.queries[3][1] == (2, 1, 2)
     factory.assert_called_once()
     connection.commit.assert_called_once()
     connection.rollback.assert_not_called()
@@ -505,9 +510,9 @@ def test_like_post_single_transaction(database):
 
 def test_duplicate_like_keeps_single_row(database):
     """이미 좋아요한 글은 기본키 충돌을 무시하므로 오류 없이 같은 상태를 반환한다."""
-    cursor, connection, _ = database([{"exists": 1}, None, like_row(like_count=1)])
+    cursor, connection, _ = database([{"exists": 1}, AUTHOR, None, like_row(like_count=1)])
     assert service.like_post(1, 2, 1)["like_count"] == 1
-    assert "ON CONFLICT (post_id, reaction_type, member_id) DO NOTHING" in cursor.queries[1][0]
+    assert "ON CONFLICT (post_id, reaction_type, member_id) DO NOTHING" in cursor.queries[2][0]
     connection.commit.assert_called_once()
 
 
@@ -523,7 +528,7 @@ def test_unlike_post_without_existing_like(database):
 
 
 def test_like_count_increases_and_decreases(database):
-    database([{"exists": 1}, None, like_row(like_count=3)])
+    database([{"exists": 1}, AUTHOR, None, like_row(like_count=3)])
     assert service.like_post(1, 2, 1)["like_count"] == 3
     database([{"exists": 1}, None, like_row(like_count=2, liked_by_me=False)])
     response = service.unlike_post(1, 2, 1)
@@ -531,11 +536,23 @@ def test_like_count_increases_and_decreases(database):
 
 
 def test_different_members_like_same_post(database):
-    first, _, _ = database([{"exists": 1}, None, like_row(like_count=1)])
+    first, _, _ = database([{"exists": 1}, AUTHOR, None, like_row(like_count=1)])
     service.like_post(1, 2, 1)
-    second, _, _ = database([{"exists": 1}, None, like_row(like_count=2)])
+    second, _, _ = database([{"exists": 1}, AUTHOR, None, like_row(like_count=2)])
     assert service.like_post(1, 2, 7)["like_count"] == 2
-    assert first.queries[1][1] == (2, 1) and second.queries[1][1] == (2, 7)
+    assert first.queries[2][1] == (2, 1) and second.queries[2][1] == (2, 7)
+
+
+def test_like_own_post_is_forbidden(database):
+    """본인 글에는 좋아요를 누를 수 없고 아무것도 저장하지 않는다."""
+    cursor, connection, _ = database([{"exists": 1}, {"author_member_id": 1}])
+    with pytest.raises(HTTPException) as error:
+        service.like_post(1, 2, 1)
+    assert error.value.status_code == 403
+    assert error.value.detail == "내가 쓴 글은 공감할 수 없습니다."
+    assert len(cursor.queries) == 2
+    connection.commit.assert_not_called()
+    connection.rollback.assert_called_once()
 
 
 @pytest.mark.parametrize("method", [service.like_post, service.unlike_post])
@@ -568,7 +585,8 @@ def test_get_post_includes_like_fields(database):
 def test_http_like_service_repository(client, database, method, liked):
     """좋아요 등록·취소의 HTTP→Service→Repository 계약과 커밋을 검증한다."""
     row = like_row(like_count=1 if liked else 0, liked_by_me=liked)
-    _, connection, _ = database([{"exists": 1}, None, row])
+    results = [{"exists": 1}, AUTHOR, None, row] if liked else [{"exists": 1}, None, row]
+    _, connection, _ = database(results)
     response = client.request(method.upper(), "/api/boards/1/posts/2/like")
     assert response.status_code == 200 and response.json() == row
     connection.commit.assert_called_once()
@@ -790,7 +808,7 @@ def test_list_comments_keeps_deleted_parent_with_replies(database):
     cursor, _, _ = database([{"exists": 1}, rows])
     assert service.list_comments(1, 2, 1) == rows
     sql, params = cursor.queries[1]
-    assert params == (1, 2)
+    assert params == (2, 1, 1, 2)
     assert "CASE WHEN c.deleted_at IS NULL THEN c.body ELSE '' END AS body" in sql
     assert "(c.deleted_at IS NULL AND c.author_member_id = %s) AS is_owner" in sql
     assert "r.parent_comment_id = c.comment_id AND r.deleted_at IS NULL" in sql

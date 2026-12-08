@@ -1,18 +1,22 @@
 """공용 DB를 주기적으로 읽어 Discord에 반영한다 (DB polling).
 
-1. 생성: 모집 마감(deadline_at)이 지난 모임에 Discord 채널 하나를 만들고, 그 시점의 최종 참여자에게
-   권한을 준 뒤 채널 ID를 저장한다. 마감 전에는 만들지 않는다. 모임 방식(regular/short)과 무관하다.
-2. 참여자: JOINED에게 권한을 주고 CANCELED의 권한을 회수한다 (HOST도 일반 참여자).
+0. 웹 삭제: 웹에서 삭제된(posts.post_status='DELETED') 모임의 채널을 지우고 discord_deleted_at을 기록한다.
+   모임장 회원 탈퇴로 정리된 모임(post_status='HOST_WITHDRAWN', #211)의 채널은 지우지 않고 계속 관리한다 (새로 만들지는 않는다).
+1. 생성: HOST(작성자)를 뺀 유효한 일반 참여자가 처음 JOINED된 모임에 Discord 채널 하나를 만들고,
+   그 시점의 JOINED 참여자(HOST 포함)에게 권한을 준 뒤 채널 ID를 저장한다. 모집 마감 전후, 모임 방식
+   (regular/short)과 무관하다. HOST 혼자인 모임은 만들지 않는다.
+2. 참여자: JOINED에게 권한을 주고 CANCELED의 권한을 회수한다 (HOST도 일반 참여자). 이미 채널이 있는
+   모임에 나중에 참여한 회원은 여기서 권한을 받는다.
 
-마감을 놓친 모임(Bot 재시작/장애)은 같은 조회가 "마감이 지났고 채널 행이 없는 모임"을 매번 다시
-찾으므로 따로 복구 작업 없이 만들어진다 (기간 제한 없음). 오래된 데이터가 한꺼번에 채널이 되지 않도록
-한 번의 poll에서 config.CHANNEL_PROVISION_BATCH_LIMIT개까지만 만든다.
+놓친 모임(Bot 재시작/장애)은 같은 조회가 "참여자가 있고 채널 행이 없는 모임"을 매번 다시 찾으므로
+따로 복구 작업 없이 만들어진다. 채널 행이 이미 있는 모임(무활동/웹 삭제 기록 포함)은 다시 만들지 않는다.
+한꺼번에 채널이 생기지 않도록 한 번의 poll에서 config.CHANNEL_PROVISION_BATCH_LIMIT개까지만 만든다.
 
 생성 실패 분류 (sync_error):
     - 생성 실패                           -> FAILED (자동 재시도)
     - 마감 기준을 알 수 없음              -> 'MANUAL:' (채널을 만들지 않음, 자동 재시도 안 함)
     - 생성 중 모임 방식이 대상이 아니게 됨  -> 'ABORTED:' (자동 재시도 안 함)
-    - 생성 중 마감 연장 / 글 삭제          -> 'RECHECK:' (채널 정리 후 조건이 다시 맞으면 자동 재시도)
+    - 생성 중 참여 전원 취소 / 글 삭제      -> 'RECHECK:' (채널 정리 후 조건이 다시 맞으면 자동 재시도)
     - 저장 결과 불명 / ID 불일치           -> 'MANUAL:' (채널 유지, 자동 삭제/재생성 안 함)
     - 저장이 확실히 실패                  -> 채널 삭제 후 FAILED
 
@@ -26,6 +30,7 @@ from discord.ext import tasks
 
 from config import (
     CHANNEL_PROVISION_BATCH_LIMIT,
+    CHANNEL_RETIRE_BATCH_LIMIT,
     DEFAULT_VISIBILITY,
     DISCORD_CALL_TIMEOUT_SECONDS,
     GUILD_ID,
@@ -41,10 +46,13 @@ from repositories.meeting_repository import (
     call,
     kst_naive_now,
 )
+from services.lifecycle import _channel_gone, channel_lock
 from services.meeting_space import (
+    DELETE_REFUSED,
     PARTICIPANT_PERMISSIONS,
     create_meeting_channel,
     delete_meeting_channel,
+    delete_meeting_channel_outcome,
     resolve_channel,
 )
 from logging_setup import mask_id
@@ -58,6 +66,10 @@ from services.permissions import (
 
 CHANNEL_NAME_LIMIT = 100  # Discord 채널 이름 최대 길이
 MISSING_MEMBER_BACKOFF = timedelta(minutes=5)  # 서버에 없는 참여자를 다시 조회하기까지의 대기
+# 웹 삭제 정리에서 안전 확인(보호 채널/텍스트 아님/주제 표지 불일치)으로 거부된 채널을 다시 보기까지의 대기.
+# 다시 시도해도 결과가 같으므로 로그만 드물게 남기고 사람이 확인한다 (자동으로 지우지 않는다).
+RETIRE_REFUSED_BACKOFF = timedelta(hours=1)
+RETIRE_DELETE_REASON = "PlayMate 웹에서 모임 삭제"
 
 
 def _is_member_target(target) -> bool:
@@ -122,13 +134,93 @@ class DbSync:
         self._failures: dict[tuple, tuple[int, datetime]] = {}
         # 탈퇴 회원 등 자격 없는 사용자의 잔여 권한 점검 (기본 dry-run, 5분 주기)
         self._audit = StrayPermissionAudit(client, repository, visibility)
+        # 웹 삭제 정리 실패 backoff: 채널 ID -> (연속 실패 횟수, 다시 시도해도 되는 시각). 메모리에만 둔다
+        # (재시작하면 바로 다시 시도한다. 삭제와 기록은 멱등이라 안전하다).
+        self._retire_failures: dict[int, tuple[int, datetime]] = {}
 
-    # -- 1. 모집 마감된 모임 -> Discord 채널 -------------------------------
+    # -- 0. 웹에서 삭제된 모임 -> Discord 채널 삭제 -------------------------------
+    async def retire_deleted_meetings(self, guild: discord.Guild) -> None:
+        """웹에서 삭제된 모임의 채널을 지우고 삭제 완료를 기록한다 (짧은 동기화 주기에서 처리).
+
+        모임마다 채널 락(lifecycle과 같은 asyncio 락) -> 안전 확인 후 채널 하나 삭제(채널 ID + 주제 표지)
+        -> API로 사라졌는지 확인 -> 공유 연결의 조건부 UPDATE로 discord_deleted_at 기록 (DB 락 없음).
+        실제로 사라진 것이 확인되지 않으면 기록하지 않는다. Discord에서 지운 뒤 기록이 실패하면 다음 poll이
+        "이미 없음"을 확인하고 기록한다. 실패는 채널별 지수 backoff(30초 -> 최대 300초)로 재시도하고,
+        안전 확인에서 거부된 채널은 자동으로 지우지 않고 1시간마다 로그만 남긴다.
+        """
+        now = datetime.now(KST)
+        blocked = {cid for cid, (_, until) in self._retire_failures.items() if until > now}
+        # backoff 중인 채널이 배치를 다 차지해 다른 모임이 밀리지 않도록 그만큼 더 읽는다.
+        targets = await call(self.repository.list_deleted_meeting_channels,
+                             CHANNEL_RETIRE_BATCH_LIMIT + len(blocked))
+        listed = {target["channel_id"] for target in targets}
+        if len(targets) < CHANNEL_RETIRE_BATCH_LIMIT + len(blocked):
+            # 목록이 다 나왔다: 더 이상 대상이 아닌 채널의 실패 기록은 지운다.
+            for channel_id in [c for c in self._retire_failures if c not in listed]:
+                del self._retire_failures[channel_id]
+        done = 0
+        for target in targets:
+            recruit_id, channel_id = target["recruit_id"], target["channel_id"]
+            if channel_id in blocked:
+                continue
+            if done >= CHANNEL_RETIRE_BATCH_LIMIT:
+                print(f"[웹 삭제 정리] 한 번에 {CHANNEL_RETIRE_BATCH_LIMIT}개까지만 처리, 남은 모임은 다음 poll에서 처리")
+                break
+            done += 1
+            label = f"recruit_id={recruit_id} channel_id={channel_id}"
+            # DB 락(meeting_lock)은 잡지 않는다: Discord API(429 대기 포함)를 기다리는 동안 recruits 행 락과 전용
+            # 연결을 붙잡으면 같은 모임의 Backend 요청(lock_timeout 없음, pool max_overflow=0)이 함께 묶인다.
+            # 글이 이미 삭제된 모임이라 모임 방식 변경과 직렬화할 필요가 없고, 같은 채널의 lifecycle 작업과는
+            # 채널 락으로 직렬화한다. 기록은 Discord에서 사라진 것을 확인한 뒤 조건부 UPDATE 한 번이다.
+            async with channel_lock(channel_id):
+                try:
+                    outcome = await asyncio.wait_for(
+                        self._retire_channel(guild, recruit_id, channel_id), DISCORD_CALL_TIMEOUT_SECONDS,
+                    )
+                    if outcome == "confirmed_gone":
+                        recorded = await call(self.repository.mark_deleted, channel_id, datetime.now(KST))
+                        outcome = "recorded" if recorded else "not_recorded"
+                except asyncio.TimeoutError:
+                    outcome = "timeout"
+                except Exception as error:  # DB 오류 등: Discord에서 이미 지웠어도 다음 poll이 "이미 없음"으로 복구한다
+                    outcome = f"error {type(error).__name__}"
+            if outcome == "recorded":
+                self._retire_failures.pop(channel_id, None)
+                print(f"[웹 삭제 정리] 삭제된 모임의 채널 삭제 완료 {label}")
+            elif outcome == "not_recorded":
+                self._retire_failures.pop(channel_id, None)
+                print(f"[웹 삭제 정리] 삭제 기록 0행(이미 기록됨/대상 아님) {label}")
+            elif outcome in DELETE_REFUSED:
+                count = self._retire_failures.get(channel_id, (0, now))[0] + 1
+                self._retire_failures[channel_id] = (count, now + RETIRE_REFUSED_BACKOFF)
+                print(f"[웹 삭제 정리] 안전 확인에서 거부({outcome}), 자동 삭제하지 않음. 운영자 확인 필요 {label}")
+            else:
+                count = self._retire_failures.get(channel_id, (0, now))[0] + 1
+                delay = min(SYNC_BACKOFF_BASE_SECONDS * 2 ** (count - 1), SYNC_BACKOFF_MAX_SECONDS)
+                self._retire_failures[channel_id] = (count, now + timedelta(seconds=delay))
+                print(f"[웹 삭제 정리] 삭제 실패/불명({outcome}) 연속 {count}회 → {delay}초 후 재시도 {label}")
+
+    async def _retire_channel(self, guild, recruit_id: int, channel_id: int) -> str:
+        """Discord 쪽만: 안전 확인 후 채널 하나 삭제 -> API로 사라졌는지 확인. DB 연결·락을 쓰지 않는다.
+
+        사라진 것이 API(NotFound)로 확인되면 "confirmed_gone", 아니면 실패/거부 사유 문자열.
+        """
+        outcome = await delete_meeting_channel_outcome(
+            guild, channel_id, recruit_id, PROTECTED_CHANNEL_IDS, reason=RETIRE_DELETE_REASON,
+        )
+        if outcome in DELETE_REFUSED:
+            return outcome
+        # 삭제 호출의 반환값이나 캐시를 믿지 않고 API로 다시 확인한다 (NotFound일 때만 사라진 것으로 본다).
+        if not await _channel_gone(guild, channel_id):
+            return outcome if outcome not in ("deleted", "gone") else "still_present"
+        return "confirmed_gone"
+
+    # -- 1. 첫 일반 참여자가 확정된 모임 -> Discord 채널 -------------------------------
     async def provision_meetings(self, guild: discord.Guild) -> None:
-        """마감이 지난 모임마다 선점 -> 채널 생성 -> 대상 재확인 -> ID 저장(SUCCESS) 순서로 처리한다.
+        """채널을 만들 모임마다 선점 -> 채널 생성 -> 대상 재확인 -> ID 저장(SUCCESS) 순서로 처리한다.
 
-        마감 시각은 deadline_at이고, 없는 예전 데이터만 시작일 당일 00:00이다. 기준이 전혀 없으면
-        채널을 만들지 않고 'MANUAL:' 실패 행을 남긴다 (임의로 지금 만들지 않는다).
+        대상은 HOST·작성자를 뺀 유효한 일반 참여자가 JOINED된 모임이다 (마감 전후 무관). 마감 기준
+        (deadline_at, 없는 예전 데이터는 시작일)이 전혀 없으면 채널을 만들지 않고 'MANUAL:' 실패 행을 남긴다.
         실패는 모임별로 기록하고 다음 모임으로 넘어간다 (분류는 모듈 docstring 참고).
         추적되지 않는 채널이 남거나 중복 생성되지 않는 것이 목적이다.
         """
@@ -147,7 +239,7 @@ class DbSync:
         for recruit in batch:
             recruit_id = recruit["recruit_id"]
             if not await call(repo.claim_provisioning, recruit_id, now):
-                continue  # 마감이 미뤄졌거나 삭제됨, 또는 다른 worker/이전 주기가 이미 처리 중
+                continue  # 참여자가 모두 취소했거나 삭제됨, 또는 다른 worker/이전 주기가 이미 처리 중
 
             name = (recruit.get("title") or "").strip() or f"모임-{recruit_id}"
             name = name[:CHANNEL_NAME_LIMIT]
@@ -163,7 +255,7 @@ class DbSync:
                 continue
 
             try:
-                # SUCCESS로 확정하는 SQL이 같은 트랜잭션에서 모임 상태를 다시 확인한다 (대상 방식, 글 미삭제, 마감 경과).
+                # SUCCESS로 확정하는 SQL이 같은 트랜잭션에서 모임 상태를 다시 확인한다 (대상 방식, 글 미삭제, 일반 참여자 확정).
                 await call(repo.complete_provisioning, recruit_id, channel.id, datetime.now(KST))
             except ProvisioningRejected as rejected:
                 # 채널을 만드는 동안 모임이 바뀌었다: SUCCESS로 기록하지 않고 방금 만든 이 채널만 정리한다.
@@ -178,9 +270,9 @@ class DbSync:
                         recruit_id, "ABORTED: 생성 중 recruit_mode가 채널 대상이 아니게 되어 채널 정리",
                     )
                 else:
-                    # 마감 연장이나 글 삭제: 조건이 다시 맞으면(마감 도달, 글 복구) 자동 재시도 대상이다.
+                    # 참여자 전원 취소나 글 삭제: 조건이 다시 맞으면(새 참여자 확정) 자동 재시도 대상이다.
                     await self._record_failure(
-                        recruit_id, "RECHECK: 생성 중 마감 연장 또는 글 삭제로 채널 정리, 조건이 다시 맞으면 재시도",
+                        recruit_id, "RECHECK: 생성 중 참여자 전원 취소 또는 글 삭제로 채널 정리, 조건이 다시 맞으면 재시도",
                     )
                 continue
             except ProvisioningUnconfirmed as error:
@@ -317,11 +409,15 @@ class DbSync:
 
     # -- 한 번의 동기화 ---------------------------------------------------------------
     async def run_once(self) -> None:
-        """채널 생성 -> 참여자 권한 -> 잔여 권한 점검 -> 활동 감지 대상 목록 갱신."""
+        """웹 삭제 정리 -> 채널 생성 -> 참여자 권한 -> 잔여 권한 점검 -> 활동 감지 대상 목록 갱신."""
         guild = self.client.get_guild(GUILD_ID)
         if guild is None:
             print("Discord 서버를 찾을 수 없습니다.")
             return
+        try:
+            await self.retire_deleted_meetings(guild)
+        except Exception as error:  # 삭제 정리 실패가 채널 생성/권한 동기화를 막으면 안 된다
+            print(f"[웹 삭제 정리] 이번 정리 실패, 다음 주기에 재시도: {error!r}")
         await self.provision_meetings(guild)
         await self.sync_participants(guild)
         try:

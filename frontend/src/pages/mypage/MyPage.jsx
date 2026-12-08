@@ -7,6 +7,7 @@ import MyPageXPLog from '../../components/mypage/MyPageXPLog'
 import MyPageActivityOverview from '../../components/mypage/MyPageActivityOverview'
 import MyActivity from '../../components/mypage/MyActivity'
 import CareerSpecCard from '../../components/mypage/CareerSpecCard'
+import MyPageDiscordLink from '../../components/mypage/MyPageDiscordLink'
 
 const MENU = [
   { id: 'activity', label: '내 활동', description: '게시글과 활동 기록' },
@@ -46,6 +47,7 @@ export default function MyPage({ onOpenMeetup, onOpenPost, avatarUrl, onWithdraw
                 </button>
               ))}
             </nav>
+            <MyPageDiscordLink />
             <div className="pm-mypage-account-footer">
               <button type="button" className="pm-mypage-withdraw-button" onClick={() => onWithdraw?.()}>
                 회원 탈퇴

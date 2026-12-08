@@ -46,6 +46,8 @@ class BoardResponse(BaseModel):
     read_policy: Literal["SCOPE_ONLY", "ALL_VERIFIED"] = "SCOPE_ONLY"
     write_policy: Literal["SCOPE_ONLY", "STAFF_ONLY"] = "SCOPE_ONLY"
     can_write: bool = True
+    # 현재 회원(관리자)이 이 게시판을 삭제할 수 있는지
+    can_delete: bool = False
     is_my_course: bool = False
     created_at: datetime
 
@@ -117,6 +119,13 @@ class PostLikeResponse(BaseModel):
     liked_by_me: bool
 
 
+# 댓글 좋아요 등록·취소 후 반환하는 데이터
+class CommentLikeResponse(BaseModel):
+    comment_id: int
+    like_count: int
+    liked_by_me: bool
+
+
 # 스크랩 등록·취소 후 반환하는 데이터 (스크랩 수는 제공하지 않음)
 class PostScrapResponse(BaseModel):
     post_id: int
@@ -161,6 +170,8 @@ class CommentResponse(BaseModel):
 
     # 익명 여부
     is_anonymous: bool = False
+    # 게시글 작성자가 단 익명 댓글인지 ("익명(글쓴이)" 강조 표시용, 실명 댓글은 항상 False)
+    is_post_author: bool = False
 
     created_at: datetime
     updated_at: datetime
@@ -168,3 +179,7 @@ class CommentResponse(BaseModel):
 
     # 삭제된 부모 댓글 여부
     is_deleted: bool = False
+
+    # 댓글 좋아요 수와 현재 회원의 좋아요 여부 (삭제 댓글은 0/False)
+    like_count: int = 0
+    liked_by_me: bool = False

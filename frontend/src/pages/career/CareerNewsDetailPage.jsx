@@ -85,7 +85,13 @@ export default function CareerNewsDetailPage({ news, onBack, saved, saving = fal
                         disabled={saving || (hidden && !saved)}
                         aria-pressed={Boolean(saved)}
                     >
-                        {saved ? '♥ 스크랩됨' : '♡ 스크랩'}
+                        <svg width="16" height="16" viewBox="0 0 24 24"
+                            fill={saved ? 'currentColor' : 'none'} stroke="currentColor"
+                            strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"
+                            style={{ verticalAlign: 'middle' }} aria-hidden="true">
+                            <path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1Z" />
+                        </svg>
+                        {' '}{saved ? '스크랩됨' : '스크랩'}
                     </button>
                     {link ? (
                         <a

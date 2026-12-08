@@ -1,0 +1,409 @@
+# 맛집 API 가이드 (Issue #228)
+
+> **API 계약 확정안 — 구현 예정.** 이 문서의 Router·Service는 아직 구현되지 않았다. 지금 호출하면 404다.
+> 요청·응답 형식은 `backend/app/schemas/restaurant.py`(Pydantic)와 `database/sql/071_restaurants.sql`에 맞춰 두었으며,
+> Frontend는 이 계약으로 화면과 목업을 먼저 개발할 수 있다. 계약이 바뀌면 이 문서를 먼저 고친다.
+
+## 1. 공통 규칙
+
+| 항목 | 내용 |
+|---|---|
+| 기본 경로 | `/api/restaurants` |
+| 인증 | **모든 API 로그인 필요.** 기존 PlayMate 세션 쿠키(Discord 로그인). `apiRequest`에 `credentials: 'include'` |
+| 미로그인 / 세션 만료 | `401` `{"detail": "로그인이 필요합니다."}` 또는 `{"detail": "유효하지 않은 로그인 세션입니다."}` |
+| 오류 형식 | `{"detail": "메시지"}`. 입력 검증 실패(422)는 FastAPI 기본 형식 `{"detail": [{"loc": [...], "msg": "...", "type": "..."}]}` (`apiClient`가 두 형식 모두 처리) |
+| 시각 | ISO 8601 문자열, 시간대 없음 (기존 게시글·스크랩 시각과 같은 DB 기준). 예: `"2026-12-09T14:03:21"` |
+| 페이지 | `page`(1부터), `page_size`(1~50) → 응답 `total`(전체 개수), `page`, `page_size`. 마지막 페이지: `page * page_size >= total` |
+| nullable 표기 | 아래 표의 `?`는 `null`이 올 수 있다는 뜻 |
+
+**공개 음식점**: 일반 목록·상세·후기 API에는 운영자가 공개(`visibility=VISIBLE`)했고 인허가가 확인된(`business_status=LICENSE_ACTIVE`) 음식점만 나온다.
+초기 공개 범위는 교육장 기준 **직선거리 1km 이내 + 인허가 확인** 음식점이다 (원본 데이터 기준 124곳 후보, 적재 전).
+비공개·폐업·인허가 미확인 음식점은 목록에서 빠지고 상세·후기 API는 404다. 단, **내가 이미 스크랩한 음식점은 마이페이지 스크랩 목록에 남고 스크랩 취소도 된다**.
+
+**데이터 안내 문구 (화면 표시 권장)**
+- 예상 도보시간은 **실제 길찾기 경로가 아니라 교육장에서의 직선거리**를 분당 67m로 나눈 추정값이다 (`max(1, ceil(distance_m / 67))`).
+- "인허가 확인"은 공공데이터(식품안전나라)의 인허가가 확인됐다는 뜻이지 **현재 영업 중이라는 보장이 아니다**.
+- 가격대·추천 메뉴·영업시간은 외부 데이터 이용 허가를 확인하기 전까지 **모두 null일 수 있다**. 값이 있어도 수집 시점 기준이다.
+- 별점·후기는 **PlayMate 수강생 후기만** 집계한다. 카카오 평점·리뷰·사진은 제공하지 않는다. 다른 후기는 `kakao_place_url`(카카오맵)로 안내한다.
+
+## 2. 공통 타입
+
+### RestaurantSummary (목록·홈 미리보기 한 건)
+
+| 필드 | 타입 | null | 설명 |
+|---|---|---|---|
+| `restaurant_id` | int | | 내부 ID (상세·후기·스크랩 경로에 사용) |
+| `name` | string | | 가게명 |
+| `category_code` | string | | `KOREAN` `CHINESE` `JAPANESE` `WESTERN` `SNACK` `CAFE` `GROUP_DINING` `ETC` |
+| `category_name` | string | | 한식 / 중식 / 일식 / 양식 / 분식 / 카페 / 회식 / 기타 |
+| `road_address` | string | ? | 도로명 주소 |
+| `distance_m` | int | | 교육장 기준 직선거리(m) |
+| `walk_minutes` | int | | 예상 도보시간(분, 1 이상, 직선거리 추정) |
+| `price_range` | string | ? | 예: `"8,000원 ~ 30,000원"`, `"7,500원"` |
+| `recommended_menu` | string | ? | 예: `"짬뽕 10,000원"` (가격이 붙지 않을 수도 있다) |
+| `rating_avg` | number | ? | 수강생 평균 별점, 소수 첫째 자리 (1.0~5.0). **후기가 없으면 null** |
+| `review_count` | int | | 수강생 후기 수. **후기가 없으면 0** |
+| `business_status` | string | | `LICENSE_ACTIVE` (공개 음식점은 항상 이 값) |
+| `kakao_place_url` | string | | `https://place.map.kakao.com/{카카오 장소 ID}` — "카카오맵 후기 보러 가기" 버튼 |
+| `scrapped_by_me` | bool | | 현재 로그인 회원의 스크랩 여부 |
+
+### Review (수강생 후기 한 건)
+
+| 필드 | 타입 | null | 설명 |
+|---|---|---|---|
+| `review_id` | int | | |
+| `rating` | int | | 1~5 |
+| `content` | string | | 앞뒤 공백이 제거된 본문, 1~500자 |
+| `author_id` | int | ? | 탈퇴 회원이면 null |
+| `author_name` | string | | 닉네임. 탈퇴 회원은 `"탈퇴한 사용자"` (기존 커뮤니티 방식, 익명 후기 없음) |
+| `author_avatar_url` | string | ? | 프로필 이미지. 없거나 탈퇴 회원이면 null |
+| `is_owner` | bool | | 내가 쓴 후기인지 (수정·삭제 버튼 표시) |
+| `created_at` | string | | 작성 시각 |
+| `updated_at` | string | | 마지막 수정 시각 (수정하지 않았으면 `created_at`과 같다) |
+
+## 3. API 목록
+
+| # | Method | Endpoint | 기능 |
+|---|---|---|---|
+| 1 | GET | `/api/restaurants` | 음식점 목록 (홈 미리보기 겸용) |
+| 2 | GET | `/api/restaurants/categories` | 음식 종류 목록 |
+| 3 | GET | `/api/restaurants/{restaurant_id}` | 음식점 상세 |
+| 4 | GET | `/api/restaurants/{restaurant_id}/reviews` | 후기 목록 |
+| 5 | POST | `/api/restaurants/{restaurant_id}/reviews` | 후기 작성 |
+| 6 | PATCH | `/api/restaurants/{restaurant_id}/reviews/{review_id}` | 후기 수정 |
+| 7 | DELETE | `/api/restaurants/{restaurant_id}/reviews/{review_id}` | 후기 삭제 |
+| 8 | PUT | `/api/restaurants/{restaurant_id}/scrap` | 스크랩 등록 |
+| 9 | DELETE | `/api/restaurants/{restaurant_id}/scrap` | 스크랩 취소 |
+| 10 | GET | `/api/restaurants/scraps` | 마이페이지 내 스크랩 목록 |
+
+---
+
+### 3-1. 음식점 목록 — `GET /api/restaurants`
+
+공개 음식점 목록. 홈 화면 미리보기도 이 API를 쓴다 (별도 API 없음).
+
+**Query**
+
+| 이름 | 타입 | 기본값 | 규칙 |
+|---|---|---|---|
+| `q` | string | 없음 | 가게명 부분 검색(대소문자 무시). 앞뒤 공백 제거, 비면 검색 안 함. 50자 초과 422 |
+| `category` | string | 없음(전체) | 8개 코드 중 하나. 그 밖의 값은 **422** (빈 목록이 아니다) |
+| `sort` | string | `distance` | `distance` / `rating` / `reviews`. 그 밖의 값 422 |
+| `page` | int | 1 | 1 이상 |
+| `page_size` | int | 20 | 1~50 |
+
+**정렬 기준 (동점 처리까지 고정)**
+
+| sort | ORDER BY |
+|---|---|
+| `distance` (기본) | `distance_m ASC, restaurant_id ASC` |
+| `rating` | `rating_avg DESC NULLS LAST, review_count DESC, distance_m ASC, restaurant_id ASC` |
+| `reviews` | `review_count DESC, rating_avg DESC NULLS LAST, distance_m ASC, restaurant_id ASC` |
+
+후기가 없는 음식점(`rating_avg=null`)은 평점순에서 맨 뒤로 가고, 그 안에서는 거리순이다.
+
+**응답 200**
+
+```json
+{
+  "items": [
+    {
+      "restaurant_id": 12,
+      "name": "순대국밥집",
+      "category_code": "KOREAN",
+      "category_name": "한식",
+      "road_address": "서울 금천구 가산디지털1로 25",
+      "distance_m": 280,
+      "walk_minutes": 5,
+      "price_range": "8,000원 ~ 12,000원",
+      "recommended_menu": "순대국밥 9,000원",
+      "rating_avg": 4.3,
+      "review_count": 7,
+      "business_status": "LICENSE_ACTIVE",
+      "kakao_place_url": "https://place.map.kakao.com/2053195134",
+      "scrapped_by_me": false
+    },
+    {
+      "restaurant_id": 31,
+      "name": "카페 ○○",
+      "category_code": "CAFE",
+      "category_name": "카페",
+      "road_address": "서울 금천구 가산디지털1로 25",
+      "distance_m": 0,
+      "walk_minutes": 1,
+      "price_range": null,
+      "recommended_menu": null,
+      "rating_avg": null,
+      "review_count": 0,
+      "business_status": "LICENSE_ACTIVE",
+      "kakao_place_url": "https://place.map.kakao.com/15701498",
+      "scrapped_by_me": true
+    }
+  ],
+  "total": 124,
+  "page": 1,
+  "page_size": 20
+}
+```
+
+**상태 코드**: 200 (결과가 없어도 `items: []`, `total: 0`) / 401 / 422
+
+**홈 미리보기**: `GET /api/restaurants?sort=distance&page=1&page_size=4` — 가게명·`walk_minutes`·`rating_avg`·`review_count`를 쓴다.
+
+---
+
+### 3-2. 음식 종류 목록 — `GET /api/restaurants/categories`
+
+필터 칩을 그릴 때 쓴다. `display_order` 순서로 온다.
+
+```json
+{
+  "items": [
+    {"category_code": "KOREAN", "category_name": "한식", "display_order": 1},
+    {"category_code": "CHINESE", "category_name": "중식", "display_order": 2},
+    {"category_code": "JAPANESE", "category_name": "일식", "display_order": 3},
+    {"category_code": "WESTERN", "category_name": "양식", "display_order": 4},
+    {"category_code": "SNACK", "category_name": "분식", "display_order": 5},
+    {"category_code": "CAFE", "category_name": "카페", "display_order": 6},
+    {"category_code": "GROUP_DINING", "category_name": "회식", "display_order": 7},
+    {"category_code": "ETC", "category_name": "기타", "display_order": 8}
+  ]
+}
+```
+
+상태 코드: 200 / 401. "전체"는 Frontend가 `category`를 빼고 목록을 부르는 것으로 표현한다.
+
+---
+
+### 3-3. 음식점 상세 — `GET /api/restaurants/{restaurant_id}`
+
+**Path**: `restaurant_id` int
+
+**응답 200** — RestaurantSummary 필드 전부 + 아래 필드
+
+| 필드 | 타입 | null | 설명 |
+|---|---|---|---|
+| `business_hours` | string | ? | 수집 시점 한 주의 영업시간. 예: `"월 10:00 ~ 20:00 / 화 10:00 ~ 20:00 / … / 일 휴무"` (요일 순서가 월요일부터가 아닐 수 있다. `" / "`로 나눠 줄바꿈 표시 권장) |
+| `latitude` | number | | 위도 (지도 표시용) |
+| `longitude` | number | | 경도 |
+| `source_collected_at` | string | | 정보 수집 시각 ("2026-10-05 기준" 안내용) |
+| `my_review` | Review | ? | 내가 쓴 후기. 없으면 null → "후기 작성" 버튼, 있으면 "내 후기 수정" |
+
+```json
+{
+  "restaurant_id": 12,
+  "name": "순대국밥집",
+  "category_code": "KOREAN",
+  "category_name": "한식",
+  "road_address": "서울 금천구 가산디지털1로 25",
+  "distance_m": 280,
+  "walk_minutes": 5,
+  "price_range": "8,000원 ~ 12,000원",
+  "recommended_menu": "순대국밥 9,000원",
+  "rating_avg": 4.3,
+  "review_count": 7,
+  "business_status": "LICENSE_ACTIVE",
+  "kakao_place_url": "https://place.map.kakao.com/2053195134",
+  "scrapped_by_me": false,
+  "business_hours": "월 10:00 ~ 20:00 / 화 10:00 ~ 20:00 / 수 10:00 ~ 20:00 / 목 10:00 ~ 20:00 / 금 10:00 ~ 20:00 / 토 휴무 / 일 휴무",
+  "latitude": 37.4801,
+  "longitude": 126.8823,
+  "source_collected_at": "2026-10-05T12:00:00",
+  "my_review": null
+}
+```
+
+**상태 코드**: 200 / 401 / 404 `{"detail": "음식점을 찾을 수 없습니다."}` (없음·비공개·폐업·인허가 미확인) / 422 (`restaurant_id`가 정수가 아님)
+
+---
+
+### 3-4. 후기 목록 — `GET /api/restaurants/{restaurant_id}/reviews`
+
+**Query**: `page`(기본 1), `page_size`(기본 10, 1~50). 정렬은 최신순 고정(`created_at DESC, review_id DESC`).
+
+```json
+{
+  "items": [
+    {
+      "review_id": 3,
+      "rating": 5,
+      "content": "국물이 진하고 양이 많아요.",
+      "author_id": 41,
+      "author_name": "가산러버",
+      "author_avatar_url": "/uploads/avatars/41.png",
+      "is_owner": true,
+      "created_at": "2026-12-09T12:30:00",
+      "updated_at": "2026-12-09T12:30:00"
+    },
+    {
+      "review_id": 2,
+      "rating": 4,
+      "content": "점심시간엔 줄이 길어요.",
+      "author_id": null,
+      "author_name": "탈퇴한 사용자",
+      "author_avatar_url": null,
+      "is_owner": false,
+      "created_at": "2026-12-08T13:00:00",
+      "updated_at": "2026-12-08T13:00:00"
+    }
+  ],
+  "total": 7,
+  "page": 1,
+  "page_size": 10,
+  "rating_avg": 4.3,
+  "review_count": 7
+}
+```
+
+`total`과 `review_count`는 같은 값이다 (후기 수). 후기가 없으면 `items: []`, `total: 0`, `rating_avg: null`, `review_count: 0`.
+
+**상태 코드**: 200 / 401 / 404 (음식점 없음·비공개) / 422
+
+---
+
+### 3-5. 후기 작성 — `POST /api/restaurants/{restaurant_id}/reviews`
+
+**Body**
+
+| 필드 | 타입 | 규칙 |
+|---|---|---|
+| `rating` | int | **정수 1~5**. `0`, `6`, `4.5`, `true`, `"5"`는 422 |
+| `content` | string | 앞뒤 공백 제거 후 **1~500자**. 빈 값·공백만 있으면 422 |
+
+정의되지 않은 필드(예: `member_id`)를 보내면 422. 작성자는 세션 회원이다.
+
+```json
+{"rating": 5, "content": "국물이 진하고 양이 많아요."}
+```
+
+**응답 201** — 작성된 후기와 갱신된 집계
+
+```json
+{
+  "review": {
+    "review_id": 3, "rating": 5, "content": "국물이 진하고 양이 많아요.",
+    "author_id": 41, "author_name": "가산러버", "author_avatar_url": null, "is_owner": true,
+    "created_at": "2026-12-09T12:30:00", "updated_at": "2026-12-09T12:30:00"
+  },
+  "rating_avg": 4.3,
+  "review_count": 7
+}
+```
+
+**상태 코드**: 201 / 401 / 404 (음식점 없음·비공개) / **409** `{"detail": "이미 이 음식점에 후기를 작성했습니다."}` (회원당 가게별 1개. 동시에 두 번 눌러도 하나만 저장된다) / 422
+
+**주의**: 409를 받으면 상세를 다시 불러 `my_review`로 수정 화면을 띄운다.
+
+---
+
+### 3-6. 후기 수정 — `PATCH /api/restaurants/{restaurant_id}/reviews/{review_id}`
+
+**Body** — 바꿀 필드만 보낸다 (보내지 않은 필드는 그대로)
+
+| 경우 | 결과 |
+|---|---|
+| `{"rating": 4}` / `{"content": "…"}` / 둘 다 | 200 |
+| `{}` (변경 필드 없음) | 422 |
+| `{"rating": null}` 또는 `{"content": null}` (명시적 null) | **422** — null로 바꿀 수 없다. 바꾸지 않을 필드는 **보내지 않는다** |
+| 값 규칙 위반 (별점 0·6·실수·불리언, 빈 본문, 500자 초과) | 422 |
+
+**응답 200** — 작성(201)과 같은 형식 (`review`, `rating_avg`, `review_count`)
+
+**상태 코드**: 200 / 401 / **403** `{"detail": "본인 후기만 수정할 수 있습니다."}` / 404 (후기가 없거나 다른 음식점의 후기, 음식점 비공개) / 422
+
+---
+
+### 3-7. 후기 삭제 — `DELETE /api/restaurants/{restaurant_id}/reviews/{review_id}`
+
+물리 삭제(복구 불가). 응답 본문이 있으므로 **200**이다.
+
+```json
+{"review_id": 3, "rating_avg": 4.2, "review_count": 6}
+```
+
+마지막 후기를 지우면 `{"review_id": 3, "rating_avg": null, "review_count": 0}`.
+
+**상태 코드**: 200 / 401 / 403 (본인 후기 아님) / 404
+
+**주의**: 삭제 후 상세의 `my_review`는 null이 되므로 다시 작성할 수 있다.
+
+---
+
+### 3-8 / 3-9. 스크랩 등록·취소 — `PUT` / `DELETE /api/restaurants/{restaurant_id}/scrap`
+
+Body 없음. **멱등**: 이미 스크랩한 음식점의 PUT, 스크랩하지 않은 음식점의 DELETE도 200이다.
+
+```json
+{"restaurant_id": 12, "scrapped_by_me": true}
+```
+
+**상태 코드**
+- PUT: 200 / 401 / 404 (음식점 없음·비공개 — 비공개 음식점은 **새로** 스크랩할 수 없다)
+- DELETE: 200 / 401 / 404 (음식점 자체가 없음). **비공개·폐업이 된 음식점이라도 스크랩 취소는 200**이다.
+
+**상태 동기화**: 응답의 `scrapped_by_me`를 목록·상세·마이페이지 상태에 그대로 반영한다 (다른 화면의 캐시도 같은 `restaurant_id`면 갱신).
+
+---
+
+### 3-10. 마이페이지 내 스크랩 — `GET /api/restaurants/scraps`
+
+**Query**: `page`(기본 1), `page_size`(기본 10, 1~50). 스크랩 최신순(`created_at DESC`).
+
+| 필드 | 타입 | null | 설명 |
+|---|---|---|---|
+| `item_type` | string | | 항상 `"RESTAURANT"` (게시글·뉴스 스크랩과 합칠 때 구분) |
+| `restaurant_id` | int | | |
+| `name` | string | | |
+| `category_code` / `category_name` | string | | |
+| `walk_minutes` | int | | |
+| `rating_avg` | number | ? | |
+| `review_count` | int | | |
+| `business_status` | string | | `LICENSE_ACTIVE` / `CLOSED` / `UNVERIFIED` |
+| `is_available` | bool | | 지금 일반 목록·상세에서 볼 수 있는지. **false면 상세로 이동시키지 말고 "현재 볼 수 없는 음식점" 표시 + 스크랩 취소 버튼만** |
+| `scrapped_at` | string | | 스크랩 시각 (게시글·뉴스 스크랩과 같은 기준이라 합쳐 정렬할 수 있다) |
+
+```json
+{
+  "items": [
+    {
+      "item_type": "RESTAURANT",
+      "restaurant_id": 12,
+      "name": "순대국밥집",
+      "category_code": "KOREAN",
+      "category_name": "한식",
+      "walk_minutes": 5,
+      "rating_avg": 4.3,
+      "review_count": 7,
+      "business_status": "LICENSE_ACTIVE",
+      "is_available": true,
+      "scrapped_at": "2026-12-09T12:40:00"
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "page_size": 10
+}
+```
+
+**상태 코드**: 200 / 401 / 422
+
+**주의**: 기존 마이페이지 스크랩 화면(`frontend/src/services/myScrapsApi.js`)은 게시글·뉴스 스크랩을 Frontend에서 합친다. 맛집 스크랩을 같은 목록에 넣을지, 별도 탭으로 둘지는 Frontend 담당자가 정한다 (이 API는 두 방식 모두 지원).
+
+## 4. Frontend 연동 시 주의 사항 요약
+
+1. 모든 요청에 세션 쿠키 포함(`credentials: 'include'`). 401이면 기존 로그인 흐름으로 보낸다.
+2. `rating_avg`가 null이면 "아직 후기가 없어요" 등으로 표시하고 0점으로 그리지 않는다. `review_count`는 항상 숫자다.
+3. `price_range`·`recommended_menu`·`business_hours`가 null이면 해당 줄을 숨기거나 "정보 없음"으로 표시한다 (이용 허가 전에는 전부 null일 수 있다).
+4. 도보시간 옆에 "직선거리 기준 예상" 같은 안내를 권장한다.
+5. "인허가 확인" 배지를 쓰더라도 "현재 영업 중"으로 표현하지 않는다.
+6. 후기 작성·수정·삭제 응답의 `rating_avg`·`review_count`로 상세·목록 카드의 별점을 즉시 갱신한다 (다시 조회하지 않아도 된다).
+7. 스크랩 버튼은 응답의 `scrapped_by_me`를 그대로 반영한다 (낙관적 갱신 후 응답으로 확정 권장).
+8. 마이페이지에서 `is_available=false`인 음식점은 상세 링크를 막고 스크랩 취소만 제공한다.
+9. 카테고리 필터 값은 `GET /api/restaurants/categories`의 `category_code`만 보낸다 (임의 값은 422).
+10. 검색은 가게명만 대상이다 (주소·메뉴 검색 아님).
+
+## 5. 변경 이력
+
+| 날짜 | 내용 |
+|---|---|
+| 2026-12-08 | 최초 작성 (API 계약 확정안 — 구현 예정) |

@@ -7,7 +7,9 @@ import { useCommentEditor } from '../../hooks/board/useBoardForms'
 import { formatBoardDate } from '../../utils/board'
 import { canManageComment, canReplyTo, commentAuthorClass } from '../../utils/commentReply'
 import CommentBodyText from '../comment/CommentBodyText'
+import AnonymousAvatar from './AnonymousAvatar'
 import CommentForm from './CommentForm'
+import PostOwnerMenu from './PostOwnerMenu'
 
 import { mediaUrl } from '../../services/boardApi'
 /**
@@ -16,26 +18,30 @@ import { mediaUrl } from '../../services/boardApi'
  * 원댓글·대댓글 모두에 답글을 달 수 있지만 서버가 원댓글 아래 2단계로 저장하므로 들여쓰기는 한 단계뿐이다.
  * 답글 입력창은 목록 전체에서 하나만 열린다(대상을 바꾸면 새 대상으로 옮겨진다).
  */
-/** 익명 댓글은 사진을 공개하지 않습니다. 이미지 실패 시 글자로 대체합니다. */
+/** 익명 댓글은 사진을 공개하지 않습니다. 사진이 없거나 실패하면 사람 실루엣 기본 프로필로 대체합니다. */
 function CommentAvatar({ comment }) {
+  if (comment.is_anonymous) return <AnonymousAvatar seed={comment.author_name} />
+  return <MemberAvatar comment={comment} />
+}
+
+function MemberAvatar({ comment }) {
   const url = !comment.is_anonymous && !comment.is_deleted
     ? comment.author_avatar_url
     : null
   const [failedUrl, setFailedUrl] = useState(null)
   const showImage = Boolean(url) && failedUrl !== url
 
+  // 프로필 사진이 없거나 불러오지 못한 실명 회원도 글자 대신 사람 실루엣 기본 프로필을 쓴다.
+  if (!showImage) return <AnonymousAvatar seed={comment.author_name} />
+
   return (
-    <div className={`comment-avatar${showImage ? ' has-photo' : ''}`}>
-      {showImage ? (
-        <img
-          src={mediaUrl(url)}
-          alt=""
-          referrerPolicy="no-referrer"
-          onError={() => setFailedUrl(url)}
-        />
-      ) : (
-        comment.is_anonymous ? '익' : (comment.author_name?.charAt(0) || 'U')
-      )}
+    <div className="comment-avatar has-photo">
+      <img
+        src={mediaUrl(url)}
+        alt=""
+        referrerPolicy="no-referrer"
+        onError={() => setFailedUrl(url)}
+      />
     </div>
   )
 }
@@ -58,7 +64,7 @@ function Comment({ comment, busy, onEdit, onDelete, onLike, onReply, canReply, r
   if (comment.is_deleted) {
     return (
       <article className="comment deleted">
-        <div className="comment-avatar">-</div>
+        <AnonymousAvatar color="#c3c9d4" />
         <div className="comment-content">
           <p>삭제된 댓글입니다.</p>
         </div>
@@ -73,6 +79,13 @@ function Comment({ comment, busy, onEdit, onDelete, onLike, onReply, canReply, r
         <div>
           <strong className={commentAuthorClass(comment)}>{comment.author_name}</strong>
           <time>{formatBoardDate(comment.created_at)}</time>
+          {!editor.editing && canReply && canManageComment(comment) && (
+            <PostOwnerMenu
+              disabled={busy}
+              onEdit={editor.startEditing}
+              onDelete={() => onDelete(comment.id)}
+            />
+          )}
         </div>
         {editor.editing ? (
           <div className="inline-edit">
@@ -107,7 +120,7 @@ function Comment({ comment, busy, onEdit, onDelete, onLike, onReply, canReply, r
                 type="button"
                 className={`comment-like${comment.liked_by_me ? ' liked' : ''}`}
                 aria-pressed={Boolean(comment.liked_by_me)}
-                aria-label={`댓글 좋아요 ${comment.like_count ?? 0}`}
+                aria-label={`댓글 공감 ${comment.like_count ?? 0}`}
                 disabled={busy}
                 onClick={() => onLike(comment.id)}
               >
@@ -118,12 +131,6 @@ function Comment({ comment, busy, onEdit, onDelete, onLike, onReply, canReply, r
               <button disabled={busy} onClick={() => onToggleReply(replying ? null : comment.id)}>
                 {replying ? '답글 취소' : '답글'}
               </button>
-            )}
-            {canReply && canManageComment(comment) && (
-              <div className="owner-actions">
-                <button disabled={busy} onClick={editor.startEditing}>수정</button>
-                <button disabled={busy} onClick={() => onDelete(comment.id)}>삭제</button>
-              </div>
             )}
           </div>
         )}

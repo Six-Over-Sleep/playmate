@@ -1118,8 +1118,9 @@ def list_featured_posts(
     member_id: int,
     allowed_board_ids: list[int] | None = None,
     *, limit: int = FEATURED_LIMIT,
+    period: str | None = None,
 ) -> list[dict[str, Any]]:
-    """누적 100개 이상(명예) / 최근 7일 10개 이상(HOT) 조회."""
+    """누적 100개 이상(명예) / 최근 30일 10개 이상(HOT) 조회. period(YYYY-H1/H2)가 있으면 그 반기에 작성된 글만."""
     filters = {
         "hall-of-fame": f"likes.total_likes >= {HALL_MIN_LIKES}",
         "hot": f"likes.recent_likes >= {HOT_MIN_LIKES}",
@@ -1144,6 +1145,15 @@ def list_featured_posts(
     if search:
         search_sql = "AND (p.title ILIKE %s OR p.body ILIKE %s)"
         params.extend([f"%{search}%", f"%{search}%"])
+    # 반기 필터: 상반기 1~6월, 하반기 7~12월. 게시글 작성일(created_at) 기준.
+    period_sql = ""
+    if period:
+        year_text, half_text = period.split("-H")
+        year, half = int(year_text), int(half_text)
+        start = datetime(year, 1 if half == 1 else 7, 1)
+        end = datetime(year, 7, 1) if half == 1 else datetime(year + 1, 1, 1)
+        period_sql = "AND p.created_at >= %s AND p.created_at < %s"
+        params.extend([start, end])
 
     cursor.execute(
         f"""
@@ -1197,6 +1207,7 @@ def list_featured_posts(
           AND {filters[kind]}
           {access_sql}
           {search_sql}
+          {period_sql}
         ORDER BY {orders[kind]}, p.created_at DESC, p.post_id DESC
         LIMIT %s
         """,

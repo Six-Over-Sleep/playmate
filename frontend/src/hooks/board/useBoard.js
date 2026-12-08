@@ -22,11 +22,15 @@ const FEATURED_BOARDS = [
   {
     id: 'hall-of-fame',
     name: '🏆 명예의 전당',
+    // 선정 기준(공감 100개 이상)은 백엔드 HALL_MIN_LIKES와 같은 값이다.
+    description: '공감 100개를 받으면 명예의 전당에 자동 선정됩니다.',
     featured: true,
   },
   {
     id: 'hot',
     name: '🔥 HOT 게시판',
+    // 선정 기준(최근 30일 공감 10개 이상)은 백엔드 HOT_DAYS·HOT_MIN_LIKES와 같은 값이다.
+    description: '최근 한 달간 공감 10개를 받으면 HOT 게시물로 자동 선정됩니다.',
     featured: true,
   },
 ]
@@ -205,7 +209,8 @@ export function useBoard(resetVersion) {
     setError('')
     try {
       const received = target.featured
-        ? await boardApi.featuredPosts(target.id, search, { signal: controller.signal })
+        // 명예의 전당은 정렬이 없어 order 자리에 기간("2026-H2")이 들어온다. 'latest'는 전체 기간.
+        ? await boardApi.featuredPosts(target.id, search, { signal: controller.signal, period: order === 'latest' ? '' : order })
         : await boardApi.posts(target.id, search, { signal: controller.signal, limit: BOARD_PAGE_SIZE + 1, offset: pageIndex * BOARD_PAGE_SIZE, sort: order, summary: true })
       if (!mounted.current || id !== listRequest.current.id) return
       if (!target.featured && !received.length && pageIndex > 0) {

@@ -2,7 +2,7 @@ import policy from '../../utils/boardPolicy'
 import { useBoardSearch } from '../../hooks/board/useBoardSearch'
 
 /** 목록의 검색 입력과 정렬 선택을 한 곳에서 표현한다. 정렬은 전체 검색 결과에 대해 서버에서 처리한다. */
-export default function PostSearch({ value, sort, onSort, onSearch, busy, hideSort = false }) {
+export default function PostSearch({ value, sort, onSort, onSearch, busy, hideSort = false, periodOptions = null }) {
   const { search, setSearch, submitSearch } = useBoardSearch(value, onSearch)
 
   return (
@@ -20,6 +20,16 @@ export default function PostSearch({ value, sort, onSort, onSearch, busy, hideSo
         />
         <button type="submit" aria-label="검색" disabled={busy}>검색</button>
       </div>
+      {/* 명예의 전당: 정렬 대신 반기(기간) 선택. 선택값은 sort 슬롯으로 전달된다. */}
+      {periodOptions && <select
+        className="sort-pill"
+        aria-label="명예의 전당 기간"
+        value={sort}
+        disabled={busy}
+        onChange={(event) => onSort(event.target.value)}
+      >
+        {periodOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>}
       {!hideSort && <select
         className="sort-pill"
         aria-label="게시글 정렬"

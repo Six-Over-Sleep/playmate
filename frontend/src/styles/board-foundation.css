@@ -325,6 +325,69 @@ textarea:focus-visible {
 .owner-actions button:last-child {
   color: #b25a68;
 }
+/* 게시글 작성자 더보기(⋮) 메뉴 */
+.board-owner-menu {
+  position: relative;
+  flex: none;
+}
+.board-owner-menu-trigger {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #6585a8;
+  cursor: pointer;
+}
+.board-owner-menu-trigger:hover:not(:disabled) {
+  background: #eff6ff;
+}
+.board-owner-menu-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  min-width: 110px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #e0ebfa;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(40, 70, 110, 0.14);
+}
+.board-owner-menu-list button {
+  border: 0;
+  background: transparent;
+  padding: 9px 12px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 14px;
+  color: #3b4560;
+  cursor: pointer;
+}
+.board-owner-menu-list button:hover {
+  background: #eff6ff;
+}
+.board-owner-menu-list button.danger {
+  color: #d64545;
+}
+.board-owner-menu-list button.danger:hover {
+  background: #fdecec;
+}
+/* 익명 댓글 기본 프로필(사람 실루엣). 배경색은 인라인 style로 사용자별 지정 */
+.board-anon-avatar {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.board-anon-avatar svg {
+  display: block;
+}
 .post-body {
   min-height: 210px;
   padding: 20px 0;
@@ -434,6 +497,16 @@ textarea:focus-visible {
 }
 .comment-actions .owner-actions {
   margin-left: auto;
+}
+/* 댓글 ⋮ 메뉴는 작성자·날짜가 있는 윗줄 오른쪽 끝에 둔다 */
+.comment-content > div:first-child .board-owner-menu {
+  margin-left: auto;
+  margin-top: -6px;
+  margin-bottom: -6px;
+}
+.comment-content > div:first-child .board-owner-menu-trigger {
+  width: 28px;
+  height: 28px;
 }
 .comment.reply {
   padding-left: 50px;

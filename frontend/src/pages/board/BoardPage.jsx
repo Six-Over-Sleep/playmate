@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import PostSearch from '../../components/board/PostSearch'
 import BoardSidebar from '../../components/board/BoardSidebar'
 import PostCard from '../../components/board/PostCard'
+import { buildHallPeriodOptions } from '../../components/board/hallPeriods'
 
 
 function PreviewList({ posts, emptyMessage, onOpen, variant = 'ranked' }) {
@@ -135,7 +136,7 @@ export default function BoardPage({
               {canWrite && <button type="button" className="button mint write" disabled={busy} onClick={onWrite}>＋ 글쓰기</button>}
             </div>
           </div>
-          {board && <PostSearch key={board.id} value={query} sort={sort} onSort={onSort} onSearch={onSearch} busy={busy || loading} hideSort={Boolean(board.featured)} />}
+          {board && <PostSearch key={board.id} value={query} sort={sort} onSort={onSort} onSearch={onSearch} busy={busy || loading} hideSort={Boolean(board.featured)} periodOptions={String(board.id) === 'hall-of-fame' ? buildHallPeriodOptions() : null} />}
           {loading ? <p className="empty-state">불러오는 중…</p>
             : posts === null ? <p className="empty-state error-state">게시글을 불러오지 못했습니다. 상단 오류를 확인해주세요.</p>
               : visiblePosts.length > 0 ? visiblePosts.map((post) => <PostCard key={post.id} post={post} disabled={busy} onClick={() => onPost(post)} />)

@@ -746,7 +746,7 @@ _REPLY_TARGET_COLUMNS = """
             CASE
                 WHEN c.parent_comment_id IS NULL OR target.comment_id IS NULL
                     OR target.deleted_at IS NOT NULL THEN NULL
-                WHEN target.is_anonymous AND target.author_member_id = p.author_member_id THEN '익명(글쓴이)'
+                WHEN target.is_anonymous AND target.author_member_id = p.author_member_id THEN '글쓴이'
                 WHEN target.is_anonymous THEN '익명' || COALESCE(CAST(target_anon.anon_no AS TEXT), '')
                 WHEN target_member.member_status = 'WITHDRAWN' THEN '탈퇴한 사용자'
                 ELSE COALESCE(NULLIF(target_member.nickname, ''), '익명')
@@ -764,7 +764,7 @@ _REPLY_TARGET_JOINS = """
             ON target_anon.author_member_id = target.author_member_id
 """
 
-# 게시글 안의 익명 작성자 번호(익명1, 익명2 …). 글쓴이는 번호 없이 "익명(글쓴이)"로 표시하므로 제외한다.
+# 게시글 안의 익명 작성자 번호(익명1, 익명2 …). 글쓴이는 번호 없이 "글쓴이"로 표시하므로 제외한다.
 # 작성자별 첫 익명 댓글 순서로 매기며, 삭제된 댓글도 포함해 삭제 후에도 다른 사람의 번호가 바뀌지 않는다.
 # {post_id}에는 게시글 ID를 가리키는 SQL 식(자리표시자 포함)을 넣는다.
 _ANON_RANK_CTE = """
@@ -787,9 +787,9 @@ _ANON_RANK_CTE = """
         )
 """
 
-# 익명 댓글 작성자 표시 이름: 글쓴이는 "익명(글쓴이)", 나머지는 게시글 안 번호를 붙인 "익명N".
+# 익명 댓글 작성자 표시 이름: 글쓴이는 "글쓴이", 나머지는 게시글 안 번호를 붙인 "익명N".
 _ANON_AUTHOR_NAME = """
-                WHEN c.is_anonymous AND c.author_member_id = p.author_member_id THEN '익명(글쓴이)'
+                WHEN c.is_anonymous AND c.author_member_id = p.author_member_id THEN '글쓴이'
                 WHEN c.is_anonymous THEN '익명' || COALESCE(CAST(anon.anon_no AS TEXT), '')
 """
 

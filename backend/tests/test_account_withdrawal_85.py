@@ -57,3 +57,13 @@ def test_withdraw_does_not_clear_cookie_on_failure():
             response = client.delete("/auth/withdraw")
         assert response.status_code == 404
         assert client.cookies.get("playmate_session")
+
+
+def test_host_withdrawn_status_is_shared_by_withdrawal_and_meetup_filters():
+    """Issue #211: 탈퇴 정리가 쓰는 값과 모집 화면 숨김 필터가 같은 상태값을 본다."""
+    from backend.app.models.post import HIDDEN_RECRUIT_POST_STATUSES, POST_STATUS_HOST_WITHDRAWN
+    from backend.app.services import member_service
+
+    assert member_service.HOST_WITHDRAWN == POST_STATUS_HOST_WITHDRAWN == "HOST_WITHDRAWN"
+    assert set(HIDDEN_RECRUIT_POST_STATUSES) == {"DELETED", "HOST_WITHDRAWN"}
+    assert len(POST_STATUS_HOST_WITHDRAWN) <= 20  # posts.post_status varchar(20)

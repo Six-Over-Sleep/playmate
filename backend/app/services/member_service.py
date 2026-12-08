@@ -228,8 +228,76 @@ def register_member(discord_id: str, signup_data: MemberSignup) -> dict:
     return member
 
 
+# 모임장 회원 탈퇴로 정리한 모임 모집글의 상태 (backend.app.models.post.POST_STATUS_HOST_WITHDRAWN과 같은 값).
+# 직접 삭제(DELETED)와 달리 Discord Bot은 이미 만든 채널을 지우지 않고, 아직 없는 채널은 새로 만들지 않는다.
+HOST_WITHDRAWN = "HOST_WITHDRAWN"
+
+
+def _close_hosted_meetups(cursor, member_id: int) -> list[int]:
+    """탈퇴 회원이 개설자이자 HOST인 일반 모임의 모집글을 HOST_WITHDRAWN으로 정리하고 모집을 닫는다 (Issue #211).
+
+    - 일반 모임만: 프로그램형(recruit_programs 행이 있는 모임, 회원·관리자 개설 모두)은 제외한다.
+      recruit_mode(regular/short)는 프로그램형도 같이 쓰므로 판별에 쓰지 않는다.
+    - 이미 DELETED(직접 삭제)인 글은 그대로 둔다. 다른 회원의 모임, 일반 게시글, 댓글은 건드리지 않는다.
+    - deleted_at은 기록하지 않는다: 참여자의 마이페이지 활동 이력(deleted_at 기준)을 보존한다.
+    - 잠금 순서는 recruits → posts다 (참여·참여 취소·직접 삭제·Bot 채널 생성 확정과 같은 순서).
+      recruits 행을 먼저 잠그므로 진행 중인 참여나 Bot의 채널 확정이 끝난 뒤에 정리하고,
+      정리가 먼저 확정되면 그 뒤의 참여(state 확인)와 채널 확정(글 상태 재확인)이 거부된다.
+    호출자의 트랜잭션 안에서 실행하므로 탈퇴가 실패하면 함께 롤백된다. 정리한 recruit_id 목록을 돌려준다.
+    """
+    cursor.execute("SELECT to_regclass('public.recruit_programs') IS NOT NULL AS has_programs")
+    program_filter = ""
+    if cursor.fetchone()["has_programs"]:
+        program_filter = (
+            "AND NOT EXISTS (SELECT 1 FROM public.recruit_programs g WHERE g.recruit_id = r.recruit_id)"
+        )
+    cursor.execute(
+        f"""
+        SELECT r.recruit_id
+          FROM public.recruits r
+          JOIN public.posts p ON p.post_id = r.post_id
+         WHERE p.author_member_id = %(member_id)s
+           AND COALESCE(p.post_status, '') NOT IN ('DELETED', %(status)s)
+           AND EXISTS (SELECT 1 FROM public.recruit_members h
+                        WHERE h.recruit_id = r.recruit_id AND h.member_id = %(member_id)s AND h.role = 'HOST')
+           {program_filter}
+         ORDER BY r.recruit_id
+           FOR UPDATE OF r
+        """,
+        {"member_id": member_id, "status": HOST_WITHDRAWN},
+    )
+    locked = [row["recruit_id"] for row in cursor.fetchall()]
+    if not locked:
+        return []
+    # 잠금을 기다리는 동안 직접 삭제가 확정되었을 수 있으므로 글 상태를 이 문장에서 다시 확인한다.
+    cursor.execute(
+        """
+        UPDATE public.posts p
+           SET post_status = %(status)s, updated_at = CURRENT_TIMESTAMP
+          FROM public.recruits r
+         WHERE r.post_id = p.post_id
+           AND r.recruit_id = ANY(%(ids)s)
+           AND COALESCE(p.post_status, '') NOT IN ('DELETED', %(status)s)
+        RETURNING r.recruit_id
+        """,
+        {"status": HOST_WITHDRAWN, "ids": locked},
+    )
+    closed = sorted(row["recruit_id"] for row in cursor.fetchall())
+    if closed:
+        # 직접 삭제와 같이 모집을 닫는다. 참여는 잠금 후 state를 다시 읽으므로 정리 뒤의 참여는 거부된다.
+        cursor.execute(
+            "UPDATE public.recruits SET state = 'CLOSED', updated_at = CURRENT_TIMESTAMP"
+            " WHERE recruit_id = ANY(%s)",
+            (closed,),
+        )
+    return closed
+
+
 def withdraw_member(member_id: int, discord_id: str) -> bool:
-    """탈퇴 시 기존 비식별화에 더해 새 교육기관 소속 정보를 정리합니다."""
+    """탈퇴 시 기존 비식별화에 더해 새 교육기관 소속 정보를 정리합니다.
+
+    모임장으로 개설한 일반 모임의 모집글도 같은 트랜잭션에서 정리합니다 (Issue #211, _close_hosted_meetups).
+    """
     with db_cursor(commit=True) as cursor:
         cursor.execute(
             """
@@ -247,6 +315,9 @@ def withdraw_member(member_id: int, discord_id: str) -> bool:
         )
         if cursor.fetchone() is None:
             return False
+        closed = _close_hosted_meetups(cursor, member_id)
+        if closed:
+            logger.info("모임장 탈퇴로 모임 모집글 정리: %d건", len(closed))
         # 기존 FK의 기본 정책이 RESTRICT이므로 검증 이력부터 삭제합니다.
         cursor.execute(
             """

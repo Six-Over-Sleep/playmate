@@ -1,6 +1,6 @@
 
 # 게시글의 제목, 본문, 작성자, 조회수 및 게시 상태 등을 관리하는 모델
-from sqlalchemy import Column, BigInteger, Integer, String, Text, DateTime, ForeignKey
+from sqlalchemy import Column, BigInteger, Integer, String, Text, DateTime, ForeignKey, or_
 from backend.app.core.database import Base
 
 
@@ -41,3 +41,23 @@ class Post(Base):
     created_at = Column(DateTime)
     updated_at = Column(DateTime)
     deleted_at = Column(DateTime)
+
+
+# 모임 모집글의 숨김 상태 (Issue #211).
+#   DELETED        : 모임장이 직접 삭제. Discord Bot이 연결 채널도 삭제한다 (#209).
+#   HOST_WITHDRAWN : 모임장 회원 탈퇴로 모집글만 정리. 이미 만든 Discord 채널은 유지한다.
+# 둘 다 모집 게시판·상세·수정·참여에서 숨긴다. deleted_at은 직접 삭제만 기록하므로
+# 마이페이지 활동 이력(deleted_at 기준)은 모임장 탈퇴로 사라지지 않는다.
+POST_STATUS_DELETED = "DELETED"
+POST_STATUS_HOST_WITHDRAWN = "HOST_WITHDRAWN"
+HIDDEN_RECRUIT_POST_STATUSES = (POST_STATUS_DELETED, POST_STATUS_HOST_WITHDRAWN)
+
+
+def recruit_post_visible():
+    """모집 게시판·상세에 보일 수 있는 모임 게시글 조건 (상태값이 없는 예전 글 포함)."""
+    return or_(Post.post_status.is_(None), Post.post_status.notin_(HIDDEN_RECRUIT_POST_STATUSES))
+
+
+def is_hidden_recruit_post(post) -> bool:
+    """이미 읽은 게시글이 모집 화면에서 숨김 상태인지 (직접 삭제 또는 모임장 탈퇴 정리)."""
+    return post.post_status in HIDDEN_RECRUIT_POST_STATUSES

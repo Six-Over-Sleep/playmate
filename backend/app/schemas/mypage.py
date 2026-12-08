@@ -166,6 +166,8 @@ class MyMeetupResponse(BaseModel):
     category: str | None = None
     recruit_mode: str | None = None
     state: str | None = None
+    # 모임장 회원 탈퇴로 모집이 종료되어 모임 상세를 볼 수 없는 모임 (#211)
+    host_withdrawn: bool = False
     created_at: datetime | None = None
 
 

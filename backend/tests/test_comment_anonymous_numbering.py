@@ -1,4 +1,4 @@
-"""익명 댓글 번호(익명1, 익명2 …)와 "익명(글쓴이)" 표시 규칙 검증 (#212).
+"""익명 댓글 번호(익명1, 익명2 …)와 "글쓴이" 표시 규칙 검증 (#212).
 
 repository가 만든 SQL을 메모리 SQLite에서 그대로 실행한다. 실제 DB에는 접속하지 않는다.
 """
@@ -48,7 +48,7 @@ def anon_db():
         );
         INSERT INTO posts VALUES (10, 1), (20, 9);
         INSERT INTO members VALUES
-            (1, '글쓴이', 'https://img/1.png', 'ACTIVE'), (2, '에이', 'https://img/2.png', 'ACTIVE'),
+            (1, '본인닉네임', 'https://img/1.png', 'ACTIVE'), (2, '에이', 'https://img/2.png', 'ACTIVE'),
             (3, '비', 'https://img/3.png', 'ACTIVE'), (4, '씨', NULL, 'ACTIVE'),
             (5, '디', NULL, 'ACTIVE'), (9, '다른글쓴이', NULL, 'ACTIVE');
         INSERT INTO comments VALUES
@@ -84,7 +84,7 @@ def test_anonymous_authors_are_numbered_in_first_comment_order(anon_db):
 def test_post_author_anonymous_comments_are_marked(anon_db):
     rows = listed(anon_db, 10)
     for comment_id in (101, 105):
-        assert rows[comment_id]["author_name"] == "익명(글쓴이)"
+        assert rows[comment_id]["author_name"] == "글쓴이"
         assert bool(rows[comment_id]["is_post_author"]) is True
     for comment_id in (102, 103, 104, 106, 107, 109):
         assert bool(rows[comment_id]["is_post_author"]) is False
@@ -92,7 +92,7 @@ def test_post_author_anonymous_comments_are_marked(anon_db):
 
 def test_post_author_named_comment_keeps_nickname(anon_db):
     row = listed(anon_db, 10)[107]
-    assert row["author_name"] == "글쓴이"
+    assert row["author_name"] == "본인닉네임"
     assert row["author_id"] == 1
     assert bool(row["is_post_author"]) is False
 
@@ -101,7 +101,7 @@ def test_reply_target_names_use_same_labels(anon_db):
     rows = listed(anon_db, 10)
     assert rows[104]["reply_to_author_name"] == "익명1"
     assert rows[105]["reply_to_author_name"] == "익명1"
-    assert rows[107]["reply_to_author_name"] == "익명(글쓴이)"
+    assert rows[107]["reply_to_author_name"] == "글쓴이"
     assert rows[109]["reply_to_author_name"] == "익명2"
 
 
@@ -124,7 +124,7 @@ def test_anonymous_identity_is_not_exposed(anon_db):
     for comment_id in (101, 102, 103, 104, 105, 109):
         assert rows[comment_id]["author_id"] is None
         assert rows[comment_id]["author_avatar_url"] is None
-        assert rows[comment_id]["author_name"] not in {"글쓴이", "에이", "비", "디"}
+        assert rows[comment_id]["author_name"] not in {"본인닉네임", "에이", "비", "디"}
 
 
 def test_comment_detail_uses_same_labels(anon_db):
@@ -132,7 +132,7 @@ def test_comment_detail_uses_same_labels(anon_db):
         return board_repository.get_comment(SqliteCursor(anon_db), comment_id, 2)
 
     assert detail(103)["author_name"] == "익명2"
-    assert detail(105)["author_name"] == "익명(글쓴이)"
+    assert detail(105)["author_name"] == "글쓴이"
     assert bool(detail(105)["is_post_author"]) is True
     assert detail(105)["reply_to_author_name"] == "익명1"
     assert detail(202)["author_name"] == "익명2"

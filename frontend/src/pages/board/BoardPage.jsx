@@ -25,7 +25,7 @@ function PreviewList({ posts, emptyMessage, onOpen, variant = 'ranked' }) {
 
 export default function BoardPage({
   boards, memberCourse, memberCohort, board, posts, query, loading, busy,
-  onSelectBoard, onCreateBoard, onSearch, onWrite, onPost,
+  onSelectBoard, onCreateBoard, onDeleteBoard, onSearch, onWrite, onPost,
   page, sort, hasNext, onPage, onSort, loadPreview, previewVersion,
 }) {
   const navigate = useNavigate()
@@ -130,7 +130,10 @@ export default function BoardPage({
               {typeof board?.description === 'string' && board.description.trim() && <p className="board-intro-description">{board.description}</p>}
               {board?.course_code && board.can_write === false && <p className="board-course-readonly">다른 과정·기수 게시판입니다. 열람만 가능합니다.</p>}
             </div>
-            {canWrite && <button type="button" className="button mint write" disabled={busy} onClick={onWrite}>＋ 글쓰기</button>}
+            <div className="feed-head-actions">
+              {board?.can_delete && onDeleteBoard && <button type="button" className="button board-delete" disabled={busy} onClick={() => onDeleteBoard(board)}>게시판 삭제</button>}
+              {canWrite && <button type="button" className="button mint write" disabled={busy} onClick={onWrite}>＋ 글쓰기</button>}
+            </div>
           </div>
           {board && <PostSearch key={board.id} value={query} sort={sort} onSort={onSort} onSearch={onSearch} busy={busy || loading} hideSort={Boolean(board.featured)} />}
           {loading ? <p className="empty-state">불러오는 중…</p>

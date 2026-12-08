@@ -266,6 +266,8 @@ def reply_db():
     connection.row_factory = sqlite3.Row
     connection.executescript(
         """
+        CREATE TABLE posts (post_id INTEGER PRIMARY KEY, author_member_id INTEGER);
+        INSERT INTO posts VALUES (10, 99);
         CREATE TABLE members (member_id INTEGER PRIMARY KEY, nickname TEXT, profile_image_url TEXT, member_status TEXT);
         CREATE TABLE comments (
             comment_id INTEGER PRIMARY KEY, post_id INTEGER, parent_comment_id INTEGER, reply_to_comment_id INTEGER,
@@ -308,7 +310,7 @@ def test_list_comments_reply_targets_and_masking(reply_db):
     assert reply_view(by_id[201]) == (None, None, False)            # 원댓글
     assert reply_view(by_id[202]) == (201, "알파", False)            # 기존 데이터 NULL → 원댓글로 해석
     assert reply_view(by_id[203]) == (202, "베타", False)            # 대댓글에 답글
-    assert reply_view(by_id[205]) == (204, "익명", False)            # 익명 대상은 '익명'
+    assert reply_view(by_id[205]) == (204, "익명1", False)           # 익명 대상은 게시글 안 번호를 붙인 '익명N'
     assert reply_view(by_id[207]) == (206, "탈퇴한 사용자", False)    # 탈퇴 대상
     assert reply_view(by_id[209]) == (208, None, True)              # 삭제된 대상: 이름 없음 + 삭제 표시
     assert reply_view(by_id[210]) == (203, "알파", False)            # 답글의 답글
@@ -318,7 +320,7 @@ def test_list_comments_reply_targets_and_masking(reply_db):
     exposed = {row["reply_to_author_name"] for row in rows}
     assert "익명실명" not in exposed and "탈퇴전닉네임" not in exposed
     assert all("reply_to_author_id" not in row and "target_member_id" not in row for row in rows)
-    assert by_id[204]["author_id"] is None and by_id[204]["author_name"] == "익명"
+    assert by_id[204]["author_id"] is None and by_id[204]["author_name"] == "익명1"
 
 
 def test_comment_detail_has_same_reply_target_policy(reply_db):
@@ -327,7 +329,7 @@ def test_comment_detail_has_same_reply_target_policy(reply_db):
 
     assert reply_view(get(201)) == (None, None, False)
     assert reply_view(get(202)) == (201, "알파", False)
-    assert reply_view(get(205)) == (204, "익명", False)
+    assert reply_view(get(205)) == (204, "익명1", False)
     assert reply_view(get(207)) == (206, "탈퇴한 사용자", False)
     assert reply_view(get(209)) == (208, None, True)
     assert get(208) is None

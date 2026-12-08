@@ -23,6 +23,11 @@ export const boardApi = {
     })
   },
 
+  /** 관리자 전용: 게시판을 삭제(논리 삭제)한다. 게시판의 게시글도 함께 숨겨진다. */
+  deleteBoard(boardId) {
+    return request(`/boards/${boardId}`, { method: 'DELETE' })
+  },
+
   /** 옵션을 생략하면 기존 전체 목록. 새 화면은 서버 정렬·페이지·요약을 요청한다. */
   posts(boardId, query = '', options = {}) {
     const { limit, offset, sort = 'latest', summary, ...requestOptions } = options

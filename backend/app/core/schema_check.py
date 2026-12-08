@@ -40,6 +40,7 @@ BASE_COLUMNS = (
     ("recruit_programs", "meetup_curriculum_version"),
     ("recruit_programs", "meetup_curriculum_items"),
     ("member_board_visit_events", "board_id"),
+    ("boards", "deleted_at"),
 )
 # 위 컬럼 중 000·026이 아닌 별도 마이그레이션이 만드는 것: 누락 시 표시할 (출처, 안내할 SQL 파일)
 COLUMN_FIXES = {
@@ -52,6 +53,7 @@ COLUMN_FIXES = {
     ("recruit_programs", "meetup_curriculum_version"): ("043", "database/sql/043_recruit_curricula_consolidation.sql 적용"),
     ("recruit_programs", "meetup_curriculum_items"): ("043", "database/sql/043_recruit_curricula_consolidation.sql 적용"),
     ("member_board_visit_events", "board_id"): ("044", "database/sql/044_board_table_cleanup.sql 적용(회원별 방문 횟수 이관)"),
+    ("boards", "deleted_at"): ("069", "database/sql/069_board_soft_delete.sql 적용(관리자 게시판 삭제)"),
 }
 BASE_COLUMN_FIX = ("000·001", "database/sql/000_baseline_schema.sql·026_baseline_followups.sql 재실행")
 # 027 지급 한도

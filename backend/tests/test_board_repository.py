@@ -790,7 +790,7 @@ def test_list_comments_keeps_deleted_parent_with_replies(database):
     cursor, _, _ = database([{"exists": 1}, rows])
     assert service.list_comments(1, 2, 1) == rows
     sql, params = cursor.queries[1]
-    assert params == (1, 2)
+    assert params == (2, 1, 2)
     assert "CASE WHEN c.deleted_at IS NULL THEN c.body ELSE '' END AS body" in sql
     assert "(c.deleted_at IS NULL AND c.author_member_id = %s) AS is_owner" in sql
     assert "r.parent_comment_id = c.comment_id AND r.deleted_at IS NULL" in sql

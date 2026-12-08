@@ -166,7 +166,7 @@ def record_board_view(cursor, board_key: str) -> None:
 
 
 def board_exists(cursor, board_id: int) -> bool:
-    cursor.execute("SELECT 1 FROM boards WHERE board_id = %s", (board_id,))
+    cursor.execute("SELECT 1 FROM boards WHERE board_id = %s AND deleted_at IS NULL", (board_id,))
     return cursor.fetchone() is not None
 
 

@@ -46,6 +46,8 @@ class BoardResponse(BaseModel):
     read_policy: Literal["SCOPE_ONLY", "ALL_VERIFIED"] = "SCOPE_ONLY"
     write_policy: Literal["SCOPE_ONLY", "STAFF_ONLY"] = "SCOPE_ONLY"
     can_write: bool = True
+    # 현재 회원(관리자)이 이 게시판을 삭제할 수 있는지
+    can_delete: bool = False
     is_my_course: bool = False
     created_at: datetime
 
@@ -161,6 +163,8 @@ class CommentResponse(BaseModel):
 
     # 익명 여부
     is_anonymous: bool = False
+    # 게시글 작성자가 단 익명 댓글인지 ("익명(글쓴이)" 강조 표시용, 실명 댓글은 항상 False)
+    is_post_author: bool = False
 
     created_at: datetime
     updated_at: datetime

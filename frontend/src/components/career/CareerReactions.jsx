@@ -11,7 +11,7 @@ import {
     unscrapCareerPost,
     updateCareerComment,
 } from '../../services/careerApi'
-import { canManageComment, canReplyTo } from '../../utils/commentReply'
+import { canManageComment, canReplyTo, commentAuthorClass } from '../../utils/commentReply'
 import CommentBodyText from '../comment/CommentBodyText'
 
 
@@ -393,7 +393,7 @@ export default function CareerReactions({ post, onChange }) {
                                 }
                             >
                                 <div className="career-comment-head">
-                                    <strong>{comment.author_name}</strong>
+                                    <strong className={commentAuthorClass(comment)}>{comment.author_name}</strong>
                                     <span>
                                         {formatCommentDate(comment.created_at)}
                                     </span>

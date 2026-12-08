@@ -7,9 +7,9 @@ import { useCommentEditor } from '../../hooks/board/useBoardForms'
 import { formatBoardDate } from '../../utils/board'
 import { canManageComment, canReplyTo, commentAuthorClass } from '../../utils/commentReply'
 import CommentBodyText from '../comment/CommentBodyText'
-import AnonymousAvatar from './AnonymousAvatar'
+import DefaultAvatar from './DefaultAvatar'
 import CommentForm from './CommentForm'
-import PostOwnerMenu from './PostOwnerMenu'
+import OwnerActionMenu from './OwnerActionMenu'
 
 import { mediaUrl } from '../../services/boardApi'
 /**
@@ -20,7 +20,7 @@ import { mediaUrl } from '../../services/boardApi'
  */
 /** 익명 댓글은 사진을 공개하지 않습니다. 사진이 없거나 실패하면 사람 실루엣 기본 프로필로 대체합니다. */
 function CommentAvatar({ comment }) {
-  if (comment.is_anonymous) return <AnonymousAvatar seed={comment.author_name} />
+  if (comment.is_anonymous) return <DefaultAvatar seed={comment.author_name} />
   return <MemberAvatar comment={comment} />
 }
 
@@ -32,7 +32,7 @@ function MemberAvatar({ comment }) {
   const showImage = Boolean(url) && failedUrl !== url
 
   // 프로필 사진이 없거나 불러오지 못한 실명 회원도 글자 대신 사람 실루엣 기본 프로필을 쓴다.
-  if (!showImage) return <AnonymousAvatar seed={comment.author_name} />
+  if (!showImage) return <DefaultAvatar seed={comment.author_name} />
 
   return (
     <div className="comment-avatar has-photo">
@@ -64,7 +64,7 @@ function Comment({ comment, busy, onEdit, onDelete, onLike, onReply, canReply, r
   if (comment.is_deleted) {
     return (
       <article className="comment deleted">
-        <AnonymousAvatar color="#c3c9d4" />
+        <DefaultAvatar color="#c3c9d4" />
         <div className="comment-content">
           <p>삭제된 댓글입니다.</p>
         </div>
@@ -80,7 +80,7 @@ function Comment({ comment, busy, onEdit, onDelete, onLike, onReply, canReply, r
           <strong className={commentAuthorClass(comment)}>{comment.author_name}</strong>
           <time>{formatBoardDate(comment.created_at)}</time>
           {!editor.editing && canReply && canManageComment(comment) && (
-            <PostOwnerMenu
+            <OwnerActionMenu
               disabled={busy}
               onEdit={editor.startEditing}
               onDelete={() => onDelete(comment.id)}

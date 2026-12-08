@@ -312,19 +312,6 @@ textarea:focus-visible {
   margin: 0;
   font-size: 13px;
 }
-.owner-actions {
-  display: flex;
-  gap: 8px;
-}
-.owner-actions button {
-  border: 0;
-  background: transparent;
-  color: #776e93;
-  padding: 7px;
-}
-.owner-actions button:last-child {
-  color: #b25a68;
-}
 /* 게시글 작성자 더보기(⋮) 메뉴 */
 .board-owner-menu {
   position: relative;
@@ -378,14 +365,14 @@ textarea:focus-visible {
   background: #fdecec;
 }
 /* 익명 댓글 기본 프로필(사람 실루엣). 배경색은 인라인 style로 사용자별 지정 */
-.board-anon-avatar {
+.board-default-avatar {
   width: 36px;
   height: 36px;
   flex: none;
   border-radius: 50%;
   overflow: hidden;
 }
-.board-anon-avatar svg {
+.board-default-avatar svg {
   display: block;
 }
 .post-body {
@@ -450,9 +437,6 @@ textarea:focus-visible {
   margin: 12px 0 4px;
   color: #3b4560;
 }
-.comment .owner-actions {
-  justify-content: flex-end;
-}
 .comment-form {
   margin-top: 24px;
   display: flex;
@@ -494,9 +478,6 @@ textarea:focus-visible {
   background: transparent;
   color: #776e93;
   padding: 7px 0;
-}
-.comment-actions .owner-actions {
-  margin-left: auto;
 }
 /* 댓글 ⋮ 메뉴는 작성자·날짜가 있는 윗줄 오른쪽 끝에 둔다 */
 .comment-content > div:first-child .board-owner-menu {

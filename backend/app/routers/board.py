@@ -93,8 +93,8 @@ def list_featured_posts(
     member_id: int = Depends(get_current_member_id),
     *,
     limit: Annotated[int | None, Query(ge=1, le=MAX_PAGE_SIZE)] = None,
-    # period : 반기 필터("2026-H1" 상반기 / "2026-H2" 하반기). 없으면 전체 기간.
-    period: Annotated[str | None, Query(pattern=r"^\d{4}-H[12]$")] = None,
+    # period : 반기 필터("2026-H1" 상반기 / "2026-H2" 하반기). 연도는 2000~2099만 허용하고 없으면 전체 기간.
+    period: Annotated[str | None, Query(pattern=r"^20\d{2}-H[12]$")] = None,
 ):
     return board_service.list_featured_posts(
         kind, q, member_id, period=period, **({"limit": limit} if limit is not None else {}),

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 
-/** 게시글 작성자용 더보기(⋮) 메뉴. 수정/삭제 핸들러는 부모가 넘긴 것을 그대로 호출합니다. */
-export default function PostOwnerMenu({ disabled, onEdit, onDelete }) {
+/**
+ * 게시글·댓글 작성자용 더보기(⋮) 메뉴. 수정/삭제 핸들러는 부모가 넘긴 것을 그대로 호출한다.
+ * 삭제 확인 창은 useBoard의 deletePost·deleteComment가 이미 띄우므로 여기서는 중복해서 띄우지 않는다.
+ */
+export default function OwnerActionMenu({ disabled, onEdit, onDelete }) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef(null)
 
@@ -28,7 +31,7 @@ export default function PostOwnerMenu({ disabled, onEdit, onDelete }) {
 
   function handleDelete() {
     setOpen(false)
-    if (window.confirm('정말 삭제하시겠어요?')) onDelete()
+    onDelete()
   }
 
   return (

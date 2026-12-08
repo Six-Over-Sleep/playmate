@@ -6,7 +6,7 @@ import remarkGfm from 'remark-gfm'
 import BoardSidebar from '../../components/board/BoardSidebar'
 import CommentForm from '../../components/board/CommentForm'
 import CommentList from '../../components/board/CommentList'
-import PostOwnerMenu from '../../components/board/PostOwnerMenu'
+import OwnerActionMenu from '../../components/board/OwnerActionMenu'
 import { mediaUrl } from '../../services/boardApi'
 import { formatBoardDate } from '../../utils/board'
 
@@ -52,7 +52,7 @@ export default function PostDetailPage({
           <div className="detail-title-row">
             <h1>{post.title}</h1>
             {post.is_owner && canWrite && (
-              <PostOwnerMenu disabled={busy} onEdit={onEdit} onDelete={onDelete} />
+              <OwnerActionMenu disabled={busy} onEdit={onEdit} onDelete={onDelete} />
             )}
           </div>
           <p>

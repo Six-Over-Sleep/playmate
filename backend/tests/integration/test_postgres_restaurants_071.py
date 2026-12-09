@@ -2,16 +2,19 @@
 
 PLAYMATE_LOCAL_TEST_DB_URL(로컬 + DB 이름에 test)이 있을 때만 실행한다. 공용·운영 DB는 쓰지 않는다.
 그 DB에 접속해 **새 임시 데이터베이스**(restaurant_071_test_<무작위>)를 만들고, 그 안에서만 마이그레이션을 적용한 뒤 지운다.
-접속 계정에 CREATEDB 권한이 없으면 건너뛴다. 기존 테스트 DB의 테이블·데이터는 건드리지 않는다.
+명시한 로컬 연결에서만 실행하며 접속 계정에 CREATEDB 권한이 필요하다.
 """
 
+import os
 import secrets
+import socket
 from pathlib import Path
-from urllib.parse import urlsplit, urlunsplit
 
 import psycopg2
 import pytest
-from psycopg2 import errors
+from psycopg2 import errors, sql
+
+from backend.app.core.schema_check import _has_restaurant_source_key
 
 from tests.local_test_db import require_local_test_db_url
 
@@ -28,26 +31,36 @@ INSERT INTO public.members (member_id, nickname) VALUES (1, 'a'), (2, 'b');
 
 @pytest.fixture
 def scratch_db():
-    base = require_local_test_db_url()
+    base = psycopg2.extensions.parse_dsn(require_local_test_db_url())
+    assert set(base) <= {"host", "port", "dbname", "user", "password", "sslmode"}
+    assert (base.get("host"), base.get("port")) == ("127.0.0.1", "55432")
+    assert not {"PGSERVICE", "PGSERVICEFILE", "PGHOSTADDR"}.intersection(os.environ)
+    base.update(hostaddr="127.0.0.1", connect_timeout=5)
     name = f"restaurant_071_test_{secrets.token_hex(4)}"
-    admin = psycopg2.connect(base)
+    admin = psycopg2.connect(**base)
     admin.autocommit = True
+    created = False
     try:
-        with admin.cursor() as cur:
-            cur.execute(f'CREATE DATABASE "{name}"')
-    except psycopg2.Error as error:
-        admin.close()
-        pytest.skip(f"임시 데이터베이스를 만들 수 없음: {type(error).__name__}")
-    parts = urlsplit(base)
-    conn = psycopg2.connect(urlunsplit(parts._replace(path=f"/{name}")))
-    conn.autocommit = True
-    try:
-        yield conn
+        peer = socket.socket(fileno=admin.fileno())
+        try:
+            assert peer.getpeername()[:2] == ("127.0.0.1", 55432)
+        finally:
+            peer.detach()
+        assert run(admin, "SELECT current_database()") == [(base["dbname"],)]
+        run(admin, sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+        created = True
+        conn = psycopg2.connect(**(base | {"dbname": name}))
+        try:
+            conn.autocommit = True
+            yield conn
+        finally:
+            conn.close()
     finally:
-        conn.close()
-        with admin.cursor() as cur:
-            cur.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
-        admin.close()
+        try:
+            if created:
+                run(admin, sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
+        finally:
+            admin.close()
 
 
 def run(conn, sql, params=None):
@@ -56,8 +69,9 @@ def run(conn, sql, params=None):
         return cur.fetchall() if cur.description else None
 
 
-def restaurant(conn, place_id="1001", **over):
-    values = dict(kakao_place_id=place_id, category_code="KOREAN", name="국밥집", road_address="서울 금천구 가산로 1",
+def restaurant(conn, record_id="1001", **over):
+    values = dict(source_kind="SEOUL_GENERAL", source_record_id=record_id,
+                  category_code="KOREAN", name="국밥집", road_address="서울 금천구 가산로 1",
                   latitude=37.48, longitude=126.88, distance_m=280, walk_minutes=5,
                   source_collected_at="2026-10-05 12:00:00")
     values.update(over)
@@ -65,6 +79,10 @@ def restaurant(conn, place_id="1001", **over):
     marks = ", ".join(["%s"] * len(values))
     return run(conn, f"INSERT INTO public.restaurants ({cols}) VALUES ({marks}) RETURNING restaurant_id",
                tuple(values.values()))[0][0]
+
+
+ACTIVE_EVIDENCE = dict(verification_result="LICENSE_DIRECT", source_status_code="01",
+                       source_detail_status_code="01")
 
 
 def rejected(conn, error_type, sql, params=None):
@@ -88,7 +106,7 @@ def test_apply_twice_and_seed_categories(migrated):
 
 
 def test_rerun_keeps_reviews_scraps_and_identity(migrated):
-    rid = restaurant(migrated, business_status="LICENSE_ACTIVE", verification_result="MATCHED", visibility="VISIBLE")
+    rid = restaurant(migrated, business_status="LICENSE_ACTIVE", visibility="VISIBLE", **ACTIVE_EVIDENCE)
     run(migrated, "INSERT INTO public.restaurant_reviews (restaurant_id, member_id, rating, content) "
                   "VALUES (%s, 1, 5, '국밥 최고')", (rid,))
     run(migrated, "INSERT INTO public.restaurant_scraps (restaurant_id, member_id) VALUES (%s, 2)", (rid,))
@@ -116,16 +134,24 @@ def test_defaults_are_hidden_and_unverified(migrated):
 
 
 def test_restaurant_constraints(migrated):
-    restaurant(migrated, "1001")
-    rejected(migrated, errors.UniqueViolation, "INSERT INTO public.restaurants (kakao_place_id, category_code, name, "
-             "latitude, longitude, distance_m, walk_minutes, source_collected_at) VALUES "
-             "('1001', 'CAFE', 'x', 37, 126, 1, 1, now())")
-    for place_id in ("12a", "", " 1", "-1"):
+    record_id = "0000001-101-2000-00001"
+    rid = restaurant(migrated, record_id)
+    with pytest.raises(errors.UniqueViolation):
+        restaurant(migrated, record_id)
+    assert restaurant(migrated, record_id, source_kind="SEOUL_REST") != rid
+    assert run(migrated, "SELECT source_record_id FROM public.restaurants WHERE restaurant_id = %s", (rid,)) == [
+        (record_id,)]
+    for invalid in ("", "   ", "\u3000", "12\t34", "12\x7f34"):
         with pytest.raises(errors.CheckViolation):
-            restaurant(migrated, place_id)
-    with pytest.raises(errors.StringDataRightTruncation):   # 21자리는 VARCHAR(20)에서 먼저 막힌다
-        restaurant(migrated, "1" * 21)
-    assert restaurant(migrated, "9" * 20)
+            restaurant(migrated, invalid)
+    for over in (dict(source_kind=None), dict(source_record_id=None)):
+        with pytest.raises(errors.NotNullViolation):
+            restaurant(migrated, **over)
+    with pytest.raises(errors.CheckViolation):
+        restaurant(migrated, source_kind="KAKAO")
+    with pytest.raises(errors.StringDataRightTruncation):
+        restaurant(migrated, "1" * 65)
+    assert restaurant(migrated, "9" * 64)
     with pytest.raises(errors.ForeignKeyViolation):
         restaurant(migrated, "2001", category_code="DESSERT")
     for over in (dict(price_range=""), dict(recommended_menu="  "), dict(business_hours=""), dict(name=" "),
@@ -138,34 +164,39 @@ def test_restaurant_constraints(migrated):
     assert rid
 
 
-@pytest.mark.parametrize("evidence", [
-    dict(),                                                        # verification_result 생략(NULL)
-    dict(verification_result=None),                                # 명시적 NULL: CHECK가 NULL로 통과하면 안 된다
-    dict(verification_result="NOT_FOUND"),
-    dict(verification_result="LOW_CONFIDENCE"),
-    dict(verification_result="MATCHED", closed_date="2025-06-30"),
-    dict(verification_result=None, closed_date="2025-06-30"),
+@pytest.mark.parametrize("over", [
+    dict(verification_result=None),
+    dict(source_status_code=None),
+    dict(source_detail_status_code=None),
+    dict(source_status_code="03"),
+    dict(source_detail_status_code="02"),
+    dict(closed_date="2025-06-30"),
 ])
-def test_license_active_rejected_without_evidence(migrated, evidence):
+def test_license_active_rejected_without_evidence(migrated, over):
     with pytest.raises(errors.CheckViolation):
-        restaurant(migrated, "5001", business_status="LICENSE_ACTIVE", **evidence)
+        restaurant(migrated, business_status="LICENSE_ACTIVE", **(ACTIVE_EVIDENCE | over))
 
 
-def test_license_active_requires_matched_without_closed_date(migrated):
-    assert restaurant(migrated, "5004", business_status="LICENSE_ACTIVE", verification_result="MATCHED",
-                      visibility="VISIBLE")
-    # 폐업·낮은 신뢰도 폐업일은 보존할 수 있다
-    assert restaurant(migrated, "5005", business_status="CLOSED", verification_result="MATCHED", closed_date="2025-06-30")
-    assert restaurant(migrated, "5006", verification_result="LOW_CONFIDENCE", closed_date="2024-01-24")
-    # 수정(UPDATE)으로도 근거 없이 LICENSE_ACTIVE가 될 수 없다
-    rid = restaurant(migrated, "5007")
-    for change in ("business_status = 'LICENSE_ACTIVE'",
-                   "business_status = 'LICENSE_ACTIVE', verification_result = 'NOT_FOUND'"):
-        rejected(migrated, errors.CheckViolation, f"UPDATE public.restaurants SET {change} WHERE restaurant_id = %s", (rid,))
+def test_license_active_requires_direct_evidence_on_update(migrated):
+    rid = restaurant(migrated, business_status="LICENSE_ACTIVE", visibility="VISIBLE", **ACTIVE_EVIDENCE)
+    for change in ("verification_result = NULL", "source_status_code = NULL", "source_detail_status_code = NULL",
+                   "closed_date = DATE '2026-01-01'"):
+        rejected(migrated, errors.CheckViolation,
+                 f"UPDATE public.restaurants SET {change} WHERE restaurant_id = %s", (rid,))
+    unverified = restaurant(migrated, "5007", source_status_code="99")
     rejected(migrated, errors.CheckViolation,
-             "UPDATE public.restaurants SET verification_result = NULL WHERE kakao_place_id = '5004'")
+             "UPDATE public.restaurants SET business_status = 'LICENSE_ACTIVE' WHERE restaurant_id = %s",
+             (unverified,))
+
+
+def test_closed_requires_hidden(migrated):
+    closed = dict(business_status="CLOSED", verification_result="LICENSE_DIRECT",
+                  source_status_code="03", source_detail_status_code="02", closed_date="2025-06-30")
+    with pytest.raises(errors.CheckViolation):
+        restaurant(migrated, visibility="VISIBLE", **closed)
+    rid = restaurant(migrated, **closed)
     rejected(migrated, errors.CheckViolation,
-             "UPDATE public.restaurants SET closed_date = DATE '2026-01-01' WHERE kakao_place_id = '5004'")
+             "UPDATE public.restaurants SET visibility = 'VISIBLE' WHERE restaurant_id = %s", (rid,))
 
 
 def test_review_constraints(migrated):
@@ -218,10 +249,10 @@ def test_scrap_constraints_and_restrict_delete(migrated):
 def test_upsert_keeps_restaurant_id(migrated):
     rid = restaurant(migrated, "7001", name="옛 이름")
     new = run(migrated, """
-        INSERT INTO public.restaurants (kakao_place_id, category_code, name, latitude, longitude, distance_m,
+        INSERT INTO public.restaurants (source_kind, source_record_id, category_code, name, latitude, longitude, distance_m,
                                         walk_minutes, source_collected_at)
-        VALUES ('7001', 'CAFE', '새 이름', 37.48, 126.88, 300, 5, now())
-        ON CONFLICT (kakao_place_id) DO UPDATE SET name = EXCLUDED.name, category_code = EXCLUDED.category_code
+        VALUES ('SEOUL_GENERAL', '7001', 'CAFE', '새 이름', 37.48, 126.88, 300, 5, now())
+        ON CONFLICT (source_kind, source_record_id) DO UPDATE SET name = EXCLUDED.name, category_code = EXCLUDED.category_code
         RETURNING restaurant_id""")[0][0]
     assert new == rid
 
@@ -235,6 +266,61 @@ def test_existing_table_with_wrong_types_fails_at_verification(scratch_db):
         run(scratch_db, MIGRATION)
     run(scratch_db, "ROLLBACK")
     assert "071 맛집 테이블 구조가 예상과 다름" in str(caught.value) and "restaurants.latitude" in str(caught.value)
+
+
+def test_legacy_identifier_is_rejected_by_strict_check_and_migration(migrated):
+    with migrated.cursor() as cursor:
+        assert _has_restaurant_source_key(cursor)
+    run(migrated, "ALTER TABLE public.restaurants DROP COLUMN source_kind, DROP COLUMN source_record_id")
+    run(migrated, """ALTER TABLE public.restaurants ADD COLUMN kakao_place_id VARCHAR(20) NOT NULL UNIQUE
+                     CHECK (kakao_place_id ~ '^[0-9]{1,20}$')""")
+    with migrated.cursor() as cursor:
+        assert not _has_restaurant_source_key(cursor)
+    with pytest.raises(errors.RaiseException, match="071"):
+        run(migrated, MIGRATION)
+    run(migrated, "ROLLBACK")
+
+
+@pytest.mark.parametrize("change", [
+    "DROP CONSTRAINT uq_restaurants_source",
+    "ALTER COLUMN source_record_id DROP NOT NULL",
+    "ALTER COLUMN source_record_id TYPE VARCHAR(63)",
+    "ADD COLUMN kakao_place_id VARCHAR(20)",
+])
+def test_strict_key_check_rejects_partial_schema(migrated, change):
+    run(migrated, f"ALTER TABLE public.restaurants {change}")
+    with migrated.cursor() as cursor:
+        assert not _has_restaurant_source_key(cursor)
+
+
+def test_non_superuser_owner_can_apply_and_use_schema(scratch_db):
+    role = sql.Identifier(f"restaurant_071_test_owner_{secrets.token_hex(4)}")
+    run(scratch_db, sql.SQL("CREATE ROLE {} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE").format(role))
+    try:
+        run(scratch_db, MEMBERS)
+        run(scratch_db, sql.SQL("GRANT USAGE, CREATE ON SCHEMA public TO {}").format(role))
+        run(scratch_db, sql.SQL("GRANT REFERENCES ON public.members TO {}").format(role))
+        run(scratch_db, sql.SQL("SET ROLE {}").format(role))
+        assert run(scratch_db, "SELECT rolsuper FROM pg_roles WHERE rolname = current_user") == [(False,)]
+        run(scratch_db, MIGRATION)
+        run(scratch_db, MIGRATION)
+        assert run(scratch_db, """SELECT pg_get_userbyid(relowner) = current_user
+                                  FROM pg_class WHERE oid = 'public.restaurants'::regclass""") == [(True,)]
+        rid = restaurant(scratch_db, business_status="LICENSE_ACTIVE", visibility="VISIBLE", **ACTIVE_EVIDENCE)
+        run(scratch_db, "INSERT INTO public.restaurant_reviews (restaurant_id, member_id, rating, content) "
+                        "VALUES (%s, 1, 5, 'ok')", (rid,))
+        run(scratch_db, "INSERT INTO public.restaurant_scraps (restaurant_id, member_id) VALUES (%s, 2)", (rid,))
+        run(scratch_db, "UPDATE public.restaurants SET price_range = 'test' WHERE restaurant_id = %s", (rid,))
+        assert run(scratch_db, "SELECT price_range FROM public.restaurants WHERE restaurant_id = %s",
+                   (rid,)) == [("test",)]
+        run(scratch_db, "DELETE FROM public.restaurant_scraps WHERE restaurant_id = %s", (rid,))
+        run(scratch_db, "DELETE FROM public.restaurant_reviews WHERE restaurant_id = %s", (rid,))
+        run(scratch_db, "DELETE FROM public.restaurants WHERE restaurant_id = %s", (rid,))
+    finally:
+        run(scratch_db, "ROLLBACK")
+        run(scratch_db, "RESET ROLE")
+        run(scratch_db, sql.SQL("DROP OWNED BY {}").format(role))
+        run(scratch_db, sql.SQL("DROP ROLE {}").format(role))
 
 
 def test_wrong_existing_table_fails_and_rolls_back(scratch_db):
@@ -256,7 +342,7 @@ TAMPERS = {
     "license_evidence_null_bypass": (
         "ALTER TABLE public.restaurants DROP CONSTRAINT ck_restaurants_license_active_evidence; "
         "ALTER TABLE public.restaurants ADD CONSTRAINT ck_restaurants_license_active_evidence "
-        "CHECK (business_status <> 'LICENSE_ACTIVE' OR (verification_result = 'MATCHED' AND closed_date IS NULL))"),
+        "CHECK (business_status <> 'LICENSE_ACTIVE' OR (verification_result = 'LICENSE_DIRECT' AND source_status_code = '01' AND closed_date IS NULL))"),
     "review_content_weakened": (
         "ALTER TABLE public.restaurant_reviews DROP CONSTRAINT ck_restaurant_reviews_content; "
         "ALTER TABLE public.restaurant_reviews ADD CONSTRAINT ck_restaurant_reviews_content "

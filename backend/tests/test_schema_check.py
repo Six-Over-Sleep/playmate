@@ -1,5 +1,7 @@
 """배포 전 필수 스키마·XP 정책 검사(core/schema_check.py). DB에 접속하지 않는다."""
 
+import re
+
 import pytest
 
 from backend.app.core import schema_check
@@ -12,20 +14,22 @@ SKILL = [(1, 0), (2, 50), (3, 150), (4, 300), (5, 500)]
 class FakeCursor:
     """information_schema·정책 테이블 조회만 흉내 내는 읽기 전용 커서."""
 
-    def __init__(self, tables, awards=None, limits=None, levels=None, capped=False, missing_column=None):
+    def __init__(self, tables, awards=None, limits=None, levels=None, capped=False, missing_column=None,
+                 restaurant_source_key=True):
         self.tables = set(tables)
         self.awards = awards if awards is not None else list(required_award_types())
         self.limits = limits if limits is not None else list(REQUIRED_LIMITS)
         self.levels = levels if levels is not None else {"OVERALL": OVERALL, "SKILL": SKILL}
         self.capped = capped
         self.missing_column = missing_column
+        self.restaurant_source_key = restaurant_source_key
         self.sql = []
         self.result = []
 
     def execute(self, sql, params=None):
         self.sql.append(" ".join(sql.split()))
         text = sql.lower()
-        assert not any(word in text for word in ("insert", "update ", "delete", "alter", "create", "drop"))
+        assert not re.search(r"\b(insert|update|delete|alter|create|drop)\b", text)
         if "information_schema.tables" in text:
             self.result = [(t,) for t in self.tables]
         elif "information_schema.columns" in text:
@@ -46,6 +50,8 @@ class FakeCursor:
             self.result = [(k,) for k in self.limits]
         elif "from level_policies" in text:
             self.result = list(self.levels.get(params[0], []))
+        elif "source_record_id" in text and "pg_constraint" in text:
+            self.result = [(1,)] if self.restaurant_source_key else []
         elif "pg_constraint" in text:
             self.result = [(1,)] if self.capped else []
         else:
@@ -74,6 +80,16 @@ def test_missing_restaurant_table_is_error_with_071(table):
     assert not report.ok
     assert [(i.step, i.fix) for i in report.errors] == [("071", "database/sql/071_restaurants.sql 적용")]
     assert table in report.errors[0].message
+
+
+def test_strict_startup_blocks_on_missing_restaurant_source_key(monkeypatch):
+    monkeypatch.setattr(schema_check, "check_mode", lambda: "strict")
+    monkeypatch.setattr(schema_check, "run_check", lambda: check_schema(
+        FakeCursor(ALL_TABLES, restaurant_source_key=False)))
+    report = schema_check.run_check()
+    assert [issue.step for issue in report.errors] == ["071"]
+    with pytest.raises(RuntimeError, match="restaurants"):
+        schema_check.startup_check()
 
 
 @pytest.mark.parametrize("column", ["course_code", "cohort"])

@@ -114,6 +114,31 @@ def _rows(cursor, sql, params=None):
     return cursor.fetchall()
 
 
+def _has_restaurant_source_key(cursor) -> bool:
+    rows = _rows(cursor, """
+        SELECT 1
+        FROM pg_catalog.pg_constraint AS c
+        JOIN pg_catalog.pg_index AS i ON i.indexrelid = c.conindid
+        JOIN pg_catalog.pg_attribute AS kind
+          ON kind.attrelid = c.conrelid AND kind.attname = 'source_kind'
+        JOIN pg_catalog.pg_attribute AS record
+          ON record.attrelid = c.conrelid AND record.attname = 'source_record_id'
+        WHERE c.conrelid = pg_catalog.to_regclass('public.restaurants')
+          AND c.contype = 'u' AND c.convalidated AND NOT c.condeferrable
+          AND i.indisvalid AND i.indisready
+          AND c.conkey = ARRAY[kind.attnum, record.attnum]
+          AND kind.attnotnull AND record.attnotnull
+          AND pg_catalog.format_type(kind.atttypid, kind.atttypmod) = 'character varying(16)'
+          AND pg_catalog.format_type(record.atttypid, record.atttypmod) = 'character varying(64)'
+          AND NOT EXISTS (
+              SELECT 1 FROM pg_catalog.pg_attribute AS legacy
+              WHERE legacy.attrelid = c.conrelid
+                AND legacy.attname = 'kakao_place_id' AND NOT legacy.attisdropped
+          )
+    """)
+    return bool(rows)
+
+
 def check_schema(cursor) -> Report:
     """읽기 전용 커서로 필수 스키마·정책을 검사한다(쓰기 없음)."""
     report = Report()
@@ -226,6 +251,11 @@ def check_schema(cursor) -> Report:
         if table not in tables:
             report.issues.append(Issue("error", "071", f"{table} 테이블 없음(맛집 API 실패)",
                                        "database/sql/071_restaurants.sql 적용"))
+    if "restaurants" in tables and not _has_restaurant_source_key(cursor):
+        report.issues.append(Issue(
+            "error", "071", "restaurants 공공데이터 출처 복합 키 구조 누락 또는 불일치",
+            "공공데이터용 071 적용 이력과 restaurants 구조 확인",
+        ))
     return report
 
 

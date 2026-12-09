@@ -1,5 +1,19 @@
 # 맛집 원본 데이터 적재 가이드 (Issue #228)
 
+> **7-1단계 스키마 전환.** 아래 적재 절차는 구버전 카카오 스키마의 기록이다. 개정 071은
+> 일반·휴게 인허가의 `(source_kind, source_record_id)`를 사용한다. 현재 적재 스크립트와
+> 맛집 API의 카카오 ID 의존 코드는 후속 단계에서 전환한다. 개정 071에서 아래 적재 절차를 사용하지 않는다.
+
+개정 스키마의 `source_record_id`는 문자열이며, 관측한 22자 관리번호 외의 향후 형식도 수용하도록
+64자로 제한한다. `source_modified_at`은 행 최종수정일자, `source_updated_at`은 행 데이터갱신일자,
+`source_snapshot_at`은 공급기관이 명시한 스냅샷 기준 시각, `source_collected_at`은 실제 수집 시각이다.
+공급기관 기준 시각을 모르면 스냅샷 시각은 NULL로 둔다. 출처별 마지막 적용 파일과 해시 추적은
+적재 설계 단계에서 결정한다.
+
+정상 인허가에는 `LICENSE_DIRECT`, 원본 상태 코드 `01/01`, 폐업일 공란이 필요하다.
+`UNVERIFIED`는 상태 근거가 누락·상충하거나 해석되지 않은 행을 보존할 때 사용하며, 조회 공개 대상에서
+제외된다. `CLOSED`는 `HIDDEN`만 허용한다.
+
 `database/scripts/import_restaurants.py`로 음식점 원본 `restaurants.csv`를 검증하고 `public.restaurants`(`database/sql/071_restaurants.sql`)에 반복 적재하는 방법이다.
 API 계약은 [RESTAURANT_API_GUIDE.md](RESTAURANT_API_GUIDE.md)를 기준으로 한다.
 

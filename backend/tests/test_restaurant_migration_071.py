@@ -43,11 +43,13 @@ def test_no_external_rating_review_or_image_columns():
         assert word not in CODE.lower(), word
     for table in ("restaurant_images", "restaurant_menus", "restaurant_review_images", "kakao_reviews"):
         assert table not in CODE
+    assert not re.search(r"^\s*kakao_place_id\s", CODE, re.MULTILINE)
 
 
 def test_required_constraints_present():
     for name in (
-        "pk_restaurants", "uq_restaurants_kakao_place_id", "ck_restaurants_kakao_place_id", "fk_restaurants_category",
+        "pk_restaurants", "uq_restaurants_source", "ck_restaurants_source_kind",
+        "ck_restaurants_source_record_id", "fk_restaurants_category", "ck_restaurants_closed_hidden",
         "ck_restaurants_business_status", "ck_restaurants_verification_result", "ck_restaurants_license_active_evidence",
         "ck_restaurants_visibility", "pk_restaurant_reviews", "uq_restaurant_reviews_restaurant_member",
         "ck_restaurant_reviews_rating", "ck_restaurant_reviews_content", "pk_restaurant_scraps",
@@ -93,11 +95,10 @@ def test_every_named_constraint_is_verified_by_definition():
 
 
 def test_license_active_check_cannot_pass_with_null_verification():
-    # verification_result = 'MATCHED'만 쓰면 NULL일 때 CHECK 결과가 NULL이 되어 통과한다
     rule = CODE[CODE.index("CONSTRAINT ck_restaurants_license_active_evidence"):]
     rule = rule[:rule.index("CONSTRAINT ck_restaurants_visibility")]
-    assert "verification_result IS NOT NULL AND verification_result = 'MATCHED' AND closed_date IS NULL" in " ".join(
-        rule.split())
+    assert ("((verification_result = 'LICENSE_DIRECT' AND source_status_code = '01' "
+            "AND source_detail_status_code = '01' AND closed_date IS NULL) IS TRUE)") in " ".join(rule.split())
 
 
 def test_public_list_indexes_match_visibility_rule():

@@ -23,7 +23,8 @@ def test_number_071_is_unique():
 def test_single_transaction_and_rerunnable():
     assert CODE.strip().startswith("BEGIN;") and CODE.rstrip().endswith("COMMIT;")
     assert CODE.count("BEGIN;") == 1 and CODE.count("COMMIT;") == 1
-    for table in ("restaurant_categories", "restaurants", "restaurant_reviews", "restaurant_scraps"):
+    for table in ("restaurant_categories", "restaurants", "restaurant_reviews", "restaurant_scraps",
+                  "restaurant_import_runs"):
         assert f"CREATE TABLE IF NOT EXISTS public.{table} (" in CODE
     # 실행 문장(줄 맨 앞)만 센다. 검증 블록의 기대 정의 문자열 안 CREATE INDEX는 제외
     statements = re.findall(r"^CREATE INDEX.*$", CODE, re.M)
@@ -34,7 +35,8 @@ def test_single_transaction_and_rerunnable():
 def test_only_new_tables_are_touched():
     assert not re.search(r"\b(ALTER|DROP|TRUNCATE|DELETE|UPDATE)\b", CODE, re.I), "기존 테이블·데이터를 바꾸지 않는다"
     created = set(re.findall(r"CREATE TABLE IF NOT EXISTS public\.(\w+)", CODE))
-    assert created == {"restaurant_categories", "restaurants", "restaurant_reviews", "restaurant_scraps"}
+    assert created == {"restaurant_categories", "restaurants", "restaurant_reviews", "restaurant_scraps",
+                       "restaurant_import_runs"}
 
 
 def test_no_external_rating_review_or_image_columns():

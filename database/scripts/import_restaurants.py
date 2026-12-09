@@ -842,7 +842,9 @@ def print_validation(result: ValidationResult, show_errors: int) -> None:
 
 
 def main(argv=None, environ=None, connect=connect_local_test_db) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description="구 카카오 스키마 전용 도구. 공공데이터는 prepare_restaurants.py로 검사하세요.",
+    )
     parser.add_argument("--input", required=True, type=Path, help="restaurant_data.zip 또는 restaurants.csv")
     parser.add_argument("--apply", action="store_true",
                         help=f"{LOCAL_TEST_DB_ENV}의 로컬 테스트 DB에 가상 데이터만 저장 (기본은 dry-run, DB 접속 없음)")

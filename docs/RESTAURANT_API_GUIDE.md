@@ -5,7 +5,8 @@
 > - **구현 완료: 4~7번 후기 API** (후기 목록·작성·수정·삭제). 처리 방식은 [3-7-1](#3-7-1-후기-처리-방식-backend-구현)
 > - **구현 완료: 8~10번 스크랩 API** (스크랩 등록·취소, 마이페이지 스크랩). 처리 방식은 [3-10-1](#3-10-1-스크랩-처리-방식-backend-구현) → **예정된 10개 API 모두 구현**
 > - **회원 탈퇴 연동 구현**: 탈퇴하면 그 회원의 맛집 스크랩은 모두 삭제되고 후기는 남는다 (작성자 표시만 가림). 후기·스크랩 쓰기는 인증 뒤 탈퇴한 회원을 401로 거부한다 ([3-10-2](#3-10-2-회원-탈퇴-연동-backend-구현)).
-> - 배포 전에는 운영 DB에 `071_restaurants.sql`이 먼저 적용돼야 한다. **회원 탈퇴도 071의 `restaurant_scraps`를 쓰므로 071 없이 신규 Backend를 배포하면 탈퇴가 실패한다.** 순서는 [7. 배포 체크리스트](#7-배포-체크리스트-071--backend). 맛집 데이터는 이용 허가 확인 전이라 운영에 적재되지 않았으므로 목록은 빈 결과일 수 있다.
+> - 서울시 일반·휴게음식점 인허가 스키마에 맞춰 목록·상세 응답을 전환했다. 운영 공개가 승인되기 전에는 목록이 비어 있을 수 있다.
+> - **회원 탈퇴도 071의 `restaurant_scraps`를 사용한다.** 운영 적용은 [7. 배포 체크리스트](#7-배포-체크리스트-071--backend) 순서를 따른다.
 >
 > 요청·응답 형식은 `backend/app/schemas/restaurant.py`(Pydantic)와 `database/sql/071_restaurants.sql`에 맞춰 두었으며,
 > Frontend는 이 계약으로 화면과 목업을 먼저 개발할 수 있다. 계약이 바뀌면 이 문서를 먼저 고친다.
@@ -24,14 +25,15 @@
 | nullable 표기 | 아래 표의 `?`는 `null`이 올 수 있다는 뜻 |
 
 **공개 음식점**: 일반 목록·상세·후기 API에는 운영자가 공개(`visibility=VISIBLE`)했고 인허가가 확인된(`business_status=LICENSE_ACTIVE`) 음식점만 나온다.
-초기 공개 범위는 교육장 기준 **직선거리 1km 이내 + 인허가 확인** 음식점이다 (원본 데이터 기준 124곳 후보, 적재 전).
+초기 후보는 교육장 직선거리 1km 이내에서 정상 인허가·유효 좌표·허용 업태 기준을 충족한 음식점이다.
+공공데이터 dry-run의 **450개**는 운영 공개 승인 전 후보 수다. 초기 자동 분류에 `GROUP_DINING`은 배정하지 않으며, 카테고리 API에는 계속 포함된다.
 비공개·폐업·인허가 미확인 음식점은 목록에서 빠지고 상세·후기 API는 404다. 단, **내가 이미 스크랩한 음식점은 마이페이지 스크랩 목록에 남고 스크랩 취소도 된다**.
 
 **데이터 안내 문구 (화면 표시 권장)**
 - 예상 도보시간은 **실제 길찾기 경로가 아니라 교육장에서의 직선거리**를 분당 67m로 나눈 추정값이다 (`max(1, ceil(distance_m / 67))`).
-- "인허가 확인"은 공공데이터(식품안전나라)의 인허가가 확인됐다는 뜻이지 **현재 영업 중이라는 보장이 아니다**.
-- 가격대·추천 메뉴·영업시간은 외부 데이터 이용 허가를 확인하기 전까지 **모두 null일 수 있다**. 값이 있어도 수집 시점 기준이다.
-- 별점·후기는 **PlayMate 수강생 후기만** 집계한다. 카카오 평점·리뷰·사진은 제공하지 않는다. 다른 후기는 `kakao_place_url`(카카오맵)로 안내한다.
+- "인허가 확인"은 서울시 인허가 원장의 정상 상태를 뜻한다. 실제 영업 여부는 점포에서 확인할 수 있다.
+- 가격대·추천 메뉴·영업시간은 공공 원본에서 제공하지 않으므로 `null`을 처리한다. 독립적으로 확보한 정보는 값이 있을 때 표시한다.
+- 별점·후기는 **PlayMate 수강생 후기만** 집계한다. 지도 버튼은 **카카오맵에서 검색**으로 표시한다.
 
 ## 2. 공통 타입
 
@@ -51,7 +53,8 @@
 | `rating_avg` | number | ? | 수강생 평균 별점, 소수 첫째 자리 (1.0~5.0). **후기가 없으면 null** |
 | `review_count` | int | | 수강생 후기 수. **후기가 없으면 0** |
 | `business_status` | string | | `LICENSE_ACTIVE` (공개 음식점은 항상 이 값) |
-| `kakao_place_url` | string | | `https://place.map.kakao.com/{카카오 장소 ID}` — "카카오맵 후기 보러 가기" 버튼 |
+| `kakao_place_url` | string | ? | 기존 장소 상세 링크 필드. 공공데이터 음식점에서는 항상 `null` |
+| `map_search_url` | string | | 카카오맵 검색 결과 링크. 검색어는 상호명과 도로명주소, 도로명주소가 없으면 상호명과 지번주소, 둘 다 없으면 상호명이다. 특정 점포나 후기 화면으로의 이동은 보장하지 않는다. [카카오 지도 공식 가이드](https://apis.map.kakao.com/web/guide/#searchurl) |
 | `scrapped_by_me` | bool | | 현재 로그인 회원의 스크랩 여부 |
 
 ### Review (수강생 후기 한 건)
@@ -129,7 +132,8 @@
       "rating_avg": 4.3,
       "review_count": 7,
       "business_status": "LICENSE_ACTIVE",
-      "kakao_place_url": "https://place.map.kakao.com/2053195134",
+      "kakao_place_url": null,
+      "map_search_url": "https://map.kakao.com/link/search/%EC%88%9C%EB%8C%80%EA%B5%AD%EB%B0%A5%EC%A7%91%20%EC%84%9C%EC%9A%B8%20%EA%B8%88%EC%B2%9C%EA%B5%AC%20%EA%B0%80%EC%82%B0%EB%94%94%EC%A7%80%ED%84%B81%EB%A1%9C%2025",
       "scrapped_by_me": false
     },
     {
@@ -145,11 +149,12 @@
       "rating_avg": null,
       "review_count": 0,
       "business_status": "LICENSE_ACTIVE",
-      "kakao_place_url": "https://place.map.kakao.com/15701498",
+      "kakao_place_url": null,
+      "map_search_url": "https://map.kakao.com/link/search/%EC%B9%B4%ED%8E%98%20%E2%97%8B%E2%97%8B%20%EC%84%9C%EC%9A%B8%20%EA%B8%88%EC%B2%9C%EA%B5%AC%20%EA%B0%80%EC%82%B0%EB%94%94%EC%A7%80%ED%84%B81%EB%A1%9C%2025",
       "scrapped_by_me": true
     }
   ],
-  "total": 124,
+  "total": 2,
   "page": 1,
   "page_size": 20
 }
@@ -212,7 +217,8 @@
   "rating_avg": 4.3,
   "review_count": 7,
   "business_status": "LICENSE_ACTIVE",
-  "kakao_place_url": "https://place.map.kakao.com/2053195134",
+  "kakao_place_url": null,
+  "map_search_url": "https://map.kakao.com/link/search/%EC%88%9C%EB%8C%80%EA%B5%AD%EB%B0%A5%EC%A7%91%20%EC%84%9C%EC%9A%B8%20%EA%B8%88%EC%B2%9C%EA%B5%AC%20%EA%B0%80%EC%82%B0%EB%94%94%EC%A7%80%ED%84%B81%EB%A1%9C%2025",
   "scrapped_by_me": false,
   "business_hours": "월 10:00 ~ 20:00 / 화 10:00 ~ 20:00 / 수 10:00 ~ 20:00 / 목 10:00 ~ 20:00 / 금 10:00 ~ 20:00 / 토 휴무 / 일 휴무",
   "latitude": 37.4801,
@@ -513,18 +519,12 @@ Body 없음. **멱등**: 이미 스크랩한 음식점의 PUT, 스크랩하지 �
 ## 6. 조회·후기·스크랩 API 테스트 방법 (Backend)
 
 ```powershell
-cd backend
-# DB 없는 검증 (인증 401·입력 422·정렬 매핑·검색 이스케이프, 후기·스크랩 SQL·잠금 순서, OpenAPI 10개)
-uv run --with pytest==8.3.4 python -m pytest tests/test_restaurant_api_228.py tests/test_restaurant_review_228.py tests/test_restaurant_scrap_228.py -q
-# 실제 PostgreSQL: 로컬 일회용 DB에 임시 데이터베이스를 만들어 071 적용 → 세션 쿠키 인증 → Router·Service·Repository·SQL
-$env:PLAYMATE_LOCAL_TEST_DB_URL = "postgresql://<user>:<password>@127.0.0.1:<port>/<이름에 test 포함>"
-uv run --with pytest==8.3.4 python -m pytest tests/integration/test_postgres_restaurant_api_228.py -q
-# 후기: 작성·중복 409·권한·탈퇴 표시·집계, 동시 작성·동시 수정, 폐업 처리 경합(실제 적재 스크립트), 강제 오류 롤백
-uv run --with pytest==8.3.4 python -m pytest tests/integration/test_postgres_restaurant_review_228.py -q
-# 스크랩: 멱등 등록·취소, 비공개 스크랩 취소·마이페이지 is_available, 동시 등록·취소, 폐업 경합, 실제 회원 탈퇴 코드와의 경합
-uv run --with pytest==8.3.4 python -m pytest tests/integration/test_postgres_restaurant_scrap_228.py -q
-# 회원 탈퇴 연동: 탈퇴 전후 쓰기 경합(쓰기 5종), 탈퇴 시 스크랩 삭제·후기 보존, 탈퇴 실패 롤백·재시도, 로그아웃 경합 현재 동작
-uv run --with pytest==8.3.4 python -m pytest tests/integration/test_postgres_restaurant_withdrawal_228.py -q
+# 저장소 루트에서 실행. DB 없이 응답 모델, OpenAPI, 요청 검증과 SQL 계약 확인
+uv run --locked --no-sync --with pytest python -m pytest -q backend/tests/test_restaurant_schema_228.py backend/tests/test_restaurant_api_228.py backend/tests/test_restaurant_review_228.py backend/tests/test_restaurant_scrap_228.py
+
+# 로컬 컨테이너에서 일회용 DB를 만들어 071을 적용하고 실제 HTTP 호출을 검증
+$env:PLAYMATE_LOCAL_TEST_DB_URL = "postgresql://<user>:<password>@127.0.0.1:55432/playmate_test"
+uv run --locked --no-sync --with pytest python -m pytest -q backend/tests/integration/test_postgres_restaurant_api_228.py backend/tests/integration/test_postgres_restaurant_review_228.py backend/tests/integration/test_postgres_restaurant_scrap_228.py backend/tests/integration/test_postgres_restaurant_withdrawal_228.py
 ```
 
 로그인한 브라우저(세션 쿠키)에서 직접 확인할 때의 예:
@@ -543,9 +543,9 @@ GET /api/restaurants/scraps?page=1&page_size=10
 `deploy-backend.yml`은 `main` push 때 코드 동기화·재시작만 하고 **마이그레이션을 실행하지 않는다.** 신규 Backend의 `withdraw_member`가 `restaurant_scraps`를 지우므로 071이 없는 DB에 신규 Backend를 띄우면 회원 탈퇴가 실패한다. 아래 순서를 지킨다.
 
 1. 최신 `develop`/`main`의 `database/sql/` 번호를 확인한다 (071을 다른 작업이 쓰지 않았는지).
-2. 운영 PostgreSQL 실제 버전을 확인한다 (`SELECT version();`). **아직 미확인** — 071의 구조 검증은 PostgreSQL 18의 제약·인덱스 정의 출력과 글자 단위로 비교한다.
+2. 적용 직전에 운영 PostgreSQL 버전을 다시 확인한다. 이번 검증 기준은 PostgreSQL 18.7이다. 071은 제약·인덱스의 출력 정의까지 검사한다.
 3. 운영과 같은 버전의 일회용 DB에서 071을 적용·재적용해 검증한다. 버전이 다르면 검증 문자열 차이로 071이 실패할 수 있으므로 운영 적용 전에 해결한다.
-4. 운영 DB 현황과 복구 계획을 확인한다 (스냅샷·백업). 071은 새 테이블 4개만 만들며 기존 테이블은 바꾸지 않는다. 되돌리기(DROP)는 후기·스크랩이 함께 사라지므로 데이터가 생긴 뒤에는 쓰지 않는다.
+4. 운영 DB 현황과 복구 계획을 확인한다 (스냅샷·백업). 071은 적재 이력을 포함해 테이블 5개를 만든다. 이전 071을 적용한 개발 DB는 재구성 또는 전진 마이그레이션을 별도 결정한다.
 5. 팀장 승인 후 운영 DB에 071을 적용한다 (파일 자체가 한 트랜잭션이며 실패하면 전체 롤백).
 6. 신규 테이블·제약조건·카테고리를 확인한다.
    - 071 마지막의 구조 검증(`DO $verify$`)이 오류 없이 끝났는지 확인
@@ -553,7 +553,7 @@ GET /api/restaurants/scraps?page=1&page_size=10
    - **신규 코드**의 배포 전 검사를 운영 DB에 실행해 `071`까지 통과하는지 확인 (읽기 전용): `python -m backend.scripts.check_deploy_schema`
    - 주의: 지금 떠 있는 **기존 Backend의 `/health/schema` 200은 071 적용을 보장하지 않는다** (기존 코드는 071을 검사하지 않는다).
 7. 신규 Backend를 배포한다.
-8. 앱 기동 뒤 **신규 Backend의** `/health/schema`가 200이고 서버 로그의 검사 결과에 `071`이 포함됐는지 확인한다. 운영의 `PLAYMATE_SCHEMA_CHECK`·`APP_ENV` 값은 **아직 미확인**이다 (strict가 아니면 071이 없어도 기동되므로 6번 확인을 생략하지 않는다).
+8. 앱 기동 뒤 **신규 Backend의** `/health/schema`가 200이고 서버 로그의 검사 결과에 `071`이 포함됐는지 확인한다. 운영 사전 확인값인 `APP_ENV=production`과 strict 검사도 배포 때 다시 확인한다.
 9. 회귀 확인: 테스트 계정 회원 탈퇴(맛집 스크랩 삭제·후기 보존 포함), 기존 게시판·모임·마이페이지 등 주요 기능, 맛집 API 401·빈 목록 응답.
 
 운영 코드에는 테이블이 없을 때 넘어가는 우회 로직(`to_regclass` 등)을 두지 않는다. 071 미적용은 배포 순서 문제로 다룬다.

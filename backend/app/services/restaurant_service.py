@@ -33,7 +33,7 @@ from app.schemas.restaurant import (
     RestaurantListQuery,
     ReviewCreateRequest,
     ReviewUpdateRequest,
-    kakao_place_url,
+    map_search_url,
 )
 
 NOT_FOUND_DETAIL = "음식점을 찾을 수 없습니다."
@@ -64,7 +64,8 @@ def _to_summary(row: dict[str, Any]) -> dict[str, Any]:
         "rating_avg": _rating(row["rating_avg"]),
         "review_count": row["review_count"],
         "business_status": row["business_status"],
-        "kakao_place_url": kakao_place_url(row["kakao_place_id"]),
+        "kakao_place_url": None,
+        "map_search_url": map_search_url(row["name"], row["road_address"], row["lot_address"]),
         "scrapped_by_me": row["scrapped_by_me"],
     }
 

@@ -1,7 +1,7 @@
 """맛집 조회·후기·스크랩 SQL (Issue #228, database/sql/071_restaurants.sql).
 
 트랜잭션은 restaurant_service.py의 db_cursor가 담당한다. 이 파일에서는 commit/rollback하지 않는다.
-음식점은 적재 스크립트(database/scripts/import_restaurants.py)만 저장하며, 여기서는 읽기·공유 잠금만 한다.
+음식점 기본 정보는 적재 과정에서 저장하며, 여기서는 읽기·공유 잠금만 한다.
 후기(restaurant_reviews)·스크랩(restaurant_scraps)은 이 파일의 해당 함수만 쓰고 지운다 (4·5단계).
 
 공개 조건(PUBLIC_CONDITION): visibility = 'VISIBLE' AND business_status = 'LICENSE_ACTIVE'.
@@ -25,11 +25,11 @@ ORDER_BY = {
 
 _SUMMARY_COLUMNS = """
     r.restaurant_id,
-    r.kakao_place_id,
     r.name,
     r.category_code,
     c.category_name,
     r.road_address,
+    r.lot_address,
     r.distance_m,
     r.walk_minutes,
     r.price_range,

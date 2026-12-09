@@ -1,17 +1,18 @@
 -- PostgreSQL 18
 -- 071: 교육장 주변 맛집 · 수강생 후기 · 맛집 스크랩 (#228)
 --
--- 테이블 4개
+-- 테이블 5개
 --   restaurant_categories : 음식 종류 8종 (원본 수집 코드 category_mapper의 분류를 그대로 사용)
---   restaurants           : 음식점 기본 정보. 원본 후보 데이터 전체(6,728개)를 저장할 수 있고, 공개는 visibility로 따로 정한다.
+--   restaurants           : 서울시 인허가 음식점 기본 정보. 공개 여부는 visibility로 따로 정한다.
 --   restaurant_reviews    : 수강생 후기·별점 (회원당 가게별 1개, 물리 삭제)
 --   restaurant_scraps     : 회원별 맛집 스크랩 (중복 불가)
+--   restaurant_import_runs : 출처별 성공 적용 이력과 공급자 스냅샷 시각
 --
 -- 외부 평점·리뷰 수·리뷰 본문·음식점 이미지·리뷰 이미지 컬럼은 만들지 않는다 (데이터 이용 정책).
 -- 메뉴·이미지·외부 후기 테이블도 만들지 않는다. 가격대·추천 메뉴·영업시간은 화면 표시용 문자열(NULL 허용)이다.
 --
 -- 영업 여부와 서비스 공개 여부는 따로 관리한다.
---   business_status : 공공데이터(식품안전나라) 인허가 검증 결과
+--   business_status : 서울시 인허가 검증 결과
 --                     LICENSE_ACTIVE = 인허가가 확인되고 폐업일이 없음 (현재 영업 중이라는 보장은 아니다)
 --                     CLOSED         = 폐업이 확인됨
 --                     UNVERIFIED     = 검증 실패·낮은 신뢰도·미확인 (기본값)
@@ -23,9 +24,9 @@
 --
 -- 거리·도보시간 기준 (원본 데이터 검증 결과)
 --   distance_m   : 교육장(대륭테크노타운17차) 좌표에서 음식점 좌표까지의 직선거리(m). 실제 도보 경로가 아니다.
---   walk_minutes : max(1, ceil(distance_m / 67)) = 분당 67m로 걸을 때의 추정값. 원본 6,728행 모두 이 식과 같다.
+--   walk_minutes : max(1, ceil(distance_m / 67)) = 분당 67m로 걸을 때의 추정값.
 --
--- 음식점 행은 지우지 않는다 (후기·스크랩 FK는 CASCADE가 아니다). 갱신은 kakao_place_id 기준 UPSERT로 하고
+-- 음식점 행은 지우지 않는다 (후기·스크랩 FK는 CASCADE가 아니다). 갱신은 출처 종류와 관리번호 기준 UPSERT로 하고
 -- restaurant_id·후기·스크랩은 그대로 둔다. 회원 탈퇴 시 후기는 남기고(작성자 '탈퇴한 사용자' 표시), 스크랩은 서비스가 지운다.
 --
 -- 백엔드 맛집 API 배포 전에 적용해야 한다. 여러 번 실행해도 결과가 같다.
@@ -88,6 +89,7 @@ CREATE TABLE IF NOT EXISTS public.restaurants (
     source_modified_at TIMESTAMP,
     source_updated_at TIMESTAMP,
     source_snapshot_at TIMESTAMP,
+    source_content_sha256 VARCHAR(64),
     verified_at TIMESTAMP,
     visibility VARCHAR(8) NOT NULL DEFAULT 'HIDDEN',
     source_collected_at TIMESTAMP NOT NULL,
@@ -123,7 +125,9 @@ CREATE TABLE IF NOT EXISTS public.restaurants (
                     AND source_detail_status_code = '01'
                     AND closed_date IS NULL) IS TRUE)),
     CONSTRAINT ck_restaurants_visibility CHECK (visibility IN ('VISIBLE', 'HIDDEN')),
-    CONSTRAINT ck_restaurants_closed_hidden CHECK (business_status <> 'CLOSED' OR visibility = 'HIDDEN')
+    CONSTRAINT ck_restaurants_closed_hidden CHECK (business_status <> 'CLOSED' OR visibility = 'HIDDEN'),
+    CONSTRAINT ck_restaurants_content_sha256
+        CHECK (source_content_sha256 IS NULL OR source_content_sha256 ~ '^[0-9a-f]{64}$')
 );
 
 COMMENT ON TABLE public.restaurants IS '교육장 주변 음식점·카페 (외부 평점·리뷰·이미지 없음, 공개는 visibility + business_status)';
@@ -201,6 +205,21 @@ CREATE INDEX IF NOT EXISTS idx_restaurant_scraps_member_created
     ON public.restaurant_scraps (member_id, created_at DESC);
 
 -- 5. 구조 검증 (이미 다른 구조의 테이블이 있었다면 여기서 실패하고 전체 롤백) ---------------------------------------
+CREATE TABLE IF NOT EXISTS public.restaurant_import_runs (
+    source_kind VARCHAR(16) NOT NULL,
+    source_sha256 VARCHAR(64) NOT NULL,
+    source_snapshot_at TIMESTAMP,
+    source_collected_at TIMESTAMP NOT NULL,
+    applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    input_rows INTEGER NOT NULL,
+    result_counts JSONB NOT NULL,
+    CONSTRAINT pk_restaurant_import_runs PRIMARY KEY (source_kind, source_sha256),
+    CONSTRAINT uq_restaurant_import_runs_snapshot UNIQUE (source_kind, source_snapshot_at),
+    CONSTRAINT ck_restaurant_import_runs_kind CHECK (source_kind IN ('SEOUL_GENERAL', 'SEOUL_REST')),
+    CONSTRAINT ck_restaurant_import_runs_sha256 CHECK (source_sha256 ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT ck_restaurant_import_runs_input_rows CHECK (input_rows > 0)
+);
+
 DO $verify$
 DECLARE
     mismatch TEXT;
@@ -234,6 +253,14 @@ BEGIN
             ('restaurants', 'source_modified_at', 'timestamp without time zone', NULL, 'YES', NULL, 'NO'),
             ('restaurants', 'source_updated_at', 'timestamp without time zone', NULL, 'YES', NULL, 'NO'),
             ('restaurants', 'source_snapshot_at', 'timestamp without time zone', NULL, 'YES', NULL, 'NO'),
+            ('restaurants', 'source_content_sha256', 'character varying', 64, 'YES', NULL, 'NO'),
+            ('restaurant_import_runs', 'source_kind', 'character varying', 16, 'NO', NULL, 'NO'),
+            ('restaurant_import_runs', 'source_sha256', 'character varying', 64, 'NO', NULL, 'NO'),
+            ('restaurant_import_runs', 'source_snapshot_at', 'timestamp without time zone', NULL, 'YES', NULL, 'NO'),
+            ('restaurant_import_runs', 'source_collected_at', 'timestamp without time zone', NULL, 'NO', NULL, 'NO'),
+            ('restaurant_import_runs', 'applied_at', 'timestamp with time zone', NULL, 'NO', 'CURRENT_TIMESTAMP', 'NO'),
+            ('restaurant_import_runs', 'input_rows', 'integer', NULL, 'NO', NULL, 'NO'),
+            ('restaurant_import_runs', 'result_counts', 'jsonb', NULL, 'NO', NULL, 'NO'),
             ('restaurants', 'verified_at', 'timestamp without time zone', NULL, 'YES', NULL, 'NO'),
             ('restaurants', 'visibility', 'character varying', 8, 'NO', $d$'HIDDEN'::character varying$d$, 'NO'),
             ('restaurants', 'source_collected_at', 'timestamp without time zone', NULL, 'NO', NULL, 'NO'),
@@ -317,6 +344,15 @@ BEGIN
              $d$CHECK (((visibility)::text = ANY ((ARRAY['VISIBLE'::character varying, 'HIDDEN'::character varying])::text[])))$d$),
             ('restaurants', 'ck_restaurants_closed_hidden',
              $d$CHECK ((((business_status)::text <> 'CLOSED'::text) OR ((visibility)::text = 'HIDDEN'::text)))$d$),
+            ('restaurants', 'ck_restaurants_content_sha256',
+             $d$CHECK (((source_content_sha256 IS NULL) OR ((source_content_sha256)::text ~ '^[0-9a-f]{64}$'::text)))$d$),
+            ('restaurant_import_runs', 'pk_restaurant_import_runs', $d$PRIMARY KEY (source_kind, source_sha256)$d$),
+            ('restaurant_import_runs', 'uq_restaurant_import_runs_snapshot', $d$UNIQUE (source_kind, source_snapshot_at)$d$),
+            ('restaurant_import_runs', 'ck_restaurant_import_runs_kind',
+             $d$CHECK (((source_kind)::text = ANY ((ARRAY['SEOUL_GENERAL'::character varying, 'SEOUL_REST'::character varying])::text[])))$d$),
+            ('restaurant_import_runs', 'ck_restaurant_import_runs_sha256',
+             $d$CHECK (((source_sha256)::text ~ '^[0-9a-f]{64}$'::text))$d$),
+            ('restaurant_import_runs', 'ck_restaurant_import_runs_input_rows', $d$CHECK ((input_rows > 0))$d$),
             ('restaurant_reviews', 'pk_restaurant_reviews', $d$PRIMARY KEY (review_id)$d$),
             ('restaurant_reviews', 'fk_restaurant_reviews_restaurant',
              $d$FOREIGN KEY (restaurant_id) REFERENCES restaurants(restaurant_id)$d$),

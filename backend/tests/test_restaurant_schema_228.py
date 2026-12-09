@@ -1,6 +1,7 @@
 """맛집 API 요청·응답 Schema 검증 (Issue #228). DB·Router 없이 Pydantic 모델만 검사한다."""
 
 from datetime import datetime
+from urllib.parse import unquote, urlsplit
 
 import pytest
 from pydantic import ValidationError
@@ -15,7 +16,7 @@ from app.schemas.restaurant import (
     ReviewCreateRequest,
     ReviewDeleteResponse,
     ReviewUpdateRequest,
-    kakao_place_url,
+    map_search_url,
 )
 
 
@@ -165,7 +166,8 @@ def test_review_and_scrap_page_size_defaults():
 
 # -- 응답 계약 ------------------------------------------------------------------------------------------------------
 EXTERNAL_FIELDS = {"kakao_rating", "kakao_review_count", "source_rating", "source_review_count", "image_url",
-                   "images", "photos", "external_review_id", "review_source", "main_image_url"}
+                   "images", "photos", "external_review_id", "review_source", "main_image_url",
+                   "source_kind", "source_record_id", "lot_address", "kakao_place_id"}
 
 
 def test_responses_have_no_external_rating_review_or_image_fields():
@@ -177,7 +179,7 @@ def test_summary_and_detail_field_contract():
     assert list(RestaurantSummary.model_fields) == [
         "restaurant_id", "name", "category_code", "category_name", "road_address", "distance_m", "walk_minutes",
         "price_range", "recommended_menu", "rating_avg", "review_count", "business_status", "kakao_place_url",
-        "scrapped_by_me"]
+        "map_search_url", "scrapped_by_me"]
     assert set(RestaurantDetail.model_fields) - set(RestaurantSummary.model_fields) == {
         "business_hours", "latitude", "longitude", "source_collected_at", "my_review"}
 
@@ -185,7 +187,8 @@ def test_summary_and_detail_field_contract():
 def summary(**over):
     base = dict(restaurant_id=1, name="국밥집", category_code="KOREAN", category_name="한식", road_address=None,
                 distance_m=280, walk_minutes=5, price_range=None, recommended_menu=None, rating_avg=None,
-                review_count=0, business_status="LICENSE_ACTIVE", kakao_place_url=kakao_place_url("123"),
+                review_count=0, business_status="LICENSE_ACTIVE", kakao_place_url=None,
+                map_search_url=map_search_url("국밥집", None, None),
                 scrapped_by_me=False)
     base.update(over)
     return base
@@ -228,8 +231,48 @@ def test_my_scrap_item_type_and_availability():
     assert item.item_type == "RESTAURANT" and item.is_available is False
 
 
-def test_kakao_place_url():
-    assert kakao_place_url("2053195134") == "https://place.map.kakao.com/2053195134"
-    for bad in ("", "12a", "../1"):
-        with pytest.raises(ValueError):
-            kakao_place_url(bad)
+@pytest.mark.parametrize(("road", "lot", "expected"), [
+    (" 도로명 1 ", "지번 2", "국밥집 도로명 1"),
+    (None, " 지번 2 ", "국밥집 지번 2"),
+    (" \t", "지번 2", "국밥집 지번 2"),
+    (None, None, "국밥집"),
+])
+def test_map_search_address_priority(road, lot, expected):
+    segment = urlsplit(map_search_url("국밥집", road, lot)).path.split("/")[-1]
+    assert unquote(segment) == expected
+
+
+def test_map_search_encodes_one_segment_and_keeps_fixed_origin():
+    name = "//other.example/../가게 #?%&+=%2F"
+    parts = urlsplit(map_search_url(name, None, None))
+    assert (parts.scheme, parts.netloc, parts.query, parts.fragment) == ("https", "map.kakao.com", "", "")
+    prefix, segment = parts.path.rsplit("/", 1)
+    assert prefix == "/link/search"
+    assert unquote(segment) == name
+    assert "%2F" in segment and "%20" in segment and "%252F" in segment
+    assert "%23%3F%25%26%2B%3D" in segment
+    assert urlsplit(map_search_url("..", None, None)).path == "/link/search/..%20"
+
+
+def test_openapi_restaurant_routes_and_map_contract():
+    from app.main import app
+
+    document = app.openapi()
+    methods = {path: set(operations) for path, operations in document["paths"].items()
+               if path.startswith("/api/restaurants")}
+    root = "/api/restaurants"
+    detail = root + "/{restaurant_id}"
+    assert methods == {
+        root: {"get"}, root + "/categories": {"get"}, root + "/scraps": {"get"}, detail: {"get"},
+        detail + "/reviews": {"get", "post"}, detail + "/reviews/{review_id}": {"patch", "delete"},
+        detail + "/scrap": {"put", "delete"},
+    }
+    schemas = document["components"]["schemas"]
+    for name in ("RestaurantSummary", "RestaurantDetail"):
+        fields = schemas[name]["properties"]
+        assert fields["map_search_url"]["type"] == "string"
+        assert {option["type"] for option in fields["kakao_place_url"]["anyOf"]} == {"string", "null"}
+        assert {"kakao_place_url", "map_search_url"} <= set(schemas[name]["required"])
+        assert not EXTERNAL_FIELDS.intersection(fields)
+    for name in ("MyRestaurantScrapItem", "RestaurantReview"):
+        assert "map_search_url" not in schemas[name]["properties"]

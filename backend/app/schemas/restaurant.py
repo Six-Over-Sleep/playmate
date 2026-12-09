@@ -1,13 +1,14 @@
-"""맛집 API 요청·응답 형식 (Issue #228). API 계약 확정안이며 Router·Service는 다음 단계에서 구현한다.
+"""맛집 API 요청·응답 형식 (Issue #228).
 
 데이터는 database/sql/071_restaurants.sql의 restaurant_categories / restaurants / restaurant_reviews / restaurant_scraps를 쓴다.
 외부(카카오) 평점·리뷰 수·리뷰 본문·이미지 필드는 두지 않는다 (데이터 이용 정책).
-일반 회원에게는 visibility='VISIBLE' AND business_status='LICENSE_ACTIVE'인 음식점만 보인다 (Repository가 강제할 예정).
+일반 회원에게는 visibility='VISIBLE' AND business_status='LICENSE_ACTIVE'인 음식점만 보인다.
 Frontend 공유 문서: docs/RESTAURANT_API_GUIDE.md
 """
 
 from datetime import datetime
 from typing import Any, Literal
+from urllib.parse import quote
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator, model_validator
 
@@ -20,7 +21,7 @@ RestaurantCategoryCode = Literal[
 RestaurantSort = Literal["distance", "rating", "reviews"]
 BusinessStatus = Literal["LICENSE_ACTIVE", "CLOSED", "UNVERIFIED"]
 
-KAKAO_PLACE_URL = "https://place.map.kakao.com/{place_id}"
+KAKAO_SEARCH_BASE = "https://map.kakao.com/link/search/"
 SEARCH_MAX_LENGTH = 50
 REVIEW_CONTENT_MAX_LENGTH = 500
 PAGE_SIZE_MAX = 50
@@ -29,11 +30,14 @@ REVIEW_PAGE_SIZE_DEFAULT = 10
 SCRAP_PAGE_SIZE_DEFAULT = 10
 
 
-def kakao_place_url(kakao_place_id: str) -> str:
-    """카카오맵 원본 장소 링크 (DB에 저장하지 않고 장소 ID로 만든다)."""
-    if not kakao_place_id.isdigit():
-        raise ValueError("카카오 장소 ID는 숫자 문자열이어야 합니다.")
-    return KAKAO_PLACE_URL.format(place_id=kakao_place_id)
+def map_search_url(name: str, road_address: str | None, lot_address: str | None) -> str:
+    """공공 상호·주소를 고정된 카카오맵 검색 경로의 한 세그먼트로 인코딩한다."""
+    address = (road_address or "").strip() or (lot_address or "").strip()
+    keyword = f"{name.strip()} {address}" if address else name.strip()
+    if keyword in {".", ".."}:
+        # 브라우저가 검색어를 경로 이동으로 해석하지 않도록 공백을 포함한다.
+        keyword += " "
+    return KAKAO_SEARCH_BASE + quote(keyword, safe="", encoding="utf-8")
 
 
 # -- 요청: 목록·페이지 조회 조건 ------------------------------------------------------------------------------------
@@ -181,7 +185,8 @@ class RestaurantSummary(BaseModel):
     rating_avg: float | None = Field(default=None, ge=1, le=5)   # 수강생 후기 평균 (소수 첫째 자리), 후기 없으면 null
     review_count: int = Field(ge=0)          # 수강생 후기 수, 없으면 0
     business_status: BusinessStatus          # 공개 음식점은 항상 LICENSE_ACTIVE
-    kakao_place_url: str
+    kakao_place_url: str | None
+    map_search_url: str
     scrapped_by_me: bool
 
 

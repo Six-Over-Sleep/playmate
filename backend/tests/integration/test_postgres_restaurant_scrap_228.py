@@ -13,7 +13,7 @@ import itertools
 import secrets
 import threading
 from concurrent.futures import ThreadPoolExecutor
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 import psycopg2
 import pytest
@@ -33,6 +33,7 @@ from backend.tests.integration.test_postgres_restaurant_review_228 import (
     wait_for_lock_wait,
 )
 from backend.tests.session_auth import session_headers
+from database.scripts.import_restaurants import connect_local_test_db
 from tests.local_test_db import require_local_test_db_url
 
 # withdraw_member가 읽고 쓰는 members 컬럼 + get_current_member_id가 읽는 session_version
@@ -77,10 +78,10 @@ SESSION_EXPIRED = {"detail": "로그인 세션이 만료되었습니다."}
 
 
 @pytest.fixture
-def ctx(monkeypatch):
+def ctx(monkeypatch, tmp_path):
     base = require_local_test_db_url()
-    name = f"restaurant_scrap_test_{secrets.token_hex(4)}"
-    admin = psycopg2.connect(base)
+    name = f"restaurant_073_test_{secrets.token_hex(4)}"
+    admin = connect_local_test_db(base)
     admin.autocommit = True
     try:
         with admin.cursor() as cur:
@@ -90,7 +91,7 @@ def ctx(monkeypatch):
         pytest.skip(f"임시 데이터베이스를 만들 수 없음: {type(error).__name__}")
     url = urlunsplit(urlsplit(base)._replace(path=f"/{name}"))
     target = urlsplit(url)
-    conn = psycopg2.connect(url)
+    conn = connect_local_test_db(url)
     conn.autocommit = True
 
     from app.core import db_connect
@@ -103,7 +104,7 @@ def ctx(monkeypatch):
         db_connect.close_pool()
         for key, value in {
             "DB_HOST": target.hostname, "DB_PORT": str(target.port or 5432),
-            "DB_USER": target.username or "postgres", "DB_PASSWORD": target.password or "unused",
+            "DB_USER": unquote(target.username or "postgres"), "DB_PASSWORD": unquote(target.password or "unused"),
             "DB_NAME": name, "DB_SSLMODE": "disable", "APP_ENV": "test",
             "DB_POOL_MAX_CONNECTIONS": "4", "DB_POOL_WAIT_SECONDS": "5",
         }.items():
@@ -112,7 +113,7 @@ def ctx(monkeypatch):
         from app.main import app
 
         with TestClient(app) as client:
-            yield {"client": client, "conn": conn, "url": url, "app": app}
+            yield {"client": client, "conn": conn, "url": url, "app": app, "tmp_path": tmp_path}
     finally:
         db_connect.close_pool()
         conn.close()
@@ -205,7 +206,7 @@ def test_put_registers_once_and_repeats_are_idempotent(ctx):
 @pytest.mark.parametrize("over", [
     dict(visibility="HIDDEN"),
     dict(business_status="CLOSED", visibility="HIDDEN"),
-    dict(business_status="CLOSED", visibility="VISIBLE"),
+    dict(business_status="UNVERIFIED", visibility="HIDDEN"),
     dict(business_status="UNVERIFIED", visibility="VISIBLE"),
 ])
 def test_put_on_non_public_restaurant_is_404(ctx, over):
@@ -493,12 +494,12 @@ def test_closure_a_scrap_first_then_closure_keeps_scrap_unavailable(ctx, monkeyp
     with ThreadPoolExecutor(max_workers=2) as pool, pause:
         putting = pool.submit(fresh_call, app, "PUT", scrap_path(rid), 1)
         pause.wait_reached()
-        closing = pool.submit(import_rows, ctx["url"], closure_rows(600001))
-        wait_for_lock_wait(conn, "kakao_place_id = ANY", "FOR UPDATE")
+        closing = pool.submit(import_rows, ctx, closure_rows(600001))
+        wait_for_lock_wait(conn, "source_record_id = ANY", "FOR UPDATE")
         assert not closing.done()
         pause.release.set()
         put, report = putting.result(TIMEOUT), closing.result(TIMEOUT)
-    assert put.status_code == 200 and report.hidden_by_closure == 1
+    assert put.status_code == 200 and report["hidden_by_closure"] == 1
     assert [(r, m) for r, m, _ in scraps(conn)] == [(rid, 1)]
     item = my_scraps(client)["items"][0]
     assert (item["restaurant_id"], item["is_available"], item["business_status"]) == (rid, False, "CLOSED")
@@ -510,9 +511,9 @@ def test_closure_a_scrap_first_then_closure_keeps_scrap_unavailable(ctx, monkeyp
 def test_closure_b_committed_closure_rejects_waiting_put(ctx):
     conn, app = ctx["conn"], ctx["app"]
     rid = imported_restaurant(ctx, 600002)
-    closure_conn, report = import_rows(ctx["url"], closure_rows(600002), commit=False)
+    closure_conn, report = import_rows(ctx, closure_rows(600002), commit=False)
     try:
-        assert report.hidden_by_closure == 1
+        assert report["hidden_by_closure"] == 1
         with ThreadPoolExecutor(max_workers=1) as pool:
             putting = pool.submit(fresh_call, app, "PUT", scrap_path(rid), 1)
             try:
@@ -531,7 +532,7 @@ def test_closure_e_other_restaurant_is_not_blocked(ctx):
     conn, app = ctx["conn"], ctx["app"]
     imported_restaurant(ctx, 600003)
     other = restaurant(conn, "영업중")
-    closure_conn, _ = import_rows(ctx["url"], closure_rows(600003), commit=False)
+    closure_conn, _ = import_rows(ctx, closure_rows(600003), commit=False)
     try:
         with ThreadPoolExecutor(max_workers=1) as pool:
             putting = pool.submit(fresh_call, app, "PUT", scrap_path(other), 1)

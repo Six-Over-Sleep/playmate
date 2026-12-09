@@ -17,7 +17,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 import psycopg2
 import psycopg2.extras
@@ -35,23 +35,25 @@ from backend.tests.integration.test_postgres_restaurant_api_228 import (
     scrap,
 )
 from backend.tests.session_auth import session_headers
-from backend.tests.test_restaurant_import_228 import load_importer, synthetic, to_csv
+from backend.tests.integration.test_postgres_restaurant_import_228 import (
+    F1, F2, F3, GENERAL, T1, T2, T3, FixtureTransformer, fixture_row, key, source_file,
+)
+from database.scripts import import_seoul_restaurant_fixtures as importer
+from database.scripts.import_restaurants import connect_local_test_db
 from tests.local_test_db import require_local_test_db_url
 
-importer = load_importer()
 TIMEOUT = 15
 DUPLICATE = {"detail": "이미 이 음식점에 후기를 작성했습니다."}
 FORBIDDEN_UPDATE = {"detail": "본인 후기만 수정할 수 있습니다."}
 FORBIDDEN_DELETE = {"detail": "본인 후기만 삭제할 수 있습니다."}
 REVIEW_NOT_FOUND = {"detail": "후기를 찾을 수 없습니다."}
-CLOSED_NOTE = "MATCHED / score=95.0 / distance=3.0m / closed=20261020"
 
 
 @pytest.fixture
-def ctx(monkeypatch):
+def ctx(monkeypatch, tmp_path):
     base = require_local_test_db_url()
-    name = f"restaurant_review_test_{secrets.token_hex(4)}"
-    admin = psycopg2.connect(base)
+    name = f"restaurant_073_test_{secrets.token_hex(4)}"
+    admin = connect_local_test_db(base)
     admin.autocommit = True
     try:
         with admin.cursor() as cur:
@@ -61,7 +63,7 @@ def ctx(monkeypatch):
         pytest.skip(f"임시 데이터베이스를 만들 수 없음: {type(error).__name__}")
     url = urlunsplit(urlsplit(base)._replace(path=f"/{name}"))
     target = urlsplit(url)
-    conn = psycopg2.connect(url)
+    conn = connect_local_test_db(url)
     conn.autocommit = True
 
     from app.core import db_connect
@@ -73,7 +75,7 @@ def ctx(monkeypatch):
         db_connect.close_pool()
         for key, value in {
             "DB_HOST": target.hostname, "DB_PORT": str(target.port or 5432),
-            "DB_USER": target.username or "postgres", "DB_PASSWORD": target.password or "unused",
+            "DB_USER": unquote(target.username or "postgres"), "DB_PASSWORD": unquote(target.password or "unused"),
             "DB_NAME": name, "DB_SSLMODE": "disable", "APP_ENV": "test",
             # 동시 요청 검증을 위해 허용 최대치(4)로 둔다. 연결을 기다리는 시간도 제한한다.
             "DB_POOL_MAX_CONNECTIONS": "4", "DB_POOL_WAIT_SECONDS": "5",
@@ -83,7 +85,7 @@ def ctx(monkeypatch):
         from app.main import app
 
         with TestClient(app) as client:
-            yield {"client": client, "conn": conn, "url": url, "app": app}
+            yield {"client": client, "conn": conn, "url": url, "app": app, "tmp_path": tmp_path}
     finally:
         db_connect.close_pool()
         conn.close()
@@ -140,13 +142,13 @@ def row(conn, review_id):
     return found[0] if found else None
 
 
-def wait_for_lock_wait(conn, *fragments, timeout=TIMEOUT):
+def wait_for_lock_wait(conn, *fragments, timeout=TIMEOUT, minimum=1):
     """다른 연결이 fragments를 모두 포함한 SQL을 실행하며 잠금을 기다리는 상태가 될 때까지 확인한다 (시간 제한)."""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         waiting = q(conn, "SELECT query FROM pg_stat_activity WHERE datname = current_database() "
                           "AND wait_event_type = 'Lock' AND pid <> pg_backend_pid()")
-        if any(all(fragment in query for fragment in fragments) for (query,) in waiting):
+        if sum(all(fragment in query for fragment in fragments) for (query,) in waiting) >= minimum:
             return
         time.sleep(0.02)        # 순서 제어가 아니라 상태 확인 간격이다
     pytest.fail(f"잠금 대기를 확인하지 못함: {fragments}")
@@ -186,34 +188,68 @@ class Pause:
         self.release.set()          # 검증이 실패해도 멈춘 요청을 풀어 스레드 종료를 기다리다 멈추지 않게 한다
 
 
-def import_rows(url, rows, commit=True):
-    """실제 적재 스크립트의 import_rows를 별도 연결·한 트랜잭션으로 실행한다. commit=False면 (연결, 결과)를 돌려준다."""
-    connection = psycopg2.connect(url)
-    with connection.cursor() as cursor:
-        report = importer.import_rows(cursor, rows)
+def import_rows(ctx, rows, commit=True, *, snapshot=F2):
+    """가상 fixture 적재. 잠금 관찰이 필요할 때 같은 트랜잭션의 커밋을 테스트가 제어한다."""
+    source = source_file(ctx["tmp_path"], rows)
+    transformer = FixtureTransformer()
+    options = dict(collected_at=snapshot, snapshot_at=snapshot, publish_fixture=True,
+                   batch_size=importer.BATCH_SIZE)
     if commit:
-        connection.commit()
+        return importer.apply_fixture(source, **options, transformer=transformer,
+                                      environ={"PLAYMATE_LOCAL_TEST_DB_URL": ctx["url"]})
+    importer.validate_fixture(source, snapshot, snapshot, importer.BATCH_SIZE)
+    assert importer.FIXTURE_DATABASE.fullmatch(urlsplit(ctx["url"]).path.removeprefix("/"))
+    prepared = [importer.prepare_row(source.rows[k], transformer) for k in sorted(source.rows)]
+    connection = connect_local_test_db(ctx["url"])
+    try:
+        with connection.cursor() as cursor:
+            return connection, importer._apply_transaction(cursor, source, prepared, **options)
+    except BaseException:
         connection.close()
-        return report
-    return connection, report
-
-
-def importer_rows(*raw):
-    result = importer.validate_csv_text(to_csv(list(raw)))
-    assert result.errors == []
-    return result.rows
+        raise
 
 
 def imported_restaurant(ctx, n):
-    """적재 스크립트로 공개 음식점(280m + LICENSE_ACTIVE → VISIBLE)을 만들고 restaurant_id를 반환한다."""
-    import_rows(ctx["url"], importer_rows(synthetic(n)))
-    place_id = f"9999990000{n:06d}"
-    return q(ctx["conn"], "SELECT restaurant_id FROM public.restaurants WHERE kakao_place_id = %s", (place_id,))[0][0]
+    """공공 fixture를 적용해 공개 음식점의 내부 ID를 반환한다."""
+    import_rows(ctx, [fixture_row(n)], snapshot=F1)
+    return q(ctx["conn"], "SELECT restaurant_id FROM public.restaurants WHERE source_kind = %s AND source_record_id = %s",
+             (GENERAL, key(n)))[0][0]
 
 
 def closure_rows(n):
-    return importer_rows(synthetic(n, source_collected_at="2026-11-05 00:40:00", restaurant_status="CLOSED",
-                                   verification_note=CLOSED_NOTE))
+    return [fixture_row(n, modified=T2, status=("03", "02"), closed="2026-10-02", x="")]
+
+
+@pytest.mark.parametrize("scenario", ["older_file", "older_row", "unknown_row", "equal_conflict", "manual_hidden"])
+def test_quarantine_snapshot_and_row_policy_reaches_api(ctx, scenario):
+    n = 500010
+    conn, client = ctx["conn"], ctx["client"]
+    import_rows(ctx, [fixture_row(n, modified=T3)], snapshot=F2)
+    rid = q(conn, "SELECT restaurant_id FROM public.restaurants WHERE source_record_id = %s", (key(n),))[0][0]
+    if scenario == "manual_hidden":
+        q(conn, "UPDATE public.restaurants SET visibility = 'HIDDEN' WHERE restaurant_id = %s", (rid,))
+    row_query = ("SELECT business_status, name, source_modified_at, source_content_sha256, visibility, updated_at "
+                 "FROM public.restaurants WHERE restaurant_id = %s")
+    before = q(conn, row_query, (rid,))[0]
+    bad = fixture_row(n, modified=T1, name="잘못된 원본 값", closed="invalid")
+    rows = [bad]
+    if scenario == "unknown_row":
+        bad[8] = "invalid"
+    if scenario == "equal_conflict":
+        rows = [fixture_row(n, modified=T3), fixture_row(n, modified=T3, name="같은 시각 충돌")]
+    if scenario == "older_file":
+        with pytest.raises(importer.ImportAborted, match="snapshot"):
+            import_rows(ctx, rows, snapshot=F1)
+    else:
+        report = import_rows(ctx, rows, snapshot=F3)
+        assert report["quarantined_keys"] == 1
+        assert report.get("hidden_by_quarantine", 0) == (0 if scenario == "manual_hidden" else 1)
+    after = q(conn, row_query, (rid,))[0]
+    assert after[:4] == before[:4]
+    if scenario in {"older_file", "manual_hidden"}:
+        assert after == before
+    assert after[4] == ("VISIBLE" if scenario == "older_file" else "HIDDEN")
+    assert call(client, "GET", f"/api/restaurants/{rid}").status_code == (200 if scenario == "older_file" else 404)
 
 
 # ---------------------------------------------------------------- 작성 -----------------------------------------
@@ -257,7 +293,7 @@ def test_duplicate_post_is_409_and_keeps_one_row(ctx):
 @pytest.mark.parametrize("over", [
     dict(visibility="HIDDEN"),
     dict(business_status="CLOSED", visibility="HIDDEN"),
-    dict(business_status="CLOSED", visibility="VISIBLE"),
+    dict(business_status="UNVERIFIED", visibility="HIDDEN"),
     dict(business_status="UNVERIFIED", visibility="VISIBLE"),
 ])
 def test_every_review_api_is_404_on_non_public_restaurant(ctx, over):
@@ -602,7 +638,7 @@ def test_patch_waiting_on_delete_gets_404(ctx, monkeypatch):
 
 
 # ---------------------------------------------------------------- 동시성: 폐업 처리 경합 ------------------------------
-@pytest.mark.parametrize("method", ["POST", "PATCH"])
+@pytest.mark.parametrize("method", ["POST", "PATCH", "DELETE"])
 def test_closure_a_review_locks_first_then_closure_waits(ctx, monkeypatch, method):
     """A: 후기 쓰기가 음식점을 먼저 잠그면 적재 스크립트의 폐업 처리는 후기 커밋 뒤에 진행된다.
 
@@ -612,30 +648,34 @@ def test_closure_a_review_locks_first_then_closure_waits(ctx, monkeypatch, metho
     from app.repositories import restaurant_repository as repo
 
     conn, app = ctx["conn"], ctx["app"]
-    n = 500001 if method == "POST" else 500004
+    n = {"POST": 500001, "PATCH": 500004, "DELETE": 500005}[method]
     rid = imported_restaurant(ctx, n)
     if method == "POST":
         pause = Pause(monkeypatch, repo, "insert_review")
         path, body, member = reviews_path(rid), {"rating": 4, "content": "폐업 직전"}, 1
     else:
         existing = review(conn, rid, 1, 3, "수정 전")
-        pause = Pause(monkeypatch, repo, "update_review")
-        path, body, member = reviews_path(rid, existing), {"rating": 5}, 1
+        pause = Pause(monkeypatch, repo, "update_review" if method == "PATCH" else "delete_review")
+        path, body, member = reviews_path(rid, existing), {"rating": 5} if method == "PATCH" else None, 1
     with ThreadPoolExecutor(max_workers=2) as pool, pause:
         writing = pool.submit(fresh_call, app, method, path, member, body)
         pause.wait_reached()                                  # 음식점 FOR SHARE + 후기 쓰기, 커밋 전
-        closing = pool.submit(import_rows, ctx["url"], closure_rows(n))
-        wait_for_lock_wait(conn, "kakao_place_id = ANY", "FOR UPDATE")
+        closing = pool.submit(import_rows, ctx, closure_rows(n))
+        wait_for_lock_wait(conn, "source_record_id = ANY", "FOR UPDATE")
         assert not closing.done()
         pause.release.set()
         response, report = writing.result(TIMEOUT), closing.result(TIMEOUT)
     assert response.status_code == (201 if method == "POST" else 200), response.text
-    assert report.hidden_by_closure == 1
+    assert report["hidden_by_closure"] == 1
     assert q(conn, "SELECT business_status, visibility FROM public.restaurants WHERE restaurant_id = %s",
              (rid,)) == [("CLOSED", "HIDDEN")]
-    assert count(conn, rid) == 1                                          # 후기는 지우지 않는다
-    review_id = response.json()["review"]["review_id"]
-    assert row(conn, review_id)[0] == (4 if method == "POST" else 5)
+    if method == "DELETE":
+        review_id = response.json()["review_id"]
+        assert review_id == existing and count(conn, rid) == 0
+    else:
+        assert count(conn, rid) == 1                                     # 폐업 적재는 후기를 지우지 않는다
+        review_id = response.json()["review"]["review_id"]
+        assert row(conn, review_id)[0] == (4 if method == "POST" else 5)
     assert call(ctx["client"], "GET", reviews_path(rid)).json() == NOT_FOUND
     assert call(ctx["client"], "DELETE", reviews_path(rid, review_id)).json() == NOT_FOUND
 
@@ -645,21 +685,22 @@ def test_closure_b_closure_commits_first_then_review_is_404(ctx):
     conn, app = ctx["conn"], ctx["app"]
     rid = imported_restaurant(ctx, 500002)
     mine = review(conn, rid, 1, 3, "공개일 때 쓴 후기")
-    closure_conn, report = import_rows(ctx["url"], closure_rows(500002), commit=False)    # 잠금 보유, 미커밋
+    closure_conn, report = import_rows(ctx, closure_rows(500002), commit=False)    # 잠금 보유, 미커밋
     try:
-        assert report.hidden_by_closure == 1
-        with ThreadPoolExecutor(max_workers=2) as pool:
+        assert report["hidden_by_closure"] == 1
+        with ThreadPoolExecutor(max_workers=3) as pool:
             writing = pool.submit(fresh_call, app, "POST", reviews_path(rid), 2, {"rating": 5, "content": "늦은 후기"})
             editing = pool.submit(fresh_call, app, "PATCH", reviews_path(rid, mine), 1, {"rating": 5})
+            deleting = pool.submit(fresh_call, app, "DELETE", reviews_path(rid, mine), 1)
             try:
-                wait_for_lock_wait(conn, "FOR SHARE")
+                wait_for_lock_wait(conn, "FROM public.restaurants", "FOR SHARE", minimum=3)
                 closure_conn.commit()
             finally:
                 closure_conn.rollback()     # 커밋 뒤에는 효과 없음. 검증 실패 시 잠금을 풀어 스레드가 끝나게 한다
-            responses = [writing.result(TIMEOUT), editing.result(TIMEOUT)]
+            responses = [writing.result(TIMEOUT), editing.result(TIMEOUT), deleting.result(TIMEOUT)]
     finally:
         closure_conn.close()
-    assert [(r.status_code, r.json()) for r in responses] == [(404, NOT_FOUND), (404, NOT_FOUND)]
+    assert [(r.status_code, r.json()) for r in responses] == [(404, NOT_FOUND)] * 3
     assert count(conn, rid) == 1 and row(conn, mine)[:2] == (3, "공개일 때 쓴 후기")
 
 
@@ -670,7 +711,7 @@ def test_closure_c_other_restaurants_and_reviewers_do_not_block(ctx, monkeypatch
     conn, app = ctx["conn"], ctx["app"]
     closing_rid = imported_restaurant(ctx, 500003)
     other = restaurant(conn, "영업중식당")
-    closure_conn, _ = import_rows(ctx["url"], closure_rows(500003), commit=False)
+    closure_conn, _ = import_rows(ctx, closure_rows(500003), commit=False)
     try:
         with ThreadPoolExecutor(max_workers=1) as pool:
             response = pool.submit(fresh_call, app, "POST", reviews_path(other), 1, {"rating": 5, "content": "영향 없음"})

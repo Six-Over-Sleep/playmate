@@ -15,7 +15,7 @@ class FakeCursor:
     """information_schema·정책 테이블 조회만 흉내 내는 읽기 전용 커서."""
 
     def __init__(self, tables, awards=None, limits=None, levels=None, capped=False, missing_column=None,
-                 restaurant_source_key=True):
+                 restaurant_source_key=True, restaurant_import_keys=True):
         self.tables = set(tables)
         self.awards = awards if awards is not None else list(required_award_types())
         self.limits = limits if limits is not None else list(REQUIRED_LIMITS)
@@ -23,6 +23,7 @@ class FakeCursor:
         self.capped = capped
         self.missing_column = missing_column
         self.restaurant_source_key = restaurant_source_key
+        self.restaurant_import_keys = restaurant_import_keys
         self.sql = []
         self.result = []
 
@@ -33,7 +34,7 @@ class FakeCursor:
         if "information_schema.tables" in text:
             self.result = [(t,) for t in self.tables]
         elif "information_schema.columns" in text:
-            self.result = list(schema_check.BASE_COLUMNS) + [
+            self.result = list(schema_check.BASE_COLUMNS) + list(schema_check.RESTAURANT_IMPORT_COLUMNS) + [
                 ("member_xp_history", "history_id"), ("member_xp_history", "created_at"),
                 ("comments", "parent_comment_id"), ("comments", "reply_to_comment_id"),
                 ("boards", "course_code"), ("boards", "cohort"),
@@ -52,6 +53,11 @@ class FakeCursor:
             self.result = list(self.levels.get(params[0], []))
         elif "source_record_id" in text and "pg_constraint" in text:
             self.result = [(1,)] if self.restaurant_source_key else []
+        elif "restaurant_import_runs" in text and "pg_constraint" in text:
+            self.result = [
+                ("p", "PRIMARY KEY (source_kind, source_sha256)"),
+                ("u", "UNIQUE (source_kind, source_snapshot_at)"),
+            ] if self.restaurant_import_keys else []
         elif "pg_constraint" in text:
             self.result = [(1,)] if self.capped else []
         else:
@@ -74,7 +80,7 @@ def test_complete_schema_passes_in_order_without_writes():
     assert report.checked == ["000·001", "023", "024", "025", "027", "037", "040", "044", "045", "071"]
 
 
-@pytest.mark.parametrize("table", ["restaurant_categories", "restaurants", "restaurant_reviews", "restaurant_scraps"])
+@pytest.mark.parametrize("table", schema_check.RESTAURANT_TABLES)
 def test_missing_restaurant_table_is_error_with_071(table):
     report = check_schema(FakeCursor(ALL_TABLES - {table}))
     assert not report.ok
@@ -90,6 +96,21 @@ def test_strict_startup_blocks_on_missing_restaurant_source_key(monkeypatch):
     assert [issue.step for issue in report.errors] == ["071"]
     with pytest.raises(RuntimeError, match="restaurants"):
         schema_check.startup_check()
+
+
+@pytest.mark.parametrize("column", sorted(schema_check.RESTAURANT_IMPORT_COLUMNS))
+def test_missing_import_history_column_is_071_error(column):
+    report = check_schema(FakeCursor(ALL_TABLES, missing_column=column))
+    assert len(report.errors) == 1
+    assert report.errors[0].step == "071"
+    assert ".".join(column) in report.errors[0].message
+
+
+def test_missing_import_history_keys_are_071_error():
+    report = check_schema(FakeCursor(ALL_TABLES, restaurant_import_keys=False))
+    assert len(report.errors) == 1
+    assert report.errors[0].step == "071"
+    assert "restaurant_import_runs" in report.errors[0].message
 
 
 @pytest.mark.parametrize("column", ["course_code", "cohort"])

@@ -11,7 +11,7 @@ PLAYMATE_LOCAL_TEST_DB_URL(로컬 + DB 이름에 test)이 있을 때만 실행�
 import secrets
 import time
 from pathlib import Path
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 import psycopg2
 import psycopg2.extras
@@ -19,6 +19,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.tests.session_auth import session_headers
+from database.scripts.import_restaurants import connect_local_test_db
 from tests.local_test_db import require_local_test_db_url
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -42,7 +43,7 @@ INSERT INTO public.members (member_id, discord_id, nickname, profile_image_url, 
 SUMMARY_KEYS = {
     "restaurant_id", "name", "category_code", "category_name", "road_address", "distance_m", "walk_minutes",
     "price_range", "recommended_menu", "rating_avg", "review_count", "business_status", "kakao_place_url",
-    "scrapped_by_me",
+    "map_search_url", "scrapped_by_me",
 }
 DETAIL_KEYS = SUMMARY_KEYS | {"business_hours", "latitude", "longitude", "source_collected_at", "my_review"}
 REVIEW_KEYS = {"review_id", "rating", "content", "author_id", "author_name", "author_avatar_url", "is_owner",
@@ -54,7 +55,7 @@ NOT_FOUND = {"detail": "음식점을 찾을 수 없습니다."}
 def api(monkeypatch):
     base = require_local_test_db_url()
     name = f"restaurant_api_test_{secrets.token_hex(4)}"
-    admin = psycopg2.connect(base)
+    admin = connect_local_test_db(base)
     admin.autocommit = True
     try:
         with admin.cursor() as cur:
@@ -64,7 +65,7 @@ def api(monkeypatch):
         pytest.skip(f"임시 데이터베이스를 만들 수 없음: {type(error).__name__}")
     url = urlunsplit(urlsplit(base)._replace(path=f"/{name}"))
     target = urlsplit(url)
-    conn = psycopg2.connect(url)
+    conn = connect_local_test_db(url)
     conn.autocommit = True
 
     from app.core import db_connect
@@ -77,7 +78,7 @@ def api(monkeypatch):
         # 앱의 DB 연결(db_connect 풀)을 이 임시 DB로만 향하게 한다 (.env·conftest의 가짜 값 대신)
         for key, value in {
             "DB_HOST": target.hostname, "DB_PORT": str(target.port or 5432),
-            "DB_USER": target.username or "postgres", "DB_PASSWORD": target.password or "unused",
+            "DB_USER": unquote(target.username or "postgres"), "DB_PASSWORD": unquote(target.password or "unused"),
             "DB_NAME": name, "DB_SSLMODE": "disable", "APP_ENV": "test",
         }.items():
             monkeypatch.setenv(key, value)
@@ -107,13 +108,19 @@ _place = iter(range(1, 1_000_000))
 
 def restaurant(conn, name, **over):
     """가상 음식점. 기본은 공개(VISIBLE + LICENSE_ACTIVE), 280m."""
-    values = dict(kakao_place_id=str(9_999_990_000_000_000 + next(_place)), category_code="KOREAN", name=name,
+    values = dict(source_kind="SEOUL_GENERAL", source_record_id=f"API-FIXTURE-{next(_place)}",
+                  category_code="KOREAN", name=name,
                   road_address="가상시 가상로 1", latitude=37.48, longitude=126.88, distance_m=280, walk_minutes=5,
-                  business_status="LICENSE_ACTIVE", verification_result="MATCHED", visibility="VISIBLE",
+                  business_status="LICENSE_ACTIVE", verification_result="LICENSE_DIRECT", visibility="VISIBLE",
+                  source_status_code="01", source_detail_status_code="01",
                   source_collected_at="2026-10-05 00:40:00")
     values.update(over)
-    if values["business_status"] != "LICENSE_ACTIVE" and "verification_result" not in over:
-        values["verification_result"] = "NOT_FOUND"
+    if values["business_status"] == "CLOSED":
+        values.update(source_status_code="03", source_detail_status_code="02")
+        values.setdefault("closed_date", "2026-01-01")
+        values["visibility"] = over.get("visibility", "HIDDEN")
+    elif values["business_status"] == "UNVERIFIED":
+        values.update(verification_result=None, source_status_code=None, source_detail_status_code=None)
     cols = ", ".join(values)
     marks = ", ".join(["%s"] * len(values))
     return q(conn, f"INSERT INTO public.restaurants ({cols}) VALUES ({marks}) RETURNING restaurant_id",
@@ -151,7 +158,7 @@ def test_list_shows_only_public_restaurants(api):
     near = restaurant(conn, "공개 가까움")
     restaurant(conn, "공개 1km 밖", distance_m=1500, walk_minutes=23)      # 운영 공개된 1km 밖도 조회 (거리 필터 없음)
     restaurant(conn, "숨김 영업", visibility="HIDDEN")
-    restaurant(conn, "공개 폐업", business_status="CLOSED", verification_result="MATCHED", closed_date="2026-01-01")
+    restaurant(conn, "폐업 숨김", business_status="CLOSED", closed_date="2026-01-01")
     restaurant(conn, "공개 미확인", business_status="UNVERIFIED")
     restaurant(conn, "숨김 폐업", visibility="HIDDEN", business_status="CLOSED")
     restaurant(conn, "숨김 미확인", visibility="HIDDEN", business_status="UNVERIFIED")
@@ -164,7 +171,8 @@ def test_list_shows_only_public_restaurants(api):
     # 후기 없음·상세 정보 없음(이용 허가 전 NULL)도 그대로
     assert (item["rating_avg"], item["review_count"]) == (None, 0)
     assert (item["price_range"], item["recommended_menu"]) == (None, None)
-    assert item["kakao_place_url"].startswith("https://place.map.kakao.com/999999")
+    assert item["kakao_place_url"] is None
+    assert unquote(urlsplit(item["map_search_url"]).path) == "/link/search/공개 가까움 가상시 가상로 1"
     assert item["scrapped_by_me"] is False
 
 
@@ -355,13 +363,15 @@ def test_my_review_only_returns_current_members_review(api):
 
 
 # ---------------------------------------------------------------- E. 상세·인증 ------------------------------------
-def test_detail_fields_and_kakao_link(api):
+def test_detail_fields_and_map_search_link(api):
     client, conn = api
-    rid = restaurant(conn, "상세 국밥", kakao_place_id="9999990000000777", price_range="9,000원",
+    rid = restaurant(conn, "상세 국밥", source_kind="SEOUL_REST", source_record_id="API-FIXTURE-DETAIL",
+                     lot_address="가상동 100", price_range="9,000원",
                      recommended_menu="국밥 9,000원", business_hours="월 10:00 ~ 20:00 / 일 휴무")
     detail = ok(get(client, f"/api/restaurants/{rid}"))
     assert set(detail) == DETAIL_KEYS
-    assert detail["kakao_place_url"] == "https://place.map.kakao.com/9999990000000777"
+    assert detail["kakao_place_url"] is None
+    assert unquote(urlsplit(detail["map_search_url"]).path) == "/link/search/상세 국밥 가상시 가상로 1"
     assert (detail["price_range"], detail["recommended_menu"], detail["business_hours"]) == (
         "9,000원", "국밥 9,000원", "월 10:00 ~ 20:00 / 일 휴무")
     assert (detail["latitude"], detail["longitude"], detail["source_collected_at"]) == (37.48, 126.88, "2026-10-05T00:40:00")
@@ -370,12 +380,22 @@ def test_detail_fields_and_kakao_link(api):
     assert detail["my_review"] is None and detail["rating_avg"] is None and detail["review_count"] == 0
     null_detail = ok(get(client, f"/api/restaurants/{restaurant(conn, '정보 없음', road_address=None)}"))
     assert (null_detail["road_address"], null_detail["price_range"], null_detail["business_hours"]) == (None, None, None)
+    assert unquote(urlsplit(null_detail["map_search_url"]).path) == "/link/search/정보 없음"
+
+
+def test_lot_address_is_used_for_map_search_without_public_exposure(api):
+    client, conn = api
+    rid = restaurant(conn, "가게 /?&#%", road_address=None, lot_address="가상동 100")
+    item = ok(get(client, f"/api/restaurants/{rid}"))
+    assert set(item) == DETAIL_KEYS
+    assert item["road_address"] is None
+    assert unquote(urlsplit(item["map_search_url"]).path) == "/link/search/가게 /?&#% 가상동 100"
 
 
 def test_detail_404_for_missing_and_non_public_with_same_message(api):
     client, conn = api
     hidden = restaurant(conn, "숨김", visibility="HIDDEN")
-    closed = restaurant(conn, "폐업", business_status="CLOSED", verification_result="MATCHED", closed_date="2026-01-01")
+    closed = restaurant(conn, "폐업", business_status="CLOSED", closed_date="2026-01-01")
     unverified = restaurant(conn, "미확인", business_status="UNVERIFIED")
     review(conn, hidden, 1, 5)
     scrap(conn, closed, 1)                                     # 내 스크랩·후기가 있어도 상세는 404
@@ -479,13 +499,16 @@ def test_explain_list_query_on_synthetic_volume(api, capsys):
     """참고용: 가상 음식점 2,000곳(공개 약 1/4)·후기 3,000개에서 목록 SQL의 실행 계획과 시간을 본다."""
     _, conn = api
     q(conn, """
-        INSERT INTO public.restaurants (kakao_place_id, category_code, name, latitude, longitude, distance_m,
-            walk_minutes, business_status, verification_result, visibility, source_collected_at)
-        SELECT (9999995000000000 + g)::text,
+        INSERT INTO public.restaurants (source_kind, source_record_id, category_code, name, latitude, longitude,
+            distance_m, walk_minutes, business_status, verification_result, source_status_code,
+            source_detail_status_code, visibility, source_collected_at)
+        SELECT 'SEOUL_GENERAL', 'API-EXPLAIN-' || g,
                (ARRAY['KOREAN','CHINESE','JAPANESE','WESTERN','SNACK','CAFE','GROUP_DINING','ETC'])[1 + g % 8],
                '가상식당' || g, 37.48, 126.88, g % 3000, GREATEST(1, CEIL((g % 3000) / 67.0))::int,
                CASE WHEN g % 4 = 0 THEN 'LICENSE_ACTIVE' ELSE 'UNVERIFIED' END,
-               CASE WHEN g % 4 = 0 THEN 'MATCHED' ELSE 'NOT_FOUND' END,
+               CASE WHEN g % 4 = 0 THEN 'LICENSE_DIRECT' END,
+               CASE WHEN g % 4 = 0 THEN '01' END,
+               CASE WHEN g % 4 = 0 THEN '01' END,
                CASE WHEN g % 4 = 0 THEN 'VISIBLE' ELSE 'HIDDEN' END, '2026-10-05'
         FROM generate_series(1, 2000) AS g;
         INSERT INTO public.restaurant_reviews (restaurant_id, member_id, rating, content)

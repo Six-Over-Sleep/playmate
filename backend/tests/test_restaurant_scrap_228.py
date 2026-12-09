@@ -101,7 +101,7 @@ def test_my_scraps_sql_reads_only_contract_fields():
     assert f"({repo.PUBLIC_CONDITION}) AS is_available" in sql
     assert "ORDER BY m.created_at DESC, m.restaurant_id DESC" in sql
     for hidden in ("road_address", "latitude", "longitude", "price_range", "recommended_menu", "business_hours",
-                   "kakao_place_id"):
+                   "kakao_place_id", "source_kind", "source_record_id", "lot_address"):
         assert hidden not in sql                                         # 비공개 음식점 상세 정보를 읽지 않는다
 
 

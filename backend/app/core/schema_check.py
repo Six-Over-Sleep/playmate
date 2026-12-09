@@ -59,7 +59,16 @@ COLUMN_FIXES = {
 }
 BASE_COLUMN_FIX = ("000·001", "database/sql/000_baseline_schema.sql·026_baseline_followups.sql 재실행")
 # 071 맛집 API가 읽는 테이블
-RESTAURANT_TABLES = ("restaurant_categories", "restaurants", "restaurant_reviews", "restaurant_scraps")
+RESTAURANT_TABLES = (
+    "restaurant_categories", "restaurants", "restaurant_reviews", "restaurant_scraps", "restaurant_import_runs",
+)
+RESTAURANT_IMPORT_COLUMNS = {
+    ("restaurants", "source_content_sha256"),
+    *(("restaurant_import_runs", name) for name in (
+        "source_kind", "source_sha256", "source_snapshot_at", "source_collected_at",
+        "applied_at", "input_rows", "result_counts",
+    )),
+}
 # 027 지급 한도
 REQUIRED_LIMITS = ("POST_DAILY_COUNT", "COMMENT_DAILY_COUNT", "POST_LIKE_XP_PER_POST")
 
@@ -137,6 +146,21 @@ def _has_restaurant_source_key(cursor) -> bool:
           )
     """)
     return bool(rows)
+
+
+def _has_restaurant_import_keys(cursor) -> bool:
+    rows = _rows(cursor, """
+        SELECT c.contype, pg_catalog.pg_get_constraintdef(c.oid)
+        FROM pg_catalog.pg_constraint AS c
+        JOIN pg_catalog.pg_index AS i ON i.indexrelid = c.conindid
+        WHERE c.conrelid = pg_catalog.to_regclass('public.restaurant_import_runs')
+          AND c.contype IN ('p', 'u') AND c.convalidated AND NOT c.condeferrable
+          AND i.indisvalid AND i.indisready
+    """)
+    return {
+        ("p", "PRIMARY KEY (source_kind, source_sha256)"),
+        ("u", "UNIQUE (source_kind, source_snapshot_at)"),
+    } <= {tuple(row) for row in rows}
 
 
 def check_schema(cursor) -> Report:
@@ -255,6 +279,17 @@ def check_schema(cursor) -> Report:
         report.issues.append(Issue(
             "error", "071", "restaurants 공공데이터 출처 복합 키 구조 누락 또는 불일치",
             "공공데이터용 071 적용 이력과 restaurants 구조 확인",
+        ))
+    for table, column in sorted(RESTAURANT_IMPORT_COLUMNS):
+        if table in tables and (table, column) not in columns:
+            report.issues.append(Issue(
+                "error", "071", f"{table}.{column} 적재 이력 구조 누락",
+                "공공데이터용 071 적용 이력과 적재 구조 확인",
+            ))
+    if "restaurant_import_runs" in tables and not _has_restaurant_import_keys(cursor):
+        report.issues.append(Issue(
+            "error", "071", "restaurant_import_runs 파일 해시·스냅샷 키 누락",
+            "공공데이터용 071 적용 이력과 적재 구조 확인",
         ))
     return report
 

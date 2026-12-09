@@ -5,7 +5,7 @@
 - 앱 기동: PLAYMATE_SCHEMA_CHECK=strict이면 누락 시 기동 실패(운영 기본값)
 - 기동 결과: GET /health/schema (상세 내용은 서버 로그와 위 스크립트로 확인)
 
-검사 순서: 기본 스키마(000·001) → 023 → 024 → 025 → 027 → 037 → 040 → 044 → 045.
+검사 순서: 기본 스키마(000·001) → 023 → 024 → 025 → 027 → 037 → 040 → 044 → 045 → 071.
 정책 값은 읽기만 한다. 누락을 고정 기본값으로 채우지 않는다.
 """
 
@@ -58,8 +58,10 @@ COLUMN_FIXES = {
     ("comment_likes", "member_id"): ("070", "database/sql/070_comment_likes.sql 적용(댓글 좋아요)"),
 }
 BASE_COLUMN_FIX = ("000·001", "database/sql/000_baseline_schema.sql·026_baseline_followups.sql 재실행")
+# 071 맛집 API가 읽는 테이블
+RESTAURANT_TABLES = ("restaurant_categories", "restaurants", "restaurant_reviews", "restaurant_scraps")
 # 027 지급 한도
-REQUIRED_LIMITS = ("POST_DAILY_COUNT", "COMMENT_DAILY_COUNT", "POST_LIKE_XP_PER_POST")
+REQUIRED_LIMITS =("POST_DAILY_COUNT", "COMMENT_DAILY_COUNT", "POST_LIKE_XP_PER_POST")
 
 
 def required_award_types() -> tuple[str, ...]:
@@ -217,6 +219,13 @@ def check_schema(cursor) -> Report:
     if "post_reactions" not in tables:
         report.issues.append(Issue("error", "045", "post_reactions 테이블 없음(좋아요·스크랩·신고 실패)",
                                    "database/sql/045_post_reactions.sql 적용"))
+
+    # 9. 071 맛집 (음식 종류·음식점·수강생 후기·스크랩). 백엔드 배포 전에 마이그레이션을 먼저 적용한다.
+    report.checked.append("071")
+    for table in RESTAURANT_TABLES:
+        if table not in tables:
+            report.issues.append(Issue("error", "071", f"{table} 테이블 없음(맛집 API 실패)",
+                                       "database/sql/071_restaurants.sql 적용"))
     return report
 
 

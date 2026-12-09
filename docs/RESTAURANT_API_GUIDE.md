@@ -1,6 +1,10 @@
 # 맛집 API 가이드 (Issue #228)
 
-> **API 계약 확정안 — 구현 예정.** 이 문서의 Router·Service는 아직 구현되지 않았다. 지금 호출하면 404다.
+> **구현 상태 (2026-12-09, feature/228-restaurant-backend)**
+> - **구현 완료: 1·2·3번 조회 API** (`GET /api/restaurants`, `GET /api/restaurants/categories`, `GET /api/restaurants/{restaurant_id}`)
+> - **아직 구현 예정: 4~10번** (후기 목록·작성·수정·삭제, 스크랩 등록·취소, 마이페이지 스크랩). 지금 호출하면 404·405다. 목업으로 개발한다.
+> - 배포 전에는 운영 DB에 `071_restaurants.sql`이 먼저 적용돼야 한다 (`/health/schema` 검사 대상). 맛집 데이터는 이용 허가 확인 전이라 운영에 적재되지 않았으므로 목록은 빈 결과일 수 있다.
+>
 > 요청·응답 형식은 `backend/app/schemas/restaurant.py`(Pydantic)와 `database/sql/071_restaurants.sql`에 맞춰 두었으며,
 > Frontend는 이 계약으로 화면과 목업을 먼저 개발할 수 있다. 계약이 바뀌면 이 문서를 먼저 고친다.
 
@@ -63,18 +67,18 @@
 
 ## 3. API 목록
 
-| # | Method | Endpoint | 기능 |
-|---|---|---|---|
-| 1 | GET | `/api/restaurants` | 음식점 목록 (홈 미리보기 겸용) |
-| 2 | GET | `/api/restaurants/categories` | 음식 종류 목록 |
-| 3 | GET | `/api/restaurants/{restaurant_id}` | 음식점 상세 |
-| 4 | GET | `/api/restaurants/{restaurant_id}/reviews` | 후기 목록 |
-| 5 | POST | `/api/restaurants/{restaurant_id}/reviews` | 후기 작성 |
-| 6 | PATCH | `/api/restaurants/{restaurant_id}/reviews/{review_id}` | 후기 수정 |
-| 7 | DELETE | `/api/restaurants/{restaurant_id}/reviews/{review_id}` | 후기 삭제 |
-| 8 | PUT | `/api/restaurants/{restaurant_id}/scrap` | 스크랩 등록 |
-| 9 | DELETE | `/api/restaurants/{restaurant_id}/scrap` | 스크랩 취소 |
-| 10 | GET | `/api/restaurants/scraps` | 마이페이지 내 스크랩 목록 |
+| # | Method | Endpoint | 기능 | 상태 |
+|---|---|---|---|---|
+| 1 | GET | `/api/restaurants` | 음식점 목록 (홈 미리보기 겸용) | **구현 완료** |
+| 2 | GET | `/api/restaurants/categories` | 음식 종류 목록 | **구현 완료** |
+| 3 | GET | `/api/restaurants/{restaurant_id}` | 음식점 상세 | **구현 완료** |
+| 4 | GET | `/api/restaurants/{restaurant_id}/reviews` | 후기 목록 | 구현 예정 |
+| 5 | POST | `/api/restaurants/{restaurant_id}/reviews` | 후기 작성 | 구현 예정 |
+| 6 | PATCH | `/api/restaurants/{restaurant_id}/reviews/{review_id}` | 후기 수정 | 구현 예정 |
+| 7 | DELETE | `/api/restaurants/{restaurant_id}/reviews/{review_id}` | 후기 삭제 | 구현 예정 |
+| 8 | PUT | `/api/restaurants/{restaurant_id}/scrap` | 스크랩 등록 | 구현 예정 |
+| 9 | DELETE | `/api/restaurants/{restaurant_id}/scrap` | 스크랩 취소 | 구현 예정 |
+| 10 | GET | `/api/restaurants/scraps` | 마이페이지 내 스크랩 목록 | 구현 예정 (현재는 `scraps`가 음식점 ID로 해석되어 422) |
 
 ---
 
@@ -101,6 +105,8 @@
 | `reviews` | `review_count DESC, rating_avg DESC NULLS LAST, distance_m ASC, restaurant_id ASC` |
 
 후기가 없는 음식점(`rating_avg=null`)은 평점순에서 맨 뒤로 가고, 그 안에서는 거리순이다.
+`rating_avg`는 응답과 같은 **소수 첫째 자리 반올림 값**으로 정렬한다 (예: 4.25와 4.33은 둘 다 4.3이므로 `review_count`로 순서를 정한다). 화면에 보이는 별점과 정렬 순서가 어긋나지 않게 하기 위해서다.
+검색어의 `%`·`_`·`\`는 와일드카드가 아닌 글자 그대로 찾는다. 페이지는 OFFSET 방식이라 조회 사이에 데이터가 바뀌면 페이지 경계에서 중복·누락이 생길 수 있다 (같은 요청 안의 `items`와 `total`은 한 SQL이라 일치한다).
 
 **응답 200**
 
@@ -407,3 +413,24 @@ Body 없음. **멱등**: 이미 스크랩한 음식점의 PUT, 스크랩하지 �
 | 날짜 | 내용 |
 |---|---|
 | 2026-12-08 | 최초 작성 (API 계약 확정안 — 구현 예정) |
+| 2026-12-09 | 1·2·3번 조회 API 구현 (계약 변경 없음). 평점순 정렬 기준(반올림 값)·검색 와일드카드·OFFSET 페이지 한계 설명 추가 |
+
+## 6. 조회 API 테스트 방법 (Backend)
+
+```powershell
+cd backend
+# DB 없는 검증 (인증 401·입력 422·정렬 매핑·검색 이스케이프)
+uv run --with pytest==8.3.4 python -m pytest tests/test_restaurant_api_228.py -q
+# 실제 PostgreSQL: 로컬 일회용 DB에 임시 데이터베이스를 만들어 071 적용 → 세션 쿠키 인증 → Router·Service·Repository·SQL
+$env:PLAYMATE_LOCAL_TEST_DB_URL = "postgresql://<user>:<password>@127.0.0.1:<port>/<이름에 test 포함>"
+uv run --with pytest==8.3.4 python -m pytest tests/integration/test_postgres_restaurant_api_228.py -q
+```
+
+로그인한 브라우저(세션 쿠키)에서 직접 확인할 때의 예:
+
+```
+GET /api/restaurants?sort=distance&page=1&page_size=4          # 홈 미리보기
+GET /api/restaurants?q=국밥&category=KOREAN&sort=rating&page=1   # 검색 + 카테고리 + 평점순
+GET /api/restaurants/categories
+GET /api/restaurants/12
+```

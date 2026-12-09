@@ -58,14 +58,22 @@ class FakeCursor:
 ALL_TABLES = set(schema_check.BASE_TABLES) | {
     "xp_award_policies", "member_board_visit_events", "post_attachments", "post_reactions",
     "level_policies", "xp_limit_policies", "recruit_programs", "career", "career_lab_poll_votes",
-}
+} | set(schema_check.RESTAURANT_TABLES)
 
 
 def test_complete_schema_passes_in_order_without_writes():
     cursor = FakeCursor(ALL_TABLES)
     report = check_schema(cursor)
     assert report.ok and report.issues == []
-    assert report.checked == ["000·001", "023", "024", "025", "027", "037", "040", "044", "045"]
+    assert report.checked == ["000·001", "023", "024", "025", "027", "037", "040", "044", "045", "071"]
+
+
+@pytest.mark.parametrize("table", ["restaurant_categories", "restaurants", "restaurant_reviews", "restaurant_scraps"])
+def test_missing_restaurant_table_is_error_with_071(table):
+    report = check_schema(FakeCursor(ALL_TABLES - {table}))
+    assert not report.ok
+    assert [(i.step, i.fix) for i in report.errors] == [("071", "database/sql/071_restaurants.sql 적용")]
+    assert table in report.errors[0].message
 
 
 @pytest.mark.parametrize("column", ["course_code", "cohort"])

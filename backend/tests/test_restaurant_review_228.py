@@ -191,7 +191,7 @@ def test_list_reviews_returns_none_for_hidden_and_empty_items_for_no_reviews():
 
 
 # ---------------------------------------------------------------- OpenAPI ---------------------------------------
-def test_openapi_has_three_read_and_four_review_operations():
+def test_openapi_has_read_review_and_scrap_operations():
     paths = app.openapi()["paths"]
     operations = {
         (method.upper(), path)
@@ -206,6 +206,10 @@ def test_openapi_has_three_read_and_four_review_operations():
         ("POST", "/api/restaurants/{restaurant_id}/reviews"),
         ("PATCH", "/api/restaurants/{restaurant_id}/reviews/{review_id}"),
         ("DELETE", "/api/restaurants/{restaurant_id}/reviews/{review_id}"),
+        # 5단계 스크랩 3개
+        ("GET", "/api/restaurants/scraps"),
+        ("PUT", "/api/restaurants/{restaurant_id}/scrap"),
+        ("DELETE", "/api/restaurants/{restaurant_id}/scrap"),
     }
     post = paths["/api/restaurants/{restaurant_id}/reviews"]["post"]
     assert "201" in post["responses"]

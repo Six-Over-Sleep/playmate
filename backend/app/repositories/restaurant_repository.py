@@ -1,8 +1,8 @@
-"""맛집 조회·후기 SQL (Issue #228, database/sql/071_restaurants.sql).
+"""맛집 조회·후기·스크랩 SQL (Issue #228, database/sql/071_restaurants.sql).
 
 트랜잭션은 restaurant_service.py의 db_cursor가 담당한다. 이 파일에서는 commit/rollback하지 않는다.
 음식점은 적재 스크립트(database/scripts/import_restaurants.py)만 저장하며, 여기서는 읽기·공유 잠금만 한다.
-후기(restaurant_reviews)는 이 파일의 후기 함수만 쓰고 지운다 (4단계).
+후기(restaurant_reviews)·스크랩(restaurant_scraps)은 이 파일의 해당 함수만 쓰고 지운다 (4·5단계).
 
 공개 조건(PUBLIC_CONDITION): visibility = 'VISIBLE' AND business_status = 'LICENSE_ACTIVE'.
 목록·검색·카테고리 필터·total·상세가 모두 이 조건을 쓴다. 1km 거리 조건은 적재 시 초기 공개 기준일 뿐 조회 조건이 아니다.
@@ -399,3 +399,121 @@ def review_stats(cursor, restaurant_id: int) -> dict[str, Any]:
         (restaurant_id,),
     )
     return cursor.fetchone()
+
+
+# -- 스크랩 (5단계) --------------------------------------------------------------------------------------------------
+def lock_active_member(cursor, member_id: int) -> bool:
+    """쓰기 직전에 회원이 아직 ACTIVE인지 다시 확인하고 회원 행을 FOR SHARE로 잠근다. 아니면 False.
+
+    후기 작성·수정·삭제와 스크랩 등록·취소가 트랜잭션 첫 단계로 쓴다 (잠금 순서: 회원 → 음식점 → 후기·스크랩).
+    인증(get_current_member_id)은 별도 연결의 읽기라서 그 뒤에 탈퇴가 커밋될 수 있다. 이 확인이 없으면
+    인증을 통과한 요청이 탈퇴 이후에 후기·스크랩을 만들거나 바꿀 수 있다 (FK는 회원 행이 남아 있으므로 막지 못한다).
+    member_status만 본다. 세션 버전·discord_id는 Service가 알 수 없으므로 확인하지 않는다 (인증 시점 기준).
+    - FOR SHARE는 회원 행의 모든 UPDATE(키 변경 FOR UPDATE·일반 FOR NO KEY UPDATE)와 충돌한다.
+      FOR KEY SHARE는 member_status만 바꾸는 UPDATE와 충돌하지 않으므로 쓰지 않는다.
+    - 탈퇴가 먼저 회원 행을 바꾸고 있으면 그 커밋을 기다린 뒤 최신 행으로 WHERE를 다시 확인한다 (→ False).
+    - 이 요청이 먼저 잠그면 탈퇴의 회원 UPDATE가 이 트랜잭션 커밋을 기다린다.
+    - FOR SHARE끼리는 충돌하지 않으므로 같은 회원의 다른 요청끼리는 서로 기다리지 않는다.
+    """
+    cursor.execute(
+        """
+        SELECT member_id
+        FROM public.members
+        WHERE member_id = %s
+            AND member_status = 'ACTIVE'
+        FOR SHARE
+        """,
+        (member_id,),
+    )
+    return cursor.fetchone() is not None
+
+
+def restaurant_exists(cursor, restaurant_id: int) -> bool:
+    """공개 여부와 관계없이 음식점 행이 있는지 (스크랩 취소의 404 판단용, 음식점 행은 지우지 않으므로 잠그지 않는다)."""
+    cursor.execute("SELECT 1 FROM public.restaurants WHERE restaurant_id = %s", (restaurant_id,))
+    return cursor.fetchone() is not None
+
+
+def insert_scrap(cursor, restaurant_id: int, member_id: int) -> bool:
+    """스크랩을 저장한다. 이미 있으면 아무것도 바꾸지 않는다 (created_at 유지). 새로 저장했으면 True.
+
+    복합 PK(restaurant_id, member_id)가 중복의 최종 방어선이다. 커리어 뉴스 스크랩과 같은 ON CONFLICT DO NOTHING.
+    """
+    cursor.execute(
+        """
+        INSERT INTO public.restaurant_scraps (restaurant_id, member_id)
+        VALUES (%s, %s)
+        ON CONFLICT ON CONSTRAINT pk_restaurant_scraps DO NOTHING
+        RETURNING restaurant_id
+        """,
+        (restaurant_id, member_id),
+    )
+    return cursor.fetchone() is not None
+
+
+def delete_scrap(cursor, restaurant_id: int, member_id: int) -> bool:
+    """현재 회원의 이 음식점 스크랩만 지운다. 지웠으면 True (없으면 False, 오류 아님)."""
+    cursor.execute(
+        """
+        DELETE FROM public.restaurant_scraps
+        WHERE restaurant_id = %s
+            AND member_id = %s
+        """,
+        (restaurant_id, member_id),
+    )
+    return cursor.rowcount == 1
+
+
+def list_member_scraps(cursor, member_id: int, page: int, page_size: int) -> tuple[int, list[dict[str, Any]]]:
+    """회원의 맛집 스크랩 한 페이지와 전체 개수를 한 SQL로 조회한다 (같은 스냅샷, 음식점마다 추가 SQL 없음).
+
+    비공개·폐업·미확인 음식점도 목록에 남기고 is_available로 구분한다. 계약 필드(이름·음식 종류·도보시간·
+    후기 집계·영업 상태)만 읽고 주소·좌표·가격·영업시간·카카오 링크는 읽지 않는다.
+    정렬: 스크랩 최신순, 같은 시각이면 restaurant_id DESC (페이지 사이 순서 고정).
+    """
+    cursor.execute(
+        f"""
+        WITH mine AS (
+            SELECT restaurant_id, created_at
+            FROM public.restaurant_scraps
+            WHERE member_id = %(member_id)s
+        ),
+        page_rows AS (
+            SELECT
+                r.restaurant_id,
+                r.name,
+                r.category_code,
+                c.category_name,
+                r.walk_minutes,
+                r.business_status,
+                ({PUBLIC_CONDITION}) AS is_available,
+                s.rating_avg,
+                COALESCE(s.review_count, 0) AS review_count,
+                m.created_at AS scrapped_at
+            FROM mine AS m
+            JOIN public.restaurants AS r
+                ON r.restaurant_id = m.restaurant_id
+            JOIN public.restaurant_categories AS c
+                ON c.category_code = r.category_code
+            LEFT JOIN LATERAL (
+                SELECT
+                    ROUND(AVG(rv.rating)::numeric, 1) AS rating_avg,
+                    COUNT(*) AS review_count
+                FROM public.restaurant_reviews AS rv
+                WHERE rv.restaurant_id = r.restaurant_id
+            ) AS s
+                ON TRUE
+            ORDER BY m.created_at DESC, m.restaurant_id DESC
+            LIMIT %(limit)s OFFSET %(offset)s
+        )
+        SELECT t.total, p.*
+        FROM (SELECT COUNT(*) AS total FROM mine) AS t
+        LEFT JOIN page_rows AS p
+            ON TRUE
+        ORDER BY p.scrapped_at DESC NULLS LAST, p.restaurant_id DESC NULLS LAST
+        """,
+        {"member_id": member_id, "limit": page_size, "offset": (page - 1) * page_size},
+    )
+    rows = cursor.fetchall()
+    total = rows[0]["total"] if rows else 0
+    return total, [row for row in rows if row["restaurant_id"] is not None]

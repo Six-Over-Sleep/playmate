@@ -1,9 +1,9 @@
-"""PLAYMATE 교육장 주변 맛집 조회·후기 API 라우터 (Issue #228).
+"""PLAYMATE 교육장 주변 맛집 API 라우터 (Issue #228).
 
-조회 3개(목록·음식 종류·상세)와 후기 4개(목록·작성·수정·삭제)를 제공한다. 스크랩 API는 다음 단계에서 같은 prefix 아래에 추가한다.
+조회 3개(목록·음식 종류·상세), 후기 4개(목록·작성·수정·삭제), 스크랩 3개(등록·취소·마이페이지 목록) 총 10개.
 모든 API는 로그인이 필요하다 (docs/RESTAURANT_API_GUIDE.md 공통 규칙). DB 처리는 restaurant_service에서 담당한다.
 
-정적 경로(/categories, 이후 /scraps)는 /{restaurant_id}보다 먼저 선언해 동적 경로로 해석되지 않게 한다.
+정적 경로(/categories, /scraps)는 /{restaurant_id}보다 먼저 선언해 동적 경로로 해석되지 않게 한다.
 """
 
 from fastapi import APIRouter, Depends, Path, Query
@@ -16,12 +16,15 @@ from app.schemas.restaurant import (
     LIST_PAGE_SIZE_DEFAULT,
     PAGE_SIZE_MAX,
     REVIEW_PAGE_SIZE_DEFAULT,
+    SCRAP_PAGE_SIZE_DEFAULT,
+    MyRestaurantScrapListResponse,
     PageQuery,
     RestaurantCategoryCode,
     RestaurantCategoryListResponse,
     RestaurantDetail,
     RestaurantListQuery,
     RestaurantListResponse,
+    RestaurantScrapResponse,
     RestaurantSort,
     ReviewCreateRequest,
     ReviewDeleteResponse,
@@ -99,6 +102,32 @@ async def list_categories(
     """필터 칩에 쓰는 음식 종류 목록을 반환한다."""
 
     return await run_in_threadpool(restaurant_service.list_categories)
+
+
+def scrap_page_query(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=SCRAP_PAGE_SIZE_DEFAULT, ge=1, le=PAGE_SIZE_MAX),
+) -> PageQuery:
+    """마이페이지 스크랩 page / page_size (기본 10, 1~50)."""
+    try:
+        return PageQuery(page=page, page_size=page_size)
+    except ValidationError as error:
+        raise _query_validation_error(error) from None
+
+
+# GET /api/restaurants/scraps : 마이페이지 내 맛집 스크랩 (스크랩 최신순)
+# /{restaurant_id}보다 먼저 선언해야 'scraps'가 음식점 ID로 해석되지 않는다.
+@router.get(
+    "/scraps",
+    response_model=MyRestaurantScrapListResponse,
+)
+async def list_my_scraps(
+    member_id: int = Depends(get_current_member_id),
+    query: PageQuery = Depends(scrap_page_query),
+):
+    """현재 회원의 맛집 스크랩만 반환한다. 볼 수 없게 된 음식점은 is_available=false로 남는다."""
+
+    return await run_in_threadpool(restaurant_service.list_my_scraps, member_id, query)
 
 
 # GET /api/restaurants/{restaurant_id} : 공개 음식점 상세 (없음·비공개·폐업·미확인은 404)
@@ -182,3 +211,32 @@ async def delete_review(
     """후기를 지우고 갱신된 평균·개수를 반환한다 (마지막 후기면 rating_avg=null, review_count=0)."""
 
     return await run_in_threadpool(restaurant_service.delete_review, restaurant_id, review_id, member_id)
+
+
+# -- 스크랩 --------------------------------------------------------------------------------------------------------
+# PUT /api/restaurants/{restaurant_id}/scrap : 스크랩 등록 (멱등, 공개 음식점만)
+@router.put(
+    "/{restaurant_id}/scrap",
+    response_model=RestaurantScrapResponse,
+)
+async def scrap_restaurant(
+    restaurant_id: int,
+    member_id: int = Depends(get_current_member_id),
+):
+    """이미 스크랩한 음식점도 200이다 (토글 아님)."""
+
+    return await run_in_threadpool(restaurant_service.scrap_restaurant, restaurant_id, member_id)
+
+
+# DELETE /api/restaurants/{restaurant_id}/scrap : 스크랩 취소 (멱등, 비공개·폐업 음식점도 가능)
+@router.delete(
+    "/{restaurant_id}/scrap",
+    response_model=RestaurantScrapResponse,
+)
+async def unscrap_restaurant(
+    restaurant_id: int,
+    member_id: int = Depends(get_current_member_id),
+):
+    """스크랩하지 않은 음식점도 200이다. 음식점 자체가 없으면 404."""
+
+    return await run_in_threadpool(restaurant_service.unscrap_restaurant, restaurant_id, member_id)

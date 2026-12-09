@@ -417,10 +417,14 @@ def test_openapi_registers_three_get_endpoints(api):
     client, _ = api
     paths = ok(client.get("/openapi.json"))["paths"]
     restaurant_paths = {path: set(ops) for path, ops in paths.items() if path.startswith("/api/restaurants")}
+    # 조회 3개 + 4단계 후기 4개 = 7개 (스크랩 API는 아직 없음)
     assert restaurant_paths == {"/api/restaurants": {"get"}, "/api/restaurants/categories": {"get"},
-                                "/api/restaurants/{restaurant_id}": {"get"}}
+                                "/api/restaurants/{restaurant_id}": {"get"},
+                                "/api/restaurants/{restaurant_id}/reviews": {"get", "post"},
+                                "/api/restaurants/{restaurant_id}/reviews/{review_id}": {"patch", "delete"}}
+    read_paths = ("/api/restaurants", "/api/restaurants/categories", "/api/restaurants/{restaurant_id}")
     refs = {path: paths[path]["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
-            for path in restaurant_paths}
+            for path in read_paths}
     assert refs == {"/api/restaurants": "#/components/schemas/RestaurantListResponse",
                     "/api/restaurants/categories": "#/components/schemas/RestaurantCategoryListResponse",
                     "/api/restaurants/{restaurant_id}": "#/components/schemas/RestaurantDetail"}

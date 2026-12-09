@@ -2,7 +2,8 @@
 
 > **구현 상태 (2026-12-09, feature/228-restaurant-backend)**
 > - **구현 완료: 1·2·3번 조회 API** (`GET /api/restaurants`, `GET /api/restaurants/categories`, `GET /api/restaurants/{restaurant_id}`)
-> - **아직 구현 예정: 4~10번** (후기 목록·작성·수정·삭제, 스크랩 등록·취소, 마이페이지 스크랩). 지금 호출하면 404·405다. 목업으로 개발한다.
+> - **구현 완료: 4~7번 후기 API** (후기 목록·작성·수정·삭제). 처리 방식은 [3-10](#3-10-후기-처리-방식-backend-구현)
+> - **아직 구현 예정: 8~10번** (스크랩 등록·취소, 마이페이지 스크랩). 지금 호출하면 404·405·422다. 목업으로 개발한다.
 > - 배포 전에는 운영 DB에 `071_restaurants.sql`이 먼저 적용돼야 한다 (`/health/schema` 검사 대상). 맛집 데이터는 이용 허가 확인 전이라 운영에 적재되지 않았으므로 목록은 빈 결과일 수 있다.
 >
 > 요청·응답 형식은 `backend/app/schemas/restaurant.py`(Pydantic)와 `database/sql/071_restaurants.sql`에 맞춰 두었으며,
@@ -72,10 +73,10 @@
 | 1 | GET | `/api/restaurants` | 음식점 목록 (홈 미리보기 겸용) | **구현 완료** |
 | 2 | GET | `/api/restaurants/categories` | 음식 종류 목록 | **구현 완료** |
 | 3 | GET | `/api/restaurants/{restaurant_id}` | 음식점 상세 | **구현 완료** |
-| 4 | GET | `/api/restaurants/{restaurant_id}/reviews` | 후기 목록 | 구현 예정 |
-| 5 | POST | `/api/restaurants/{restaurant_id}/reviews` | 후기 작성 | 구현 예정 |
-| 6 | PATCH | `/api/restaurants/{restaurant_id}/reviews/{review_id}` | 후기 수정 | 구현 예정 |
-| 7 | DELETE | `/api/restaurants/{restaurant_id}/reviews/{review_id}` | 후기 삭제 | 구현 예정 |
+| 4 | GET | `/api/restaurants/{restaurant_id}/reviews` | 후기 목록 | **구현 완료** |
+| 5 | POST | `/api/restaurants/{restaurant_id}/reviews` | 후기 작성 | **구현 완료** |
+| 6 | PATCH | `/api/restaurants/{restaurant_id}/reviews/{review_id}` | 후기 수정 | **구현 완료** |
+| 7 | DELETE | `/api/restaurants/{restaurant_id}/reviews/{review_id}` | 후기 삭제 | **구현 완료** |
 | 8 | PUT | `/api/restaurants/{restaurant_id}/scrap` | 스크랩 등록 | 구현 예정 |
 | 9 | DELETE | `/api/restaurants/{restaurant_id}/scrap` | 스크랩 취소 | 구현 예정 |
 | 10 | GET | `/api/restaurants/scraps` | 마이페이지 내 스크랩 목록 | 구현 예정 (현재는 `scraps`가 음식점 ID로 해석되어 422) |
@@ -317,6 +318,9 @@
 
 **상태 코드**: 200 / 401 / **403** `{"detail": "본인 후기만 수정할 수 있습니다."}` / 404 (후기가 없거나 다른 음식점의 후기, 음식점 비공개) / 422
 
+404 문구: 음식점이 없거나 비공개면 `{"detail": "음식점을 찾을 수 없습니다."}`, 후기가 없거나 다른 음식점의 후기면 `{"detail": "후기를 찾을 수 없습니다."}`.
+같은 값으로 수정해도 200이며 `updated_at`은 갱신된다 (기존 게시글·댓글 수정과 같은 방식).
+
 ---
 
 ### 3-7. 후기 삭제 — `DELETE /api/restaurants/{restaurant_id}/reviews/{review_id}`
@@ -329,9 +333,38 @@
 
 마지막 후기를 지우면 `{"review_id": 3, "rating_avg": null, "review_count": 0}`.
 
-**상태 코드**: 200 / 401 / 403 (본인 후기 아님) / 404
+**상태 코드**: 200 / 401 / 403 `{"detail": "본인 후기만 삭제할 수 있습니다."}` / 404 (음식점 없음·비공개, 후기 없음·다른 음식점의 후기, **이미 삭제한 후기**) / 422 (`review_id`가 정수가 아님)
 
 **주의**: 삭제 후 상세의 `my_review`는 null이 되므로 다시 작성할 수 있다.
+
+---
+
+### 3-10. 후기 처리 방식 (Backend 구현)
+
+응답 형식·상태 코드는 위 계약 그대로다. Frontend가 알아야 할 동작과 한계만 정리한다.
+
+| 항목 | 동작 |
+|---|---|
+| 작성자 | 항상 로그인 세션의 회원이다. 본문에 `member_id` 등을 보내면 422 |
+| 공개 조건 | 4개 API 모두 공개 음식점(`VISIBLE` + `LICENSE_ACTIVE`)에서만 동작한다. 비공개·폐업·미확인이면 **본인 후기여도 조회·수정·삭제 모두 404** |
+| 중복 작성 (409) | 회원당 음식점별 1개. DB의 UNIQUE(음식점, 회원) 제약이 최종 판단한다. 두 번 눌러 요청이 동시에 와도 1건만 저장되고 나머지는 409다. UNIQUE 외의 DB 오류는 409로 바꾸지 않는다 (서버 오류) |
+| 작성자 권한 (403) | 수정·삭제는 작성자만 가능하다. 판단 순서: 음식점 404 → 후기 404 → 작성자 아님 403 |
+| 탈퇴 회원 후기 | 지우지 않고 평균·개수에 포함한다. 표시: `author_id: null`, `author_name: "탈퇴한 사용자"`, `author_avatar_url: null`, `is_owner: false` |
+| 닉네임이 빈 회원 | `author_name: "익명"`, 프로필이 비어 있으면 `author_avatar_url: null` (기존 커뮤니티와 같다) |
+| 집계 갱신 | 별도 집계 컬럼 없이 쓰기와 같은 트랜잭션에서 평균(소수 첫째 자리)·개수를 다시 계산해 응답한다. 응답 값으로 화면을 바로 갱신하면 된다 |
+| 부분 수정 | 보낸 필드만 바꾼다. 별점만 / 본문만 수정이 동시에 와도 서로 덮어쓰지 않는다 |
+| 삭제 | 물리 삭제. 다시 삭제하면 404. 삭제 후 같은 음식점에 다시 작성할 수 있다 (새 `review_id`) |
+| 폐업 처리와 동시 | 후기 쓰기가 먼저 시작되면 폐업 처리는 그 후기가 저장된 뒤 진행된다 (후기는 남고 이후 404). 폐업 처리가 먼저 저장되면 후기 쓰기는 404다 |
+| 실패 | 처리 중 오류가 나면 후기·집계 모두 반영되지 않는다 (전체 롤백) |
+
+**잠금 방식 (Backend 참고)**: 쓰기는 한 트랜잭션에서 ① 공개 음식점 행 `FOR SHARE` → ② 작성은 `INSERT … ON CONFLICT DO NOTHING`, 수정·삭제는 후기 행 `FOR UPDATE` → ③ 집계 재계산 순서다.
+`FOR SHARE`끼리는 충돌하지 않아 같은 음식점에 여러 회원이 동시에 써도 서로 기다리지 않고, 적재 스크립트의 폐업 처리(`FOR UPDATE`)와만 순서가 정해진다.
+잠금 순서는 항상 음식점 → 후기이고 적재 스크립트는 후기를 건드리지 않으므로 교착 상태가 생기지 않는다. 전역 잠금은 쓰지 않는다.
+
+**한계**
+- 음식점이 비공개·폐업으로 바뀌면 그 음식점에 남은 본인 후기를 수정·삭제할 방법이 없다 (계약상 404). 필요하면 이후 정책으로 정한다.
+- 후기 목록은 OFFSET 페이지라 넘기는 사이 새 후기가 저장되면 항목이 다음 페이지와 겹치거나 빠질 수 있다 (목록 API와 같은 한계).
+- 같은 값으로 수정해도 `updated_at`이 바뀐다 ("수정됨" 표시를 `created_at != updated_at`로 판단하면 이 경우도 수정됨으로 보인다).
 
 ---
 
@@ -414,16 +447,19 @@ Body 없음. **멱등**: 이미 스크랩한 음식점의 PUT, 스크랩하지 �
 |---|---|
 | 2026-12-08 | 최초 작성 (API 계약 확정안 — 구현 예정) |
 | 2026-12-09 | 1·2·3번 조회 API 구현 (계약 변경 없음). 평점순 정렬 기준(반올림 값)·검색 와일드카드·OFFSET 페이지 한계 설명 추가 |
+| 2026-12-09 | 4~7번 후기 API 구현 (계약 필드·상태 코드 변경 없음). 404·삭제 403 문구, 같은 값 수정 시 `updated_at` 갱신, 처리 방식(3-10) 추가 |
 
-## 6. 조회 API 테스트 방법 (Backend)
+## 6. 조회·후기 API 테스트 방법 (Backend)
 
 ```powershell
 cd backend
-# DB 없는 검증 (인증 401·입력 422·정렬 매핑·검색 이스케이프)
-uv run --with pytest==8.3.4 python -m pytest tests/test_restaurant_api_228.py -q
+# DB 없는 검증 (인증 401·입력 422·정렬 매핑·검색 이스케이프, 후기 SQL 고정 문장·OpenAPI 7개)
+uv run --with pytest==8.3.4 python -m pytest tests/test_restaurant_api_228.py tests/test_restaurant_review_228.py -q
 # 실제 PostgreSQL: 로컬 일회용 DB에 임시 데이터베이스를 만들어 071 적용 → 세션 쿠키 인증 → Router·Service·Repository·SQL
 $env:PLAYMATE_LOCAL_TEST_DB_URL = "postgresql://<user>:<password>@127.0.0.1:<port>/<이름에 test 포함>"
 uv run --with pytest==8.3.4 python -m pytest tests/integration/test_postgres_restaurant_api_228.py -q
+# 후기: 작성·중복 409·권한·탈퇴 표시·집계, 동시 작성·동시 수정, 폐업 처리 경합(실제 적재 스크립트), 강제 오류 롤백
+uv run --with pytest==8.3.4 python -m pytest tests/integration/test_postgres_restaurant_review_228.py -q
 ```
 
 로그인한 브라우저(세션 쿠키)에서 직접 확인할 때의 예:
@@ -433,4 +469,5 @@ GET /api/restaurants?sort=distance&page=1&page_size=4          # 홈 미리보�
 GET /api/restaurants?q=국밥&category=KOREAN&sort=rating&page=1   # 검색 + 카테고리 + 평점순
 GET /api/restaurants/categories
 GET /api/restaurants/12
+GET /api/restaurants/12/reviews?page=1&page_size=10
 ```

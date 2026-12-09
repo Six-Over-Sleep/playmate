@@ -190,6 +190,25 @@ def test_list_reviews_returns_none_for_hidden_and_empty_items_for_no_reviews():
     assert params["limit"] == 10 and params["offset"] == 20
 
 
+@pytest.mark.parametrize("page, page_size, offset", [
+    (1, 10, 0), (3, 10, 20),
+    (10**18, 10, repo.BIGINT_MAX),                                   # (10**18 - 1) * 10 > bigint 최댓값
+    (repo.BIGINT_MAX // 7 + 1, 7, repo.BIGINT_MAX),                  # 정확히 최댓값
+    (repo.BIGINT_MAX // 7, 7, repo.BIGINT_MAX - 7),                  # 최댓값 바로 아래는 그대로
+    (repo.BIGINT_MAX // 2 + 2, 2, repo.BIGINT_MAX),                  # 최댓값 + 1 → 최댓값
+])
+def test_page_offset_is_capped_at_bigint_max(page, page_size, offset):
+    assert repo.page_offset(page, page_size) == offset
+
+
+def test_review_and_scrap_lists_bind_capped_offset():
+    reviews = FakeCursor(rows=[{"rating_avg": None, "review_count": 0, "review_id": None}])
+    repo.list_reviews(reviews, 1, 1, 10**18, 10)
+    scraps = FakeCursor(rows=[{"total": 0, "restaurant_id": None}])
+    assert repo.list_member_scraps(scraps, 1, 10**18, 10) == (0, [])
+    assert reviews.calls[0][1]["offset"] == scraps.calls[0][1]["offset"] == repo.BIGINT_MAX
+
+
 # ---------------------------------------------------------------- OpenAPI ---------------------------------------
 def test_openapi_has_read_review_and_scrap_operations():
     paths = app.openapi()["paths"]

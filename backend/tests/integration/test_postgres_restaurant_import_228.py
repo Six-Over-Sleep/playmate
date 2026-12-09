@@ -379,6 +379,30 @@ def test_real_place_ids_are_refused_even_for_local_test_db(db, run_import):
     assert one(db, "SELECT COUNT(*) FROM public.restaurants") == 0
 
 
+def test_libpq_env_cannot_redirect_local_import(db, run_import, monkeypatch):
+    # 고정 픽스처가 연결을 연 뒤에 접속 대상을 바꾸는 환경변수를 넣는다. 루프백이 아닌 주소(127.0.0.2: 컨테이너가
+    # 듣지 않음)·없는 호스트·닫힌 포트·다른 DB 이름이라, 스크립트가 이 값을 따르면 접속이 실패하거나 다른 DB로 간다.
+    for name, value in {"PGHOSTADDR": "127.0.0.2", "PGHOST": "db.example.invalid", "PGPORT": "1",
+                        "PGDATABASE": "playmate"}.items():
+        monkeypatch.setenv(name, value)
+    code, out = run_import([synthetic(1)])
+    assert code == 0, out
+    assert one(db, "SELECT COUNT(*) FROM public.restaurants") == 1      # 검증한 로컬 임시 DB에만 들어갔다
+
+
+def test_multi_host_url_is_refused_without_falling_through(scratch_url, db, tmp_path, capsys):
+    # 첫 호스트(닫힌 포트)에 실패하면 libpq가 두 번째 호스트(실제 임시 DB)로 넘어가는 주소. 접속 전에 거부해야 한다.
+    target = urlsplit(scratch_url)
+    url = (f"{target.scheme}://{target.username}:{target.password}@127.0.0.1:1,"
+           f"{target.hostname}:{target.port}{target.path}")
+    path = tmp_path / "restaurants.csv"
+    path.write_text(to_csv([synthetic(1)]), encoding="utf-8")
+    code = importer.main(["--input", str(path), "--apply"], environ={"PLAYMATE_LOCAL_TEST_DB_URL": url})
+    assert code == 1 and "적재 거부" in capsys.readouterr().out
+    assert one(db, "SELECT COUNT(*) FROM public.restaurants") == 0
+    assert one(db, "SELECT COUNT(*) FROM pg_stat_activity WHERE application_name = 'playmate_restaurant_import'") == 0
+
+
 @pytest.fixture
 def fail_on_place(db):
     """지정 장소 ID를 INSERT·UPDATE할 때 DB 오류를 일으키는 트리거 (적재 도중 오류 재현)."""

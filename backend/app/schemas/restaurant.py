@@ -81,11 +81,18 @@ def _clean_content(value: Any) -> Any:
     return value.strip() if isinstance(value, str) else value
 
 
+def _reject_nul(value: str | None) -> str | None:
+    """NUL 문자(U+0000)는 PostgreSQL 문자열에 저장할 수 없으므로 지우지 않고 422로 거부한다."""
+    if value is not None and "\x00" in value:
+        raise ValueError("후기 본문에 사용할 수 없는 문자(NUL)가 있습니다.")
+    return value
+
+
 class ReviewCreateRequest(BaseModel):
     """POST /api/restaurants/{restaurant_id}/reviews
 
     rating  : 정수 1~5. 0·6, 실수(4.5), 불리언(true), 문자열("5")은 422.
-    content : 앞뒤 공백 제거 후 1~500자. 빈 값·공백만 있는 값은 422.
+    content : 앞뒤 공백 제거 후 1~500자. 빈 값·공백만 있는 값, NUL 문자(U+0000)가 있는 값은 422.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -98,6 +105,11 @@ class ReviewCreateRequest(BaseModel):
     def strip_content(cls, value: Any) -> Any:
         return _clean_content(value)
 
+    @field_validator("content")
+    @classmethod
+    def reject_nul(cls, value: str) -> str:
+        return _reject_nul(value)
+
 
 class ReviewUpdateRequest(BaseModel):
     """PATCH /api/restaurants/{restaurant_id}/reviews/{review_id}
@@ -105,7 +117,7 @@ class ReviewUpdateRequest(BaseModel):
     바꿀 필드만 보낸다. 보내지 않은 필드는 그대로 둔다.
     - 필드가 하나도 없으면 422
     - 명시적 null(`"rating": null`, `"content": null`)은 422 (두 필드 모두 비울 수 없는 값이다)
-    - 값 규칙은 작성과 같다
+    - 값 규칙은 작성과 같다 (NUL 문자 포함 본문 422)
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -117,6 +129,11 @@ class ReviewUpdateRequest(BaseModel):
     @classmethod
     def strip_content(cls, value: Any) -> Any:
         return _clean_content(value)
+
+    @field_validator("content")
+    @classmethod
+    def reject_nul(cls, value: str | None) -> str | None:
+        return _reject_nul(value)
 
     @model_validator(mode="before")
     @classmethod

@@ -363,6 +363,18 @@ def test_apply_refuses_real_looking_place_ids(tmp_path, capsys):
     "postgresql://u:p@127.0.0.1:5432/playmate_test?service=prod",
     "postgresql:///playmate_test",                                   # host 없음 → PGHOST/소켓에 의존
     "mysql://u:p@127.0.0.1/playmate_test",
+    # 다중 호스트: libpq는 첫 호스트 접속에 실패하면 다음 호스트로 넘어간다 (urlsplit은 첫 호스트만 본다)
+    "postgresql://u:p@127.0.0.1:1,db.example.com:5432/playmate_test",
+    "postgresql://u:p@127.0.0.1:55432,10.0.0.5:5432/playmate_test",
+    "postgresql://u:p@127.0.0.1,127.0.0.1/playmate_test",                 # 모두 루프백이어도 다중 호스트는 거부
+    "postgresql://u:p@127.0.0.1%2Cdb.example.com:5432/playmate_test",    # 쉼표를 %2C로 인코딩
+    "postgresql://u:p@%31%32%37.0.0.1:5432/playmate_test",               # 호스트 인코딩
+    "postgresql://u:p@127.0.0.1:55432,55433/playmate_test",              # 다중 포트
+    "postgresql://u:p@127.0.0.1:abc/playmate_test",                      # 잘못된 포트
+    "postgresql://u:p@127.0.0.1:5432/playmate_test?hostaddr=10.0.0.5",   # 실제 연결 주소 덮어쓰기
+    "postgresql://u:p@127.0.0.1:5432/playmate_test?dbname=playmate",
+    "postgresql://u:p@127.0.0.1:5432/playmate_test?options=-c%20search_path%3Dx",
+    "postgresql://u:p@127.0.0.1:5432/playmate_test?target_session_attrs=any",
 ])
 def test_apply_refuses_non_local_test_db(tmp_path, capsys, url):
     environ = {} if url is None else {"PLAYMATE_LOCAL_TEST_DB_URL": url}
@@ -379,6 +391,154 @@ def test_apply_never_reads_dotenv_db_settings(tmp_path, capsys):
     code = importer.main(["--input", str(_write(tmp_path, [synthetic(1)])), "--apply"],
                          environ=environ, connect=_forbidden_connect)
     assert code == 1 and "PLAYMATE_LOCAL_TEST_DB_URL가 없습니다" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("name", ["PGSERVICE", "PGSERVICEFILE"])
+def test_apply_refuses_libpq_service_settings_before_connect(tmp_path, capsys, name):
+    # 서비스 파일은 다른 접속 파라미터를 끼워 넣을 수 있으므로 설정돼 있으면 접속하지 않는다
+    environ = {"PLAYMATE_LOCAL_TEST_DB_URL": SAFE_LOCAL_URL, name: "prod"}
+    code = importer.main(["--input", str(_write(tmp_path, [synthetic(1)])), "--apply"],
+                         environ=environ, connect=_forbidden_connect)
+    out = capsys.readouterr().out
+    assert code == 1 and "적재 거부" in out and name in out
+
+
+@pytest.mark.parametrize("url, host, hostaddr, port", [
+    ("postgresql://u:p@127.0.0.1:55432/playmate_test", "127.0.0.1", "127.0.0.1", "55432"),
+    ("postgresql://u:p@localhost/playmate_test", "localhost", "127.0.0.1", "5432"),
+    ("postgresql://u:p@[::1]:55432/playmate_test", "::1", "::1", "55432"),
+])
+def test_local_url_becomes_explicit_loopback_params(url, host, hostaddr, port):
+    params = importer.local_connection_params(url)
+    assert (params["host"], params["hostaddr"], params["port"], params["dbname"]) == (host, hostaddr, port,
+                                                                                      "playmate_test")
+    assert (params["user"], params["password"]) == ("u", "p")
+
+
+class FakeConnection:
+    """가짜 드라이버 연결. peer는 실제 연결 주소(소켓 상대 주소)를 흉내 낸다. 실행한 SQL과 close 여부를 기록한다."""
+
+    def __init__(self, hostaddr="127.0.0.1", port=55432, database="playmate_test"):
+        self.peer = None if hostaddr is None else (hostaddr, port)
+        self.database = database
+        self.executed: list[str] = []
+        self.closed = False
+
+    def cursor(self):
+        connection = self
+
+        class Cursor:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def execute(self, sql, params=None):
+                connection.executed.append(sql)
+
+            def fetchone(self):
+                return (connection.database,)
+
+        return Cursor()
+
+    def rollback(self):
+        pass
+
+    def commit(self):
+        raise AssertionError("커밋하면 안 된다")
+
+    def close(self):
+        self.closed = True
+
+
+def fake_driver(connection, calls):
+    def connect(*args, **kwargs):
+        calls.append((args, kwargs))
+        return connection
+    return connect
+
+
+def fake_connect(url, connection, calls):
+    return importer.connect_local_test_db(url, driver_connect=fake_driver(connection, calls),
+                                          peer_of=lambda conn: conn.peer)
+
+
+def test_connect_uses_explicit_params_so_pghostaddr_cannot_redirect(monkeypatch):
+    # URL 문자열을 넘기지 않고 검증한 host·hostaddr·port·dbname을 직접 넘긴다 → PGHOST·PGHOSTADDR 등은 무시된다
+    for name, value in {"PGHOSTADDR": "10.0.0.5", "PGHOST": "db.example.com", "PGPORT": "5432",
+                        "PGDATABASE": "playmate"}.items():
+        monkeypatch.setenv(name, value)
+    connection, calls = FakeConnection(), []
+    assert fake_connect(SAFE_LOCAL_URL, connection, calls) is connection
+    ((args, kwargs),) = calls
+    assert args == ()
+    assert {k: kwargs[k] for k in ("host", "hostaddr", "port", "dbname")} == {
+        "host": "127.0.0.1", "hostaddr": "127.0.0.1", "port": "55432", "dbname": "playmate_test"}
+    assert not connection.closed
+
+
+@pytest.mark.parametrize("name", ["PGSERVICE", "PGSERVICEFILE"])
+def test_connect_refuses_process_service_env_before_driver_call(monkeypatch, name):
+    monkeypatch.setenv(name, "prod")
+    calls = []
+    with pytest.raises(importer.ApplyRefused):
+        fake_connect(SAFE_LOCAL_URL, FakeConnection(), calls)
+    assert calls == []
+
+
+@pytest.mark.parametrize("connection, sql_count", [
+    (FakeConnection(hostaddr="10.0.0.5"), 0),          # 실제 연결 주소가 루프백이 아님
+    (FakeConnection(hostaddr="::1"), 0),               # 검증한 루프백 주소와 다름
+    (FakeConnection(hostaddr=None), 0),                # 연결 주소를 알 수 없음
+    (FakeConnection(port=5432), 0),                    # 검증한 포트와 다름
+    (FakeConnection(database="playmate"), 1),          # 이름에 test 없음
+    (FakeConnection(database="other_test"), 1),        # 검증한 DB 이름과 다름
+])
+def test_post_connect_mismatch_closes_connection_and_writes_nothing(connection, sql_count):
+    with pytest.raises(importer.ConnectedTargetRefused):
+        fake_connect(SAFE_LOCAL_URL, connection, [])
+    assert connection.closed
+    assert connection.executed == ["SELECT current_database()"][:sql_count]      # 확인용 조회 외 SQL 없음
+
+
+def test_post_connect_mismatch_through_main_imports_nothing(tmp_path, capsys, monkeypatch):
+    connection = FakeConnection(hostaddr="10.0.0.5")
+    monkeypatch.setattr(importer, "import_rows", lambda *args, **kwargs: pytest.fail("적재하면 안 된다"))
+    code = importer.main(
+        ["--input", str(_write(tmp_path, [synthetic(1)])), "--apply"],
+        environ={"PLAYMATE_LOCAL_TEST_DB_URL": SAFE_LOCAL_URL},
+        connect=lambda url: fake_connect(url, connection, []),
+    )
+    out = capsys.readouterr().out
+    assert code == 1 and "적재 거부" in out and "연결 닫음, DB 쓰기 없음" in out
+    assert connection.closed and connection.executed == []
+
+
+def test_connected_peer_reads_real_socket_address():
+    # 실제 TCP 소켓(로컬 루프백끼리)의 상대 주소를 읽고, 소켓은 닫지 않는다 (외부 접속 없음)
+    import socket
+
+    server = socket.create_server(("127.0.0.1", 0))
+    client = socket.create_connection(server.getsockname())
+    accepted, _ = server.accept()
+    try:
+        class Holder:
+            def fileno(self):
+                return client.fileno()
+
+        assert importer.connected_peer(Holder()) == server.getsockname()
+        client.sendall(b"x")                                              # detach만 했으므로 여전히 열려 있다
+        assert accepted.recv(1) == b"x"
+
+        class Broken:
+            def fileno(self):
+                raise ValueError("closed")
+
+        assert importer.connected_peer(Broken()) is None
+    finally:
+        for sock in (accepted, client, server):
+            sock.close()
 
 
 def test_synthetic_pattern_excludes_real_kakao_ids():

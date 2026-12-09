@@ -10,8 +10,14 @@ dry-run (기본)
 --apply (이번 단계의 안전장치)
 - 외부 데이터(카카오) 이용 허가가 확인되지 않았으므로 **실제 원본은 어떤 DB에도 적재하지 않는다**.
   1. 대상 DB는 PLAYMATE_LOCAL_TEST_DB_URL만 쓴다 (.env의 DB_*·운영·공유 DB는 읽지도 않는다).
-     로컬 주소(127.0.0.1/localhost/::1) + DB 이름에 test + host 등을 바꾸는 쿼리 파라미터 없음일 때만 접속하고,
-     접속 뒤에도 current_database()를 다시 확인한다.
+     접속 전: 주소를 libpq 파서(psycopg2 parse_dsn)로 해석해 **단일** 로컬 호스트(127.0.0.1/localhost/::1)·단일 포트·
+     DB 이름에 test·허용된 파라미터만 있을 때 통과한다 (다중 호스트·%2C 인코딩 우회·hostaddr/service 지정은 거부).
+     접속은 URL 문자열이 아니라 검증한 명시적 파라미터(host·hostaddr=루프백 IP·port·dbname)로 하므로
+     PGHOST·PGHOSTADDR·PGPORT·PGDATABASE 환경변수가 대상을 바꾸지 못한다. 접속 설정을 끼워 넣을 수 있는
+     PGSERVICE·PGSERVICEFILE이 설정돼 있으면 접속하지 않는다.
+     접속 후: libpq가 연 소켓의 실제 상대 주소·포트(getpeername)가 검증한 루프백 주소·포트와 같은지,
+     current_database()가 검증한 DB 이름(test 포함)인지 다시 확인하고, 다르면 아무것도 쓰지 않고 연결을 닫는다.
+     (서버 쪽 inet_server_addr()는 Docker NAT에서 컨테이너 주소가 나오므로 판단에 쓰지 않는다.)
   2. 모든 행의 장소 ID가 가상 데이터 대역(SYNTHETIC_PLACE_ID_PATTERN: 999999로 시작하는 16~20자리)이어야 한다.
      실제 카카오 장소 ID(현재 원본은 최대 10자리)는 이 대역에 들어오지 않으므로 실제 원본은 DB 접속 전에 거부된다.
      이 검사는 CLI 옵션으로 끌 수 없다. 이 대역은 "가상 데이터"라는 표시일 뿐 이용 허가를 뜻하지 않는다.
@@ -64,6 +70,12 @@ LOCAL_TEST_DB_ENV = "PLAYMATE_LOCAL_TEST_DB_URL"
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
 # 접속 대상을 바꾸지 않는 쿼리 파라미터만 허용한다 (host·hostaddr·service·dbname 등은 URL 주소를 덮어쓸 수 있다)
 ALLOWED_URL_PARAMS = frozenset({"sslmode", "connect_timeout", "application_name"})
+# libpq가 해석한 접속 파라미터 중 허용하는 키 (hostaddr·service·options·target_session_attrs 등은 거부)
+ALLOWED_DSN_KEYS = frozenset({"host", "port", "dbname", "user", "password"}) | ALLOWED_URL_PARAMS
+# 허용 호스트 → 접속에 명시할 루프백 IP (hostaddr를 직접 주어 이름 해석·PGHOSTADDR의 영향을 없앤다)
+LOOPBACK_HOSTADDR = {"127.0.0.1": "127.0.0.1", "localhost": "127.0.0.1", "::1": "::1"}
+# 명시적 파라미터로도 막을 수 없는 libpq 서비스 설정 (다른 접속 파라미터를 끼워 넣을 수 있다)
+BLOCKED_LIBPQ_ENV = ("PGSERVICE", "PGSERVICEFILE")
 
 # 가상(테스트) 데이터 장소 ID 대역. 실제 카카오 장소 ID와 겹치지 않도록 999999로 시작하는 16~20자리로 정한다.
 SYNTHETIC_PLACE_ID_PATTERN = re.compile(r"^999999[0-9]{10,14}$")
@@ -142,6 +154,10 @@ class InputFormatError(Exception):
 
 class ApplyRefused(Exception):
     """--apply 안전장치가 DB 접속 전에 거부함."""
+
+
+class ConnectedTargetRefused(ApplyRefused):
+    """접속은 됐지만 실제 연결 대상이 검증한 로컬 테스트 DB가 아니어서 쓰기 없이 연결을 닫음."""
 
 
 class ImportAborted(Exception):
@@ -494,7 +510,96 @@ def require_local_test_db_url(environ=None) -> str:
     params = {key.lower() for key, _ in parse_qsl(target.query, keep_blank_values=True)}
     if params - ALLOWED_URL_PARAMS:
         raise ApplyRefused(f"접속 대상을 바꿀 수 있는 URL 파라미터는 허용하지 않습니다: {sorted(params - ALLOWED_URL_PARAMS)}")
+    _refuse_libpq_service(environ)
+    local_connection_params(url)          # libpq 해석 기준 검증 (urlsplit 결과만 믿지 않는다)
     return url
+
+
+def _refuse_libpq_service(environ) -> None:
+    blocked = [name for name in BLOCKED_LIBPQ_ENV if environ.get(name)]
+    if blocked:
+        raise ApplyRefused(f"libpq 서비스 설정({', '.join(blocked)})이 있으면 접속 대상을 확정할 수 없어 적재하지 않습니다")
+
+
+def local_connection_params(url: str) -> dict[str, str]:
+    """libpq 파서로 주소를 해석해 단일 로컬 테스트 DB인지 확인하고, 접속에 쓸 명시적 파라미터를 돌려준다.
+
+    파싱은 접속하지 않으며 환경변수 기본값도 섞지 않는다(PQconninfoParse). 다중 호스트(쉼표, %2C 인코딩 포함)·
+    다중 포트·허용하지 않은 파라미터는 거부한다. 돌려주는 값에는 hostaddr(루프백 IP)를 직접 넣어
+    접속 때 이름 해석이나 PGHOSTADDR·PGHOST·PGPORT·PGDATABASE 환경변수가 대상을 바꾸지 못하게 한다.
+    오류 메시지에는 주소·계정을 넣지 않는다.
+    """
+    from psycopg2 import ProgrammingError
+    from psycopg2.extensions import parse_dsn
+
+    try:
+        parsed = parse_dsn(url)
+    except ProgrammingError:
+        raise ApplyRefused(f"{LOCAL_TEST_DB_ENV}를 libpq가 해석할 수 없습니다") from None
+    unknown = sorted(set(parsed) - ALLOWED_DSN_KEYS)
+    if unknown:
+        raise ApplyRefused(f"허용하지 않은 접속 파라미터: {unknown}")
+    host = parsed.get("host")
+    if host not in LOOPBACK_HOSTADDR:        # 쉼표가 있는 다중 호스트도 여기서 걸린다
+        raise ApplyRefused("단일 로컬 호스트(127.0.0.1/localhost/::1)에만 적재할 수 있습니다")
+    port = parsed.get("port", "5432")
+    if not re.fullmatch(r"[0-9]{1,5}", port) or not 1 <= int(port) <= 65535:
+        raise ApplyRefused("포트는 하나의 숫자여야 합니다")
+    dbname = parsed.get("dbname", "")
+    if "test" not in dbname.lower():
+        raise ApplyRefused("DB 이름에 test가 포함된 테스트 DB에만 적재할 수 있습니다")
+    params = {key: parsed[key] for key in ("user", "password", "sslmode") if key in parsed}
+    params.update(
+        host=host,
+        hostaddr=LOOPBACK_HOSTADDR[host],
+        port=port,
+        dbname=dbname,
+        connect_timeout=parsed.get("connect_timeout", "5"),
+        application_name=parsed.get("application_name", "playmate_restaurant_import"),
+    )
+    return params
+
+
+def connected_peer(connection) -> tuple[str, int] | None:
+    """libpq가 실제로 연 TCP 소켓의 상대 주소(IP, 포트). 알 수 없으면 None.
+
+    psycopg2 2.9의 connection.info에는 hostaddr가 없고 info.host는 설정값을 그대로 돌려줄 뿐이라,
+    connection.fileno()의 소켓에서 getpeername()으로 실제 연결 주소를 읽는다. 소켓은 detach해 닫지 않는다.
+    """
+    import socket
+
+    try:
+        sock = socket.socket(fileno=connection.fileno())
+    except (OSError, ValueError):
+        return None
+    try:
+        peer = sock.getpeername()
+    except OSError:
+        return None
+    finally:
+        sock.detach()
+    if not isinstance(peer, tuple) or len(peer) < 2:     # 유닉스 소켓 등
+        return None
+    return peer[0], peer[1]
+
+
+def verify_connected_target(connection, params: dict[str, str], peer_of=connected_peer) -> None:
+    """접속 뒤 실제 연결 주소·포트와 DB 이름을 확인한다. 다르면 ConnectedTargetRefused (호출 측이 연결을 닫는다).
+
+    서버 쪽 inet_server_addr()는 Docker 포트 포워딩(NAT)에서 컨테이너 주소가 나오므로 쓰지 않고,
+    클라이언트 소켓의 상대 주소(getpeername)를 본다. Docker의 로컬 포트 포워딩도 클라이언트에서는 루프백이다.
+    """
+    peer = peer_of(connection)
+    if peer is None or peer[0] not in ("127.0.0.1", "::1") or peer[0] != params["hostaddr"]:
+        raise ConnectedTargetRefused("실제로 연결된 주소가 검증한 로컬 루프백 주소가 아닙니다")
+    if peer[1] != int(params["port"]):
+        raise ConnectedTargetRefused("실제로 연결된 포트가 검증한 포트와 다릅니다")
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT current_database()")
+        database = cursor.fetchone()[0]
+    connection.rollback()
+    if database != params["dbname"] or "test" not in database.lower():
+        raise ConnectedTargetRefused("접속한 DB 이름이 검증한 테스트 DB와 다릅니다")
 
 
 def require_synthetic_rows(rows: list[RestaurantRow]) -> None:
@@ -507,17 +612,21 @@ def require_synthetic_rows(rows: list[RestaurantRow]) -> None:
         )
 
 
-def connect_local_test_db(url: str):
-    import psycopg2
+def connect_local_test_db(url: str, driver_connect=None, peer_of=connected_peer):
+    """검증한 명시적 파라미터로만 접속하고, 접속 뒤 실제 대상을 확인한다. 실패하면 연결을 닫고 ApplyRefused.
 
-    connection = psycopg2.connect(url, connect_timeout=5, application_name="playmate_restaurant_import")
+    driver_connect·peer_of는 테스트에서 가짜 드라이버를 넣을 때만 쓴다 (기본 psycopg2.connect·소켓 상대 주소).
+    """
+    # libpq는 실제 프로세스 환경을 읽으므로 여기서 다시 확인한다 (main의 environ 인자와 무관하게)
+    _refuse_libpq_service(os.environ)
+    params = local_connection_params(url)
+    if driver_connect is None:
+        import psycopg2
+
+        driver_connect = psycopg2.connect
+    connection = driver_connect(**params)
     try:
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT current_database()")
-            database = cursor.fetchone()[0]
-        connection.rollback()
-        if "test" not in database.lower():
-            raise ApplyRefused("접속한 DB 이름에 test가 없습니다")
+        verify_connected_target(connection, params, peer_of)
     except BaseException:
         connection.close()
         raise
@@ -755,6 +864,9 @@ def main(argv=None, environ=None, connect=connect_local_test_db) -> int:
         return 1
     try:
         report = apply_to_local_test_db(result.rows, environ=environ, connect=connect)
+    except ConnectedTargetRefused as error:
+        print(f"적재 거부: {error} (접속 후 확인 실패 → 연결 닫음, DB 쓰기 없음)")
+        return 1
     except ApplyRefused as error:
         print(f"적재 거부: {error} (DB 접속 없음, DB 쓰기 없음)")
         return 1

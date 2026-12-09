@@ -48,6 +48,19 @@ _REVIEW_STATS = """
 """
 
 
+# PostgreSQL의 LIMIT/OFFSET은 bigint다. 아주 큰 page(예: 10**18)로 계산한 OFFSET이 이 범위를 넘으면
+# SQL 오류(NumericValueOutOfRange → 500)가 나므로 bigint 최댓값으로 줄인다. 이 값은 어떤 실제 행 수보다 커서
+# 결과는 같다: 빈 페이지, 실제 total·평균·개수 유지 (응답의 page는 요청한 값 그대로).
+# 목록(list_restaurants)은 OFFSET 대신 ROW_NUMBER 위치를 numeric으로 비교하므로 이 제한이 필요 없다
+# (offset이 bigint 안이어도 offset + limit이 넘칠 수 있어 ::numeric으로 계산한다).
+BIGINT_MAX = 9_223_372_036_854_775_807
+
+
+def page_offset(page: int, page_size: int) -> int:
+    """OFFSET 절에 넣을 값 ((page - 1) * page_size, 최대 bigint 최댓값)."""
+    return min((page - 1) * page_size, BIGINT_MAX)
+
+
 def like_pattern(keyword: str) -> str:
     """가게명 부분 검색 패턴. 사용자가 입력한 %·_·\\는 와일드카드가 아닌 글자로 찾도록 이스케이프한다."""
     escaped = keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
@@ -102,8 +115,8 @@ def list_restaurants(
             ) AS scrapped_by_me
         FROM (SELECT COUNT(*) AS total FROM filtered) AS t
         LEFT JOIN ranked AS p
-            ON p.position > %(offset)s
-            AND p.position <= %(offset)s + %(limit)s
+            ON p.position > %(offset)s::numeric
+            AND p.position <= %(offset)s::numeric + %(limit)s
         ORDER BY p.position
         """,
         {
@@ -255,7 +268,7 @@ def list_reviews(cursor, restaurant_id: int, member_id: int, page: int, page_siz
             "restaurant_id": restaurant_id,
             "member_id": member_id,
             "limit": page_size,
-            "offset": (page - 1) * page_size,
+            "offset": page_offset(page, page_size),
         },
     )
     rows = cursor.fetchall()
@@ -512,7 +525,7 @@ def list_member_scraps(cursor, member_id: int, page: int, page_size: int) -> tup
             ON TRUE
         ORDER BY p.scrapped_at DESC NULLS LAST, p.restaurant_id DESC NULLS LAST
         """,
-        {"member_id": member_id, "limit": page_size, "offset": (page - 1) * page_size},
+        {"member_id": member_id, "limit": page_size, "offset": page_offset(page, page_size)},
     )
     rows = cursor.fetchall()
     total = rows[0]["total"] if rows else 0

@@ -367,6 +367,51 @@ def test_list_pagination_and_empty(ctx):
     assert beyond["rating_avg"] == float(round(expected, 1))
 
 
+BIGINT_MAX = 9_223_372_036_854_775_807
+# (page, page_size): 10**18, OFFSET이 bigint 최댓값과 정확히 같은 값(7로 나누어떨어진다), 최댓값을 1 넘는 값,
+# 아주 큰 값. 모두 OFFSET을 bigint 최댓값 이하로 줄여 실행하므로 SQL 오류 없이 빈 페이지다.
+HUGE_PAGES = [(10**18, 10), (BIGINT_MAX // 7 + 1, 7), (BIGINT_MAX // 2 + 2, 2), (10**30, 50)]
+
+
+@pytest.mark.parametrize("page, page_size", HUGE_PAGES)
+def test_list_huge_page_is_empty_with_real_total_and_stats(ctx, page, page_size):
+    client, conn = ctx["client"], ctx["conn"]
+    rid = restaurant(conn, "큰페이지식당")
+    # 후기가 없는 상태의 큰 페이지
+    empty = ok(call(client, "GET", reviews_path(rid), page=page, page_size=page_size))
+    assert empty == {"items": [], "total": 0, "page": page, "page_size": page_size,
+                     "rating_avg": None, "review_count": 0}
+    ids = [review(conn, rid, member, rating) for member, rating in ((1, 5), (2, 4), (3, 4))]
+    # 일반 페이지·마지막 페이지·범위 밖 페이지는 그대로
+    assert [item["review_id"] for item in ok(call(client, "GET", reviews_path(rid), page_size=2))["items"]] == \
+        ids[:0:-1]
+    last = ok(call(client, "GET", reviews_path(rid), page=2, page_size=2))
+    assert [item["review_id"] for item in last["items"]] == ids[:1] and last["total"] == 3
+    assert ok(call(client, "GET", reviews_path(rid), page=3, page_size=2))["items"] == []
+    huge = ok(call(client, "GET", reviews_path(rid), page=page, page_size=page_size))
+    assert huge == {"items": [], "total": 3, "page": page, "page_size": page_size,
+                    "rating_avg": 4.3, "review_count": 3}
+    # 미인증은 큰 페이지여도 401, 비공개 음식점은 404 (기존 판단 순서 유지)
+    assert call(client, "GET", reviews_path(rid), member=None, page=page).status_code == 401
+    hidden = restaurant(conn, "숨김", visibility="HIDDEN")
+    assert call(client, "GET", reviews_path(hidden), page=page).json() == NOT_FOUND
+
+
+@pytest.mark.parametrize("content", ["맛있\x00어요", "\x00", "  \x00  ", "끝에\x00"])
+def test_nul_content_is_422_on_post_and_patch(ctx, content):
+    client, conn = ctx["client"], ctx["conn"]
+    rid = restaurant(conn, "널문자식당")
+    response = post(client, rid, content=content)
+    assert response.status_code == 422 and response.json()["detail"][0]["loc"] == ["body", "content"]
+    assert count(conn) == 0
+    review_id = created(post(client, rid, content="정상 후기 😀 é"))["review"]["review_id"]
+    before = row(conn, review_id)
+    patched = call(client, "PATCH", reviews_path(rid, review_id), body={"content": content})
+    assert patched.status_code == 422 and patched.json()["detail"][0]["loc"] == ["body", "content"]
+    assert row(conn, review_id) == before                                      # 아무것도 바뀌지 않았다
+    assert ok(call(client, "GET", reviews_path(rid)))["items"][0]["content"] == "정상 후기 😀 é"
+
+
 # ---------------------------------------------------------------- 수정 -----------------------------------------
 def test_patch_changes_only_sent_fields(ctx):
     client, conn = ctx["client"], ctx["conn"]

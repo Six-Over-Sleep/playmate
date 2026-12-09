@@ -21,6 +21,7 @@ from fastapi.testclient import TestClient
 
 from backend.tests.integration.test_postgres_restaurant_api_228 import MIGRATION, NOT_FOUND, q, restaurant, review
 from backend.tests.integration.test_postgres_restaurant_review_228 import (
+    HUGE_PAGES,
     TIMEOUT,
     Pause,
     assert_no_open_transactions,
@@ -304,6 +305,38 @@ def test_my_scraps_lists_only_own_rows_latest_first_with_availability(ctx):
 
     ok(call(client, "DELETE", scrap_path(hidden)))                              # 비공개 스크랩 취소 → 목록에서 제거
     assert [item["restaurant_id"] for item in my_scraps(client)["items"]] == [public, closed, unverified]
+
+
+@pytest.mark.parametrize("page, page_size", HUGE_PAGES)
+def test_my_scraps_huge_page_is_empty_with_real_total(ctx, page, page_size):
+    client, conn = ctx["client"], ctx["conn"]
+    assert my_scraps(client, page=page, page_size=page_size) == {
+        "items": [], "total": 0, "page": page, "page_size": page_size}                # 스크랩이 없는 상태
+    ids = [restaurant(conn, f"스크랩{n}") for n in range(3)]
+    review(conn, ids[0], 2, 5)
+    for n, rid in enumerate(ids):
+        q(conn, "INSERT INTO public.restaurant_scraps (restaurant_id, member_id, created_at) VALUES (%s, 1, %s)",
+          (rid, f"2026-12-0{n + 1} 10:00"))
+    assert [item["restaurant_id"] for item in my_scraps(client, page_size=2)["items"]] == ids[:0:-1]
+    last = my_scraps(client, page=2, page_size=2)
+    assert [item["restaurant_id"] for item in last["items"]] == ids[:1] and last["total"] == 3
+    assert (last["items"][0]["rating_avg"], last["items"][0]["review_count"]) == (5.0, 1)
+    assert my_scraps(client, page=3, page_size=2)["items"] == []
+    assert my_scraps(client, page=page, page_size=page_size) == {
+        "items": [], "total": 3, "page": page, "page_size": page_size}
+    assert call(client, "GET", "/api/restaurants/scraps", member=None, page=page).status_code == 401
+
+
+@pytest.mark.parametrize("page, page_size", HUGE_PAGES)
+def test_restaurant_list_huge_page_keeps_existing_behavior(ctx, page, page_size):
+    # 목록은 OFFSET 대신 위치 비교라 원래 오류가 없었다. 같은 극단값에서 기존 동작(빈 목록 + 실제 total)을 확인한다.
+    client, conn = ctx["client"], ctx["conn"]
+    restaurant(conn, "목록1")
+    restaurant(conn, "목록2")
+    for sort in ("distance", "rating", "reviews"):
+        body = ok(call(client, "GET", "/api/restaurants", page=page, page_size=page_size, sort=sort))
+        assert body == {"items": [], "total": 2, "page": page, "page_size": page_size}
+    assert call(client, "GET", "/api/restaurants", member=None, page=page).status_code == 401
 
 
 def test_static_scraps_path_is_not_parsed_as_restaurant_id(ctx):

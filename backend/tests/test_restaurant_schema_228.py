@@ -93,6 +93,26 @@ def test_patch_applies_same_value_rules(body):
         ReviewUpdateRequest(**body)
 
 
+@pytest.mark.parametrize("content", ["맛있\x00어요", "\x00", " \x00 ", "\x00끝", "가" * 499 + "\x00"])
+def test_nul_content_is_rejected_not_removed_on_create_and_patch(content):
+    # NUL(U+0000)은 지우고 저장하지 않고 명시적으로 거부한다 (PostgreSQL 문자열에 저장할 수 없다)
+    for build in (lambda: ReviewCreateRequest(rating=3, content=content),
+                  lambda: ReviewUpdateRequest(content=content),
+                  lambda: ReviewUpdateRequest(rating=3, content=content)):
+        with pytest.raises(ValidationError) as error:
+            build()
+        assert [item["loc"] for item in error.value.errors()] == [("content",)]
+    with pytest.raises(ValidationError):                  # JSON 이스케이프(\u0000)로 보내도 같다
+        ReviewCreateRequest.model_validate_json('{"rating": 3, "content": "a\\u0000b"}')
+
+
+def test_unicode_content_and_patch_rules_are_unchanged_by_nul_check():
+    assert ReviewCreateRequest(rating=3, content="  국밥 🍲 é\n둘째 줄 ").content == "국밥 🍲 é\n둘째 줄"
+    assert ReviewUpdateRequest(rating=4).changes() == {"rating": 4}          # 보내지 않은 본문은 검사하지 않는다
+    with pytest.raises(ValidationError):
+        ReviewUpdateRequest.model_validate_json('{"content": null}')
+
+
 # -- 목록 조회 조건 -------------------------------------------------------------------------------------------------
 def test_list_query_defaults():
     query = RestaurantListQuery()

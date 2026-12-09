@@ -61,7 +61,7 @@ BASE_COLUMN_FIX = ("000·001", "database/sql/000_baseline_schema.sql·026_baseli
 # 071 맛집 API가 읽는 테이블
 RESTAURANT_TABLES = ("restaurant_categories", "restaurants", "restaurant_reviews", "restaurant_scraps")
 # 027 지급 한도
-REQUIRED_LIMITS =("POST_DAILY_COUNT", "COMMENT_DAILY_COUNT", "POST_LIKE_XP_PER_POST")
+REQUIRED_LIMITS = ("POST_DAILY_COUNT", "COMMENT_DAILY_COUNT", "POST_LIKE_XP_PER_POST")
 
 
 def required_award_types() -> tuple[str, ...]:

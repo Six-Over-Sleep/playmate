@@ -1,5 +1,19 @@
 # 맛집 원본 데이터 적재 가이드 (Issue #228)
 
+## 원본 출처와 이용조건
+
+| 출처 | 제공기관 | 데이터셋 | URL |
+|---|---|---|---|
+| `SEOUL_GENERAL` | 서울특별시 | 서울시 일반음식점 인허가 정보 (OA-16094) | https://data.seoul.go.kr/dataList/OA-16094/S/1/datasetView.do |
+| `SEOUL_REST` | 서울특별시 | 서울시 휴게음식점 인허가 정보 (OA-16095) | https://data.seoul.go.kr/dataList/OA-16095/S/1/datasetView.do |
+
+- 이용조건: 공식 페이지 표기 기준 **공공누리 제1유형(출처표시)**. 서비스 화면·문서에 제공기관과 데이터셋 이름을 출처로 표시해야 한다
+  (화면 표시는 Frontend 작업으로 남아 있다).
+- 가공 사실: 원본 CSV를 그대로 게시하지 않는다. 필요한 열(관리번호·상호·주소·업태·인허가 상태·날짜·좌표)만 읽고, 좌표를 EPSG:5174에서
+  WGS84로 변환하며, 교육장 기준 직선거리·예상 도보시간·카테고리를 계산하고, 운영자 검수로 공개 대상을 고른다. 전화번호·종사자·
+  면적·보증금 등 다른 열은 읽지 않는다. 카카오 장소 정보·리뷰·이미지·가격·메뉴·영업시간은 원본에 없으며 복사하지 않는다.
+- 원본 파일·검수 목록·승인 파일은 저장소 밖(`C:\dev\project\restaurant-source\...`)에 둔다.
+
 ## 서울시 인허가 CSV 정제 (7-2)
 
 PowerShell에서 두 출처의 파일을 명시한다. 한 출처만 점검할 때는 해당 옵션만 전달한다.
@@ -44,7 +58,7 @@ EPSG:5174의 X/Y를 경도·위도 순의 EPSG:4326으로 변환한다. 유한�
 
 ## 가상 데이터 반복 적재 (7-3)
 
-실제 서울시 파일은 위 dry-run 전용 명령으로만 읽는다. 별도의 쓰기 CLI는 제공하지 않는다.
+실제 서울시 파일의 적재 경로는 아래 8단계 도구(`import_seoul_restaurants`)뿐이다. 이 절의 fixture 경로는 가상 데이터 전용이다.
 가상 fixture 적용은 새 스키마를 적용한 일회용 PostgreSQL DB에서 통합 테스트를 실행해 검증한다.
 프로젝트 실행 환경과 테스트 DB 설정이 준비된 PowerShell에서 실행한다.
 
@@ -65,25 +79,24 @@ PGSERVICE/PGSERVICEFILE을 거부하며, 명시적으로 hostaddr·port·dbname�
 current_database도 확인한다. 루프백의 SSH 터널이 실제 원격 서버로 포워딩하는지는 이 검사로
 증명할 수 없다. 지정한 테스트 컨테이너 포트 바인딩을 별도 확인한다.
 
-### 실제 원본 쓰기 제한
+### 쓰기 진입점 구분
 
-- 실제 서울시 파일은 `prepare_restaurants.py`의 DB 무접속 dry-run으로만 읽는다. 실제 원본을 DB에 쓰는 경로는 저장소에 없다.
-  운영 적재 도구는 승인 기준선·해시 검증·별도 리뷰를 거쳐 8단계에서 따로 만든다.
-- `import_seoul_restaurant_fixtures.apply_fixture`만 쓰기 진입점이다. 가상 관리번호(`PM-SEOUL-FIXTURE-` + 숫자 10자리),
-  `restaurant_073_test_<8자리 hex>` DB, `127.0.0.1:55432`, 공급자 스냅샷 시각을 접속 전에 확인한다.
-  밑줄로 시작하는 내부 함수(`_apply_transaction` 등)는 이 검사를 거쳤다고 가정하므로 임의 커서로 직접 호출하지 않는다.
-  Python 내부 함수 호출을 언어 차원에서 막을 수는 없으므로, 운영 도구는 하나의 검토된 진입점에서 해시 계산·파싱·검증·적용을
-  묶는 방식으로 설계한다 (8단계 과제).
+- 공통 트랜잭션(최신성·격리·폐업 숨김·잠금·이력)은 `database/scripts/restaurant_import_core.py` 하나다. 가상·실제 경로가 같은 코드를
+  쓰며, 업무 로직을 복제하지 않는다. 코어 함수는 진입점의 사전 검사를 거쳤다고 가정하므로 임의 커서로 직접 호출하지 않는다.
+- 가상 fixture: `import_seoul_restaurant_fixtures.apply_fixture`. 가상 관리번호(`PM-SEOUL-FIXTURE-` + 숫자 10자리),
+  `restaurant_073_test_<8자리 hex>` DB, `127.0.0.1:55432`, 공급자 스냅샷 시각을 접속 전에 확인한다. 승인 파일이 없고 우회 옵션도 없다.
+- 실제 원본: `import_seoul_restaurants.apply_reviewed` (8단계 절 참고). 승인 파일·원본 해시·사용자가 승인한 승인 파일 해시를 접속 전에
+  확인하고, 현재는 로컬 리허설 DB(`restaurant_080_rehearsal_test_<8자리 hex>`)에만 쓴다. 가상 관리번호는 받지 않는다.
 - 구 카카오 `import_restaurants.py`는 구 스키마 기록용 읽기 전용 dry-run만 남겼다. `--apply`는 입력을 읽거나 DB에 접속하기
-  전에 거부한다 (종료 코드 2). 이 파일의 DSN·접속 안전장치 함수는 fixture 적용과 테스트가 그대로 쓴다.
+  전에 거부한다 (종료 코드 2). 이 파일의 DSN·접속 안전장치 함수는 두 쓰기 경로와 테스트가 그대로 쓴다.
 
 ### 파일 최신성 (공급자 스냅샷)
 
 - 정제와 dry-run은 공급자 시각 미확인을 표현할 수 있다. **파일 적용은 공급자 스냅샷 시각을 반드시 요구한다** (없으면 접속 전
   거부). `restaurant_import_runs.source_snapshot_at`은 NOT NULL이다. NULL 이력이 한 번 생기면 그 출처의 이후 파일 순서를
   판단할 수 없기 때문이다.
-- 다운로드 시각·현재 시각·파일 수정 시각·파일 안의 최대 데이터갱신일자를 공급자 시각으로 대신 쓰지 않는다. 최초 운영 기준선은
-  8-1단계에서 근거와 함께 승인한다. 일반 force 우회 옵션은 두지 않는다.
+- 다운로드 시각·현재 시각·파일 수정 시각·파일 안의 최대 데이터갱신일자를 공급자 시각으로 대신 쓰지 않는다. 실제 파일의 기준
+  시각은 승인 파일의 `supplier_snapshot`(공급자 근거 포함)으로만 받는다 (8단계 절). 일반 force 우회 옵션은 두지 않는다.
 - 같은 출처에서 다른 해시의 파일은 기존 최대 스냅샷 시각보다 엄격히 최신이어야 한다 (과거·동일 시각의 다른 파일 거부).
   출처(일반·휴게)별 기준선은 독립이다.
 - 같은 출처·같은 SHA-256: 기록된 스냅샷 시각과 같으면 재처리로 보고 음식점·이력을 바꾸지 않는다 (수집 시각만 다른 재다운로드
@@ -160,3 +173,116 @@ current_database도 확인한다. 루프백의 SSH 터널이 실제 원격 서�
 통합 테스트 대부분은 좌표 변환을 고정값으로 대신하지만, `test_real_pyproj_epsg5174_fixture_reaches_postgres`는 pyproj 3.8.0으로
 EPSG:5174 가상 좌표를 변환해 PostgreSQL 적재까지 확인한다 (중심 0m, 북쪽 950m 공개 후보, 1,050m·축 뒤바뀜 제외).
 `uv run --locked --no-sync --with pytest --with pyproj==3.8.0`로 실행한다. 프로젝트 런타임 의존성에는 pyproj를 넣지 않는다.
+
+## 실제 원본 검수·승인·적용 (8)
+
+실제 파일은 아래 순서로만 다룬다. 1~3은 DB에 접속하지 않는다. 명령은 저장소 루트에서 실행한다.
+
+```powershell
+$publicData = 'C:\dev\project\restaurant-source\public-data'
+$review = 'C:\dev\project\restaurant-source\review\stage8-20261210'
+```
+
+1. **검수 목록 생성** (`review`): 두 CSV를 읽어 저장소 밖 폴더에 UTF-8 BOM CSV 3개와 요약을 만든다. 기존 파일은 덮어쓰지 않는다.
+
+   ```powershell
+   uv run --locked --no-sync --with pyproj==3.8.0 python -m database.scripts.import_seoul_restaurants review --general (Join-Path $publicData '서울시 일반음식점 인허가 정보.csv') `
+     --rest (Join-Path $publicData '서울시 휴게음식점 인허가 정보.csv') --out $review
+   ```
+
+   | 파일 | 내용 |
+   |---|---|
+   | `restaurant_candidates.csv` | 자동 공개 후보 (1km·정상 인허가·허용 업태). `공개 승인 여부` 기본 `N`, `검수 사유` 빈칸 |
+   | `restaurant_review_pending.csv` | 1km·정상 인허가지만 업태 미분류·최종수정일자 없음 (승인 불가) |
+   | `restaurant_excluded.csv` | 1km·정상 인허가지만 제외 업태 (주점·편의점·키즈카페, 승인 불가) |
+   | `review_summary.json` | 원본 SHA-256·바이트·집계, 목록별 건수, 카테고리·거리 분포, 중복 의심·확인 표시 건수 |
+
+   - 열: 출처·관리번호·원본 SHA-256·상호·카테고리·원본 업태·도로명·지번주소·직선거리·예상 도보시간·인허가 상태·최종수정일자·
+     데이터갱신일자·API와 같은 정책의 카카오맵 검색 링크·중복 의심 그룹·운영자 확인 표시·자동 판정. 전화번호 등은 넣지 않는다.
+   - `자동 판정`의 후보 문구는 "실제 영업 여부는 미확인"이다. 인허가 정상은 영업 확인이 아니다.
+   - 중복 의심 그룹: `D-xxx` 같은 건물(도로명 건물번호까지)·같거나 포함 관계인 상호, `N-xxx` 같은 상호·다른 건물. 표시만 하고 병합하지 않는다.
+   - 운영자 확인 표시(상호 키워드 기반 힌트): 구내식당·위탁급식, 외부인 출입 제한 시설, 주 업종이 음식점이 아닐 수 있음(PC방·호텔·
+     편의점 상호), 대형마트·매장 내 코너. 판정을 바꾸지 않는다.
+   - 수식 주입 방지: `=`, `+`, `-`, `@`, 탭, CR로 시작하는 셀은 앞에 `'`를 붙인다 (상호가 그런 문자로 시작하면 `'`가 보인다).
+
+2. **검수**: 후보 파일에서 공개할 행의 `공개 승인 여부`를 `Y`로 바꾸고 `검수 사유`를 적는다. `Y`만 승인이며 `N`·빈칸은 미승인,
+   그 밖의 값은 오류다. Excel에서는 **CSV UTF-8** 형식으로 저장한다 (다른 인코딩은 거부).
+
+3. **승인 파일 생성** (`build-manifest`): 원본을 다시 읽어 해시·행 수를 넣고, 승인 행이 현재 후보인지 확인한 뒤 새 파일로만 쓴다.
+
+   ```powershell
+   uv run --locked --no-sync --with pyproj==3.8.0 python -m database.scripts.import_seoul_restaurants build-manifest --source-kind SEOUL_GENERAL `
+     --source (Join-Path $publicData '서울시 일반음식점 인허가 정보.csv') --reviewed <검수한 후보 CSV> --out <승인 파일.json> `
+     --collected-at '<다운로드 시각>' --snapshot-at '<공급자 스냅샷 시각>' --snapshot-basis-type SUPPLIER_CONFIRMATION `
+     --snapshot-basis-reference '<근거: 공급기관 회신 문서 등>' --approved-by '<검수자>' --approved-at '<승인 시각>'
+   ```
+
+   ```json
+   {
+     "manifest_version": 1,
+     "source": {"source_kind": "SEOUL_GENERAL", "provider": "서울특별시", "dataset_id": "OA-16094",
+                "dataset_name": "서울시 일반음식점 인허가 정보",
+                "dataset_url": "https://data.seoul.go.kr/dataList/OA-16094/S/1/datasetView.do",
+                "license": "공공누리 제1유형(출처표시)", "file_sha256": "<64 hex>", "file_bytes": 224585313,
+                "input_rows": 540296, "collected_at": "YYYY-MM-DD HH:MM:SS"},
+     "supplier_snapshot": {"at": "YYYY-MM-DD HH:MM:SS", "basis_type": "SUPPLIER_CONFIRMATION",
+                           "basis_reference": "<공급자에게서 나온 근거>"},
+     "review": {"approved_by": "<검수자>", "approved_at": "YYYY-MM-DD HH:MM:SS"},
+     "approved_ids": ["<관리번호>", "..."]
+   }
+   ```
+
+4. **검증 dry-run** (`apply`, 기본값): 승인 파일과 원본을 대조만 하고 DB에 접속하지 않는다. 출력의 `manifest_sha256`을 사용자에게 보고한다.
+
+   ```powershell
+   uv run --locked --no-sync --with pyproj==3.8.0 python -m database.scripts.import_seoul_restaurants apply --source-kind SEOUL_GENERAL --source <원본 CSV> --manifest <승인 파일.json>
+   ```
+
+5. **적용** (`apply --execute --approve-manifest-sha256 <사용자가 승인한 해시>`): 현재는 `PLAYMATE_LOCAL_TEST_DB_URL`이
+   `127.0.0.1:55432/restaurant_080_rehearsal_test_<8자리 hex>`일 때만 쓴다. `--target production`은 입력을 읽기 전에 거부한다.
+   `--report <저장소 밖 경로>`를 주면 결과(성공·중단)를 JSON으로 남긴다 (새 파일만).
+
+### 승인 파일 검증 (모두 DB 접속 전)
+
+| 검사 | 거부 조건 |
+|---|---|
+| 구조 | 알 수 없는·빠진 키, 중복 JSON 키, NaN, 버전 불일치, 2 MiB 초과, 승인 ID 5,000개 초과·문자열 아님·중복 |
+| 출처 | `source_kind`·제공기관·데이터셋 ID·이름·URL·이용조건이 공식 값과 다름, 다른 출처 파일에 사용 |
+| 원본 일치 | 원본 SHA-256·바이트·원시 행 수 불일치 (해시는 파싱과 같은 읽기에서 계산해 해시와 파싱 내용이 같다) |
+| 승인 ID | 원본에 없음, 격리 키, 반경 밖, 정상 인허가 아님, 좌표 없음, 최종수정일자 없음, 제외·미분류 업태 |
+| 공급자 기준 시각 | 시각 없음, 근거 유형이 공급자 근거(`SUPPLIER_PUBLISHED`, `SUPPLIER_CONFIRMATION`)가 아님, 근거 설명 10자 미만 |
+| 시각 순서 | `스냅샷 ≤ 수집 ≤ 승인`이 아님, 승인 시각이 미래, 원본에 스냅샷 이후 수정·갱신된 행이 있음 |
+| 승인 확정 | `--approve-manifest-sha256`이 승인 파일 해시와 다름 (승인 뒤 파일이 바뀐 경우) |
+
+- 다운로드·파일 수정·처리 시각이나 파일 내 최대 데이터갱신일자를 스냅샷 시각으로 쓰지 않는다. 도구가 시각을 만들지 않는다.
+- `approved_by`는 운영자가 적은 문자열이다. 권한을 인증하지 않는다. 승인 근거는 승인 파일 해시를 사용자가 확인하는 절차에 있다.
+- 같은 원본을 다른 승인 파일로 다시 적용하면 거부한다 (이력의 `result_counts.approval.manifest_sha256` 비교). 같은 원본·같은
+  승인 파일이면 재처리로 보고 아무것도 바꾸지 않는다.
+
+### 최초·후속 적재 정책
+
+- 신규 등록은 **승인된 자동 공개 후보만**, `VISIBLE`로 한다. 미승인 후보(`unapproved_new`)·검수 대기·제외·반경 밖은 등록하지 않는다.
+- 이미 등록된 음식점은 승인 여부와 무관하게 기존 정책(행 최신성·격리·폐업/반경 이탈/업태 숨김·필드 보존)을 그대로 따른다.
+  승인 목록에 기존 음식점이 있어도 재공개하지 않는다 (`approved_already_stored`, 자동 재공개 금지).
+- 이력 `result_counts.approval`에 승인 파일 해시·버전·데이터셋 ID·승인 건수·승인 ID 목록 해시·검수자·승인 시각·스냅샷 근거를 남긴다.
+- 같은 시각 내용 충돌·같은 시각 폐업 근거 충돌은 키를 모두 모은 뒤 파일 전체를 중단한다. 출력·`--report`에 `restaurant_id`·
+  `source_record_id`·사유만 남긴다 (행 내용·접속 정보 없음). 중단된 적재는 이력에 남지 않으므로 이 보고서로 확인한다.
+
+### 운영 적용 (미활성, 사용자 승인 필요)
+
+운영 대상 쓰기는 코드에 없다. 활성화는 사용자 승인 뒤 별도 변경으로 하며, 현재 배포 구조(백엔드 EC2, SSM 배포, `DB_*` 환경변수,
+`DB_SSLMODE=require`, 공용 DB 신뢰 IP 허용 목록)를 기준으로 다음을 제안한다.
+
+1. 실행 위치: 신뢰 IP인 백엔드 서버에서 운영자가 SSM 세션으로 직접 실행한다. 배포 workflow에는 넣지 않는다.
+2. 접속 대상: 임의 DSN을 받지 않는다. 서버의 기존 `DB_*` 값을 읽고 SSL을 요구하며, `--confirm-target <DB 이름>`이 일치해야
+   하고 접속 뒤 `current_database()`를 다시 확인한다. PGSERVICE 등 libpq 우회 설정은 거부한다. 접속 문자열·비밀번호는 출력하지 않는다.
+3. 권한: 앱 역할과 분리한 적재 전용 역할 (`restaurants` SELECT·INSERT·UPDATE, `restaurant_import_runs` SELECT·INSERT,
+   `restaurant_categories` SELECT, DELETE 없음).
+4. 순서: 운영 DB 백업 → 071 적용·strict 검사 확인 → 서버에서 검증 dry-run → 사용자가 `manifest_sha256`과 건수를 승인 →
+   `--execute` → 결과 보고서와 API 조회로 건수 확인.
+
+### 현재 차단 사항
+
+- 공급자 스냅샷 시각과 그 근거가 없다. 그래서 실제 파일의 승인 파일을 만들 수 없고 적용은 거부된다.
+- 실제 후보 450건의 검수·승인은 하지 않았다 (모두 `N`).
+- 운영 071 미적용, 운영 적용 경로 미활성.

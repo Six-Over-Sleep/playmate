@@ -1,6 +1,8 @@
 // PLAYMATE_BOARD_REPORTS_V1
 // PLAYMATE_COURSE_BOARD_PERMISSIONS_V1
 import { useState } from 'react'
+import { useNotificationCommentTarget } from '../../hooks/useNotificationCommentTarget.js'
+import '../../styles/notification-target.css'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import BoardSidebar from '../../components/board/BoardSidebar'
@@ -14,6 +16,7 @@ export default function PostDetailPage({
   boards, board, post, comments, busy, memberCourse, memberCohort, onSelectBoard, onCreateBoard,
   onBack, onEdit, onDelete, onLike, onScrap, onReport, onComment, onEditComment, onDeleteComment, onLikeComment,
 }) {
+  const { sectionRef, targetId, targetMissing } = useNotificationCommentTarget(board.id, post.id, comments)
   const canWrite = board.can_write !== false
   const [reportOpen, setReportOpen] = useState(false)
   const [reportReason, setReportReason] = useState('SPAM')
@@ -127,14 +130,16 @@ export default function PostDetailPage({
             )}
           </section>
         )}
-        <section className="comments">
+        <section className="comments" ref={sectionRef} tabIndex={-1}>
           <h2>댓글 {post.comment_count}</h2>
+          {targetMissing && <p className="pm-notification-target-missing" role="status">해당 댓글이 삭제되었거나 더 이상 확인할 수 없습니다.</p>}
           {!canWrite && (
             <p className="board-course-readonly">다른 과정·기수 게시판은 댓글·답글을 작성할 수 없습니다.</p>
           )}
           <CommentList
             canReply={canWrite}
             comments={comments}
+            notificationTargetId={targetId}
             busy={busy}
             onEdit={onEditComment}
             onDelete={onDeleteComment}

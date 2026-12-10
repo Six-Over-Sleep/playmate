@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { boardApi } from '../../services/boardApi'
 import policy, { BOARD_PAGE_SIZE, NOTICE_BOARD_NAME, FREE_BOARD_NAME } from '../../utils/boardPolicy'
 import { markReplyTargetDeleted } from '../../utils/commentReply'
+import { notificationRouteDecision } from '../../utils/notificationCommentTarget.js'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 export const OWN_POST_LIKE_MESSAGE = '내가 쓴 글은 공감할 수 없습니다.'
@@ -94,6 +95,7 @@ export function useBoard(resetVersion) {
   locationRef.current = location.pathname
 
   const handledPath = useRef(null)
+  const handledNotificationKey = useRef(null)
 
   const [boards, setBoards] = useState([])
   const [board, setBoard] = useState(null)
@@ -445,16 +447,18 @@ export function useBoard(resetVersion) {
 
     const path = location.pathname
 
-    // 이미 처리한 URL은 중복 요청하지 않음
-    if (handledPath.current === path) return
-
-    handledPath.current = path
-
     const route =
       parseBoardPath(path) ||
       (path === '/'
         ? { boardId: null, postId: null }
         : null)
+
+    // Same-post notifications must fetch fresh comments, including when the URL hash changes.
+    const decision = notificationRouteDecision(location, route, handledPath.current,
+      handledNotificationKey.current, mutationLock.current)
+    handledNotificationKey.current = decision.key
+    if (!decision.reload) return
+    handledPath.current = path
 
     if (!route) return
 
@@ -487,7 +491,7 @@ export function useBoard(resetVersion) {
       backToList(false)
     }
 
-  }, [location.pathname, initialized, boards])
+  }, [location.pathname, location.hash, location.key, location.state, initialized, boards, busy])
 
     /** 성공 메시지를 일정 시간 표시한다. 이전 타이머를 정리해 새 메시지가 일찍 지워지지 않게 한다. */
     function notify(message) {

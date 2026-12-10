@@ -582,6 +582,7 @@ function AppContent() {
     return (
       <>
         <Header
+          memberId={currentMemberId}
           activeSection={section}
           onNavigate={
             handleNavigate

@@ -5,9 +5,11 @@ Run from the repository root with pyproj pinned (see docs/RESTAURANT_IMPORT_GUID
     uv run --locked --no-sync --with pyproj==3.8.0 python -m database.scripts.import_seoul_restaurants <command>
 
 review          DB-free: parse both CSVs, write UTF-8 BOM review lists outside the repository.
-build-manifest  DB-free: turn a reviewed candidate list plus supplier snapshot evidence into an approval manifest.
+build-manifest  DB-free: turn a reviewed candidate list plus supplier snapshot evidence into an approval manifest
+                (mode SNAPSHOT), or with --initial-load into an INITIAL manifest without a supplier snapshot time.
 apply           Validates the source file against the manifest. Without --execute it never connects (dry-run).
                 --execute writes only to a local rehearsal database; the production target is disabled in code.
+                An INITIAL manifest is accepted only with --initial-load, and --initial-load only with one.
 
 Every check that does not need the database runs before connecting. Database writes reuse
 restaurant_import_core (the same transaction, freshness, quarantine and closure policy as the fixture tests).
@@ -47,6 +49,7 @@ from database.scripts.restaurant_import_core import (
     BATCH_SIZE,
     SHA256,
     ImportConflict,
+    apply_initial_transaction,
     apply_transaction,
     validate_source,
 )
@@ -62,10 +65,19 @@ DATASETS = {
         "dataset_url": "https://data.seoul.go.kr/dataList/OA-16095/S/1/datasetView.do",
     },
 }
-LICENSE = "공공누리 제1유형(출처표시)"
-MANIFEST_VERSION = 1
+# Usage terms as shown on both official dataset pages ("이용허락범위: 이용허락범위 제한 없음", checked 2026-12-10).
+# No 공공누리 type is shown there. Attribution (provider and dataset name) is still displayed by the service.
+LICENSE = "이용허락범위 제한 없음"
+LICENSE_BASIS = "공식 데이터셋 페이지 '이용허락범위' 표기 (OA-16094·OA-16095, 2026-12-10 확인)"
+# 2: adds "mode" and the official usage terms. Version 1 manifests (old license text) are refused.
+MANIFEST_VERSION = 2
+MODES = ("SNAPSHOT", "INITIAL")
 # Only evidence that comes from the supplier itself. Download, file or processing times are not accepted.
 SNAPSHOT_BASIS_TYPES = ("SUPPLIER_PUBLISHED", "SUPPLIER_CONFIRMATION")
+# INITIAL: the supplier snapshot time is unknown and nothing replaces it.
+INITIAL_BASIS_TYPE = "NONE_INITIAL_LOAD"
+INITIAL_BASIS_REFERENCE = ("공급자 스냅샷 기준 시각 미확인 (공식 페이지·다운로드 응답에 파일별 기준 시각 없음). "
+                           "음식점·적재 이력이 없는 출처의 최초 적재 전용")
 REHEARSAL_DATABASE = re.compile(r"restaurant_080_rehearsal_test_[0-9a-f]{8}")
 REHEARSAL_TARGET = ("127.0.0.1", "55432")
 # Production writes need a separate, user-approved change (connection policy, role, backup). See the guide.
@@ -94,7 +106,7 @@ HINT_RULES = (
 )
 FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
-MANIFEST_KEYS = {"manifest_version", "source", "supplier_snapshot", "review", "approved_ids"}
+MANIFEST_KEYS = {"manifest_version", "mode", "source", "supplier_snapshot", "review", "approved_ids"}
 SOURCE_KEYS = {"source_kind", "provider", "dataset_id", "dataset_name", "dataset_url", "license", "file_sha256",
                "file_bytes", "input_rows", "collected_at"}
 SNAPSHOT_KEYS = {"at", "basis_type", "basis_reference"}
@@ -167,12 +179,13 @@ def _count(value, label):
 @dataclass(frozen=True, slots=True)
 class Approval:
     manifest_sha256: str
+    mode: str
     source_kind: str
     file_sha256: str
     file_bytes: int
     input_rows: int
     collected_at: datetime
-    snapshot_at: datetime
+    snapshot_at: datetime | None
     snapshot_basis_type: str
     snapshot_basis_reference: str
     approved_by: str
@@ -183,7 +196,7 @@ class Approval:
         """Summary kept in restaurant_import_runs.result_counts["approval"] (no row content)."""
         digest = hashlib.sha256("\n".join(sorted(self.approved_ids)).encode("utf-8")).hexdigest()
         return {
-            "manifest_sha256": self.manifest_sha256, "manifest_version": MANIFEST_VERSION,
+            "manifest_sha256": self.manifest_sha256, "manifest_version": MANIFEST_VERSION, "mode": self.mode,
             "dataset_id": DATASETS[self.source_kind]["dataset_id"], "approved_count": len(self.approved_ids),
             "approved_ids_sha256": digest, "approved_by": self.approved_by,
             "approved_at": self.approved_at.strftime(TIME_FORMAT),
@@ -203,6 +216,9 @@ def parse_manifest(data: bytes) -> Approval:
     _exact_keys(document, MANIFEST_KEYS, "manifest")
     if document["manifest_version"] != MANIFEST_VERSION or isinstance(document["manifest_version"], bool):
         raise ManifestError(f"unsupported manifest_version (expected {MANIFEST_VERSION})")
+    mode = document["mode"]
+    if mode not in MODES:
+        raise ManifestError(f"mode must be one of {list(MODES)}")
     source = _exact_keys(document["source"], SOURCE_KEYS, "source")
     kind = source["source_kind"]
     if kind not in DATASETS:
@@ -216,8 +232,16 @@ def parse_manifest(data: bytes) -> Approval:
     if not isinstance(source["file_sha256"], str) or not SHA256.fullmatch(source["file_sha256"]):
         raise ManifestError("source.file_sha256 must be 64 lowercase hex characters")
     snapshot = _exact_keys(document["supplier_snapshot"], SNAPSHOT_KEYS, "supplier_snapshot")
-    if snapshot["basis_type"] not in SNAPSHOT_BASIS_TYPES:
-        raise ManifestError(f"supplier_snapshot.basis_type must be one of {list(SNAPSHOT_BASIS_TYPES)}")
+    if mode == "INITIAL":
+        # No time may be stated: an INITIAL load must not look like a confirmed snapshot.
+        if snapshot["at"] is not None or snapshot["basis_type"] != INITIAL_BASIS_TYPE:
+            raise ManifestError(f"an INITIAL manifest needs supplier_snapshot.at = null and "
+                                f"basis_type {INITIAL_BASIS_TYPE}")
+        snapshot_at = None
+    else:
+        if snapshot["basis_type"] not in SNAPSHOT_BASIS_TYPES:
+            raise ManifestError(f"supplier_snapshot.basis_type must be one of {list(SNAPSHOT_BASIS_TYPES)}")
+        snapshot_at = parse_time(snapshot["at"], "supplier_snapshot.at")
     review = _exact_keys(document["review"], REVIEW_KEYS, "review")
     ids = document["approved_ids"]
     if not isinstance(ids, list) or len(ids) > MAX_APPROVED_IDS or any(not isinstance(i, str) for i in ids):
@@ -226,11 +250,12 @@ def parse_manifest(data: bytes) -> Approval:
     if duplicates:
         raise ManifestError(f"duplicate approved IDs: {duplicates[:10]}")
     return Approval(
-        manifest_sha256=hashlib.sha256(data).hexdigest(), source_kind=kind, file_sha256=source["file_sha256"],
+        manifest_sha256=hashlib.sha256(data).hexdigest(), mode=mode, source_kind=kind,
+        file_sha256=source["file_sha256"],
         file_bytes=_count(source["file_bytes"], "source.file_bytes"),
         input_rows=_count(source["input_rows"], "source.input_rows"),
         collected_at=parse_time(source["collected_at"], "source.collected_at"),
-        snapshot_at=parse_time(snapshot["at"], "supplier_snapshot.at"),
+        snapshot_at=snapshot_at,
         snapshot_basis_type=snapshot["basis_type"],
         snapshot_basis_reference=plain_text(snapshot["basis_reference"], "supplier_snapshot.basis_reference",
                                             minimum=10, maximum=500),
@@ -274,14 +299,20 @@ def verify_manifest(approval: Approval, source, prepared_by_key, *, now=None):
     if problems:
         sample = dict(list(problems.items())[:20])
         raise ManifestError(f"{len(problems)} approved IDs are not current public candidates: {sample}")
-    if not approval.snapshot_at <= approval.collected_at <= approval.approved_at:
+    if not approval.collected_at <= approval.approved_at:
+        raise ManifestError("expected collected_at <= approved_at")
+    if approval.snapshot_at is not None and not approval.snapshot_at <= approval.collected_at:
         raise ManifestError("expected supplier snapshot <= collected_at <= approved_at")
     now = now or datetime.now()
     if approval.approved_at > now:
         raise ManifestError("review.approved_at is in the future")
     latest = max((t for row in source.rows.values() for t in (row.source_modified_at, row.source_updated_at)
                   if t is not None), default=None)
-    if latest is not None and latest > approval.snapshot_at:
+    # Consistency only: a row cannot change after the file was collected. This bound is never stored or used
+    # as a supplier snapshot time.
+    if latest is not None and latest > approval.collected_at:
+        raise ManifestError("the file has rows changed after collected_at")
+    if approval.snapshot_at is not None and latest is not None and latest > approval.snapshot_at:
         raise ManifestError("the file has rows changed after the stated supplier snapshot time")
 
 
@@ -307,8 +338,15 @@ def rehearsal_url(environ):
     return url
 
 
+def check_mode(approval: Approval, initial_load: bool):
+    """The INITIAL path must be asked for explicitly, and the explicit flag only accepts an INITIAL manifest."""
+    if (approval.mode == "INITIAL") != bool(initial_load):
+        raise ManifestError("an INITIAL manifest needs --initial-load, and --initial-load needs an INITIAL manifest "
+                            f"(manifest mode: {approval.mode})")
+
+
 def apply_reviewed(source_path: Path, kind: str, manifest_path: Path, *, approve_manifest_sha256: str,
-                   environ=None, transformer=None, batch_size=BATCH_SIZE, now=None):
+                   environ=None, transformer=None, batch_size=BATCH_SIZE, now=None, initial_load=False):
     """Write one reviewed real-format file to the local rehearsal database. All checks run before connecting."""
     if not isinstance(approve_manifest_sha256, str) or not SHA256.fullmatch(approve_manifest_sha256):
         raise ApplyRefused("--approve-manifest-sha256 with the reviewed manifest hash is required")
@@ -318,12 +356,18 @@ def apply_reviewed(source_path: Path, kind: str, manifest_path: Path, *, approve
     approval = parse_manifest(_read_limited(manifest_path, MAX_MANIFEST_BYTES))
     if approval.manifest_sha256 != approve_manifest_sha256:
         raise ManifestError("manifest hash differs from the approved hash (the manifest changed after approval?)")
+    check_mode(approval, initial_load)
     transformer = transformer if transformer is not None else make_transformer()
     source, prepared = load_source(source_path, kind, transformer)
     verify_manifest(approval, source, prepared, now=now)
     connection = connect_local_test_db(url)
     try:
         with connection, connection.cursor() as cursor:
+            if approval.mode == "INITIAL":
+                return apply_initial_transaction(
+                    cursor, source, list(prepared.values()), collected_at=approval.collected_at,
+                    batch_size=batch_size, approved_keys=approval.approved_ids, approval=approval.history(),
+                )
             return apply_transaction(
                 cursor, source, list(prepared.values()), collected_at=approval.collected_at,
                 snapshot_at=approval.snapshot_at, publish_new=True, batch_size=batch_size,
@@ -499,7 +543,8 @@ def build_review(sources, out_dir: Path, transformer):
     candidates = [e for e in entries if e["list"] == "candidate"]
     summary = {
         "generated_note": "DB 무접속 검수 자료. 생성 시각은 공급자 스냅샷 시각이 아니다.",
-        "datasets": {kind: {**DATASETS[kind], "license": LICENSE} for kind, _ in sources},
+        "datasets": {kind: {**DATASETS[kind], "license": LICENSE, "license_basis": LICENSE_BASIS}
+                     for kind, _ in sources},
         "center": {"latitude": CENTER[0], "longitude": CENTER[1]},
         "sources": {kind: {"sha256": s["sha256"], "bytes": s["bytes"], "counts": s["counts"],
                            "held_keys": s["held_keys"], "decisions": s["decisions"]}
@@ -556,12 +601,21 @@ def approved_ids_from_review(path: Path, kind: str, sha256: str):
 
 
 def build_manifest(*, kind, source_path, reviewed_path, out_path, collected_at, snapshot_at, basis_type,
-                   basis_reference, approved_by, approved_at, transformer=None, now=None):
+                   basis_reference, approved_by, approved_at, transformer=None, now=None, initial_load=False):
+    """initial_load=True writes an INITIAL manifest: no snapshot time, basis NONE_INITIAL_LOAD."""
+    if initial_load:
+        if (snapshot_at, basis_type, basis_reference) != (None, None, None):
+            raise ManifestError("--initial-load does not take supplier snapshot arguments")
+        basis_type, basis_reference = INITIAL_BASIS_TYPE, INITIAL_BASIS_REFERENCE
+    elif None in (snapshot_at, basis_type, basis_reference):
+        raise ManifestError("--snapshot-at, --snapshot-basis-type and --snapshot-basis-reference are required "
+                            "(or --initial-load for an empty source)")
     out_path = outside_repository(out_path)
     transformer = transformer if transformer is not None else make_transformer()
     source, prepared = load_source(source_path, kind, transformer)
     document = {
         "manifest_version": MANIFEST_VERSION,
+        "mode": "INITIAL" if initial_load else "SNAPSHOT",
         "source": {**DATASETS[kind], "source_kind": kind, "license": LICENSE, "file_sha256": source.sha256,
                    "file_bytes": source.byte_count, "input_rows": source.counts["raw_rows"],
                    "collected_at": collected_at},
@@ -601,9 +655,11 @@ def main(argv=None, environ=None):
     builder.add_argument("--reviewed", type=Path, required=True)
     builder.add_argument("--out", type=Path, required=True)
     builder.add_argument("--collected-at", required=True)
-    builder.add_argument("--snapshot-at", required=True)
-    builder.add_argument("--snapshot-basis-type", choices=SNAPSHOT_BASIS_TYPES, required=True)
-    builder.add_argument("--snapshot-basis-reference", required=True)
+    builder.add_argument("--initial-load", action="store_true",
+                         help="INITIAL manifest for an empty source: no supplier snapshot time")
+    builder.add_argument("--snapshot-at")
+    builder.add_argument("--snapshot-basis-type", choices=SNAPSHOT_BASIS_TYPES)
+    builder.add_argument("--snapshot-basis-reference")
     builder.add_argument("--approved-by", required=True)
     builder.add_argument("--approved-at", required=True)
     apply = commands.add_parser("apply", help="verify a manifest; --execute writes to the rehearsal target only")
@@ -611,6 +667,8 @@ def main(argv=None, environ=None):
     apply.add_argument("--source", type=Path, required=True)
     apply.add_argument("--manifest", type=Path, required=True)
     apply.add_argument("--execute", action="store_true")
+    apply.add_argument("--initial-load", action="store_true",
+                       help="required for (and only accepted with) an INITIAL manifest")
     apply.add_argument("--target", choices=("rehearsal", "production"), default="rehearsal")
     apply.add_argument("--approve-manifest-sha256")
     apply.add_argument("--report", type=Path)
@@ -627,8 +685,8 @@ def main(argv=None, environ=None):
                 kind=args.source_kind, source_path=args.source, reviewed_path=args.reviewed, out_path=args.out,
                 collected_at=args.collected_at, snapshot_at=args.snapshot_at, basis_type=args.snapshot_basis_type,
                 basis_reference=args.snapshot_basis_reference, approved_by=args.approved_by,
-                approved_at=args.approved_at)
-            _emit({"status": "manifest_written", "manifest_sha256": approval.manifest_sha256,
+                approved_at=args.approved_at, initial_load=args.initial_load)
+            _emit({"status": "manifest_written", "mode": approval.mode, "manifest_sha256": approval.manifest_sha256,
                    "approved_count": len(approval.approved_ids)}, None)
             return 0
         if args.report is not None:
@@ -637,17 +695,23 @@ def main(argv=None, environ=None):
             raise ApplyRefused(PRODUCTION_DISABLED)
         if args.execute:
             result = apply_reviewed(args.source, args.source_kind, args.manifest,
-                                    approve_manifest_sha256=args.approve_manifest_sha256, environ=environ)
+                                    approve_manifest_sha256=args.approve_manifest_sha256, environ=environ,
+                                    initial_load=args.initial_load)
             _emit({"status": "applied" if "duplicate_file" not in result else "duplicate_file",
                    "target": "rehearsal", "result": result}, args.report)
             return 0
         approval = parse_manifest(_read_limited(args.manifest, MAX_MANIFEST_BYTES))
+        check_mode(approval, args.initial_load)
         source, prepared = load_source(args.source, args.source_kind, make_transformer())
         verify_manifest(approval, source, prepared)
-        _emit({"status": "verified", "db_connection": False, "manifest_sha256": approval.manifest_sha256,
+        initial = approval.mode == "INITIAL"
+        _emit({"status": "verified", "db_connection": False, "mode": approval.mode,
+               "supplier_snapshot": "unverified" if initial else approval.snapshot_at,
+               "manifest_sha256": approval.manifest_sha256,
                "source_sha256": source.sha256, "approved_count": len(approval.approved_ids),
                "candidates": sum(p.initial_candidate for p in prepared.values()),
-               "next": "rerun with --execute --approve-manifest-sha256 <manifest_sha256> after user approval"},
+               "next": ("rerun with --execute " + ("--initial-load " if initial else "")
+                        + "--approve-manifest-sha256 <manifest_sha256> after user approval")},
               args.report)
         return 0
     except ImportConflict as error:

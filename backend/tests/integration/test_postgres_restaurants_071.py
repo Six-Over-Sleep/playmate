@@ -7,6 +7,7 @@ PLAYMATE_LOCAL_TEST_DB_URL(로컬 + DB 이름에 test)이 있을 때만 실행�
 
 import os
 import secrets
+from datetime import datetime
 import socket
 from pathlib import Path
 
@@ -220,19 +221,51 @@ def test_visible_requires_display_distance_within_1000(migrated):
     assert run(migrated, "SELECT visibility FROM public.restaurants WHERE restaurant_id = %s", (far,)) == [("HIDDEN",)]
 
 
+HISTORY = """
+    INSERT INTO public.restaurant_import_runs
+        (source_kind, source_sha256, import_mode, source_snapshot_at, source_collected_at, input_rows, result_counts)
+    VALUES (%s, %s, %s, %s, '2026-10-01', 1, '{}')"""
+
+
 def test_import_history_requires_supplier_snapshot_time(migrated):
-    rejected(migrated, errors.NotNullViolation, """
-        INSERT INTO public.restaurant_import_runs
-            (source_kind, source_sha256, source_snapshot_at, source_collected_at, input_rows, result_counts)
-        VALUES ('SEOUL_GENERAL', repeat('a', 64), NULL, '2026-10-01', 1, '{}')""")
+    # SNAPSHOT 이력은 스냅샷 시각 필수. NULL·알 수 없는 모드로 제약을 우회할 수 없다
+    rejected(migrated, errors.CheckViolation, HISTORY, ("SEOUL_GENERAL", "a" * 64, "SNAPSHOT", None))
+    rejected(migrated, errors.NotNullViolation, HISTORY, ("SEOUL_GENERAL", "a" * 64, None, None))
+    rejected(migrated, errors.NotNullViolation, HISTORY, ("SEOUL_GENERAL", "a" * 64, None, "2026-09-30"))
+    for mode in ("initial", "UNKNOWN", ""):
+        rejected(migrated, errors.CheckViolation, HISTORY, ("SEOUL_GENERAL", "a" * 64, mode, None))
+    # INITIAL은 시각이 없어야 한다 (최초 적재가 확인된 스냅샷처럼 보이지 않게)
+    rejected(migrated, errors.CheckViolation, HISTORY, ("SEOUL_GENERAL", "a" * 64, "INITIAL", "2026-09-30"))
+    run(migrated, HISTORY, ("SEOUL_GENERAL", "a" * 64, "SNAPSHOT", "2026-09-30"))
+    rejected(migrated, errors.CheckViolation,
+             "UPDATE public.restaurant_import_runs SET source_snapshot_at = NULL")
+    rejected(migrated, errors.CheckViolation,
+             "UPDATE public.restaurant_import_runs SET import_mode = 'INITIAL'")
+
+
+def test_one_initial_history_per_source_kind(migrated):
+    run(migrated, HISTORY, ("SEOUL_GENERAL", "a" * 64, "INITIAL", None))
+    with pytest.raises(errors.UniqueViolation, match="uq_restaurant_import_runs_initial"):
+        run(migrated, HISTORY, ("SEOUL_GENERAL", "b" * 64, "INITIAL", None))
+    run(migrated, HISTORY, ("SEOUL_REST", "a" * 64, "INITIAL", None))           # 출처별로 독립
+    run(migrated, HISTORY, ("SEOUL_GENERAL", "c" * 64, "SNAPSHOT", "2026-09-30"))  # 순서 정책은 적재 코드가 막는다
+    assert run(migrated, "SELECT source_kind, import_mode, source_snapshot_at FROM public.restaurant_import_runs "
+                         "ORDER BY 1, 2") == [("SEOUL_GENERAL", "INITIAL", None),
+                                              ("SEOUL_GENERAL", "SNAPSHOT", datetime(2026, 9, 30)),
+                                              ("SEOUL_REST", "INITIAL", None)]
 
 
 @pytest.mark.parametrize("change", [
-    "ALTER TABLE public.restaurant_import_runs ALTER COLUMN source_snapshot_at DROP NOT NULL",
+    # 8단계까지의 071: 적재 모드 열이 없고 스냅샷 시각 NOT NULL
+    "ALTER TABLE public.restaurant_import_runs DROP COLUMN import_mode",
+    # 그보다 이전 071: 스냅샷 시각 NULL 무제한
+    "ALTER TABLE public.restaurant_import_runs DROP CONSTRAINT ck_restaurant_import_runs_mode_snapshot",
+    "ALTER TABLE public.restaurant_import_runs DROP CONSTRAINT ck_restaurant_import_runs_mode",
     "ALTER TABLE public.restaurants DROP CONSTRAINT ck_restaurants_visible_distance",
 ])
 def test_previous_071_shape_is_rejected_by_strict_check_and_rerun(migrated, change):
-    # 이전 071(스냅샷 시각 NULL 허용, 공개 거리 제약 없음)을 적용한 DB는 기동 검사와 재실행 검증 모두 막는다
+    # 이전 071(적재 모드 없음, 스냅샷 시각 NULL 제약 없음, 공개 거리 제약 없음)을 적용한 DB는
+    # 기동 검사와 재실행 검증 모두 막는다
     with migrated.cursor() as cursor:
         assert _has_restaurant_import_keys(cursor) and _has_restaurant_visible_distance_check(cursor)
     run(migrated, change)
@@ -241,6 +274,19 @@ def test_previous_071_shape_is_rejected_by_strict_check_and_rerun(migrated, chan
     with pytest.raises(errors.RaiseException, match="071"):
         run(migrated, MIGRATION)
     run(migrated, "ROLLBACK")
+
+
+def test_missing_initial_index_is_flagged_and_rerun_restores_it(migrated):
+    # 출처별 INITIAL 1건 인덱스가 없으면 기동 검사가 막고, 071 재실행은 IF NOT EXISTS로 다시 만든다
+    run(migrated, "DROP INDEX public.uq_restaurant_import_runs_initial")
+    with migrated.cursor() as cursor:
+        assert not _has_restaurant_import_keys(cursor)
+    run(migrated, MIGRATION)
+    with migrated.cursor() as cursor:
+        assert _has_restaurant_import_keys(cursor)
+    run(migrated, HISTORY, ("SEOUL_GENERAL", "a" * 64, "INITIAL", None))
+    with pytest.raises(errors.UniqueViolation):
+        run(migrated, HISTORY, ("SEOUL_GENERAL", "b" * 64, "INITIAL", None))
 
 
 def test_review_constraints(migrated):

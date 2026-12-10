@@ -200,13 +200,18 @@ def test_unknown_supplier_snapshot_is_refused_before_connection(db, apply, monke
                    "ORDER BY source_kind, source_snapshot_at") == [(GENERAL, F2), (GENERAL, F3), (REST, F1)]
 
 
-def test_existing_unknown_snapshot_history_requires_operator_review(db, apply):
-    # 이전 071(NULL 허용)에서 남은 NULL 이력은 임의 시각으로 고치지 않고, 그 출처의 적용을 거부한다
-    run(db, "ALTER TABLE public.restaurant_import_runs ALTER COLUMN source_snapshot_at DROP NOT NULL")
+@pytest.mark.parametrize("legacy", [False, True])
+def test_existing_unknown_snapshot_history_requires_operator_review(db, apply, legacy):
+    # 스냅샷 시각 없는 이력(INITIAL, 또는 제약 없던 이전 071의 NULL 이력)은 임의 시각으로 고치거나 가장 오래된
+    # 시각으로 보지 않고, 그 출처의 후속 적용을 거부한다
+    if legacy:
+        run(db, "ALTER TABLE public.restaurant_import_runs DROP CONSTRAINT ck_restaurant_import_runs_mode_snapshot")
     run(db, """INSERT INTO public.restaurant_import_runs
-               (source_kind, source_sha256, source_snapshot_at, source_collected_at, input_rows, result_counts)
-               VALUES (%s, repeat('a', 64), NULL, %s, 1, '{}')""", (GENERAL, F1))
-    with pytest.raises(importer.ImportAborted, match="operator review required"):
+               (source_kind, source_sha256, import_mode, source_snapshot_at, source_collected_at, input_rows,
+                result_counts)
+               VALUES (%s, repeat('a', 64), %s, NULL, %s, 1, '{}')""",
+        (GENERAL, "SNAPSHOT" if legacy else "INITIAL", F1))
+    with pytest.raises(importer.ImportAborted, match="follow-up loads are blocked"):
         apply([fixture_row(1)], snapshot=F3)
     assert one(db, "SELECT count(*) FROM public.restaurants") == 0
     assert run(db, "SELECT source_snapshot_at FROM public.restaurant_import_runs") == [(None,)]

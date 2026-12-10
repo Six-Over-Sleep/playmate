@@ -6,7 +6,7 @@
 --   restaurants           : 서울시 인허가 음식점 기본 정보. 공개 여부는 visibility로 따로 정한다.
 --   restaurant_reviews    : 수강생 후기·별점 (회원당 가게별 1개, 물리 삭제)
 --   restaurant_scraps     : 회원별 맛집 스크랩 (중복 불가)
---   restaurant_import_runs : 출처별 성공 적용 이력과 공급자 스냅샷 시각 (스냅샷 시각 필수)
+--   restaurant_import_runs : 출처별 성공 적용 이력과 공급자 스냅샷 시각 (SNAPSHOT은 필수, 미확인 최초 적재 INITIAL만 NULL)
 --
 -- 외부 평점·리뷰 수·리뷰 본문·음식점 이미지·리뷰 이미지 컬럼은 만들지 않는다 (데이터 이용 정책).
 -- 메뉴·이미지·외부 후기 테이블도 만들지 않는다. 가격대·추천 메뉴·영업시간은 화면 표시용 문자열(NULL 허용)이다.
@@ -210,10 +210,16 @@ CREATE INDEX IF NOT EXISTS idx_restaurant_scraps_member_created
 
 -- 5. 적재 이력 ----------------------------------------------------------------------------------------------
 -- 같은 출처·같은 파일 해시는 한 번만 적용하고, 같은 출처의 스냅샷 시각은 엄격히 증가해야 한다 (적재 코드가 검사).
+-- import_mode
+--   SNAPSHOT : 공급자 스냅샷 시각이 확인된 파일. source_snapshot_at 필수
+--   INITIAL  : 공급자 스냅샷 시각을 확인하지 못한 최초 적재. 음식점·이력이 없는 출처에만 허용하며
+--              source_snapshot_at은 NULL이다 (다운로드·파일·최대 데이터갱신일자로 채우지 않는다).
+--              출처별 최대 1건. 이 이력이 있는 출처의 후속 적재는 기준선 확정 절차 전까지 적재 코드가 거부한다.
 CREATE TABLE IF NOT EXISTS public.restaurant_import_runs (
     source_kind VARCHAR(16) NOT NULL,
     source_sha256 VARCHAR(64) NOT NULL,
-    source_snapshot_at TIMESTAMP NOT NULL,      -- 공급자 확인 스냅샷 시각. 미확인 파일은 적용하지 않는다
+    import_mode VARCHAR(16) NOT NULL,
+    source_snapshot_at TIMESTAMP,               -- 공급자 확인 스냅샷 시각. INITIAL만 NULL
     source_collected_at TIMESTAMP NOT NULL,
     applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     input_rows INTEGER NOT NULL,
@@ -222,8 +228,27 @@ CREATE TABLE IF NOT EXISTS public.restaurant_import_runs (
     CONSTRAINT uq_restaurant_import_runs_snapshot UNIQUE (source_kind, source_snapshot_at),
     CONSTRAINT ck_restaurant_import_runs_kind CHECK (source_kind IN ('SEOUL_GENERAL', 'SEOUL_REST')),
     CONSTRAINT ck_restaurant_import_runs_sha256 CHECK (source_sha256 ~ '^[0-9a-f]{64}$'),
-    CONSTRAINT ck_restaurant_import_runs_input_rows CHECK (input_rows > 0)
+    CONSTRAINT ck_restaurant_import_runs_input_rows CHECK (input_rows > 0),
+    CONSTRAINT ck_restaurant_import_runs_mode CHECK (import_mode IN ('INITIAL', 'SNAPSHOT')),
+    -- IS TRUE: 어느 쪽 조건이든 UNKNOWN(NULL)으로 통과하지 못하게 한다
+    CONSTRAINT ck_restaurant_import_runs_mode_snapshot
+        CHECK (((import_mode = 'SNAPSHOT' AND source_snapshot_at IS NOT NULL)
+                OR (import_mode = 'INITIAL' AND source_snapshot_at IS NULL)) IS TRUE)
 );
+
+-- 출처별 INITIAL 이력은 최대 1건 (동시 최초 적재가 advisory lock을 거치지 않아도 둘 다 성공하지 못한다).
+-- import_mode가 없는 이전 071 테이블에서는 만들지 않고, 아래 구조 검증이 그 차이를 이름으로 보고하고 롤백한다.
+DO $initial_index$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+         WHERE table_schema = 'public' AND table_name = 'restaurant_import_runs' AND column_name = 'import_mode'
+    ) THEN
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_restaurant_import_runs_initial
+            ON public.restaurant_import_runs (source_kind)
+            WHERE import_mode = 'INITIAL';
+    END IF;
+END $initial_index$;
 
 -- 6. 구조 검증 (이미 다른 구조의 테이블이 있었다면 여기서 실패하고 전체 롤백) ---------------------------------------
 DO $verify$
@@ -262,7 +287,8 @@ BEGIN
             ('restaurants', 'source_content_sha256', 'character varying', 64, 'YES', NULL, 'NO'),
             ('restaurant_import_runs', 'source_kind', 'character varying', 16, 'NO', NULL, 'NO'),
             ('restaurant_import_runs', 'source_sha256', 'character varying', 64, 'NO', NULL, 'NO'),
-            ('restaurant_import_runs', 'source_snapshot_at', 'timestamp without time zone', NULL, 'NO', NULL, 'NO'),
+            ('restaurant_import_runs', 'import_mode', 'character varying', 16, 'NO', NULL, 'NO'),
+            ('restaurant_import_runs', 'source_snapshot_at', 'timestamp without time zone', NULL, 'YES', NULL, 'NO'),
             ('restaurant_import_runs', 'source_collected_at', 'timestamp without time zone', NULL, 'NO', NULL, 'NO'),
             ('restaurant_import_runs', 'applied_at', 'timestamp with time zone', NULL, 'NO', 'CURRENT_TIMESTAMP', 'NO'),
             ('restaurant_import_runs', 'input_rows', 'integer', NULL, 'NO', NULL, 'NO'),
@@ -361,6 +387,10 @@ BEGIN
             ('restaurant_import_runs', 'ck_restaurant_import_runs_sha256',
              $d$CHECK (((source_sha256)::text ~ '^[0-9a-f]{64}$'::text))$d$),
             ('restaurant_import_runs', 'ck_restaurant_import_runs_input_rows', $d$CHECK ((input_rows > 0))$d$),
+            ('restaurant_import_runs', 'ck_restaurant_import_runs_mode',
+             $d$CHECK (((import_mode)::text = ANY ((ARRAY['INITIAL'::character varying, 'SNAPSHOT'::character varying])::text[])))$d$),
+            ('restaurant_import_runs', 'ck_restaurant_import_runs_mode_snapshot',
+             $d$CHECK ((((((import_mode)::text = 'SNAPSHOT'::text) AND (source_snapshot_at IS NOT NULL)) OR (((import_mode)::text = 'INITIAL'::text) AND (source_snapshot_at IS NULL))) IS TRUE))$d$),
             ('restaurant_reviews', 'pk_restaurant_reviews', $d$PRIMARY KEY (review_id)$d$),
             ('restaurant_reviews', 'fk_restaurant_reviews_restaurant',
              $d$FOREIGN KEY (restaurant_id) REFERENCES restaurants(restaurant_id)$d$),
@@ -417,7 +447,9 @@ BEGIN
             ('idx_restaurant_reviews_member',
              $d$CREATE INDEX idx_restaurant_reviews_member ON public.restaurant_reviews USING btree (member_id)$d$),
             ('idx_restaurant_scraps_member_created',
-             $d$CREATE INDEX idx_restaurant_scraps_member_created ON public.restaurant_scraps USING btree (member_id, created_at DESC)$d$)
+             $d$CREATE INDEX idx_restaurant_scraps_member_created ON public.restaurant_scraps USING btree (member_id, created_at DESC)$d$),
+            ('uq_restaurant_import_runs_initial',
+             $d$CREATE UNIQUE INDEX uq_restaurant_import_runs_initial ON public.restaurant_import_runs USING btree (source_kind) WHERE ((import_mode)::text = 'INITIAL'::text)$d$)
            ) AS expected(name, definition)
      WHERE NOT EXISTS (
             SELECT 1
@@ -452,7 +484,8 @@ COMMENT ON COLUMN public.restaurants.source_record_id IS '인허가 관리번호
 COMMENT ON COLUMN public.restaurants.source_modified_at IS '원본 행 최종수정일자';
 COMMENT ON COLUMN public.restaurants.source_updated_at IS '원본 행 데이터갱신일자';
 COMMENT ON COLUMN public.restaurants.source_snapshot_at IS '적용한 파일의 공급기관 스냅샷 기준 시각';
-COMMENT ON COLUMN public.restaurant_import_runs.source_snapshot_at IS '공급기관이 확인한 스냅샷 기준 시각 (다운로드·파일 수정·처리 시각으로 대체 금지)';
+COMMENT ON COLUMN public.restaurant_import_runs.import_mode IS 'SNAPSHOT: 공급자 스냅샷 시각 확인 / INITIAL: 미확인 상태의 빈 출처 최초 적재 (출처별 1건, 후속 적재 차단)';
+COMMENT ON COLUMN public.restaurant_import_runs.source_snapshot_at IS '공급기관이 확인한 스냅샷 기준 시각 (다운로드·파일 수정·처리 시각으로 대체 금지). INITIAL만 NULL';
 COMMENT ON COLUMN public.restaurant_import_runs.result_counts IS '적용 결과 집계와 검수 목록(review: 내부 ID·관리번호·사유·조치)';
 
 COMMIT;

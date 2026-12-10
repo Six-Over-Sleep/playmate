@@ -65,7 +65,7 @@ RESTAURANT_TABLES = (
 RESTAURANT_IMPORT_COLUMNS = {
     ("restaurants", "source_content_sha256"),
     *(("restaurant_import_runs", name) for name in (
-        "source_kind", "source_sha256", "source_snapshot_at", "source_collected_at",
+        "source_kind", "source_sha256", "import_mode", "source_snapshot_at", "source_collected_at",
         "applied_at", "input_rows", "result_counts",
     )),
 }
@@ -148,26 +148,48 @@ def _has_restaurant_source_key(cursor) -> bool:
     return bool(rows)
 
 
+IMPORT_MODE_CHECK = ("CHECK (((import_mode)::text = ANY ((ARRAY['INITIAL'::character varying, "
+                     "'SNAPSHOT'::character varying])::text[])))")
+IMPORT_MODE_SNAPSHOT_CHECK = (
+    "CHECK ((((((import_mode)::text = 'SNAPSHOT'::text) AND (source_snapshot_at IS NOT NULL)) OR "
+    "(((import_mode)::text = 'INITIAL'::text) AND (source_snapshot_at IS NULL))) IS TRUE))"
+)
+IMPORT_INITIAL_INDEX = ("CREATE UNIQUE INDEX uq_restaurant_import_runs_initial ON public.restaurant_import_runs "
+                        "USING btree (source_kind) WHERE ((import_mode)::text = 'INITIAL'::text)")
+RESTAURANT_IMPORT_KEYS = {
+    ("p", "PRIMARY KEY (source_kind, source_sha256)"),
+    ("u", "UNIQUE (source_kind, source_snapshot_at)"),
+    ("c", IMPORT_MODE_CHECK),
+    ("c", IMPORT_MODE_SNAPSHOT_CHECK),
+    ("i", IMPORT_INITIAL_INDEX),
+    ("n", "import_mode NOT NULL"),
+}
+
+
 def _has_restaurant_import_keys(cursor) -> bool:
-    """파일 해시 PK, 출처별 스냅샷 UNIQUE, 공급자 스냅샷 시각 NOT NULL(이전 071은 NULL 허용)."""
+    """파일 해시 PK, 출처별 스냅샷 UNIQUE, 적재 모드(INITIAL만 스냅샷 시각 NULL), 출처별 INITIAL 1건.
+
+    이전 071(import_mode 없음, 스냅샷 시각 NOT NULL 또는 NULL 무제한)은 여기서 걸린다.
+    """
     rows = _rows(cursor, """
         SELECT c.contype::text, pg_catalog.pg_get_constraintdef(c.oid)
         FROM pg_catalog.pg_constraint AS c
-        JOIN pg_catalog.pg_index AS i ON i.indexrelid = c.conindid
+        LEFT JOIN pg_catalog.pg_index AS i ON i.indexrelid = c.conindid
         WHERE c.conrelid = pg_catalog.to_regclass('public.restaurant_import_runs')
-          AND c.contype IN ('p', 'u') AND c.convalidated AND NOT c.condeferrable
-          AND i.indisvalid AND i.indisready
+          AND c.contype IN ('p', 'u', 'c') AND c.convalidated AND NOT c.condeferrable
+          AND (c.contype = 'c' OR (i.indisvalid AND i.indisready))
         UNION ALL
-        SELECT 'n', 'source_snapshot_at NOT NULL'
+        SELECT 'i', pg_catalog.pg_get_indexdef(i.indexrelid)
+        FROM pg_catalog.pg_index AS i
+        WHERE i.indrelid = pg_catalog.to_regclass('public.restaurant_import_runs')
+          AND i.indisunique AND i.indisvalid AND i.indisready
+        UNION ALL
+        SELECT 'n', 'import_mode NOT NULL'
         FROM pg_catalog.pg_attribute AS a
         WHERE a.attrelid = pg_catalog.to_regclass('public.restaurant_import_runs')
-          AND a.attname = 'source_snapshot_at' AND a.attnotnull AND NOT a.attisdropped
+          AND a.attname = 'import_mode' AND a.attnotnull AND NOT a.attisdropped
     """)
-    return {
-        ("p", "PRIMARY KEY (source_kind, source_sha256)"),
-        ("u", "UNIQUE (source_kind, source_snapshot_at)"),
-        ("n", "source_snapshot_at NOT NULL"),
-    } <= {tuple(row) for row in rows}
+    return RESTAURANT_IMPORT_KEYS <= {tuple(row) for row in rows}
 
 
 VISIBLE_DISTANCE_CHECK = "CHECK ((((visibility)::text <> 'VISIBLE'::text) OR (distance_m <= 1000)))"
@@ -309,7 +331,7 @@ def check_schema(cursor) -> Report:
             ))
     if "restaurant_import_runs" in tables and not _has_restaurant_import_keys(cursor):
         report.issues.append(Issue(
-            "error", "071", "restaurant_import_runs 파일 해시·스냅샷 키 또는 스냅샷 시각 NOT NULL 누락",
+            "error", "071", "restaurant_import_runs 파일 해시·스냅샷 키 또는 적재 모드(INITIAL/SNAPSHOT) 제약 누락",
             "공공데이터용 071 적용 이력과 적재 구조 확인",
         ))
     if "restaurants" in tables and not _has_restaurant_visible_distance_check(cursor):

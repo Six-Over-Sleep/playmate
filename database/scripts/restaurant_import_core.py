@@ -5,8 +5,14 @@ Only two entry points may call apply_transaction, after all of their own checks 
 - import_seoul_restaurants.apply_reviewed: a real-file approval manifest (stage 8), rehearsal target only.
 Functions here assume those checks already ran and must not be called with an arbitrary cursor.
 
-File policy: a supplier snapshot time is required for every applied file. The same source and SHA-256 is a
-replay only when the recorded snapshot time (and approval manifest, if any) match; otherwise it is refused.
+File policy (restaurant_import_runs.import_mode):
+- SNAPSHOT (apply_transaction): a supplier snapshot time is required. The same source and SHA-256 is a replay
+  only when the recorded snapshot time (and approval manifest, if any) match; otherwise it is refused.
+- INITIAL (apply_initial_transaction): no supplier snapshot time is known. Allowed only for a source kind with no
+  restaurants and no history, checked after taking the import lock in the same transaction. It only INSERTs
+  approved candidates (no ON CONFLICT), and the history row keeps source_snapshot_at NULL. Every later file for
+  that source kind is refused (also files with a supplier snapshot time) until a baseline procedure is approved;
+  an INITIAL history row is never treated as "the oldest snapshot".
 Row policy: the 최종수정일자 of a valid row decides staleness. Quarantined records never overwrite stored
 fields; they can only hide a public restaurant (see quarantine_decision). Hidden rows are never re-published
 automatically. Every automatic hide or quarantine decision on a stored restaurant is listed with its internal
@@ -67,8 +73,18 @@ def content_hash(row):
     return hashlib.sha256(payload.encode("ascii")).hexdigest()
 
 
+INITIAL_BLOCKS = ("{kind} has an INITIAL load without a confirmed supplier baseline; follow-up loads are blocked "
+                  "until a baseline procedure is approved")
+
+
 def check_snapshot(cursor, kind, digest, snapshot_at, approval_sha256=None):
-    """Return False for a replay of the same file, True for a new file that may be applied."""
+    """SNAPSHOT mode. Return False for a replay of the same file, True for a new file that may be applied."""
+    cursor.execute("""
+        SELECT count(*) FILTER (WHERE import_mode = 'INITIAL' OR source_snapshot_at IS NULL)
+        FROM public.restaurant_import_runs WHERE source_kind = %s
+    """, (kind,))
+    if cursor.fetchone()[0]:
+        raise ImportAborted(INITIAL_BLOCKS.format(kind=kind))
     cursor.execute("""
         SELECT source_snapshot_at, result_counts #>> '{approval,manifest_sha256}'
         FROM public.restaurant_import_runs
@@ -81,15 +97,31 @@ def check_snapshot(cursor, kind, digest, snapshot_at, approval_sha256=None):
         if recorded[1] != approval_sha256:
             raise ImportAborted("same file hash was recorded with a different approval manifest")
         return False
-    cursor.execute("""
-        SELECT count(*) FILTER (WHERE source_snapshot_at IS NULL), max(source_snapshot_at)
-        FROM public.restaurant_import_runs WHERE source_kind = %s
-    """, (kind,))
-    unknown, latest = cursor.fetchone()
-    if unknown:
-        raise ImportAborted("history has an unknown supplier snapshot time; operator review required")
+    cursor.execute("SELECT max(source_snapshot_at) FROM public.restaurant_import_runs WHERE source_kind = %s",
+                   (kind,))
+    latest = cursor.fetchone()[0]
     if latest is not None and snapshot_at <= latest:
         raise ImportAborted("older or conflicting supplier snapshot")
+    return True
+
+
+def check_initial(cursor, kind, digest, approval_sha256):
+    """INITIAL mode, under the import lock. Return False for a replay of the same INITIAL run, True when the
+    source kind is empty (no history and no restaurants). Anything else is refused."""
+    cursor.execute("""
+        SELECT import_mode, source_sha256, result_counts #>> '{approval,manifest_sha256}'
+        FROM public.restaurant_import_runs WHERE source_kind = %s
+    """, (kind,))
+    history = cursor.fetchall()
+    if history:
+        if history == [("INITIAL", digest, approval_sha256)]:
+            return False
+        raise ImportAborted(f"initial load needs a source without import history; {kind} already has "
+                            f"{len(history)} run(s)")
+    cursor.execute("SELECT count(*) FROM public.restaurants WHERE source_kind = %s", (kind,))
+    stored = cursor.fetchone()[0]
+    if stored:
+        raise ImportAborted(f"initial load needs a source without restaurants; {kind} already has {stored}")
     return True
 
 
@@ -267,8 +299,6 @@ def apply_transaction(cursor, source, prepared_rows, *, collected_at, snapshot_a
 
     approval is the verified manifest summary stored in result_counts["approval"] (real files only).
     """
-    from psycopg2.extras import Json
-
     _acquire_lock(cursor)
     _check_schema(cursor)
     approval_sha256 = approval["manifest_sha256"] if approval else None
@@ -295,9 +325,57 @@ def apply_transaction(cursor, source, prepared_rows, *, collected_at, snapshot_a
     result = {**counts, "review": review} if review else dict(counts)
     if approval:
         result["approval"] = approval
+    write_history(cursor, source, "SNAPSHOT", snapshot_at, collected_at, result)
+    return result
+
+
+def write_history(cursor, source, mode, snapshot_at, collected_at, result):
+    from psycopg2.extras import Json
+
     cursor.execute("""
         INSERT INTO public.restaurant_import_runs
-            (source_kind, source_sha256, source_snapshot_at, source_collected_at, input_rows, result_counts)
-        VALUES (%s, %s, %s, %s, %s, %s)
-    """, (source.source_kind, source.sha256, snapshot_at, collected_at, source.counts["raw_rows"], Json(result)))
+            (source_kind, source_sha256, import_mode, source_snapshot_at, source_collected_at, input_rows,
+             result_counts)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+    """, (source.source_kind, source.sha256, mode, snapshot_at, collected_at, source.counts["raw_rows"],
+          Json(result)))
+
+
+def write_initial_inserts(cursor, inserts, batch_size):
+    """INITIAL mode: plain INSERT. A concurrent or leftover row with the same key fails the whole transaction
+    (unique violation) instead of being skipped or overwritten."""
+    from psycopg2.extras import execute_values
+
+    statement = f"INSERT INTO public.restaurants ({', '.join(COLUMNS)}) VALUES %s"
+    for batch in batched(inserts, batch_size):
+        execute_values(cursor, statement, batch, page_size=batch_size)
+        if cursor.rowcount != len(batch):
+            raise ImportAborted("write count changed during apply")
+
+
+def apply_initial_transaction(cursor, source, prepared_rows, *, collected_at, batch_size, approved_keys,
+                              approval):
+    """Internal: INITIAL load of an empty source kind (caller commits). No supplier snapshot time is known, so
+    restaurants.source_snapshot_at and the history snapshot stay NULL. Only approved candidates are inserted."""
+    if approved_keys is None or not approval:
+        raise ImportAborted("initial load needs a verified approval manifest")
+    _acquire_lock(cursor)
+    _check_schema(cursor)
+    if not check_initial(cursor, source.source_kind, source.sha256, approval["manifest_sha256"]):
+        return {"duplicate_file": 1, "import_mode": "INITIAL"}
+    counts = Counter(missing_from_file=0, quarantined_keys=len(source.held_keys),
+                     approved_keys=len(approved_keys), approved_already_stored=0)
+    if source.superseded_quarantine:
+        counts["superseded_quarantine_rows"] = sum(source.superseded_quarantine.values())
+    review, hides, conflicts = [], [], []
+    apply_quarantine(source, {}, counts, review, hides, conflicts)
+    inserts, updates = select_changes(
+        prepared_rows, {}, counts, review, hides, conflicts, collected_at=collected_at, snapshot_at=None,
+        publish_new=True, approved_keys=approved_keys,
+    )
+    if conflicts or updates or hides or review:
+        raise ImportAborted("initial load planned changes to stored restaurants")
+    write_initial_inserts(cursor, inserts, batch_size)
+    result = {**counts, "import_mode": "INITIAL", "supplier_snapshot": "unverified", "approval": approval}
+    write_history(cursor, source, "INITIAL", None, collected_at, result)
     return result

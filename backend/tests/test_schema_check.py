@@ -55,12 +55,8 @@ class FakeCursor:
         elif "source_record_id" in text and "pg_constraint" in text:
             self.result = [(1,)] if self.restaurant_source_key else []
         elif "restaurant_import_runs" in text and "pg_constraint" in text:
-            self.result = [
-                ("p", "PRIMARY KEY (source_kind, source_sha256)"),
-                ("u", "UNIQUE (source_kind, source_snapshot_at)"),
-                ("n", "source_snapshot_at NOT NULL"),
-            ] if self.restaurant_import_keys else [
-                # 이전 071: 키는 있으나 스냅샷 시각이 NULL 허용
+            self.result = sorted(schema_check.RESTAURANT_IMPORT_KEYS) if self.restaurant_import_keys else [
+                # 이전 071: 키는 있으나 적재 모드 열·모드별 스냅샷 제약·INITIAL 1건 인덱스가 없다
                 ("p", "PRIMARY KEY (source_kind, source_sha256)"),
                 ("u", "UNIQUE (source_kind, source_snapshot_at)"),
             ]
@@ -120,7 +116,22 @@ def test_missing_import_history_keys_are_071_error():
     assert len(report.errors) == 1
     assert report.errors[0].step == "071"
     assert "restaurant_import_runs" in report.errors[0].message
-    assert "NOT NULL" in report.errors[0].message
+    assert "적재 모드" in report.errors[0].message
+
+
+@pytest.mark.parametrize("missing", sorted(schema_check.RESTAURANT_IMPORT_KEYS))
+def test_each_import_mode_key_is_required(monkeypatch, missing):
+    # 모드 열 NOT NULL, 모드 값 CHECK, 모드별 스냅샷 NULL CHECK, 출처별 INITIAL 1건 인덱스 중 하나라도 없으면 071 오류
+    cursor = FakeCursor(ALL_TABLES)
+    execute = cursor.execute
+
+    def without(sql, params=None):
+        execute(sql, params)
+        if "restaurant_import_runs" in sql and "pg_constraint" in sql:
+            cursor.result = [row for row in cursor.result if row != missing]
+    monkeypatch.setattr(cursor, "execute", without)
+    report = check_schema(cursor)
+    assert [issue.step for issue in report.errors] == ["071"]
 
 
 def test_missing_visible_distance_check_is_071_error():

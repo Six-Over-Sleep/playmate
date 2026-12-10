@@ -7,8 +7,11 @@
 | `SEOUL_GENERAL` | 서울특별시 | 서울시 일반음식점 인허가 정보 (OA-16094) | https://data.seoul.go.kr/dataList/OA-16094/S/1/datasetView.do |
 | `SEOUL_REST` | 서울특별시 | 서울시 휴게음식점 인허가 정보 (OA-16095) | https://data.seoul.go.kr/dataList/OA-16095/S/1/datasetView.do |
 
-- 이용조건: 공식 페이지 표기 기준 **공공누리 제1유형(출처표시)**. 서비스 화면·문서에 제공기관과 데이터셋 이름을 출처로 표시해야 한다
-  (화면 표시는 Frontend 작업으로 남아 있다).
+- 이용조건: 두 공식 데이터셋 페이지의 `데이터 정보 > 이용허락범위` 표기는 **"이용허락범위 제한 없음"**이다 (2026-12-10 12:24 KST
+  확인, 위 URL). 두 페이지에는 공공누리 유형 표기가 없다. 이전 문서·코드의 "공공누리 제1유형(출처표시)"는 근거가 없어 정정했다.
+  이용조건이 바뀔 수 있으므로 운영 적용 전에 같은 페이지를 다시 확인한다.
+- 출처 표시: 이용조건과 별개로 서비스 화면·문서에 제공기관(서울특별시)과 데이터셋 이름을 출처로 표시하고, 가공했다는 사실을 함께
+  적는다 (화면 표시는 Frontend 작업으로 남아 있다).
 - 가공 사실: 원본 CSV를 그대로 게시하지 않는다. 필요한 열(관리번호·상호·주소·업태·인허가 상태·날짜·좌표)만 읽고, 좌표를 EPSG:5174에서
   WGS84로 변환하며, 교육장 기준 직선거리·예상 도보시간·카테고리를 계산하고, 운영자 검수로 공개 대상을 고른다. 전화번호·종사자·
   면적·보증금 등 다른 열은 읽지 않는다. 카카오 장소 정보·리뷰·이미지·가격·메뉴·영업시간은 원본에 없으며 복사하지 않는다.
@@ -92,16 +95,20 @@ current_database도 확인한다. 루프백의 SSH 터널이 실제 원격 서�
 
 ### 파일 최신성 (공급자 스냅샷)
 
-- 정제와 dry-run은 공급자 시각 미확인을 표현할 수 있다. **파일 적용은 공급자 스냅샷 시각을 반드시 요구한다** (없으면 접속 전
-  거부). `restaurant_import_runs.source_snapshot_at`은 NOT NULL이다. NULL 이력이 한 번 생기면 그 출처의 이후 파일 순서를
-  판단할 수 없기 때문이다.
+- 정제와 dry-run은 공급자 시각 미확인을 표현할 수 있다. **일반 파일 적용(SNAPSHOT)은 공급자 스냅샷 시각을 반드시 요구한다**
+  (없으면 접속 전 거부). 예외는 빈 출처에만 허용하는 명시적 최초 적재(INITIAL, 8-1단계 절)뿐이다.
+- `restaurant_import_runs.import_mode`(NOT NULL): `SNAPSHOT`은 `source_snapshot_at` 필수, `INITIAL`은 NULL이어야 한다
+  (`ck_restaurant_import_runs_mode_snapshot`, `IS TRUE`로 UNKNOWN 통과 차단). 출처별 INITIAL은 최대 1건
+  (`uq_restaurant_import_runs_initial`). 스냅샷 시각 없는 이력이 생긴 출처는 이후 파일 순서를 판단할 수 없으므로, 그 출처의
+  후속 적재는 모두 거부한다 (INITIAL을 "가장 오래된 시각"으로 보지 않는다).
 - 다운로드 시각·현재 시각·파일 수정 시각·파일 안의 최대 데이터갱신일자를 공급자 시각으로 대신 쓰지 않는다. 실제 파일의 기준
   시각은 승인 파일의 `supplier_snapshot`(공급자 근거 포함)으로만 받는다 (8단계 절). 일반 force 우회 옵션은 두지 않는다.
 - 같은 출처에서 다른 해시의 파일은 기존 최대 스냅샷 시각보다 엄격히 최신이어야 한다 (과거·동일 시각의 다른 파일 거부).
   출처(일반·휴게)별 기준선은 독립이다.
 - 같은 출처·같은 SHA-256: 기록된 스냅샷 시각과 같으면 재처리로 보고 음식점·이력을 바꾸지 않는다 (수집 시각만 다른 재다운로드
   포함, 첫 이력 보존). **기록과 다른 스냅샷 시각이면 거부**한다. 다른 출처의 같은 해시는 별도 이력이다.
-- 이전 071(NULL 허용)에서 남은 NULL 이력이 있으면 자동 복구하지 않고 그 출처의 적용을 거부한다 (운영 검수 필요).
+- INITIAL 이력이나 이전 071(NULL 허용)에서 남은 NULL 이력이 있으면 자동 복구하지 않고 그 출처의 적용을 거부한다
+  (기준선 확정 절차 필요).
 
 ### 행 최신성 (최종수정일자)
 
@@ -209,6 +216,7 @@ $review = 'C:\dev\project\restaurant-source\review\stage8-20261210'
    그 밖의 값은 오류다. Excel에서는 **CSV UTF-8** 형식으로 저장한다 (다른 인코딩은 거부).
 
 3. **승인 파일 생성** (`build-manifest`): 원본을 다시 읽어 해시·행 수를 넣고, 승인 행이 현재 후보인지 확인한 뒤 새 파일로만 쓴다.
+   공급자 스냅샷 시각이 없으면 이 형식(SNAPSHOT)은 만들 수 없다. 빈 출처의 최초 적재는 8-1단계 절의 `--initial-load`를 쓴다.
 
    ```powershell
    uv run --locked --no-sync --with pyproj==3.8.0 python -m database.scripts.import_seoul_restaurants build-manifest --source-kind SEOUL_GENERAL `
@@ -219,11 +227,12 @@ $review = 'C:\dev\project\restaurant-source\review\stage8-20261210'
 
    ```json
    {
-     "manifest_version": 1,
+     "manifest_version": 2,
+     "mode": "SNAPSHOT",
      "source": {"source_kind": "SEOUL_GENERAL", "provider": "서울특별시", "dataset_id": "OA-16094",
                 "dataset_name": "서울시 일반음식점 인허가 정보",
                 "dataset_url": "https://data.seoul.go.kr/dataList/OA-16094/S/1/datasetView.do",
-                "license": "공공누리 제1유형(출처표시)", "file_sha256": "<64 hex>", "file_bytes": 224585313,
+                "license": "이용허락범위 제한 없음", "file_sha256": "<64 hex>", "file_bytes": 224585313,
                 "input_rows": 540296, "collected_at": "YYYY-MM-DD HH:MM:SS"},
      "supplier_snapshot": {"at": "YYYY-MM-DD HH:MM:SS", "basis_type": "SUPPLIER_CONFIRMATION",
                            "basis_reference": "<공급자에게서 나온 근거>"},
@@ -250,11 +259,15 @@ $review = 'C:\dev\project\restaurant-source\review\stage8-20261210'
 | 출처 | `source_kind`·제공기관·데이터셋 ID·이름·URL·이용조건이 공식 값과 다름, 다른 출처 파일에 사용 |
 | 원본 일치 | 원본 SHA-256·바이트·원시 행 수 불일치 (해시는 파싱과 같은 읽기에서 계산해 해시와 파싱 내용이 같다) |
 | 승인 ID | 원본에 없음, 격리 키, 반경 밖, 정상 인허가 아님, 좌표 없음, 최종수정일자 없음, 제외·미분류 업태 |
-| 공급자 기준 시각 | 시각 없음, 근거 유형이 공급자 근거(`SUPPLIER_PUBLISHED`, `SUPPLIER_CONFIRMATION`)가 아님, 근거 설명 10자 미만 |
-| 시각 순서 | `스냅샷 ≤ 수집 ≤ 승인`이 아님, 승인 시각이 미래, 원본에 스냅샷 이후 수정·갱신된 행이 있음 |
+| 모드 | `mode`가 `SNAPSHOT`·`INITIAL`이 아님. INITIAL인데 `--initial-load`가 없음, `--initial-load`인데 INITIAL이 아님 |
+| 공급자 기준 시각 (SNAPSHOT) | 시각 없음, 근거 유형이 공급자 근거(`SUPPLIER_PUBLISHED`, `SUPPLIER_CONFIRMATION`)가 아님, 근거 설명 10자 미만 |
+| 공급자 기준 시각 (INITIAL) | 시각이 null이 아님, 근거 유형이 `NONE_INITIAL_LOAD`가 아님, 근거 설명 10자 미만 |
+| 시각 순서 | `수집 ≤ 승인`이 아님, 승인 시각이 미래, 원본에 수집 시각 이후 수정·갱신된 행이 있음. SNAPSHOT은 `스냅샷 ≤ 수집`과 원본에 스냅샷 이후 수정·갱신된 행이 없음도 확인 |
 | 승인 확정 | `--approve-manifest-sha256`이 승인 파일 해시와 다름 (승인 뒤 파일이 바뀐 경우) |
 
 - 다운로드·파일 수정·처리 시각이나 파일 내 최대 데이터갱신일자를 스냅샷 시각으로 쓰지 않는다. 도구가 시각을 만들지 않는다.
+  "원본 행 시각 ≤ 수집 시각" 검사는 일관성 검사일 뿐 저장하거나 기준 시각으로 쓰지 않는다.
+- 버전 1 승인 파일(이전 이용조건 문구, `mode` 없음)은 받지 않는다. 실제 승인 파일은 아직 만든 적이 없으므로 호환 기능을 두지 않았다.
 - `approved_by`는 운영자가 적은 문자열이다. 권한을 인증하지 않는다. 승인 근거는 승인 파일 해시를 사용자가 확인하는 절차에 있다.
 - 같은 원본을 다른 승인 파일로 다시 적용하면 거부한다 (이력의 `result_counts.approval.manifest_sha256` 비교). 같은 원본·같은
   승인 파일이면 재처리로 보고 아무것도 바꾸지 않는다.
@@ -281,8 +294,33 @@ $review = 'C:\dev\project\restaurant-source\review\stage8-20261210'
 4. 순서: 운영 DB 백업 → 071 적용·strict 검사 확인 → 서버에서 검증 dry-run → 사용자가 `manifest_sha256`과 건수를 승인 →
    `--execute` → 결과 보고서와 API 조회로 건수 확인.
 
+## 공급자 기준 시각 없는 최초 적재 (8-1)
+
+공급자 기준 시각 조사(2026-12-10) 결과, 공식 페이지·다운로드 응답(Last-Modified·ETag·날짜 파일명 없음)·Open API 어디에도 파일별
+기준 시각이 없었다. 페이지의 "데이터 갱신일"(날짜 단위)은 같은 파일 안의 최대 데이터갱신일자보다 이른 경우가 있어 상한으로도 쓸 수
+없다. 그래서 **음식점·이력이 없는 출처에 한해** 기준 시각 없이 승인 후보만 등록하는 최초 적재를 둔다.
+
+- 승인 파일: `"mode": "INITIAL"`, `"supplier_snapshot": {"at": null, "basis_type": "NONE_INITIAL_LOAD", "basis_reference": ...}`.
+  `build-manifest --initial-load`로 만든다 (스냅샷 인자를 함께 주면 거부). 근거 설명에는 기준 시각 미확인 사실이 들어간다.
+- 실행: `apply --initial-load` (검증 dry-run), `apply --execute --initial-load --approve-manifest-sha256 <해시>` (리허설 DB만).
+  INITIAL 승인 파일은 `--initial-load` 없이, `--initial-load`는 INITIAL 승인 파일 없이 쓰이지 않는다 (둘 다 접속 전 거부).
+- 검증은 SNAPSHOT과 같다 (원본 해시·크기·행 수, 승인 파일 해시, 승인 후보 조건, 최종수정일자 필수, 수집·승인 시각). 스냅샷 시각과
+  행 시각의 비교만 할 수 없어서 빠진다.
+- 트랜잭션: 기존 advisory lock(`pg_try_advisory_xact_lock(740228001)`, 맛집 적재 전체 공통·대기 없음)을 잡은 뒤, 같은
+  트랜잭션 안에서 그 출처의 이력 0건과 음식점 0건을 확인한다 (잠금 밖 사전 조회는 쓰지 않는다). 승인 후보만 `ON CONFLICT` 없는
+  INSERT로 넣고(`VISIBLE`, `source_snapshot_at` NULL), 같은 트랜잭션에서 `import_mode = 'INITIAL'` 이력을 남긴다. 기존 음식점을
+  UPDATE·DELETE하지 않는다. 중간 실패는 전부 롤백한다.
+- 동시 요청: 잠금 중이면 즉시 거부한다. 잠금을 거치지 않은 요청도 음식점 키 UNIQUE 또는 출처별 INITIAL 1건 인덱스에서 실패한다.
+- 출처별 독립: 일반음식점의 INITIAL은 휴게음식점 판단에 영향을 주지 않는다.
+- 같은 원본·같은 승인 파일 재실행: `{"duplicate_file": 1, "import_mode": "INITIAL"}`을 돌려주고 아무것도 쓰지 않는다. 같은 원본을
+  다른 승인 파일로, 또는 다른 원본으로 다시 최초 적재하면 거부한다.
+- **후속 갱신 금지**: INITIAL 이력이 있는 출처에는 공급자 기준 시각이 있는 원본(SNAPSHOT)도 적용하지 않는다. 최초 원본과 새 원본의
+  관계를 확정하는 기준선 절차는 아직 없다 (구현하지 않음, `derived_watermark`·최대 데이터갱신일자 기반 순서 없음).
+
 ### 현재 차단 사항
 
-- 공급자 스냅샷 시각과 그 근거가 없다. 그래서 실제 파일의 승인 파일을 만들 수 없고 적용은 거부된다.
-- 실제 후보 450건의 검수·승인은 하지 않았다 (모두 `N`).
-- 운영 071 미적용, 운영 적용 경로 미활성.
+- 공급자 스냅샷 시각과 그 근거가 없다. 실제 파일은 SNAPSHOT으로 적용할 수 없고, 빈 출처의 INITIAL만 가능하다.
+- INITIAL 뒤 후속 갱신(기준선 확정) 절차가 없다. 최초 적재 뒤 폐업·변경은 반영되지 않는다.
+- 실제 후보 검수·승인은 하지 않았다 (모두 `N`).
+- 운영 071 미적용, 운영 적용 경로 미활성. 071은 이번에 `import_mode`가 추가되어, 이 브랜치의 이전 071을 적용한 DB는 재실행 검증과
+  기동 검사에서 거부된다 (맛집 테이블 재생성 필요, 실제 데이터 없음).

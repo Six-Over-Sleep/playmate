@@ -18,6 +18,7 @@ from tests.seoul_real_source import (
     REST,
     SNAPSHOT,
     EastMetersTransformer,
+    initial_document,
     manifest_document,
     real_id,
     source_row,
@@ -84,7 +85,13 @@ def test_valid_manifest_binds_source_and_metadata(source):
     (lambda d: d["source"].update(file_sha256="A" * 64), "file_sha256"),
     (lambda d: d["source"].update(file_bytes=True), "file_bytes"),
     (lambda d: d["source"].update(collected_at="2026-10-31T09:00:00+09:00"), "collected_at"),
-    (lambda d: d.update(manifest_version=2), "manifest_version"),
+    (lambda d: d.update(manifest_version=1), "manifest_version"),     # 이전 이용조건 표기의 v1은 받지 않는다
+    (lambda d: d.update(manifest_version=3), "manifest_version"),
+    (lambda d: d.pop("mode"), "manifest must have"),
+    (lambda d: d.update(mode="initial"), "mode must be one of"),
+    (lambda d: d.update(mode=None), "mode must be one of"),
+    (lambda d: d["supplier_snapshot"].update(basis_type="NONE_INITIAL_LOAD"), "basis_type"),  # SNAPSHOT에 INITIAL 근거
+    (lambda d: d["source"].update(license="공공누리 제1유형(출처표시)"), "official usage terms"),
     (lambda d: d.update(manifest_version=True), "manifest_version"),
     (lambda d: d.update(extra="x"), "manifest must have"),
     (lambda d: d.update(approved_ids=[real_id(1), real_id(1)]), "duplicate approved IDs"),
@@ -153,9 +160,10 @@ def test_manifest_from_other_file_or_kind_is_refused(tmp_path, source):
 
 @pytest.mark.parametrize(("times", "message"), [
     ({"snapshot": COLLECTED.replace(hour=10)}, "snapshot <= collected_at <= approved_at"),
-    ({"approved_at": COLLECTED.replace(hour=8)}, "snapshot <= collected_at <= approved_at"),
+    ({"approved_at": COLLECTED.replace(hour=8)}, "collected_at <= approved_at"),
+    ({"snapshot": datetime(2026, 9, 1)}, "changed after the stated supplier snapshot"),
     ({"snapshot": datetime(2026, 9, 1), "collected": datetime(2026, 9, 2), "approved_at": datetime(2026, 9, 3)},
-     "changed after the stated supplier snapshot"),
+     "changed after collected_at"),
     ({"approved_at": datetime(2026, 12, 11)}, "in the future"),
 ])
 def test_snapshot_times_must_be_consistent(source, times, message):
@@ -332,3 +340,104 @@ def test_default_apply_is_db_free_verification(tmp_path, source, monkeypatch, ca
 def test_report_path_inside_repository_is_refused(tmp_path, source, no_io, capsys):
     code = real.main(apply_args(source, tmp_path / "m.json", "--report", str(real.ROOT / "report.json")))
     assert code == 2 and "outside the repository" in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------------------------------------- 이용조건·최초 적재
+def test_official_usage_terms_are_recorded_without_kogl_claim(tmp_path, source):
+    # 공식 데이터셋 페이지(OA-16094·OA-16095) '이용허락범위' 표기. 공공누리 유형 표기는 근거가 없다
+    assert real.LICENSE == "이용허락범위 제한 없음" and "공공누리" not in real.LICENSE
+    assert "2026-12-10" in real.LICENSE_BASIS
+    document = manifest_document(source, GENERAL, [real_id(1)])
+    assert document["source"]["license"] == real.LICENSE
+    rest = write_source(tmp_path / "rest.csv", [source_row(1, kind=REST, business_type=CAFE)])
+    summary = real.build_review([(GENERAL, source), (REST, rest)], tmp_path / "review", EastMetersTransformer())
+    assert {item["license"] for item in summary["datasets"].values()} == {real.LICENSE}
+    assert "공공누리" not in (tmp_path / "review" / "review_summary.json").read_text(encoding="utf-8")
+
+
+def test_initial_manifest_states_unverified_snapshot(source):
+    approval = parse(initial_document(source, GENERAL, [real_id(1)]))
+    assert (approval.mode, approval.snapshot_at, approval.snapshot_basis_type) == (
+        "INITIAL", None, "NONE_INITIAL_LOAD")
+    real.verify_manifest(approval, *loaded(source), now=NOW)
+    history = approval.history()
+    assert (history["mode"], history["snapshot_basis_type"]) == ("INITIAL", "NONE_INITIAL_LOAD")
+    assert "미확인" in history["snapshot_basis_reference"]
+
+
+@pytest.mark.parametrize(("change", "message"), [
+    (lambda d: d["supplier_snapshot"].update(at="2026-10-30 06:00:00"), "supplier_snapshot.at = null"),
+    (lambda d: d["supplier_snapshot"].update(basis_type="SUPPLIER_CONFIRMATION"), "NONE_INITIAL_LOAD"),
+    (lambda d: d["supplier_snapshot"].update(basis_type="DOWNLOAD_TIME"), "NONE_INITIAL_LOAD"),
+    (lambda d: d["supplier_snapshot"].update(basis_reference=""), "basis_reference"),
+    (lambda d: d["review"].update(approved_by=""), "approved_by"),
+    (lambda d: d["source"].update(file_sha256="A" * 64), "file_sha256"),
+    (lambda d: d["source"].update(license="공공누리 제1유형(출처표시)"), "official usage terms"),
+])
+def test_initial_manifest_structure_is_strict(source, change, message):
+    document = initial_document(source, GENERAL, [real_id(1)])
+    change(document)
+    with pytest.raises(real.ManifestError, match=message):
+        parse(document)
+
+
+@pytest.mark.parametrize(("approved", "times", "message"), [
+    ([real_id(3)], {}, "outside_1km"),
+    ([real_id(5)], {}, "business_type_review"),
+    ([real_id(7)], {}, "missing_modified_at|business_type"),
+    ([real_id(1)], {"approved_at": COLLECTED.replace(hour=8)}, "collected_at <= approved_at"),
+    ([real_id(1)], {"collected": datetime(2026, 9, 2), "approved_at": datetime(2026, 9, 3)},
+     "changed after collected_at"),
+    ([real_id(1)], {"approved_at": datetime(2026, 12, 11)}, "in the future"),
+])
+def test_initial_manifest_keeps_candidate_and_time_checks(source, approved, times, message):
+    # 스냅샷 시각과 행 시각 비교만 빠지고, 후보 조건·수집/승인 시각·행 수정 시각 검증은 그대로다
+    approval = parse(initial_document(source, GENERAL, approved, **times))
+    with pytest.raises(real.ManifestError, match=message):
+        real.verify_manifest(approval, *loaded(source), now=NOW)
+
+
+@pytest.mark.parametrize(("initial_manifest", "flag"), [(True, False), (False, True)])
+def test_initial_mode_and_flag_must_match_before_connecting(tmp_path, source, monkeypatch, capsys,
+                                                            initial_manifest, flag):
+    monkeypatch.setattr(real, "connect_local_test_db", lambda *a: pytest.fail("must not connect"))
+    monkeypatch.setattr(real, "make_transformer", EastMetersTransformer)
+    build = initial_document if initial_manifest else manifest_document
+    manifest, digest = write_manifest(tmp_path / "m.json", build(source, GENERAL, [real_id(1)]))
+    extra = ["--initial-load"] if flag else []
+    for execute in ([], ["--execute", "--approve-manifest-sha256", digest]):
+        assert real.main(apply_args(source, manifest, *execute, *extra), environ={ENV: REHEARSAL}) == 2
+        assert "--initial-load" in capsys.readouterr().err
+
+
+def test_initial_dry_run_is_db_free_and_reports_unverified_snapshot(tmp_path, source, monkeypatch, capsys):
+    monkeypatch.setattr(real, "connect_local_test_db", lambda *a: pytest.fail("dry-run must not connect"))
+    monkeypatch.setattr(real, "make_transformer", EastMetersTransformer)
+    manifest, digest = write_manifest(tmp_path / "m.json", initial_document(source, GENERAL, [real_id(1)]))
+    assert real.main(apply_args(source, manifest, "--initial-load"), environ={}) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert (result["status"], result["db_connection"], result["mode"]) == ("verified", False, "INITIAL")
+    assert (result["supplier_snapshot"], result["manifest_sha256"]) == ("unverified", digest)
+    assert "--initial-load" in result["next"]
+
+
+def test_build_initial_manifest(tmp_path, source):
+    sha = prep.read_source(source, GENERAL).sha256
+    reviewed = reviewed_csv(tmp_path / "reviewed.csv", [(GENERAL, real_id(1), sha, "Y")])
+    common = dict(kind=GENERAL, source_path=source, reviewed_path=reviewed, collected_at="2026-10-31 09:00:00",
+                  approved_by="검수자", approved_at="2026-11-01 18:00:00", transformer=EastMetersTransformer(),
+                  now=NOW)
+    approval = real.build_manifest(out_path=tmp_path / "initial.json", snapshot_at=None, basis_type=None,
+                                   basis_reference=None, initial_load=True, **common)
+    assert (approval.mode, approval.snapshot_at, approval.approved_ids) == ("INITIAL", None, {real_id(1)})
+    document = json.loads((tmp_path / "initial.json").read_text(encoding="utf-8"))
+    assert document["supplier_snapshot"] == {"at": None, "basis_type": "NONE_INITIAL_LOAD",
+                                             "basis_reference": real.INITIAL_BASIS_REFERENCE}
+    # 최초 적재에 스냅샷 시각을 섞거나, 일반 적재에서 시각을 빼면 만들지 않는다
+    with pytest.raises(real.ManifestError, match="does not take supplier snapshot"):
+        real.build_manifest(out_path=tmp_path / "x.json", snapshot_at="2026-10-30 06:00:00", basis_type=None,
+                            basis_reference=None, initial_load=True, **common)
+    with pytest.raises(real.ManifestError, match="--initial-load for an empty source"):
+        real.build_manifest(out_path=tmp_path / "y.json", snapshot_at=None, basis_type="SUPPLIER_PUBLISHED",
+                            basis_reference="공식 데이터셋 페이지 표기", **common)
+    assert not (tmp_path / "x.json").exists() and not (tmp_path / "y.json").exists()

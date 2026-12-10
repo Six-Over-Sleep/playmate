@@ -62,11 +62,13 @@ BASIS = "서울시 열린데이터광장 담당자 회신 (테스트 합성)"
 
 
 def manifest_document(path: Path, kind, approved, *, snapshot=SNAPSHOT, collected=COLLECTED, approved_at=APPROVED,
-                      basis_type="SUPPLIER_CONFIRMATION", basis_reference=BASIS, approved_by="테스트 검수자"):
+                      basis_type="SUPPLIER_CONFIRMATION", basis_reference=BASIS, approved_by="테스트 검수자",
+                      mode="SNAPSHOT"):
     data = path.read_bytes()
     rows = sum(1 for _ in csv.reader(data.decode("cp949", errors="surrogateescape").splitlines())) - 1
     return {
         "manifest_version": real.MANIFEST_VERSION,
+        "mode": mode,
         "source": {**real.DATASETS[kind], "source_kind": kind, "license": real.LICENSE,
                    "file_sha256": hashlib.sha256(data).hexdigest(), "file_bytes": len(data), "input_rows": rows,
                    "collected_at": collected.strftime(TIME)},
@@ -87,3 +89,10 @@ def later(days):
     """기준 시각들을 days일 뒤로 옮긴 (스냅샷, 수집, 승인) 묶음."""
     shift = timedelta(days=days)
     return {"snapshot": SNAPSHOT + shift, "collected": COLLECTED + shift, "approved_at": APPROVED + shift}
+
+
+def initial_document(path: Path, kind, approved, *, collected=COLLECTED, approved_at=APPROVED):
+    """공급자 스냅샷 시각 없는 INITIAL 승인 자료 (빈 출처 최초 적재 전용)."""
+    return manifest_document(path, kind, approved, snapshot=None, collected=collected, approved_at=approved_at,
+                             basis_type=real.INITIAL_BASIS_TYPE, basis_reference=real.INITIAL_BASIS_REFERENCE,
+                             mode="INITIAL")

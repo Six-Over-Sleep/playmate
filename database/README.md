@@ -110,3 +110,10 @@ API
 - `notifications`: Backend 계정 INSERT, Bot 계정 SELECT·UPDATE 권한
 - `recruit_discord_channels`: Bot 계정 SELECT·INSERT·UPDATE 권한
 - 예전 구조의 `discord_category_id`, `discord_voice_channel_id`, `recruits.discord_channel_id`, `recruits.discord_channel_status`를 정리할 시점 (이번 SQL에서는 삭제하지 않음)
+
+## 웹 게시판 알림 (#231)
+
+- 기존 `user_notifications`, `notification_preferences` 재사용. 035 생성 및 059 업적 통합 이후 구조를 기준으로 함. 신규 테이블 및 마이그레이션 없음.
+- `notifications`는 기존 Discord DM 큐로 유지함.
+- 읽기 전용 스키마 검증: `database/scripts/verify_web_notification_schema.sql` (전체 실행 후 TOTAL 확인).
+- 설계 및 ERD: [웹 알림 DB 계약](../docs/WEB_NOTIFICATION_DB_DESIGN.md).

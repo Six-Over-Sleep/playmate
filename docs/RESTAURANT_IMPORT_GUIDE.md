@@ -247,8 +247,9 @@ $review = 'C:\dev\project\restaurant-source\review\stage8-20261210'
    uv run --locked --no-sync --with pyproj==3.8.0 python -m database.scripts.import_seoul_restaurants apply --source-kind SEOUL_GENERAL --source <원본 CSV> --manifest <승인 파일.json>
    ```
 
-5. **적용** (`apply --execute --approve-manifest-sha256 <사용자가 승인한 해시>`): 현재는 `PLAYMATE_LOCAL_TEST_DB_URL`이
-   `127.0.0.1:55432/restaurant_080_rehearsal_test_<8자리 hex>`일 때만 쓴다. `--target production`은 입력을 읽기 전에 거부한다.
+5. **적용** (`apply --execute --approve-manifest-sha256 <사용자가 승인한 해시>`): 기본 대상(`--target rehearsal`)은
+   `PLAYMATE_LOCAL_TEST_DB_URL`이 `127.0.0.1:55432/restaurant_080_rehearsal_test_<8자리 hex>`일 때만 쓴다. 운영 대상은 INITIAL만
+   받으며 절차는 아래 "운영 최초 적재 (9)"를 따른다.
    `--report <저장소 밖 경로>`를 주면 결과(성공·중단)를 JSON으로 남긴다 (새 파일만).
 
 ### 승인 파일 검증 (모두 DB 접속 전)
@@ -281,18 +282,9 @@ $review = 'C:\dev\project\restaurant-source\review\stage8-20261210'
 - 같은 시각 내용 충돌·같은 시각 폐업 근거 충돌은 키를 모두 모은 뒤 파일 전체를 중단한다. 출력·`--report`에 `restaurant_id`·
   `source_record_id`·사유만 남긴다 (행 내용·접속 정보 없음). 중단된 적재는 이력에 남지 않으므로 이 보고서로 확인한다.
 
-### 운영 적용 (미활성, 사용자 승인 필요)
+### 운영 적용
 
-운영 대상 쓰기는 코드에 없다. 활성화는 사용자 승인 뒤 별도 변경으로 하며, 현재 배포 구조(백엔드 EC2, SSM 배포, `DB_*` 환경변수,
-`DB_SSLMODE=require`, 공용 DB 신뢰 IP 허용 목록)를 기준으로 다음을 제안한다.
-
-1. 실행 위치: 신뢰 IP인 백엔드 서버에서 운영자가 SSM 세션으로 직접 실행한다. 배포 workflow에는 넣지 않는다.
-2. 접속 대상: 임의 DSN을 받지 않는다. 서버의 기존 `DB_*` 값을 읽고 SSL을 요구하며, `--confirm-target <DB 이름>`이 일치해야
-   하고 접속 뒤 `current_database()`를 다시 확인한다. PGSERVICE 등 libpq 우회 설정은 거부한다. 접속 문자열·비밀번호는 출력하지 않는다.
-3. 권한: 앱 역할과 분리한 적재 전용 역할 (`restaurants` SELECT·INSERT·UPDATE, `restaurant_import_runs` SELECT·INSERT,
-   `restaurant_categories` SELECT, DELETE 없음).
-4. 순서: 운영 DB 백업 → 071 적용·strict 검사 확인 → 서버에서 검증 dry-run → 사용자가 `manifest_sha256`과 건수를 승인 →
-   `--execute` → 결과 보고서와 API 조회로 건수 확인.
+9단계에서 INITIAL 최초 적재만 열었다. 아래 "운영 최초 적재 (9)"를 따른다. 운영 SNAPSHOT 갱신·기준선 전환·강제 실행은 없다.
 
 ## 공급자 기준 시각 없는 최초 적재 (8-1)
 
@@ -302,7 +294,8 @@ $review = 'C:\dev\project\restaurant-source\review\stage8-20261210'
 
 - 승인 파일: `"mode": "INITIAL"`, `"supplier_snapshot": {"at": null, "basis_type": "NONE_INITIAL_LOAD", "basis_reference": ...}`.
   `build-manifest --initial-load`로 만든다 (스냅샷 인자를 함께 주면 거부). 근거 설명에는 기준 시각 미확인 사실이 들어간다.
-- 실행: `apply --initial-load` (검증 dry-run), `apply --execute --initial-load --approve-manifest-sha256 <해시>` (리허설 DB만).
+- 실행: `apply --initial-load` (검증 dry-run), `apply --execute --initial-load --approve-manifest-sha256 <해시>` (리허설 DB).
+  운영 DB는 "운영 최초 적재 (9)"의 `--target production` 절차로만 한다.
   INITIAL 승인 파일은 `--initial-load` 없이, `--initial-load`는 INITIAL 승인 파일 없이 쓰이지 않는다 (둘 다 접속 전 거부).
 - 검증은 SNAPSHOT과 같다 (원본 해시·크기·행 수, 승인 파일 해시, 승인 후보 조건, 최종수정일자 필수, 수집·승인 시각). 스냅샷 시각과
   행 시각의 비교만 할 수 없어서 빠진다.
@@ -321,6 +314,163 @@ $review = 'C:\dev\project\restaurant-source\review\stage8-20261210'
 
 - 공급자 스냅샷 시각과 그 근거가 없다. 실제 파일은 SNAPSHOT으로 적용할 수 없고, 빈 출처의 INITIAL만 가능하다.
 - INITIAL 뒤 후속 갱신(기준선 확정) 절차가 없다. 최초 적재 뒤 폐업·변경은 반영되지 않는다.
-- 실제 후보 검수·승인은 하지 않았다 (모두 `N`).
-- 운영 071 미적용, 운영 적용 경로 미활성. 071은 이번에 `import_mode`가 추가되어, 이 브랜치의 이전 071을 적용한 DB는 재실행 검증과
-  기동 검사에서 거부된다 (맛집 테이블 재생성 필요, 실제 데이터 없음).
+- 공개 승인 373건(일반 292, 휴게 81)은 8-2단계에서 확정했고 로컬 리허설 DB에서만 적재했다 (운영 미적재).
+- 운영 071 미적용. 운영 적재 역할 미생성. 운영 적재는 아래 9단계 절차와 사용자 별도 승인이 필요하다.
+  071은 `import_mode`가 추가된 최종본이어야 하며, 이전 071을 적용한 DB는 기동 검사와 운영 사전 검사에서 거부된다.
+
+## 운영 최초 적재 (9)
+
+운영 DB에는 **INITIAL 최초 적재만** 한다. 새 적재 업무 로직은 없다. `apply --target production`은 리허설과 같은
+`verified_input`(원본·승인 파일 검증)과 `write_reviewed` → `restaurant_import_core.apply_initial_transaction`을 쓰고,
+그 앞에 `restaurant_import_production`의 접속 대상·역할·권한·071 검사만 더한다. 리허설·fixture 경로와 안전장치는 바뀌지 않았다.
+
+### 명령
+
+| 단계 | 명령 (저장소 루트, `uv run --locked --no-sync --with pyproj==3.8.0 python -m database.scripts.import_seoul_restaurants` 생략) | DB |
+|---|---|---|
+| dry-run | `apply --target production --initial-load --source-kind <출처> --source <원본> --manifest <승인 파일>` | 접속 안 함 |
+| 사전 점검 | 위 + `--preflight --confirm-database playmate [--report <경로>]` | 읽기 전용 접속 |
+| 적재 | 위 + `--execute --confirm-database playmate --approve-manifest-sha256 <해시> --report <저장소 밖 새 파일>` | INITIAL 쓰기 |
+
+- 운영 대상에는 `--initial-load`와 INITIAL 승인 파일이 필수다. SNAPSHOT 승인 파일은 dry-run부터 거부한다.
+- `--execute`에는 `--confirm-database playmate`, `--approve-manifest-sha256`, `--report`가 모두 필요하다. `--execute`와
+  `--preflight`는 함께 쓸 수 없다. `--preflight`·`--confirm-database`는 리허설 대상에서 거부한다.
+- 사전 점검은 출처 상태가 비어 있을 때만 `preflight_ok`(exit 0)이다. 이미 INITIAL 이력이 있거나 음식점·이력이 있으면
+  `preflight_not_ready`(exit 1)이다.
+- 결과: `applied`(exit 0) 또는 `duplicate_file`(같은 원본·같은 승인 파일 재실행, 쓰기 없음). 트랜잭션 중단은 `aborted`(exit 1)이고
+  `--report`에 남는다. 접속 전·사전 검사 거부는 `refused`(exit 2, 표준 오류)이며 아무것도 쓰지 않는다.
+- 접속 대상·역할을 바꾸는 옵션(`--host`·`--port`·`--dsn`·`--user`·`--force` 등)은 없다.
+
+### 접속 대상 검증과 한계
+
+- 고정 정책(코드): `127.0.0.1:5432`, DB `playmate`, 역할 `playmate_restaurant_loader`, `sslmode=require`, `gssencmode=disable`.
+  주소·포트·DB·역할은 비밀값이 아니므로 코드에 고정했다. 사용자 입력 DSN, `DB_*`·`PLAYMATE_LOCAL_TEST_DB_URL`은 읽지 않는다.
+  `hostaddr`를 직접 주어 이름 해석의 영향을 없앤다.
+- 비밀번호만 `PLAYMATE_RESTAURANT_LOADER_PASSWORD` 또는 대화형 입력(화면 표시 없음)으로 받는다. 출력·보고서에 넣지 않는다.
+- `PG`로 시작하는 환경변수가 하나라도 있으면 입력 파일을 읽기 전에 거부한다 (`PGHOST`·`PGHOSTADDR`·`PGSERVICE`·`PGOPTIONS`·
+  `PGSSLMODE` 등이 대상·인증·세션을 바꿀 수 있다). 이름만 출력하고 값은 출력하지 않는다.
+- 접속 뒤 확인: 실제 TCP 상대(`getpeername`)가 `127.0.0.1:5432`, `current_database()` = `playmate`,
+  `current_user`·`session_user` = 적재 역할, `inet_server_port()` = 5432, PostgreSQL 주 버전 18, `pg_stat_ssl`과 드라이버 기준 SSL 사용.
+  하나라도 다르면 연결을 닫고 거부한다. 접속 실패는 "SSL 연결 불가·인증 실패·DB 또는 역할 없음·서버 응답 없음"으로만 분류해
+  보여 주고 드라이버 원문(주소·계정)을 출력하지 않는다.
+- **한계**: 루프백 주소·포트·DB 이름·역할 이름은 "실행한 서버의 그 DB"를 가리킬 뿐, 그 서버가 운영 EC2라는 것을 인증하지 않는다.
+  `sslmode=require`는 암호화만 하고 서버 인증서를 검증하지 않는다(루프백 전제). 그래서 **실행은 운영 EC2에 대한 승인된 SSM
+  세션 안에서만** 한다는 절차가 운영 위치를 보장한다. 이를 우회하는 편의 옵션은 두지 않는다.
+
+### 적재 전용 역할과 최소 권한
+
+앱 역할(`playmate_app`)과 분리한 `playmate_restaurant_loader`를 쓴다. 역할은 이번 단계에서 만들지 않았다. DBA가 071 적용 뒤
+관리자 역할로 만든다. 비밀번호는 문서·코드·명령 기록에 남기지 않는다.
+
+```sql
+-- psql 관리자 세션에서 (비밀번호는 \password로 입력, 명령 기록에 남지 않게)
+CREATE ROLE playmate_restaurant_loader LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+    NOINHERIT CONNECTION LIMIT 2 VALID UNTIL '<적재 예정일 다음 날>';
+\password playmate_restaurant_loader
+GRANT CONNECT ON DATABASE playmate TO playmate_restaurant_loader;
+GRANT USAGE ON SCHEMA public TO playmate_restaurant_loader;
+GRANT SELECT ON public.restaurants, public.restaurant_import_runs, public.restaurant_categories TO playmate_restaurant_loader;
+GRANT INSERT (source_kind, source_record_id, category_code, name, road_address, lot_address, latitude, longitude, distance_m, walk_minutes, business_status, verification_result, closed_date, source_status_code, source_detail_status_code, visibility, source_modified_at, source_updated_at, source_snapshot_at, source_collected_at, source_content_sha256) ON public.restaurants TO playmate_restaurant_loader;
+GRANT INSERT (source_kind, source_sha256, import_mode, source_snapshot_at, source_collected_at, input_rows, result_counts) ON public.restaurant_import_runs TO playmate_restaurant_loader;
+```
+
+| 권한 | 근거 (코드) |
+|---|---|
+| DB CONNECT, `public` USAGE | 접속, 표 접근 |
+| `restaurants`·`restaurant_import_runs`·`restaurant_categories` SELECT | 잠금 뒤 빈 출처 확인(`check_initial`), 카테고리 8종(`_check_schema`) |
+| `restaurants` INSERT (적재 21개 컬럼만) | `write_initial_inserts` (`COLUMNS`). ID·가격·메뉴·영업시간·생성/수정 시각은 기본값 |
+| `restaurant_import_runs` INSERT (7개 컬럼만) | `write_history`. `applied_at`은 기본값 |
+| advisory lock | `pg_try_advisory_xact_lock`은 PUBLIC 실행 함수라 추가 권한 없음 |
+| identity 시퀀스 | 추가 권한 없음 (IDENTITY 기본값은 표 INSERT 권한으로 동작, 로컬 비슈퍼유저 역할로 확인) |
+
+주지 않는 권한: DELETE, UPDATE(표·컬럼), TRUNCATE, REFERENCES, TRIGGER, MAINTAIN, DDL·스키마/DB CREATE, 다른 표 쓰기,
+적재에 쓰지 않는 컬럼 INSERT, 시퀀스 UPDATE, SUPERUSER·CREATEROLE·CREATEDB·REPLICATION·BYPASSRLS, 다른 역할 소속.
+사전 검사(`--preflight`와 `--execute` 직전, 읽기 전용 트랜잭션)는 이 목록을 실제 연결에서 확인하고, 필요한 권한이 없거나 그 밖의
+권한이 하나라도 있으면 쓰기 전에 거부한다 (`has_*_privilege`라 소유·상속·`pg_write_all_data`도 포함).
+`PUBLIC`의 DB CONNECT를 회수하는 변경은 앱 역할에 영향을 줄 수 있어 이 절차에 넣지 않았다. 함수 실행 권한은 검사하지 않는다.
+
+**자격증명 전달·폐기**: 비밀번호는 DBA가 생성해 SSM 세션 안에서 `read -rs PLAYMATE_RESTAURANT_LOADER_PASSWORD; export ...`로만
+입력하거나 대화형 입력을 쓴다 (채팅·이슈·PR·Parameter Store 평문 금지). 적재가 끝나면 `unset`하고,
+`ALTER ROLE playmate_restaurant_loader NOLOGIN;` 뒤 다음 적재 계획이 없으면 `REVOKE`·`DROP ROLE`한다. `VALID UNTIL`로 만료를 걸어 둔다.
+
+### 운영 스키마 사전 검사
+
+`information_schema`는 권한으로 걸러지므로 `pg_catalog`로 본다. 판정은 `schema_check`의 071 함수를 재사용한다.
+맛집 5개 표 존재, `restaurants` 적재 컬럼과 `restaurant_import_runs` 이력 컬럼, 출처 복합 UNIQUE, 파일 PK·스냅샷 UNIQUE·`import_mode`
+CHECK·INITIAL 부분 UNIQUE 인덱스(이전 071 거부), 공개 거리 CHECK, `category_code` 외래키, 음식 종류 8종. 트랜잭션 안의 기존
+`_check_schema`도 그대로 실행된다. 운영에서 `PLAYMATE_SCHEMA_CHECK=off`를 쓰지 않는다 (앱 기동 strict 검사와 별개).
+
+### 부분 성공과 재시도
+
+- 두 출처는 각각 별도 명령·트랜잭션이다. 출처 하나의 중간 실패는 그 출처 전체가 롤백된다 (음식점·이력 0건).
+- 일반음식점만 성공하고 휴게음식점이 실패하면 **부분 성공**으로 보고한다. 성공한 출처의 데이터는 지우지 않는다.
+- 실패한 출처는 원인(보고서·표준 오류)을 해결한 뒤 같은 원본·같은 승인 파일로 `--preflight` → `--execute`를 다시 한다.
+  그 출처에 이력이 없으면 처음부터 적재된다. 성공한 출처를 다시 실행하면 `duplicate_file`이며 아무것도 쓰지 않는다.
+- 다른 승인 파일·다른 원본으로 다시 최초 적재하는 것은 거부된다. 승인 목록을 바꿔야 하면 새 검수·승인 절차가 필요하다.
+- COMMIT 응답이 유실되면 결과를 추측하지 말고 `--preflight`로 출처 상태(INITIAL 이력 유무)를 먼저 확인한다.
+
+### 원본·승인 파일 전달 (제안, AWS 권한·버킷 미확인)
+
+| 파일 | 바이트 | SHA-256 |
+|---|---|---|
+| 일반음식점 원본 `public-data\서울시 일반음식점 인허가 정보.csv` | 224,585,313 | `229fe933c3369f50e483dd998d25fe493fd1c18df79a998faa5db55f9abcc731` |
+| 휴게음식점 원본 `public-data-20261210\서울시 휴게음식점 인허가 정보 (OA-16095, 2026-12-10 12시02분 KST 다운로드).csv` | 64,500,301 | `a5a5b0d9d8b5ac79119595120d22aa56620dcab0558e7fafed4860a0b1fd4805` |
+| 일반음식점 승인 파일 `manifest_SEOUL_GENERAL_initial.json` (292건) | 9,725 | `1338814d5a2c5579f53715a29d906c61793c4a0e5eabeb4d6989d35f8fbd664f` |
+| 휴게음식점 승인 파일 `manifest_SEOUL_REST_initial.json` (81건) | 3,391 | `5be09196665810b587feac8fe5661a3f7b6f629886a3a4ff456fcf494141db87` |
+
+- 주의: `public-data`의 휴게음식점 CSV(2026-12-09 파일)는 해시가 달라 승인 파일과 맞지 않는다 (dry-run이 거부함). 위 표의 파일만 보낸다.
+- 원본·승인 파일은 Git에 넣지 않는다. 공개 URL·무인증 공유를 쓰지 않는다.
+- 권장: 기존 계정의 **비공개 S3 버킷 임시 접두어**(퍼블릭 액세스 차단, SSE 암호화)에 운영자가 올리고, EC2 인스턴스 역할에 그 접두어의
+  `s3:GetObject`만 임시로 허용해 SSM 세션에서 `aws s3 cp`로 받는다. 버킷·IAM 권한이 없으면 만들기 전에 팀장 승인을 받는다
+  (이번에 만들지 않았다). 대안: SSM Session Manager 포트 포워딩 + `scp`는 SSH 설정이 필요해 기존 구조와 다르므로 우선하지 않는다.
+- EC2 보관 위치: `/var/tmp/playmate-restaurant-import/` (소유자 전용 `0700`, 파일 `0600`). 받은 뒤 `sha256sum`으로 위 표와 대조하고,
+  다르면 진행하지 않는다. 적재·결과 확인 뒤 EC2 사본과 S3 임시 객체를 지우고 임시 IAM 권한을 회수한다.
+
+### 실행 환경과 자원
+
+- 적재 의존성: 프로젝트 잠금 의존성(psycopg2 등) + 임시 `pyproj==3.8.0` (`uv run --with`, 프로젝트 venv·`uv.lock` 변경 없음).
+  EC2에 `uv`가 있는지, PyPI 접근(또는 미리 받은 휠)이 가능한지 사전에 확인한다. 확인 명령:
+  `uv run --locked --no-sync --with pyproj==3.8.0 python -c "import pyproj; print(pyproj.__version__, pyproj.proj_version_str)"`.
+- 로컬 측정 (Windows 11, Python 3.13, DB 무접속 운영 dry-run, 2026-12-10): 일반음식점 **22.8초·최대 작업 메모리 681 MiB**,
+  휴게음식점 **5.9초·223 MiB**. 출처는 한 번에 하나만 실행하므로 동시 사용량은 출처별 최대값이다. Linux 값은 다를 수 있다.
+  `--execute`는 같은 파싱 뒤 373건 이하 INSERT만 더한다.
+- 운영 측정: EC2에서 dry-run을 `/usr/bin/time -v`로 감싸 `Maximum resident set size`·`Elapsed`를 기록한다.
+- 사전 조건 (하나라도 미달이면 진행하지 않음): `free -m`의 available ≥ **1.5 GiB** (측정 최대값의 2배 이상), 원본 보관 위치와
+  uv 캐시가 있는 파일 시스템의 여유 ≥ **1 GiB** (`df -h`), 뉴스·채용 수집 등 다른 배치가 실행 중이 아님, 부하가 낮은 시간대.
+
+### 배포·실행 순서 (팀장 검수 후 확정)
+
+1. 최종 PR 검수와 배포 일정 합의 (적재 시간대, 담당자, 롤백 담당).
+2. SSM 세션에서 실제 운영 DB 대상과 백업 상태 재확인 (`playmate-db-backup.timer` 최근 성공).
+3. 다른 팀원의 마이그레이션 번호 충돌 재확인 (`database/sql`에 다른 071 없음).
+4. 운영 백업 생성(`pg_dump -Fc`)과 복구 절차 확인 (복원 대상 이름·담당자).
+5. 최종 071 적용 (관리자 역할). 이 브랜치의 이전 071이 적용되지 않았음을 먼저 확인한다.
+6. 스키마·권한 검증: 적재 역할 생성·권한 SQL, 앱 기동 검사와 같은 `schema_check`.
+7. 승인 원본·승인 파일 전송 (위 표, SHA-256 대조).
+8. 서버 자원 확인 (메모리·디스크·다른 배치).
+9. 운영 dry-run (`--target production --initial-load`, DB 무접속). 출력의 `manifest_sha256`·`source_sha256`·`approved_count` 확인.
+10. `--preflight --confirm-database playmate`로 대상·역할·권한·071·빈 출처(`ready_for_initial_load`) 확인.
+11. 사용자 별도 승인: 출처별 승인 파일 해시와 건수(292·81).
+12. 운영 INITIAL 실행 (출처별 `--execute`, 보고서 파일 각각).
+13. 출처별 결과 확인 (`inserted` 292·81, 이력 `INITIAL` 각 1건, `source_snapshot_at` NULL). 부분 성공이면 위 재시도 절차.
+14. main 배포와 서비스 기동 확인 (strict 기동 검사 통과).
+15. `/health/db`·`/health/schema` 확인.
+16. 실제 API(목록·상세·후기·스크랩)와 Frontend E2E 확인.
+17. 임시 자격증명(`NOLOGIN`·`unset`)과 전송 파일·S3 임시 객체·임시 IAM 권한 정리.
+
+- **071은 main 배포 전에 적용**해야 한다. 운영 기동 검사(strict)가 071 구조를 요구하므로, 순서를 바꾸면 기동이 막힌다.
+  071만 적용된 상태의 기존 운영 앱은 맛집 표를 읽지 않으므로 영향이 없다.
+- **적재 코드의 버전**: 배포 workflow는 `backend/**` 변경만 감지하고 `/opt/playmate`는 배포된 커밋 기준이다. 12단계를 14단계 전에
+  하면 `/opt/playmate`에는 적재 코드가 없을 수 있다. 이 경우 **병합된 main 커밋**을 `/var/tmp/playmate-restaurant-import/code-<sha>`에
+  `git archive`로 따로 풀어 실행하고 보고서에 커밋 SHA를 적는다 (기능 브랜치 코드로 실행하지 않는다). 다른 선택지는 14단계(배포) 뒤
+  `/opt/playmate`에서 적재하는 것이며, 그동안 맛집 목록은 빈 상태로 응답한다. 어느 쪽을 쓸지 팀장이 정한다.
+
+### 로컬에서 검증한 것과 운영에서 확인할 것
+
+| 로컬 검증 완료 (일회용 DB·일회용 비슈퍼유저 역할) | 운영에서만 확인 가능 |
+|---|---|
+| 문서의 권한 SQL만 준 역할로 INITIAL 적재 성공, 기존 코어 정책(빈 출처·재처리·다른 승인 파일 거부·롤백) 동일 | EC2의 실제 연결(루프백 5432·SSL·`playmate`) 성공 |
+| 그 역할의 DELETE·UPDATE·TRUNCATE·가격 컬럼 INSERT·다른 표 쓰기·DDL·setval 실패 | 운영 `playmate_restaurant_loader` 생성과 권한 |
+| 권한 과다·부족 15종·슈퍼유저·071 미적용/이전 구조·카테고리·외래키 누락 거부 | 최종 071 적용 결과와 `schema_check` |
+| 리허설 컨테이너(55432·SSL 꺼짐)가 운영 대상으로 인정되지 않음, SSL 미지원 서버 접속 거부 | EC2 자원, uv·pyproj 설치, 파일 전송 |
+| 실제 원본 두 개의 운영 dry-run (해시·건수·시간·메모리) | 운영 적재 결과·API·Frontend |

@@ -289,13 +289,19 @@ def apply_args(source, manifest, *extra):
     return ["apply", "--source-kind", GENERAL, "--source", str(source), "--manifest", str(manifest), *extra]
 
 
-@pytest.mark.parametrize("extra", [["--target", "production"], ["--execute", "--target", "production"],
-                                   ["--execute", "--target", "production", "--approve-manifest-sha256", "a" * 64]])
-def test_production_target_is_refused_before_reading_or_connecting(tmp_path, no_io, capsys, extra):
+@pytest.mark.parametrize(("extra", "message"), [
+    (["--target", "production"], "accepts only an INITIAL manifest"),
+    (["--execute", "--target", "production"], "--report"),
+    (["--execute", "--target", "production", "--approve-manifest-sha256", "a" * 64], "--report"),
+])
+def test_incomplete_production_request_is_refused_before_reading_or_connecting(tmp_path, no_io, capsys, extra,
+                                                                              message):
+    """운영 대상은 9단계에서 INITIAL 전용으로 열렸다. 필수 플래그가 빠지면 입력을 읽거나 접속하기 전에 거부한다
+    (자세한 운영 경로 검사는 test_restaurant_import_production_228.py)."""
     environ = {ENV: "postgresql://u:p@db.example.com:5432/playmate"}
     assert real.main(apply_args(tmp_path / "x.csv", tmp_path / "m.json", *extra), environ=environ) == 2
     err = capsys.readouterr().err
-    assert "production apply is disabled" in err and "db.example.com" not in err
+    assert message in err and "db.example.com" not in err
 
 
 @pytest.mark.parametrize(("extra", "environ", "message"), [

@@ -8,8 +8,12 @@ review          DB-free: parse both CSVs, write UTF-8 BOM review lists outside t
 build-manifest  DB-free: turn a reviewed candidate list plus supplier snapshot evidence into an approval manifest
                 (mode SNAPSHOT), or with --initial-load into an INITIAL manifest without a supplier snapshot time.
 apply           Validates the source file against the manifest. Without --execute it never connects (dry-run).
-                --execute writes only to a local rehearsal database; the production target is disabled in code.
+                --execute writes to a local rehearsal database (default --target rehearsal).
                 An INITIAL manifest is accepted only with --initial-load, and --initial-load only with one.
+                --target production (stage 9) accepts only INITIAL manifests: DB-free dry-run by default,
+                --preflight for read-only target/role/privilege/schema checks, --execute for the INITIAL load
+                (also needs --confirm-database playmate, --approve-manifest-sha256 and --report). The target is
+                fixed in restaurant_import_production; there is no option to change it and no SNAPSHOT or force.
 
 Every check that does not need the database runs before connecting. Database writes reuse
 restaurant_import_core (the same transaction, freshness, quarantine and closure policy as the fixture tests).
@@ -20,6 +24,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import re
 import sys
 from collections import Counter
@@ -53,6 +58,12 @@ from database.scripts.restaurant_import_core import (
     apply_transaction,
     validate_source,
 )
+from database.scripts.restaurant_import_production import (
+    PRODUCTION_TARGET,
+    check_production_database,
+    connect_production,
+    refuse_libpq_environment,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 DATASETS = {
@@ -80,9 +91,8 @@ INITIAL_BASIS_REFERENCE = ("공급자 스냅샷 기준 시각 미확인 (공식 
                            "음식점·적재 이력이 없는 출처의 최초 적재 전용")
 REHEARSAL_DATABASE = re.compile(r"restaurant_080_rehearsal_test_[0-9a-f]{8}")
 REHEARSAL_TARGET = ("127.0.0.1", "55432")
-# Production writes need a separate, user-approved change (connection policy, role, backup). See the guide.
-PRODUCTION_DISABLED = ("production apply is disabled in this version; it needs explicit user approval and a "
-                       "reviewed change that adds the production connection policy (see RESTAURANT_IMPORT_GUIDE.md)")
+# Production (stage 9): INITIAL only. SNAPSHOT updates, baseline changes and forced runs are not supported there.
+PRODUCTION_INITIAL_ONLY = "the production target accepts only an INITIAL manifest with --initial-load"
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}")
 TEXT_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
@@ -345,36 +355,118 @@ def check_mode(approval: Approval, initial_load: bool):
                             f"(manifest mode: {approval.mode})")
 
 
-def apply_reviewed(source_path: Path, kind: str, manifest_path: Path, *, approve_manifest_sha256: str,
-                   environ=None, transformer=None, batch_size=BATCH_SIZE, now=None, initial_load=False):
-    """Write one reviewed real-format file to the local rehearsal database. All checks run before connecting."""
+def _require_approval_hash(approve_manifest_sha256, batch_size):
     if not isinstance(approve_manifest_sha256, str) or not SHA256.fullmatch(approve_manifest_sha256):
         raise ApplyRefused("--approve-manifest-sha256 with the reviewed manifest hash is required")
     if not 1 <= batch_size <= BATCH_SIZE:
         raise ApplyRefused("invalid batch size")
-    url = rehearsal_url(environ)
+
+
+def verified_input(source_path: Path, kind: str, manifest_path: Path, *, approve_manifest_sha256, initial_load,
+                   transformer, now):
+    """DB-free: approved manifest hash, mode flag, source parse and manifest-to-source binding."""
     approval = parse_manifest(_read_limited(manifest_path, MAX_MANIFEST_BYTES))
-    if approval.manifest_sha256 != approve_manifest_sha256:
+    if approve_manifest_sha256 is not None and approval.manifest_sha256 != approve_manifest_sha256:
         raise ManifestError("manifest hash differs from the approved hash (the manifest changed after approval?)")
     check_mode(approval, initial_load)
     transformer = transformer if transformer is not None else make_transformer()
     source, prepared = load_source(source_path, kind, transformer)
     verify_manifest(approval, source, prepared, now=now)
+    return approval, source, prepared
+
+
+def write_reviewed(cursor, approval: Approval, source, prepared, batch_size):
+    """The one write step for both targets: the shared transaction core, chosen by manifest mode."""
+    if approval.mode == "INITIAL":
+        return apply_initial_transaction(
+            cursor, source, list(prepared.values()), collected_at=approval.collected_at,
+            batch_size=batch_size, approved_keys=approval.approved_ids, approval=approval.history(),
+        )
+    return apply_transaction(
+        cursor, source, list(prepared.values()), collected_at=approval.collected_at,
+        snapshot_at=approval.snapshot_at, publish_new=True, batch_size=batch_size,
+        approved_keys=approval.approved_ids, approval=approval.history(),
+    )
+
+
+def apply_reviewed(source_path: Path, kind: str, manifest_path: Path, *, approve_manifest_sha256: str,
+                   environ=None, transformer=None, batch_size=BATCH_SIZE, now=None, initial_load=False):
+    """Write one reviewed real-format file to the local rehearsal database. All checks run before connecting."""
+    _require_approval_hash(approve_manifest_sha256, batch_size)
+    url = rehearsal_url(environ)
+    approval, source, prepared = verified_input(
+        source_path, kind, manifest_path, approve_manifest_sha256=approve_manifest_sha256,
+        initial_load=initial_load, transformer=transformer, now=now)
     connection = connect_local_test_db(url)
     try:
         with connection, connection.cursor() as cursor:
-            if approval.mode == "INITIAL":
-                return apply_initial_transaction(
-                    cursor, source, list(prepared.values()), collected_at=approval.collected_at,
-                    batch_size=batch_size, approved_keys=approval.approved_ids, approval=approval.history(),
-                )
-            return apply_transaction(
-                cursor, source, list(prepared.values()), collected_at=approval.collected_at,
-                snapshot_at=approval.snapshot_at, publish_new=True, batch_size=batch_size,
-                approved_keys=approval.approved_ids, approval=approval.history(),
-            )
+            return write_reviewed(cursor, approval, source, prepared, batch_size)
     finally:
         connection.close()
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Production target (stage 9): INITIAL only, fixed target policy, separate loader role
+# ---------------------------------------------------------------------------------------------------------------
+def _production_input(source_path, kind, manifest_path, *, approve_manifest_sha256, confirm_database, initial_load,
+                      environ, transformer, now, target):
+    """Everything that does not need the production database, in the same order as the rehearsal path:
+    flags and environment first, then the manifest, then the source file."""
+    if not initial_load:
+        raise ManifestError(PRODUCTION_INITIAL_ONLY)
+    if confirm_database != target.dbname:
+        raise ApplyRefused(f"--confirm-database must name the production database ({target.dbname})")
+    refuse_libpq_environment(os.environ if environ is None else environ, os.environ)
+    approval, source, prepared = verified_input(
+        source_path, kind, manifest_path, approve_manifest_sha256=approve_manifest_sha256,
+        initial_load=initial_load, transformer=transformer, now=now)
+    if approval.mode != "INITIAL":
+        raise ManifestError(PRODUCTION_INITIAL_ONLY)
+    return approval, source, prepared
+
+
+def preflight_production(source_path: Path, kind: str, manifest_path: Path, *, confirm_database, environ=None,
+                         transformer=None, now=None, initial_load=False, target=PRODUCTION_TARGET,
+                         connect=None):
+    """Read-only: verify the files, connect, check target, role, privileges, 071 and the source state. No write."""
+    approval, source, _ = _production_input(
+        source_path, kind, manifest_path, approve_manifest_sha256=None, confirm_database=confirm_database,
+        initial_load=initial_load, environ=environ, transformer=transformer, now=now, target=target)
+    connection, summary = (connect or connect_production)(environ, target)
+    try:
+        checks = check_production_database(connection, kind)
+    finally:
+        connection.close()
+    state = checks["source_state"]
+    if not state["runs"] and not state["restaurants"]:
+        readiness = "ready_for_initial_load"
+    elif state["runs"] == {"INITIAL": 1}:
+        readiness = "initial_already_recorded (only the same file and manifest replays as duplicate_file)"
+    else:
+        readiness = "blocked (the source already has restaurants or history)"
+    return {"target": summary, "checks": checks, "readiness": readiness,
+            "manifest_sha256": approval.manifest_sha256, "source_sha256": source.sha256,
+            "approved_count": len(approval.approved_ids)}
+
+
+def apply_production(source_path: Path, kind: str, manifest_path: Path, *, approve_manifest_sha256: str,
+                     confirm_database, environ=None, transformer=None, batch_size=BATCH_SIZE, now=None,
+                     initial_load=False, target=PRODUCTION_TARGET, connect=None):
+    """INITIAL load of one source into the production database. The write is the same core transaction as the
+    rehearsal path; before it, the connected target, loader role, privileges and final 071 are checked."""
+    _require_approval_hash(approve_manifest_sha256, batch_size)
+    approval, source, prepared = _production_input(
+        source_path, kind, manifest_path, approve_manifest_sha256=approve_manifest_sha256,
+        confirm_database=confirm_database, initial_load=initial_load, environ=environ, transformer=transformer,
+        now=now, target=target)
+    connection, summary = (connect or connect_production)(environ, target)
+    try:
+        checks = check_production_database(connection, kind)
+        with connection, connection.cursor() as cursor:
+            result = write_reviewed(cursor, approval, source, prepared, batch_size)
+    finally:
+        connection.close()
+    return {"target": summary, "checks": checks, "result": result}
 
 
 def _read_limited(path: Path, limit: int) -> bytes:
@@ -642,6 +734,42 @@ def _emit(result, report: Path | None):
             stream.write(text + "\n")
 
 
+def _main_production(args, environ):
+    """Production CLI. Refusals (exit 2) happen before any write; aborted transactions (exit 1) are reported."""
+    if args.execute and args.preflight:
+        raise ApplyRefused("--execute and --preflight cannot be combined")
+    options = {"confirm_database": args.confirm_database, "environ": environ, "initial_load": args.initial_load}
+    if args.execute:
+        if args.report is None:
+            raise ApplyRefused("--report <path outside the repository> is required for a production load")
+        outcome = apply_production(args.source, args.source_kind, args.manifest,
+                                   approve_manifest_sha256=args.approve_manifest_sha256, **options)
+        status = "duplicate_file" if "duplicate_file" in outcome["result"] else "applied"
+        _emit({"status": status, "target": "production", "source_kind": args.source_kind, **outcome}, args.report)
+        return 0
+    if args.preflight:
+        outcome = preflight_production(args.source, args.source_kind, args.manifest, **options)
+        ready = outcome["readiness"] == "ready_for_initial_load"
+        _emit({"status": "preflight_ok" if ready else "preflight_not_ready", "target": "production",
+               "db_write": False, "source_kind": args.source_kind, **outcome}, args.report)
+        return 0 if ready else 1
+    if not args.initial_load:
+        raise ManifestError(PRODUCTION_INITIAL_ONLY)
+    approval, source, prepared = verified_input(args.source, args.source_kind, args.manifest,
+                                                approve_manifest_sha256=None, initial_load=True,
+                                                transformer=None, now=None)
+    if approval.mode != "INITIAL":
+        raise ManifestError(PRODUCTION_INITIAL_ONLY)
+    _emit({"status": "verified", "db_connection": False, "target": "production", "mode": approval.mode,
+           "supplier_snapshot": "unverified", "manifest_sha256": approval.manifest_sha256,
+           "source_sha256": source.sha256, "approved_count": len(approval.approved_ids),
+           "candidates": sum(p.initial_candidate for p in prepared.values()),
+           "next": ("--preflight --confirm-database playmate, then after user approval --execute --initial-load "
+                    "--confirm-database playmate --approve-manifest-sha256 <manifest_sha256> --report <path>")},
+          args.report)
+    return 0
+
+
 def main(argv=None, environ=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -662,7 +790,7 @@ def main(argv=None, environ=None):
     builder.add_argument("--snapshot-basis-reference")
     builder.add_argument("--approved-by", required=True)
     builder.add_argument("--approved-at", required=True)
-    apply = commands.add_parser("apply", help="verify a manifest; --execute writes to the rehearsal target only")
+    apply = commands.add_parser("apply", help="verify a manifest; --execute writes to the rehearsal target or, INITIAL only, production")
     apply.add_argument("--source-kind", choices=SOURCE_KINDS, required=True)
     apply.add_argument("--source", type=Path, required=True)
     apply.add_argument("--manifest", type=Path, required=True)
@@ -670,6 +798,9 @@ def main(argv=None, environ=None):
     apply.add_argument("--initial-load", action="store_true",
                        help="required for (and only accepted with) an INITIAL manifest")
     apply.add_argument("--target", choices=("rehearsal", "production"), default="rehearsal")
+    apply.add_argument("--preflight", action="store_true",
+                       help="production only: read-only target, role, privilege and schema checks (no write)")
+    apply.add_argument("--confirm-database", help="production only: must name the fixed production database")
     apply.add_argument("--approve-manifest-sha256")
     apply.add_argument("--report", type=Path)
     args = parser.parse_args(argv)
@@ -691,8 +822,10 @@ def main(argv=None, environ=None):
             return 0
         if args.report is not None:
             outside_repository(args.report)
-        if args.target == "production":          # refused before reading any input or connecting
-            raise ApplyRefused(PRODUCTION_DISABLED)
+        if args.target == "production":
+            return _main_production(args, environ)
+        if args.preflight or args.confirm_database is not None:
+            raise ApplyRefused("--preflight and --confirm-database are only for --target production")
         if args.execute:
             result = apply_reviewed(args.source, args.source_kind, args.manifest,
                                     approve_manifest_sha256=args.approve_manifest_sha256, environ=environ,

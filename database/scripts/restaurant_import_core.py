@@ -2,7 +2,9 @@
 
 Only two entry points may call apply_transaction, after all of their own checks ran before connecting:
 - import_seoul_restaurant_fixtures.apply_fixture: reserved synthetic keys on a dedicated 7-3 test database.
-- import_seoul_restaurants.apply_reviewed: a real-file approval manifest (stage 8), rehearsal target only.
+- import_seoul_restaurants.write_reviewed: a real-file approval manifest (stage 8), called by apply_reviewed for the
+  local rehearsal target and by apply_production (stage 9, INITIAL only) after the production target, loader role,
+  privileges and final 071 were checked on the open connection (restaurant_import_production).
 Functions here assume those checks already ran and must not be called with an arbitrary cursor.
 
 File policy (restaurant_import_runs.import_mode):

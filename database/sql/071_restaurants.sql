@@ -6,7 +6,7 @@
 --   restaurants           : 서울시 인허가 음식점 기본 정보. 공개 여부는 visibility로 따로 정한다.
 --   restaurant_reviews    : 수강생 후기·별점 (회원당 가게별 1개, 물리 삭제)
 --   restaurant_scraps     : 회원별 맛집 스크랩 (중복 불가)
---   restaurant_import_runs : 출처별 성공 적용 이력과 공급자 스냅샷 시각
+--   restaurant_import_runs : 출처별 성공 적용 이력과 공급자 스냅샷 시각 (스냅샷 시각 필수)
 --
 -- 외부 평점·리뷰 수·리뷰 본문·음식점 이미지·리뷰 이미지 컬럼은 만들지 않는다 (데이터 이용 정책).
 -- 메뉴·이미지·외부 후기 테이블도 만들지 않는다. 가격대·추천 메뉴·영업시간은 화면 표시용 문자열(NULL 허용)이다.
@@ -20,7 +20,7 @@
 --   일반 회원에게는 visibility = 'VISIBLE' AND business_status = 'LICENSE_ACTIVE'인 음식점만 보인다 (조회 코드가 강제한다).
 --   LICENSE_ACTIVE는 직접 인허가 근거(LICENSE_DIRECT, 원본 상태 01/01, 폐업일 없음)가 있어야 저장할 수 있다.
 --   UNVERIFIED는 근거가 누락·상충하거나 상태를 해석하지 못한 경우다. 원본 코드와 날짜가 NULL일 수 있다.
---   CLOSED는 HIDDEN만 허용한다.
+--   CLOSED는 HIDDEN만 허용한다. VISIBLE은 표시 거리 distance_m 1000 이하만 허용한다.
 --
 -- 거리·도보시간 기준 (원본 데이터 검증 결과)
 --   distance_m   : 교육장(대륭테크노타운17차) 좌표에서 음식점 좌표까지의 직선거리(m). 실제 도보 경로가 아니다.
@@ -126,6 +126,10 @@ CREATE TABLE IF NOT EXISTS public.restaurants (
                     AND closed_date IS NULL) IS TRUE)),
     CONSTRAINT ck_restaurants_visibility CHECK (visibility IN ('VISIBLE', 'HIDDEN')),
     CONSTRAINT ck_restaurants_closed_hidden CHECK (business_status <> 'CLOSED' OR visibility = 'HIDDEN'),
+    -- 공개 행은 표시 거리 1000m 이하만 허용한다. 실제 1km 판정은 적재 시 반올림 전 거리로 하며,
+    -- 이 제약은 직접 SQL로 반경 밖 거리 값을 가진 행을 공개하는 것을 막는 최소 방어선이다
+    -- (허위 거리 값 입력이나 업태 정책까지 막지는 않는다).
+    CONSTRAINT ck_restaurants_visible_distance CHECK (visibility <> 'VISIBLE' OR distance_m <= 1000),
     CONSTRAINT ck_restaurants_content_sha256
         CHECK (source_content_sha256 IS NULL OR source_content_sha256 ~ '^[0-9a-f]{64}$')
 );
@@ -204,11 +208,12 @@ COMMENT ON TABLE public.restaurant_scraps IS '회원별 맛집 스크랩 (중복
 CREATE INDEX IF NOT EXISTS idx_restaurant_scraps_member_created
     ON public.restaurant_scraps (member_id, created_at DESC);
 
--- 5. 구조 검증 (이미 다른 구조의 테이블이 있었다면 여기서 실패하고 전체 롤백) ---------------------------------------
+-- 5. 적재 이력 ----------------------------------------------------------------------------------------------
+-- 같은 출처·같은 파일 해시는 한 번만 적용하고, 같은 출처의 스냅샷 시각은 엄격히 증가해야 한다 (적재 코드가 검사).
 CREATE TABLE IF NOT EXISTS public.restaurant_import_runs (
     source_kind VARCHAR(16) NOT NULL,
     source_sha256 VARCHAR(64) NOT NULL,
-    source_snapshot_at TIMESTAMP,
+    source_snapshot_at TIMESTAMP NOT NULL,      -- 공급자 확인 스냅샷 시각. 미확인 파일은 적용하지 않는다
     source_collected_at TIMESTAMP NOT NULL,
     applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     input_rows INTEGER NOT NULL,
@@ -220,11 +225,12 @@ CREATE TABLE IF NOT EXISTS public.restaurant_import_runs (
     CONSTRAINT ck_restaurant_import_runs_input_rows CHECK (input_rows > 0)
 );
 
+-- 6. 구조 검증 (이미 다른 구조의 테이블이 있었다면 여기서 실패하고 전체 롤백) ---------------------------------------
 DO $verify$
 DECLARE
     mismatch TEXT;
 BEGIN
-    -- 5-1. 컬럼: 타입·최대 길이·NULL 허용·기본값·IDENTITY
+    -- 6-1. 컬럼: 타입·최대 길이·NULL 허용·기본값·IDENTITY
     SELECT string_agg(expected.table_name || '.' || expected.column_name, ', ')
       INTO mismatch
       FROM (VALUES
@@ -256,7 +262,7 @@ BEGIN
             ('restaurants', 'source_content_sha256', 'character varying', 64, 'YES', NULL, 'NO'),
             ('restaurant_import_runs', 'source_kind', 'character varying', 16, 'NO', NULL, 'NO'),
             ('restaurant_import_runs', 'source_sha256', 'character varying', 64, 'NO', NULL, 'NO'),
-            ('restaurant_import_runs', 'source_snapshot_at', 'timestamp without time zone', NULL, 'YES', NULL, 'NO'),
+            ('restaurant_import_runs', 'source_snapshot_at', 'timestamp without time zone', NULL, 'NO', NULL, 'NO'),
             ('restaurant_import_runs', 'source_collected_at', 'timestamp without time zone', NULL, 'NO', NULL, 'NO'),
             ('restaurant_import_runs', 'applied_at', 'timestamp with time zone', NULL, 'NO', 'CURRENT_TIMESTAMP', 'NO'),
             ('restaurant_import_runs', 'input_rows', 'integer', NULL, 'NO', NULL, 'NO'),
@@ -299,7 +305,7 @@ BEGIN
         RAISE EXCEPTION '071 맛집 테이블 구조가 예상과 다름: 구버전 restaurants.kakao_place_id';
     END IF;
 
-    -- 5-2. 제약조건: 이름과 실제 정의 (CHECK 식, PK·UNIQUE 컬럼, FK 대상·삭제 동작)
+    -- 6-2. 제약조건: 이름과 실제 정의 (CHECK 식, PK·UNIQUE 컬럼, FK 대상·삭제 동작)
     SELECT string_agg(expected.name, ', ')
       INTO mismatch
       FROM (VALUES
@@ -344,6 +350,8 @@ BEGIN
              $d$CHECK (((visibility)::text = ANY ((ARRAY['VISIBLE'::character varying, 'HIDDEN'::character varying])::text[])))$d$),
             ('restaurants', 'ck_restaurants_closed_hidden',
              $d$CHECK ((((business_status)::text <> 'CLOSED'::text) OR ((visibility)::text = 'HIDDEN'::text)))$d$),
+            ('restaurants', 'ck_restaurants_visible_distance',
+             $d$CHECK ((((visibility)::text <> 'VISIBLE'::text) OR (distance_m <= 1000)))$d$),
             ('restaurants', 'ck_restaurants_content_sha256',
              $d$CHECK (((source_content_sha256 IS NULL) OR ((source_content_sha256)::text ~ '^[0-9a-f]{64}$'::text)))$d$),
             ('restaurant_import_runs', 'pk_restaurant_import_runs', $d$PRIMARY KEY (source_kind, source_sha256)$d$),
@@ -383,7 +391,7 @@ BEGIN
         RAISE EXCEPTION '071 맛집 제약조건 누락 또는 정의가 다름: %', mismatch;
     END IF;
 
-    -- 5-3. 맛집 테이블에 걸리거나 맛집 테이블을 가리키는 FK는 연쇄 삭제·NULL 변경을 하지 않는다
+    -- 6-3. 맛집 테이블에 걸리거나 맛집 테이블을 가리키는 FK는 연쇄 삭제·NULL 변경을 하지 않는다
     SELECT string_agg(con.conname, ', ')
       INTO mismatch
       FROM pg_constraint AS con
@@ -396,7 +404,7 @@ BEGIN
         RAISE EXCEPTION '071 맛집 FK에 연쇄 삭제가 있음: %', mismatch;
     END IF;
 
-    -- 5-4. 인덱스: 컬럼·정렬 방향·부분 인덱스 조건, 사용 가능 상태
+    -- 6-4. 인덱스: 컬럼·정렬 방향·부분 인덱스 조건, 사용 가능 상태
     SELECT string_agg(expected.name, ', ')
       INTO mismatch
       FROM (VALUES
@@ -425,7 +433,7 @@ BEGIN
         RAISE EXCEPTION '071 맛집 인덱스 누락 또는 정의가 다름: %', mismatch;
     END IF;
 
-    -- 5-5. 음식 종류 8종이 모두 같은 이름·순서로 있어야 한다 (다르면 운영자가 확인해야 한다)
+    -- 6-5. 음식 종류 8종이 모두 같은 이름·순서로 있어야 한다 (다르면 운영자가 확인해야 한다)
     IF EXISTS (
         SELECT code, name, ord
           FROM (VALUES
@@ -443,7 +451,9 @@ COMMENT ON COLUMN public.restaurants.source_kind IS '서울시 인허가 데이�
 COMMENT ON COLUMN public.restaurants.source_record_id IS '인허가 관리번호 문자열. 출처 종류와 함께 갱신 키로 사용';
 COMMENT ON COLUMN public.restaurants.source_modified_at IS '원본 행 최종수정일자';
 COMMENT ON COLUMN public.restaurants.source_updated_at IS '원본 행 데이터갱신일자';
-COMMENT ON COLUMN public.restaurants.source_snapshot_at IS '공급기관 스냅샷 기준 시각. 미확인 시 NULL';
+COMMENT ON COLUMN public.restaurants.source_snapshot_at IS '적용한 파일의 공급기관 스냅샷 기준 시각';
+COMMENT ON COLUMN public.restaurant_import_runs.source_snapshot_at IS '공급기관이 확인한 스냅샷 기준 시각 (다운로드·파일 수정·처리 시각으로 대체 금지)';
+COMMENT ON COLUMN public.restaurant_import_runs.result_counts IS '적용 결과 집계와 검수 목록(review: 내부 ID·관리번호·사유·조치)';
 
 COMMIT;
 

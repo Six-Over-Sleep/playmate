@@ -243,13 +243,17 @@ def test_quarantine_snapshot_and_row_policy_reaches_api(ctx, scenario):
     else:
         report = import_rows(ctx, rows, snapshot=F3)
         assert report["quarantined_keys"] == 1
-        assert report.get("hidden_by_quarantine", 0) == (0 if scenario == "manual_hidden" else 1)
+        # 기존 T3보다 오래되거나(T1), 같거나, 버전을 알 수 없고 폐업 근거도 없는 격리 행은 공개 상태를 바꾸지 않는다
+        assert "hidden_by_quarantine" not in report
+        expected_reason = {"older_row": "stale_quarantine", "unknown_row": "unknown_version_quarantine",
+                           "equal_conflict": "same_version_quarantine", "manual_hidden": "stale_quarantine"}
+        assert [(item["restaurant_id"], item["reason"]) for item in report["review"]] == [
+            (rid, expected_reason[scenario])]
     after = q(conn, row_query, (rid,))[0]
-    assert after[:4] == before[:4]
-    if scenario in {"older_file", "manual_hidden"}:
-        assert after == before
-    assert after[4] == ("VISIBLE" if scenario == "older_file" else "HIDDEN")
-    assert call(client, "GET", f"/api/restaurants/{rid}").status_code == (200 if scenario == "older_file" else 404)
+    assert after == before
+    public = scenario != "manual_hidden"
+    assert after[4] == ("VISIBLE" if public else "HIDDEN")
+    assert call(client, "GET", f"/api/restaurants/{rid}").status_code == (200 if public else 404)
 
 
 # ---------------------------------------------------------------- 작성 -----------------------------------------

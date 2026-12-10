@@ -52,6 +52,7 @@ def test_required_constraints_present():
     for name in (
         "pk_restaurants", "uq_restaurants_source", "ck_restaurants_source_kind",
         "ck_restaurants_source_record_id", "fk_restaurants_category", "ck_restaurants_closed_hidden",
+        "ck_restaurants_visible_distance",
         "ck_restaurants_business_status", "ck_restaurants_verification_result", "ck_restaurants_license_active_evidence",
         "ck_restaurants_visibility", "pk_restaurant_reviews", "uq_restaurant_reviews_restaurant_member",
         "ck_restaurant_reviews_rating", "ck_restaurant_reviews_content", "pk_restaurant_scraps",

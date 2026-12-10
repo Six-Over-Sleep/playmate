@@ -1,7 +1,14 @@
-"""교육장 주변 음식점 원본 restaurants.csv를 검증하고 public.restaurants(database/sql/071_restaurants.sql)에 적재한다 (Issue #228).
+"""[레거시] 구 카카오 원본 restaurants.csv의 읽기 전용 검증 도구 (Issue #228).
 
     python database/scripts/import_restaurants.py --input <restaurant_data.zip | restaurants.csv>           # dry-run (DB 접속 없음)
-    python database/scripts/import_restaurants.py --input <synthetic.csv> --apply                         # 로컬 테스트 DB에만 저장
+
+현재 071은 서울시 인허가 공공데이터 스키마(source_kind·source_record_id)다. 이 파일의 카카오 적재(--apply,
+apply_to_local_test_db, import_rows)는 kakao_place_id를 전제로 하므로 **비활성화**했다. --apply는 입력 파일을 읽거나
+DB에 접속하기 전에 거부한다 (DB SQL 오류·롤백에 기대지 않는다). 공공데이터 정제는 prepare_restaurants.py(DB 없음),
+가상 fixture 적용은 import_seoul_restaurant_fixtures.apply_fixture를 쓴다.
+이 파일의 DSN·접속 안전장치(require_local_test_db_url·local_connection_params·connect_local_test_db·
+verify_connected_target)는 공공 fixture 적용과 통합 테스트가 그대로 사용하므로 유지한다.
+아래 설명은 구 카카오 스키마 기준의 기록이다.
 
 dry-run (기본)
 - 파일 읽기 · CSV 파싱 · 유효성 검증 · 상태/카테고리 매핑 · 초기 공개 후보 계산 · 통계 출력만 한다. DB 모듈을 불러오지도 않는다.
@@ -792,22 +799,13 @@ def import_rows(cursor, rows: list[RestaurantRow], batch_size: int = BATCH_SIZE)
     return report
 
 
+LEGACY_APPLY_DISABLED = ("구 카카오 스키마 적재(--apply)는 비활성화됐습니다. 현재 071은 공공데이터 스키마이며, "
+                         "가상 fixture는 import_seoul_restaurant_fixtures.apply_fixture로만 적용합니다.")
+
+
 def apply_to_local_test_db(rows: list[RestaurantRow], environ=None, connect=connect_local_test_db) -> ApplyReport:
-    """안전장치를 모두 통과한 뒤에만 접속하고, 한 트랜잭션으로 적재한다. 실패하면 전체 롤백."""
-    url = require_local_test_db_url(environ)
-    require_synthetic_rows(rows)
-    connection = connect(url)
-    try:
-        with connection.cursor() as cursor:
-            report = import_rows(cursor, rows)
-        connection.commit()
-        report.committed = True
-        return report
-    except BaseException:
-        connection.rollback()
-        raise
-    finally:
-        connection.close()
+    """[비활성화] 구 카카오 스키마 적재. 입력·환경을 보기 전에, 접속 없이 항상 ApplyRefused를 던진다."""
+    raise ApplyRefused(LEGACY_APPLY_DISABLED)
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -841,15 +839,19 @@ def print_validation(result: ValidationResult, show_errors: int) -> None:
             print(f"  ... 외 {len(result.errors) - show_errors}개")
 
 
-def main(argv=None, environ=None, connect=connect_local_test_db) -> int:
+def main(argv=None, environ=None, connect=None) -> int:
+    """dry-run 전용. environ·connect는 이전 호출 형식 호환용이며 사용하지 않는다."""
     parser = argparse.ArgumentParser(
         description="구 카카오 스키마 전용 도구. 공공데이터는 prepare_restaurants.py로 검사하세요.",
     )
     parser.add_argument("--input", required=True, type=Path, help="restaurant_data.zip 또는 restaurants.csv")
     parser.add_argument("--apply", action="store_true",
-                        help=f"{LOCAL_TEST_DB_ENV}의 로컬 테스트 DB에 가상 데이터만 저장 (기본은 dry-run, DB 접속 없음)")
+                        help="[비활성화] 구 카카오 스키마 적재. 지정하면 입력을 읽거나 DB에 접속하지 않고 거부한다.")
     parser.add_argument("--show-errors", type=int, default=20, help="자세히 보여 줄 오류 수 (기본 20)")
     args = parser.parse_args(argv)
+    if args.apply:
+        print(f"적재 거부: {LEGACY_APPLY_DISABLED} (입력 읽기 없음, DB 접속 없음, DB 쓰기 없음)")
+        return 2
 
     try:
         result = load_and_validate(args.input)
@@ -858,31 +860,8 @@ def main(argv=None, environ=None, connect=connect_local_test_db) -> int:
         return 1
     print_validation(result, args.show_errors)
 
-    if not args.apply:
-        print("dry-run: DB 접속 없음, DB 쓰기 없음. 저장은 --apply (로컬 테스트 DB + 가상 데이터만).")
-        return 1 if result.errors else 0
-    if result.errors:
-        print("적재 중단: 입력 검증 오류가 있어 DB에 접속하지 않았습니다 (DB 쓰기 없음).")
-        return 1
-    try:
-        report = apply_to_local_test_db(result.rows, environ=environ, connect=connect)
-    except ConnectedTargetRefused as error:
-        print(f"적재 거부: {error} (접속 후 확인 실패 → 연결 닫음, DB 쓰기 없음)")
-        return 1
-    except ApplyRefused as error:
-        print(f"적재 거부: {error} (DB 접속 없음, DB 쓰기 없음)")
-        return 1
-    except ImportAborted as error:
-        print(f"적재 실패: {error} → 트랜잭션 전체 롤백 (반영 0건)")
-        return 1
-    except Exception as error:   # noqa: BLE001 - DB 오류 메시지에는 접속 정보가 없으므로 유형과 함께 보여 준다
-        print(f"적재 실패: {type(error).__name__} → 트랜잭션 전체 롤백 (반영 0건)")
-        return 1
-    print(f"적재 완료(커밋): 신규 INSERT {report.inserted}건, 변경 UPDATE {report.updated}건, "
-          f"수집 시각 갱신(refreshed) {report.refreshed}건, 변경 없음 {report.unchanged}건, "
-          f"오래된 데이터 건너뜀 {report.skipped_stale}건, "
-          f"폐업으로 숨김 처리 {report.hidden_by_closure}건(UPDATE·refreshed 중)")
-    return 0
+    print("dry-run: DB 접속 없음, DB 쓰기 없음. (구 카카오 적재는 비활성화)")
+    return 1 if result.errors else 0
 
 
 if __name__ == "__main__":

@@ -5,7 +5,8 @@
 후기(restaurant_reviews)·스크랩(restaurant_scraps)은 이 파일의 해당 함수만 쓰고 지운다 (4·5단계).
 
 공개 조건(PUBLIC_CONDITION): visibility = 'VISIBLE' AND business_status = 'LICENSE_ACTIVE'.
-목록·검색·카테고리 필터·total·상세가 모두 이 조건을 쓴다. 1km 거리 조건은 적재 시 초기 공개 기준일 뿐 조회 조건이 아니다.
+목록·검색·카테고리 필터·total·상세가 모두 이 조건을 쓴다. 1km 거리는 조회 조건이 아니다: 적재 시 반올림 전 거리로 판정하고,
+DB 제약 ck_restaurants_visible_distance가 VISIBLE 행의 표시 거리(distance_m)를 1000 이하로 제한한다.
 
 후기 집계는 음식점별로 먼저 GROUP BY한 결과(review_stats)를 붙이고, 스크랩 여부는 EXISTS로 확인한다.
 후기와 스크랩을 같은 FROM에 JOIN하지 않으므로 행이 곱해지지 않는다 (후기 3 × 스크랩 4 = 12 같은 오집계 없음).

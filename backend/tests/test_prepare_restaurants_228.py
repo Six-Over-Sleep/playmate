@@ -142,6 +142,51 @@ def test_uncertain_duplicate_is_held_in_either_order(tmp_path, over, reason):
         assert result.held_keys == {"1": reason}
 
 
+BAD = "\udc82"      # CP949로 해독할 수 없는 바이트
+
+
+@pytest.mark.parametrize(("over", "expected"), [
+    # 사업장명만 손상: 수정 시각·상태 코드는 독립적으로 판독한다
+    ({"사업장명": BAD}, ("valid", datetime(2026, 11, 1, 12), False)),
+    ({"사업장명": BAD, "영업상태코드": "03", "상세영업상태코드": "02"}, ("valid", datetime(2026, 11, 1, 12), True)),
+    # 폐업일만 형식 오류인 폐업 행: 폐업 근거는 상태 코드로 인정
+    ({"영업상태코드": "03", "상세영업상태코드": "02", "폐업일자": "2026-13-45"}, ("valid", datetime(2026, 11, 1, 12), True)),
+    # 수정 시각 손상·형식 오류·공란은 임의 값으로 채우지 않는다
+    ({"최종수정일자": BAD, "영업상태코드": "03", "상세영업상태코드": "02"}, ("unreadable", None, True)),
+    ({"최종수정일자": "2026-11-31 12:00:00", "사업장명": BAD}, ("unreadable", None, False)),
+    ({"최종수정일자": "", "사업장명": BAD}, ("missing", None, False)),
+    # 상태 코드 하나라도 손상되면 폐업 근거로 인정하지 않는다
+    ({"영업상태코드": "03", "상세영업상태코드": BAD}, ("valid", datetime(2026, 11, 1, 12), False)),
+])
+def test_quarantined_row_keeps_independent_evidence(tmp_path, over, expected):
+    result = read(write_csv(tmp_path, [values(**over)]))
+    assert result.rows == {} and list(result.held_keys) == ["0000001-101-2000-00001"]
+    (record,) = result.held_records["0000001-101-2000-00001"]
+    assert (record.modified_state, record.modified_at, record.closure_evidence) == expected
+
+
+@pytest.mark.parametrize(("valid_version", "bad_version", "applied"), [
+    ("2026-11-03 12:00:00", "2026-11-01 12:00:00", True),     # 정상 행이 엄격히 최신 → 정상 행 적용
+    ("2026-11-01 12:00:00", "2026-11-03 12:00:00", False),    # 격리 행이 최신 → 과거 정상 행을 적용하지 않음
+    ("2026-11-01 12:00:00", "2026-11-01 12:00:00", False),    # 같은 시각 → 확정하지 않음
+    ("2026-11-03 12:00:00", "", False),                       # 격리 행 시각 미확인 → 비교 불가
+])
+def test_valid_and_quarantined_rows_of_same_key_are_order_independent(tmp_path, valid_version, bad_version, applied):
+    rows = [values(사업장명="정상", 최종수정일자=valid_version), values(사업장명=BAD, 최종수정일자=bad_version)]
+    results = [read(write_csv(tmp_path, ordered)) for ordered in (rows, list(reversed(rows)))]
+    assert results[0].rows == results[1].rows and results[0].held_records == results[1].held_records
+    result = results[0]
+    key = "0000001-101-2000-00001"
+    if applied:
+        assert result.rows[key].name == "정상" and result.superseded_quarantine == {key: 1}
+        assert key not in result.held_keys and result.counts["superseded_quarantine_rows"] == 1
+    else:
+        assert result.rows == {} and result.held_keys == {key: "invalid_row_for_key"}
+        # 같은 키의 정상 행도 근거로 남는다 (버전 비교용)
+        assert len(result.held_records[key]) == 2
+        assert result.counts["parsed_rows_held"] == 1
+
+
 def test_missing_version_and_conflicting_version_have_stable_reason(tmp_path):
     rows = [values(), values(사업장명="다른 식당"), values(최종수정일자="")]
     for ordered in (rows, list(reversed(rows))):

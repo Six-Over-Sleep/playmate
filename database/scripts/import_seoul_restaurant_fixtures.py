@@ -1,6 +1,17 @@
 """Apply prepared Seoul license fixtures to a dedicated local test database.
 
-The public-file CLI lives in prepare_restaurants and has no database path.
+The public-file CLI lives in prepare_restaurants and has no database path. apply_fixture is the only supported
+entry point here: it validates the fixture, the supplier snapshot time and the target database before
+connecting. The underscore helpers assume those checks already ran and must not be called directly with an
+arbitrary cursor. A real operational loader needs its own reviewed entry point (stage 8); this module only
+writes reserved synthetic keys.
+
+File policy: a supplier snapshot time is required for every applied file. The same source and SHA-256 is a
+replay only when the recorded snapshot time matches; a different snapshot time for the same bytes is refused.
+Row policy: the 최종수정일자 of a valid row decides staleness. Quarantined records never overwrite stored
+fields; they can only hide a public restaurant (see quarantine_decision). Hidden rows are never re-published
+automatically. Every automatic hide or quarantine decision on a stored restaurant is listed with its internal
+restaurant_id in result_counts["review"].
 """
 
 import hashlib
@@ -27,13 +38,14 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 BATCH_SIZE = 500
 KEY = ("source_kind", "source_record_id")
 LOCATION = ("latitude", "longitude", "distance_m", "walk_minutes")
+# category_code follows the latest valid license row (no manual category feature in the MVP).
 CONTENT = (
-    "name", "road_address", "lot_address", *LOCATION, "business_status", "verification_result",
+    "category_code", "name", "road_address", "lot_address", *LOCATION, "business_status", "verification_result",
     "closed_date", "source_status_code", "source_detail_status_code", "visibility",
 )
 VERSION = ("source_modified_at", "source_updated_at", "source_snapshot_at",
            "source_collected_at", "source_content_sha256")
-COLUMNS = (*KEY, "category_code", *CONTENT, *VERSION)
+COLUMNS = (*KEY, *CONTENT, *VERSION)
 
 
 def validate_fixture(source, collected_at, snapshot_at, batch_size):
@@ -47,9 +59,12 @@ def validate_fixture(source, collected_at, snapshot_at, batch_size):
     if any((row.source_kind, row.source_record_id) != (source.source_kind, key)
            for key, row in source.rows.items()):
         raise ApplyRefused("fixture key does not match the parsed record")
-    if not isinstance(collected_at, datetime) or collected_at.tzinfo is not None or (
-        snapshot_at is not None and (not isinstance(snapshot_at, datetime) or snapshot_at.tzinfo is not None)
-    ):
+    if not isinstance(collected_at, datetime) or collected_at.tzinfo is not None:
+        raise ApplyRefused("fixture timestamps must be local naive datetimes")
+    # Parsing and dry-run may leave the supplier time unknown; applying a file may not (no NULL history).
+    if snapshot_at is None:
+        raise ApplyRefused("supplier snapshot time is required to apply a file")
+    if not isinstance(snapshot_at, datetime) or snapshot_at.tzinfo is not None:
         raise ApplyRefused("fixture timestamps must be local naive datetimes")
     if not 1 <= batch_size <= BATCH_SIZE:
         raise ApplyRefused("invalid batch size")
@@ -61,23 +76,25 @@ def content_hash(row):
 
 
 def check_snapshot(cursor, kind, digest, snapshot_at):
-    cursor.execute("""
-        SELECT source_snapshot_at, source_sha256
-        FROM public.restaurant_import_runs
-        WHERE source_kind = %s AND source_sha256 = %s
-    """, (kind, digest))
-    if cursor.fetchone() is not None:
-        return False
+    """Return False for a replay of the same file, True for a new file that may be applied."""
     cursor.execute("""
         SELECT source_snapshot_at FROM public.restaurant_import_runs
-        WHERE source_kind = %s ORDER BY source_snapshot_at DESC NULLS FIRST LIMIT 1
+        WHERE source_kind = %s AND source_sha256 = %s
+    """, (kind, digest))
+    recorded = cursor.fetchone()
+    if recorded is not None:
+        if recorded[0] != snapshot_at:
+            raise ImportAborted("same file hash was recorded with a different supplier snapshot time")
+        return False
+    cursor.execute("""
+        SELECT count(*) FILTER (WHERE source_snapshot_at IS NULL), max(source_snapshot_at)
+        FROM public.restaurant_import_runs WHERE source_kind = %s
     """, (kind,))
-    previous = cursor.fetchone()
-    if previous is not None:
-        if snapshot_at is None or previous[0] is None:
-            raise ImportAborted("supplier snapshot time is unknown; automatic follow-up refused")
-        if snapshot_at <= previous[0]:
-            raise ImportAborted("older or conflicting supplier snapshot")
+    unknown, latest = cursor.fetchone()
+    if unknown:
+        raise ImportAborted("history has an unknown supplier snapshot time; operator review required")
+    if latest is not None and snapshot_at <= latest:
+        raise ImportAborted("older or conflicting supplier snapshot")
     return True
 
 
@@ -88,17 +105,51 @@ def lock_existing(cursor, source, batch_size):
     existing = {}
     for keys in batched(sorted(stored_keys & provided_keys), batch_size):
         cursor.execute(f"""
-            SELECT {', '.join(COLUMNS)} FROM public.restaurants
+            SELECT restaurant_id, {', '.join(COLUMNS)} FROM public.restaurants
             WHERE source_kind = %s AND source_record_id = ANY(%s)
             ORDER BY source_record_id FOR UPDATE
         """, (source.source_kind, list(keys)))
         for values in cursor.fetchall():
-            current = dict(zip(COLUMNS, values, strict=True))
+            current = dict(zip(("restaurant_id", *COLUMNS), values, strict=True))
             existing[current["source_record_id"]] = current
     return existing, len(stored_keys - provided_keys)
 
 
-def select_changes(prepared_rows, existing, counts, *, collected_at, snapshot_at, publish_fixture):
+def quarantine_decision(records, current):
+    """Decide what quarantined evidence may do to a stored restaurant: ("hide" | "keep", reason).
+
+    newer than the stored version             -> hide (stored fields are never overwritten)
+    unknown version with readable closure      -> hide
+    unknown version without closure evidence   -> keep
+    same version with closure evidence while the stored row is not CLOSED -> abort the file (like any
+        same-version conflict between valid rows; neither side is chosen automatically)
+    same version otherwise                     -> keep
+    older                                      -> keep
+    """
+    stored = current["source_modified_at"]
+    known = [r for r in records if r.modified_at is not None and stored is not None]
+    unknown = [r for r in records if r.modified_at is None or stored is None]
+    if any(r.modified_at > stored for r in known):
+        return "hide", "newer_quarantine"
+    equal = [r for r in known if r.modified_at == stored]
+    if any(r.closure_evidence for r in equal) and current["business_status"] != "CLOSED":
+        raise ImportAborted("same row version has conflicting closure evidence in quarantined data")
+    if any(r.closure_evidence for r in unknown):
+        return "hide", "closure_without_version"
+    if unknown:
+        return "keep", "unknown_version_quarantine"
+    if equal:
+        return "keep", "same_version_quarantine"
+    return "keep", "stale_quarantine"
+
+
+def _review(review, current, reason, hidden):
+    action = "hidden" if hidden else ("already_hidden" if current["visibility"] == "HIDDEN" else "unchanged")
+    review.append({"restaurant_id": current["restaurant_id"], "source_record_id": current["source_record_id"],
+                   "reason": reason, "action": action})
+
+
+def select_changes(prepared_rows, existing, counts, review, hides, *, collected_at, snapshot_at, publish_fixture):
     inserts, updates = [], []
     for prepared in prepared_rows:
         row = prepared.license
@@ -107,7 +158,18 @@ def select_changes(prepared_rows, existing, counts, *, collected_at, snapshot_at
             counts["ineligible_new"] += 1
             continue
         modified_at = row.source_modified_at
-        if modified_at is None or (current is not None and current["source_modified_at"] is None):
+        if current is not None and (modified_at is None or current["source_modified_at"] is None):
+            # The row version cannot be compared. A readable closure still hides a public restaurant,
+            # but the stored status and version are not overwritten.
+            counts["unknown_row_version"] += 1
+            closure = row.business_status == "CLOSED"
+            hidden = closure and current["visibility"] == "VISIBLE"
+            if hidden:
+                hides.append(current["source_record_id"])
+                counts["hidden_by_unversioned_closure"] += 1
+            _review(review, current, "closure_without_version" if closure else "unknown_row_version", hidden)
+            continue
+        if modified_at is None:
             counts["unknown_row_version"] += 1
             continue
         fingerprint = content_hash(row)
@@ -123,24 +185,38 @@ def select_changes(prepared_rows, existing, counts, *, collected_at, snapshot_at
         values = prepared.fields_for_storage(collected_at=collected_at, snapshot_at=snapshot_at)
         values["source_content_sha256"] = fingerprint
         if current is None:
-            if publish_fixture and snapshot_at is not None:
+            if publish_fixture:
                 values["visibility"] = "VISIBLE"
             inserts.append(tuple(values[column] for column in COLUMNS))
             counts["inserted"] += 1
             continue
-        # Categories can be edited by operators; the schema has no provenance flag.
-        values["category_code"] = current["category_code"]
         for column in (*LOCATION, "road_address", "lot_address"):
             if values[column] is None:
                 values[column] = current[column]
         if prepared.initial_candidate and current["business_status"] == "LICENSE_ACTIVE":
             values["visibility"] = current["visibility"]
         if current["visibility"] == "VISIBLE" and values["visibility"] == "HIDDEN":
-            counts["hidden_by_closure" if row.business_status == "CLOSED" else "hidden_by_policy"] += 1
+            reason = "hidden_by_closure" if row.business_status == "CLOSED" else "hidden_by_policy"
+            counts[reason] += 1
+            _review(review, current, reason.removeprefix("hidden_by_"), True)
         changed = any(values[column] != current[column] for column in CONTENT)
         counts["updated" if changed else "refreshed"] += 1
         updates.append(tuple(values[column] for column in COLUMNS))
     return inserts, updates
+
+
+def apply_quarantine(source, existing, counts, review, hides):
+    for key in sorted(source.held_keys):
+        current = existing.get(key)
+        if current is None:
+            counts["quarantined_keys_not_stored"] += 1
+            continue
+        action, reason = quarantine_decision(source.held_records.get(key, ()), current)
+        hidden = action == "hide" and current["visibility"] == "VISIBLE"
+        if hidden:
+            hides.append(key)
+            counts["hidden_by_quarantine"] += 1
+        _review(review, current, reason, hidden)
 
 
 def write_changes(cursor, inserts, updates, batch_size):
@@ -164,7 +240,19 @@ def write_changes(cursor, inserts, updates, batch_size):
                 raise ImportAborted("write count changed during apply")
 
 
+def write_hides(cursor, kind, keys, batch_size):
+    """Visibility-only hides: quarantine and unversioned closure never touch stored source fields."""
+    for batch in batched(sorted(keys), batch_size):
+        cursor.execute("""
+            UPDATE public.restaurants SET visibility = 'HIDDEN', updated_at = CURRENT_TIMESTAMP
+            WHERE source_kind = %s AND source_record_id = ANY(%s) AND visibility = 'VISIBLE'
+        """, (kind, list(batch)))
+        if cursor.rowcount != len(batch):
+            raise ImportAborted("hide count changed during apply")
+
+
 def _apply_transaction(cursor, source, prepared_rows, *, collected_at, snapshot_at, publish_fixture, batch_size):
+    """Internal: callers must go through apply_fixture (or a reviewed equivalent) for all pre-checks."""
     from psycopg2.extras import Json
 
     _acquire_lock(cursor)
@@ -173,25 +261,24 @@ def _apply_transaction(cursor, source, prepared_rows, *, collected_at, snapshot_
         return {"duplicate_file": 1}
     existing, missing = lock_existing(cursor, source, batch_size)
     counts = Counter(missing_from_file=missing, quarantined_keys=len(source.held_keys))
+    if source.superseded_quarantine:
+        counts["superseded_quarantine_rows"] = sum(source.superseded_quarantine.values())
+    review, hides = [], []
+    apply_quarantine(source, existing, counts, review, hides)
     inserts, updates = select_changes(
-        prepared_rows, existing, counts, collected_at=collected_at,
+        prepared_rows, existing, counts, review, hides, collected_at=collected_at,
         snapshot_at=snapshot_at, publish_fixture=publish_fixture,
     )
     write_changes(cursor, inserts, updates, batch_size)
-    held_public = sorted(key for key in source.held_keys
-                         if key in existing and existing[key]["visibility"] == "VISIBLE")
-    for keys in batched(held_public, batch_size):
-        cursor.execute("""
-            UPDATE public.restaurants SET visibility = 'HIDDEN', updated_at = CURRENT_TIMESTAMP
-            WHERE source_kind = %s AND source_record_id = ANY(%s)
-        """, (source.source_kind, list(keys)))
-        counts["hidden_by_quarantine"] += cursor.rowcount
+    write_hides(cursor, source.source_kind, hides, batch_size)
+    review.sort(key=lambda item: (item["source_record_id"], item["reason"]))
+    result = {**counts, "review": review} if review else dict(counts)
     cursor.execute("""
         INSERT INTO public.restaurant_import_runs
             (source_kind, source_sha256, source_snapshot_at, source_collected_at, input_rows, result_counts)
         VALUES (%s, %s, %s, %s, %s, %s)
-    """, (source.source_kind, source.sha256, snapshot_at, collected_at, source.counts["raw_rows"], Json(dict(counts))))
-    return dict(counts)
+    """, (source.source_kind, source.sha256, snapshot_at, collected_at, source.counts["raw_rows"], Json(result)))
+    return result
 
 
 def apply_fixture(source, *, collected_at, snapshot_at, publish_fixture=False, batch_size=BATCH_SIZE,

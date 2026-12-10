@@ -161,6 +161,21 @@ class PreparedRow:
         }
 
 
+@dataclass(frozen=True, slots=True)
+class HeldRecord:
+    """Evidence kept for one quarantined record of an identified key.
+
+    Fields are read independently: a damaged or unparsable field is never replaced by another value.
+    modified_state is "valid", "missing" or "unreadable"; modified_at is set only when "valid".
+    closure_evidence is True only when both status codes are readable and equal 03/02.
+    """
+
+    reason: str
+    modified_at: datetime | None
+    modified_state: str
+    closure_evidence: bool
+
+
 @dataclass(slots=True)
 class SourceRows:
     source_kind: str
@@ -172,6 +187,10 @@ class SourceRows:
     rows: dict[str, LicenseRow]
     held_keys: dict[str, str]
     observed_types: Counter = field(default_factory=Counter)
+    # Quarantined keys -> evidence of every record of that key, sorted for input-order independence.
+    held_records: dict[str, tuple[HeldRecord, ...]] = field(default_factory=dict)
+    # Keys applied from a valid row that is strictly newer than every quarantined record of the same key.
+    superseded_quarantine: dict[str, int] = field(default_factory=dict)
 
 
 def valid_id(value):
@@ -226,6 +245,41 @@ def parse_row(values, source_kind):
     )
 
 
+def held_evidence(values, damaged_indexes, reason):
+    """Read version and closure evidence from a rejected row without trusting damaged fields.
+
+    values follow FIELDS order. damaged_indexes are positions in values that contain decoding damage.
+    """
+    def readable(position):
+        value = values[position]
+        if position in damaged_indexes or DAMAGED.search(value) or CONTROL.search(value):
+            return None
+        return value.strip()
+
+    modified = readable(8)
+    if modified is None:
+        modified_at, state = None, "unreadable"
+    elif not modified:
+        modified_at, state = None, "missing"
+    else:
+        try:
+            modified_at, state = parse_date(modified, TIMESTAMP, datetime.fromisoformat, "invalid"), "valid"
+        except RowError:
+            modified_at, state = None, "unreadable"
+    codes = readable(5), readable(6)
+    return HeldRecord(reason, modified_at, state, codes == ("03", "02"))
+
+
+def parsed_evidence(row, reason):
+    """Evidence of a fully parsed row whose key is quarantined (duplicate conflicts, mixed files)."""
+    state = "valid" if row.source_modified_at is not None else "missing"
+    return HeldRecord(reason, row.source_modified_at, state, row.business_status == "CLOSED")
+
+
+def _evidence_order(record):
+    return (record.reason, record.modified_state, record.modified_at or datetime.min, record.closure_evidence)
+
+
 def resolve_duplicates(candidates):
     """Return a winner, or hold the key when any version cannot be resolved."""
     if any(row.source_modified_at is None for row in candidates):
@@ -246,8 +300,7 @@ def read_source(path: Path, source_kind: str) -> SourceRows:
         raise SourceError("invalid_source_kind")
     if not path.is_file() or path.stat().st_size > MAX_FILE_BYTES:
         raise SourceError("invalid_file_or_size")
-    rows, duplicates, held = {}, {}, {}
-    invalid_keys = Counter()
+    parsed_by_key, invalid_by_key = {}, {}
     counts, errors, encoding_fields, observed_types = Counter(), Counter(), Counter(), Counter()
     with path.open("rb") as file:
         raw = HashingReader(file)
@@ -299,40 +352,54 @@ def read_source(path: Path, source_kind: str) -> SourceRows:
                     if damaged_fields:
                         counts["damaged_quarantined_rows"] += 1
                     if valid_id(identifier):
-                        held[identifier] = "invalid_row_for_key"
-                        invalid_keys[identifier] += 1
+                        damaged_positions = {indexes.index(i) for i, _ in damaged_fields if i in selected}
+                        invalid_by_key.setdefault(identifier, []).append(
+                            held_evidence(values, damaged_positions, str(error)))
                     else:
                         counts["unidentified_rows"] += 1
                     continue
                 counts["parsed_rows"] += 1
                 if damaged_fields:
                     counts["damaged_unused_fields_only_accepted"] += 1
-                if identifier in rows:
-                    counts["duplicate_extra_rows_parsed"] += 1
-                    duplicates.setdefault(identifier, [rows[identifier]]).append(parsed)
-                else:
-                    rows[identifier] = parsed
+                parsed_by_key.setdefault(identifier, []).append(parsed)
     if not counts["raw_rows"]:
         raise SourceError("empty_file_body")
-    counts["duplicate_extra_rows_identified"] = counts["duplicate_extra_rows_parsed"] + sum(
-        count if key in rows else count - 1 for key, count in invalid_keys.items()
-    )
-    for identifier, group in duplicates.items():
-        winner, reason, identical = resolve_duplicates(group)
-        if reason:
-            held.setdefault(identifier, reason)
-        elif identifier not in held:
-            rows[identifier] = winner
+    rows, held, held_records, superseded = {}, {}, {}, {}
+    counts["duplicate_extra_rows_identified"] = 0      # 이전 출력 형식 유지 (중복이 없어도 0으로 기록)
+    for identifier in sorted(parsed_by_key.keys() | invalid_by_key.keys()):
+        valid, invalid = parsed_by_key.get(identifier, []), invalid_by_key.get(identifier, [])
+        if len(valid) > 1:
+            counts["duplicate_extra_rows_parsed"] += len(valid) - 1
+        if len(valid) + len(invalid) > 1:
+            counts["duplicate_extra_rows_identified"] += len(valid) + len(invalid) - 1
+        winner, reason, identical = valid[0] if len(valid) == 1 else None, None, 0
+        if len(valid) > 1:
+            winner, reason, identical = resolve_duplicates(valid)
+        if invalid:
+            # A valid row wins only when its version is strictly newer than every quarantined record.
+            # Otherwise the newer or incomparable quarantined record may describe a later state.
+            newest_valid = winner.source_modified_at if winner is not None else None
+            if newest_valid is not None and all(
+                    record.modified_at is not None and record.modified_at < newest_valid for record in invalid):
+                superseded[identifier] = len(invalid)
+                counts["superseded_quarantine_rows"] += len(invalid)
+            else:
+                winner, reason = None, "invalid_row_for_key"
+        if winner is None:
+            held[identifier] = reason
+            held_records[identifier] = tuple(sorted(
+                [*invalid, *(parsed_evidence(row, reason) for row in valid)], key=_evidence_order))
+            if valid:
+                counts["parsed_rows_held"] += len(valid)
+            continue
+        rows[identifier] = winner
+        if len(valid) > 1:
             counts["identical_duplicate_rows_removed"] += identical
-            counts["older_version_rows_removed"] += len(group) - identical - 1
-    for identifier in held:
-        if identifier in rows:
-            del rows[identifier]
-            counts["parsed_rows_held"] += len(duplicates[identifier]) if identifier in duplicates else 1
+            counts["older_version_rows_removed"] += len(valid) - identical - 1
     counts["parse_failed_rows"] = sum(errors.values())
     counts["resolved_rows"] = len(rows)
     return SourceRows(source_kind, raw.digest.hexdigest(), raw.size, counts, errors, encoding_fields,
-                      rows, held, observed_types)
+                      rows, held, observed_types, held_records, superseded)
 
 
 def make_transformer():
@@ -436,6 +503,11 @@ def summarize(source, transformer, identity_groups):
     return {
         "sha256": source.sha256, "bytes": source.byte_count, "counts": counts, "row_errors": source.errors,
         "encoding_fields": source.encoding_fields, "held_keys": Counter(source.held_keys.values()),
+        "held_evidence": Counter(
+            f"{record.modified_state}:{'closure' if record.closure_evidence else 'no_closure'}"
+            for records in source.held_records.values() for record in records
+        ),
+        "superseded_quarantine_keys": len(source.superseded_quarantine),
         "business_status": statuses, "coordinates": coords, "categories_all": categories,
         "active_by_radius_m": {limit: radius[limit] for limit in RADII},
         "active_categories_within_1km": nearby_categories, "candidate_categories": public_categories,

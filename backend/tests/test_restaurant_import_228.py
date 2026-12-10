@@ -339,19 +339,27 @@ def test_dry_run_with_errors_exits_nonzero(tmp_path, capsys):
     assert code == 1 and "latitude | not_finite" in out
 
 
-def test_apply_with_invalid_rows_does_not_connect(tmp_path, capsys):
-    code = importer.main(["--input", str(_write(tmp_path, [synthetic(1), synthetic(2, distance_meter="-5")])),
-                          "--apply"], environ={"PLAYMATE_LOCAL_TEST_DB_URL": SAFE_LOCAL_URL}, connect=_forbidden_connect)
-    assert code == 1 and "DB에 접속하지 않았습니다" in capsys.readouterr().out
-
-
-def test_apply_refuses_real_looking_place_ids(tmp_path, capsys):
-    # 실제 카카오 형식(10자리) ID는 가상 데이터 대역이 아니므로 로컬 테스트 DB라도 접속 전에 거부한다
-    path = _write(tmp_path, [synthetic(1), synthetic(2, external_place_id="2053195134")])
+@pytest.mark.parametrize("rows", [[1], [1, 2]])
+def test_legacy_apply_is_disabled_before_reading_input_or_connecting(tmp_path, capsys, monkeypatch, rows):
+    # 구 카카오 적재는 현재 071(공공데이터 스키마)과 맞지 않으므로 입력을 읽거나 DB에 접속하기 전에 거부한다.
+    # DB에서 SQL 오류로 롤백되는 것에 기대지 않는다.
+    monkeypatch.setattr(importer, "load_and_validate", lambda path: pytest.fail("입력을 읽으면 안 된다"))
+    monkeypatch.setattr(importer, "import_rows", lambda *args, **kwargs: pytest.fail("적재하면 안 된다"))
+    path = _write(tmp_path, [synthetic(n) for n in rows]) if len(rows) == 1 else tmp_path / "missing.csv"
     code = importer.main(["--input", str(path), "--apply"],
                          environ={"PLAYMATE_LOCAL_TEST_DB_URL": SAFE_LOCAL_URL}, connect=_forbidden_connect)
     out = capsys.readouterr().out
-    assert code == 1 and "적재 거부" in out and "이용 허가" in out
+    assert code == 2 and "적재 거부" in out and "비활성화" in out and "DB 접속 없음" in out
+    with pytest.raises(importer.ApplyRefused, match="비활성화"):
+        importer.apply_to_local_test_db([], environ={"PLAYMATE_LOCAL_TEST_DB_URL": SAFE_LOCAL_URL},
+                                        connect=_forbidden_connect)
+
+
+def test_real_looking_place_ids_are_refused_by_synthetic_guard(tmp_path):
+    # 실제 카카오 형식(10자리) ID는 가상 데이터 대역이 아니므로 거부한다 (안전장치 함수 자체는 유지)
+    result = importer.load_and_validate(_write(tmp_path, [synthetic(1), synthetic(2, external_place_id="2053195134")]))
+    with pytest.raises(importer.ApplyRefused, match="이용 허가"):
+        importer.require_synthetic_rows(result.rows)
 
 
 @pytest.mark.parametrize("url", [
@@ -376,31 +384,27 @@ def test_apply_refuses_real_looking_place_ids(tmp_path, capsys):
     "postgresql://u:p@127.0.0.1:5432/playmate_test?options=-c%20search_path%3Dx",
     "postgresql://u:p@127.0.0.1:5432/playmate_test?target_session_attrs=any",
 ])
-def test_apply_refuses_non_local_test_db(tmp_path, capsys, url):
+def test_apply_refuses_non_local_test_db(url):
+    # 공공 fixture 적용(apply_fixture)이 접속 전에 쓰는 안전장치. 접속 함수는 호출되지 않는다.
     environ = {} if url is None else {"PLAYMATE_LOCAL_TEST_DB_URL": url}
-    code = importer.main(["--input", str(_write(tmp_path, [synthetic(1)])), "--apply"],
-                         environ=environ, connect=_forbidden_connect)
-    out = capsys.readouterr().out
-    assert code == 1 and "적재 거부" in out
-    assert "u:p" not in out                                         # 접속 정보는 출력하지 않는다
+    with pytest.raises(importer.ApplyRefused) as refused:
+        importer.require_local_test_db_url(environ)
+    assert "u:p" not in str(refused.value)                          # 접속 정보는 메시지에 넣지 않는다
 
 
-def test_apply_never_reads_dotenv_db_settings(tmp_path, capsys):
-    # .env의 DB_* 값이 환경에 있어도 PLAYMATE_LOCAL_TEST_DB_URL 없이는 접속하지 않는다
+def test_apply_never_reads_dotenv_db_settings():
+    # .env의 DB_* 값이 환경에 있어도 PLAYMATE_LOCAL_TEST_DB_URL 없이는 접속 대상을 만들지 않는다
     environ = {"DB_HOST": "db.example.com", "DB_NAME": "playmate", "DB_USER": "u", "DB_PASSWORD": "p"}
-    code = importer.main(["--input", str(_write(tmp_path, [synthetic(1)])), "--apply"],
-                         environ=environ, connect=_forbidden_connect)
-    assert code == 1 and "PLAYMATE_LOCAL_TEST_DB_URL가 없습니다" in capsys.readouterr().out
+    with pytest.raises(importer.ApplyRefused, match="PLAYMATE_LOCAL_TEST_DB_URL가 없습니다"):
+        importer.require_local_test_db_url(environ)
 
 
 @pytest.mark.parametrize("name", ["PGSERVICE", "PGSERVICEFILE"])
-def test_apply_refuses_libpq_service_settings_before_connect(tmp_path, capsys, name):
-    # 서비스 파일은 다른 접속 파라미터를 끼워 넣을 수 있으므로 설정돼 있으면 접속하지 않는다
+def test_apply_refuses_libpq_service_settings_before_connect(name):
+    # 서비스 파일은 다른 접속 파라미터를 끼워 넣을 수 있으므로 설정돼 있으면 접속 대상을 확정하지 않는다
     environ = {"PLAYMATE_LOCAL_TEST_DB_URL": SAFE_LOCAL_URL, name: "prod"}
-    code = importer.main(["--input", str(_write(tmp_path, [synthetic(1)])), "--apply"],
-                         environ=environ, connect=_forbidden_connect)
-    out = capsys.readouterr().out
-    assert code == 1 and "적재 거부" in out and name in out
+    with pytest.raises(importer.ApplyRefused, match=name):
+        importer.require_local_test_db_url(environ)
 
 
 @pytest.mark.parametrize("url, host, hostaddr, port", [
@@ -502,16 +506,11 @@ def test_post_connect_mismatch_closes_connection_and_writes_nothing(connection, 
     assert connection.executed == ["SELECT current_database()"][:sql_count]      # 확인용 조회 외 SQL 없음
 
 
-def test_post_connect_mismatch_through_main_imports_nothing(tmp_path, capsys, monkeypatch):
+def test_post_connect_mismatch_through_connect_entry_writes_nothing(monkeypatch):
+    # 공공 fixture 적용이 쓰는 connect_local_test_db: 실제 연결 대상이 다르면 확인 조회 외 SQL 없이 닫는다
     connection = FakeConnection(hostaddr="10.0.0.5")
-    monkeypatch.setattr(importer, "import_rows", lambda *args, **kwargs: pytest.fail("적재하면 안 된다"))
-    code = importer.main(
-        ["--input", str(_write(tmp_path, [synthetic(1)])), "--apply"],
-        environ={"PLAYMATE_LOCAL_TEST_DB_URL": SAFE_LOCAL_URL},
-        connect=lambda url: fake_connect(url, connection, []),
-    )
-    out = capsys.readouterr().out
-    assert code == 1 and "적재 거부" in out and "연결 닫음, DB 쓰기 없음" in out
+    with pytest.raises(importer.ConnectedTargetRefused):
+        fake_connect(SAFE_LOCAL_URL, connection, [])
     assert connection.closed and connection.executed == []
 
 

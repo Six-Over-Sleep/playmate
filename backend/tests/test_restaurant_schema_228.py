@@ -1,7 +1,7 @@
 """맛집 API 요청·응답 Schema 검증 (Issue #228). DB·Router 없이 Pydantic 모델만 검사한다."""
 
 from datetime import datetime
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 import pytest
 from pydantic import ValidationError
@@ -16,6 +16,7 @@ from app.schemas.restaurant import (
     ReviewCreateRequest,
     ReviewDeleteResponse,
     ReviewUpdateRequest,
+    map_search_region,
     map_search_url,
 )
 
@@ -232,14 +233,96 @@ def test_my_scrap_item_type_and_availability():
 
 
 @pytest.mark.parametrize(("road", "lot", "expected"), [
-    (" 도로명 1 ", "지번 2", "국밥집 도로명 1"),
-    (None, " 지번 2 ", "국밥집 지번 2"),
-    (" \t", "지번 2", "국밥집 지번 2"),
+    # 형식을 알 수 없는 주소에서는 지역명을 짐작하지 않고 상호명만 쓴다
+    (" 도로명 1 ", "지번 2", "국밥집"),
+    (None, " 지번 2 ", "국밥집"),
+    (" \t", "지번 2", "국밥집"),
     (None, None, "국밥집"),
 ])
 def test_map_search_address_priority(road, lot, expected):
     segment = urlsplit(map_search_url("국밥집", road, lot)).path.split("/")[-1]
     assert unquote(segment) == expected
+
+
+GASAN_ROAD = "서울특별시 금천구 가산디지털1로 88, IT프리미어타워 지상1층 104호 (가산동)"
+GASAN_LOT = "서울특별시 금천구 가산동 345-50 IT프리미어타워 104호"
+
+
+@pytest.mark.parametrize(("road", "lot", "expected"), [
+    # 1) 지번주소의 법정동이 우선이다
+    (GASAN_ROAD, GASAN_LOT, "가산동"),
+    ("서울특별시 금천구 범안로17길 15 (독산동)", "서울특별시 금천구 독산동 331-30", "독산동"),
+    # 지번과 도로명 참고항목이 다르면 지번을 쓴다(실제 원본 21건)
+    ("서울특별시 구로구 오류로 20, 114호 (오류동)", "서울특별시 구로구 천왕동 14-78", "천왕동"),
+    (None, "서울특별시 금천구 가산동 산 12-3", "가산동"),
+    (None, "서울특별시 종로구 종로1가 12 지하1층", "종로1가"),
+    (None, "서울특별시 종로구 세종로 81-3 세종문화회관 2층", "세종로"),
+    (None, "서울특별시 중구 충무로3가", "충무로3가"),
+    (None, "서울특별시  금천구\t가산동   345-50", "가산동"),
+    # 2) 지번이 없거나 형식 밖이면 도로명 맨 끝 괄호(참고항목)의 첫 값
+    (GASAN_ROAD, None, "가산동"),
+    ("서울특별시 금천구 두산로 35 (독산동,(두산길54))", None, "독산동"),
+    ("서울특별시 금천구 가산디지털2로 14, 101,102호 (가산동, 대륭테크노타운12차)", None, "가산동"),
+    ("서울특별시 금천구 가산디지털1로 25 (가산동)", "서울특별시 노원구 상계동 . 6구역44블럭1롯트", "가산동"),
+    ("가산디지털1로 25 (가산동)", None, "가산동"),
+    # 건물명·층·호수 안의 "…동"·괄호는 법정동으로 쓰지 않는다
+    (None, "서울특별시 금천구 가산디지털1로 88", "금천구"),
+    (None, "서울특별시 금천구 101동 1층", "금천구"),
+    ("서울특별시 용산구 한강대로38길 35, 태승빌딩(의류상가) 2층 202호", None, "용산구"),
+    ("서울특별시 구로구 디지털로26길 38, G-Tower 지하1층 B241호 (1층 116호)호", None, "구로구"),
+    ("서울특별시 강동구 고덕로 353, 고덕그라시움(상가1동) 2층 (101동)", None, "강동구"),
+    ("서울특별시 금천구 독산로 14, 지상1층 (104)호", None, "금천구"),
+    ("서울특별시 강동구 고덕로 353, 2층 243호 고덕그라시움(상가1동)", None, "강동구"),
+    ("서울특별시 금천구 가산디지털1로 25 (가산동) 1층", None, "금천구"),
+    ("서울특별시 동작구 현충로 52 ((7-2)지상1층 나동)", None, "동작구"),
+    # 3) 자치구도 확인할 수 없으면 빈 지역명(상호명만)
+    (None, "서울특별시 구로구 5-0", "구로구"),
+    ("가산디지털1로 25, 1층", "금천구 가산동 1", ""),
+    (None, "경기도 부천시 원미구 역곡동 122-1", ""),
+    ("(가산동)", None, ""),
+    (None, None, ""),
+])
+def test_map_search_region_prefers_legal_dong_then_gu(road, lot, expected):
+    assert map_search_region(road, lot) == expected
+    segment = urlsplit(map_search_url("가게", road, lot)).path.split("/")[-1]
+    assert unquote(segment) == (f"가게 {expected}" if expected else "가게")
+
+
+@pytest.mark.parametrize(("name", "road", "lot", "keyword"), [
+    # 7-6 대표 음식점 5곳(실제 원본 주소)
+    ("카페 여유, 로그", "서울특별시 금천구 가산디지털2로 14, 101,102호 (가산동, 대륭테크노타운12차)",
+     "서울특별시 금천구 가산동 327-32 대륭테크노타운12차 101,102호", "카페 여유, 로그 가산동"),
+    ("우림정", "서울특별시 금천구 두산로 35 (독산동,(두산길54))", "서울특별시 금천구 독산동 302-16 (두산길54)",
+     "우림정 독산동"),
+    ("스시 긴가", "서울특별시 금천구 가산디지털1로 100, 골드타워 2층 206호 (가산동)",
+     "서울특별시 금천구 가산동 345-2 206호", "스시 긴가 가산동"),
+    ("최고당돈가스 가산디지털점", GASAN_ROAD, GASAN_LOT, "최고당돈가스 가산디지털점 가산동"),
+    ("정수장", "서울특별시 금천구 범안로17길 15 (독산동)", "서울특별시 금천구 독산동 331-30", "정수장 독산동"),
+    # 상호명의 쉼표·공백·예약문자는 지우지 않고 한 번만 인코딩한다
+    (" A&B/카페 #1, 2호점? ", None, "서울특별시 금천구 독산동 1", "A&B/카페 #1, 2호점? 독산동"),
+])
+def test_map_search_keyword_keeps_name_and_adds_region(name, road, lot, keyword):
+    parts = urlsplit(map_search_url(name, road, lot))
+    assert (parts.scheme, parts.netloc, parts.query, parts.fragment) == ("https", "map.kakao.com", "", "")
+    prefix, segment = parts.path.rsplit("/", 1)
+    assert prefix == "/link/search"
+    assert segment == quote(keyword, safe="", encoding="utf-8")
+    assert unquote(segment) == keyword and "%25" not in segment
+
+
+def test_map_search_region_keeps_display_address():
+    from app.services.restaurant_service import _to_summary
+
+    road = "서울특별시 금천구 가산디지털1로 25, 1층 (가산동)"
+    lot = "서울특별시 금천구 가산동 345-19 가산 하우스디 와이즈타워"
+    row = {"restaurant_id": 1, "name": "가게", "category_code": "KOREAN", "category_name": "한식",
+           "road_address": road, "lot_address": lot, "distance_m": 10, "walk_minutes": 1, "price_range": None,
+           "recommended_menu": None, "rating_avg": None, "review_count": 0, "business_status": "LICENSE_ACTIVE",
+           "scrapped_by_me": False}
+    summary = _to_summary(row)
+    assert summary["road_address"] == road
+    assert summary["kakao_place_url"] is None
+    assert unquote(urlsplit(summary["map_search_url"]).path) == "/link/search/가게 가산동"
 
 
 def test_map_search_encodes_one_segment_and_keeps_fixed_origin():

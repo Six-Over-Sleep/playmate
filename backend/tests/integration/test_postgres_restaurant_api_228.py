@@ -110,7 +110,7 @@ def restaurant(conn, name, **over):
     """가상 음식점. 기본은 공개(VISIBLE + LICENSE_ACTIVE), 280m."""
     values = dict(source_kind="SEOUL_GENERAL", source_record_id=f"API-FIXTURE-{next(_place)}",
                   category_code="KOREAN", name=name,
-                  road_address="가상시 가상로 1", latitude=37.48, longitude=126.88, distance_m=280, walk_minutes=5,
+                  road_address="서울특별시 가상구 가상로 1, 1층 (가상동)", latitude=37.48, longitude=126.88, distance_m=280, walk_minutes=5,
                   business_status="LICENSE_ACTIVE", verification_result="LICENSE_DIRECT", visibility="VISIBLE",
                   source_status_code="01", source_detail_status_code="01",
                   source_collected_at="2026-10-05 00:40:00")
@@ -156,14 +156,16 @@ def names(response):
 def test_list_shows_only_public_restaurants(api):
     client, conn = api
     near = restaurant(conn, "공개 가까움")
-    restaurant(conn, "공개 1km 밖", distance_m=1500, walk_minutes=23)      # 운영 공개된 1km 밖도 조회 (거리 필터 없음)
+    # 조회 SQL에는 거리 필터가 없다. 공개 행의 1km(표시 거리 1000m) 상한은 DB 제약(ck_restaurants_visible_distance)이 보장한다
+    restaurant(conn, "공개 1km 경계", distance_m=1000, walk_minutes=15)
+    restaurant(conn, "숨김 1km 밖", distance_m=1500, walk_minutes=23, visibility="HIDDEN")
     restaurant(conn, "숨김 영업", visibility="HIDDEN")
     restaurant(conn, "폐업 숨김", business_status="CLOSED", closed_date="2026-01-01")
     restaurant(conn, "공개 미확인", business_status="UNVERIFIED")
     restaurant(conn, "숨김 폐업", visibility="HIDDEN", business_status="CLOSED")
     restaurant(conn, "숨김 미확인", visibility="HIDDEN", business_status="UNVERIFIED")
     body = ok(get(client, "/api/restaurants"))
-    assert [i["name"] for i in body["items"]] == ["공개 가까움", "공개 1km 밖"]
+    assert [i["name"] for i in body["items"]] == ["공개 가까움", "공개 1km 경계"]
     assert (body["total"], body["page"], body["page_size"]) == (2, 1, 20)        # 기본값
     item = body["items"][0]
     assert set(item) == SUMMARY_KEYS                                             # 계약 필드만 (외부 평점·이미지 없음)
@@ -172,7 +174,7 @@ def test_list_shows_only_public_restaurants(api):
     assert (item["rating_avg"], item["review_count"]) == (None, 0)
     assert (item["price_range"], item["recommended_menu"]) == (None, None)
     assert item["kakao_place_url"] is None
-    assert unquote(urlsplit(item["map_search_url"]).path) == "/link/search/공개 가까움 가상시 가상로 1"
+    assert unquote(urlsplit(item["map_search_url"]).path) == "/link/search/공개 가까움 가상동"
     assert item["scrapped_by_me"] is False
 
 
@@ -366,12 +368,12 @@ def test_my_review_only_returns_current_members_review(api):
 def test_detail_fields_and_map_search_link(api):
     client, conn = api
     rid = restaurant(conn, "상세 국밥", source_kind="SEOUL_REST", source_record_id="API-FIXTURE-DETAIL",
-                     lot_address="가상동 100", price_range="9,000원",
+                     lot_address="서울특별시 가상구 가상2동 100 가상빌딩", price_range="9,000원",
                      recommended_menu="국밥 9,000원", business_hours="월 10:00 ~ 20:00 / 일 휴무")
     detail = ok(get(client, f"/api/restaurants/{rid}"))
     assert set(detail) == DETAIL_KEYS
     assert detail["kakao_place_url"] is None
-    assert unquote(urlsplit(detail["map_search_url"]).path) == "/link/search/상세 국밥 가상시 가상로 1"
+    assert unquote(urlsplit(detail["map_search_url"]).path) == "/link/search/상세 국밥 가상2동"
     assert (detail["price_range"], detail["recommended_menu"], detail["business_hours"]) == (
         "9,000원", "국밥 9,000원", "월 10:00 ~ 20:00 / 일 휴무")
     assert (detail["latitude"], detail["longitude"], detail["source_collected_at"]) == (37.48, 126.88, "2026-10-05T00:40:00")
@@ -385,11 +387,11 @@ def test_detail_fields_and_map_search_link(api):
 
 def test_lot_address_is_used_for_map_search_without_public_exposure(api):
     client, conn = api
-    rid = restaurant(conn, "가게 /?&#%", road_address=None, lot_address="가상동 100")
+    rid = restaurant(conn, "가게 /?&#%", road_address=None, lot_address="서울특별시 가상구 가상동 100 가상빌딩 1층")
     item = ok(get(client, f"/api/restaurants/{rid}"))
     assert set(item) == DETAIL_KEYS
     assert item["road_address"] is None
-    assert unquote(urlsplit(item["map_search_url"]).path) == "/link/search/가게 /?&#% 가상동 100"
+    assert unquote(urlsplit(item["map_search_url"]).path) == "/link/search/가게 /?&#% 가상동"
 
 
 def test_detail_404_for_missing_and_non_public_with_same_message(api):
@@ -504,7 +506,7 @@ def test_explain_list_query_on_synthetic_volume(api, capsys):
             source_detail_status_code, visibility, source_collected_at)
         SELECT 'SEOUL_GENERAL', 'API-EXPLAIN-' || g,
                (ARRAY['KOREAN','CHINESE','JAPANESE','WESTERN','SNACK','CAFE','GROUP_DINING','ETC'])[1 + g % 8],
-               '가상식당' || g, 37.48, 126.88, g % 3000, GREATEST(1, CEIL((g % 3000) / 67.0))::int,
+               '가상식당' || g, 37.48, 126.88, g % 1001, GREATEST(1, CEIL((g % 1001) / 67.0))::int,
                CASE WHEN g % 4 = 0 THEN 'LICENSE_ACTIVE' ELSE 'UNVERIFIED' END,
                CASE WHEN g % 4 = 0 THEN 'LICENSE_DIRECT' END,
                CASE WHEN g % 4 = 0 THEN '01' END,

@@ -34,6 +34,7 @@ F3 = F2 + timedelta(days=1)
 F4 = F3 + timedelta(days=1)
 ENV = "PLAYMATE_LOCAL_TEST_DB_URL"
 GENERAL, REST = prep.SOURCE_KINDS
+DAMAGED = "\udc82"        # CP949로 해독할 수 없는 바이트 (surrogateescape로 기록)
 
 
 @pytest.fixture
@@ -165,7 +166,8 @@ def test_same_file_and_equal_version_replay(db, apply):
     apply(rows)
     before = row_of(db, 1)
     xmin = one(db, "SELECT xmin::text FROM public.restaurants")
-    assert apply(rows, snapshot=F2) == {"duplicate_file": 1}
+    # 같은 파일·같은 공급자 시각의 재처리 (수집 시각만 다름) → 음식점·이력 변경 없음
+    assert apply(rows, snapshot=F1, collected_at=F4 + timedelta(days=1)) == {"duplicate_file": 1}
     assert histories(db) == 1
     assert apply(rows, snapshot=F2, marker="new file")["unchanged_rows"] == 1
     assert row_of(db, 1) == before
@@ -173,8 +175,8 @@ def test_same_file_and_equal_version_replay(db, apply):
     assert histories(db) == 2
 
 
-@pytest.mark.parametrize("snapshot", [F1, F2, None])
-def test_old_equal_and_unknown_follow_up_refused_before_new_id(db, apply, snapshot):
+@pytest.mark.parametrize("snapshot", [F1, F2])
+def test_old_and_equal_follow_up_refused_before_new_id(db, apply, snapshot):
     apply([fixture_row(1)], snapshot=F2)
     with pytest.raises(importer.ImportAborted, match="snapshot"):
         apply([fixture_row(2)], snapshot=snapshot)
@@ -182,13 +184,57 @@ def test_old_equal_and_unknown_follow_up_refused_before_new_id(db, apply, snapsh
     assert histories(db) == 1
 
 
-def test_unknown_first_source_is_hidden_and_cannot_be_ordered_automatically(db, apply):
-    apply([fixture_row(1)], snapshot=None)
-    assert row_of(db, 1)["source_snapshot_at"] is None
-    assert row_of(db, 1)["visibility"] == "HIDDEN"
-    with pytest.raises(importer.ImportAborted, match="unknown"):
-        apply([fixture_row(2)], snapshot=F2)
-    assert histories(db) == 1
+def test_unknown_supplier_snapshot_is_refused_before_connection(db, apply, monkeypatch):
+    # 정제·dry-run은 공급자 시각 미확인을 표현할 수 있지만, 파일 적용은 공급자 시각을 반드시 요구한다
+    with monkeypatch.context() as patch:
+        patch.setattr(importer, "connect_local_test_db", lambda _: pytest.fail("unexpected connection"))
+        for kind in (GENERAL, REST):
+            with pytest.raises(importer.ApplyRefused, match="supplier snapshot time is required"):
+                apply([fixture_row(1)], snapshot=None, kind=kind)
+    assert one(db, "SELECT count(*) FROM public.restaurants") == histories(db) == 0
+    # 유효한 첫 스냅샷 → 더 최신 스냅샷 적용, 출처별 기준선은 독립
+    assert apply([fixture_row(1)], snapshot=F2)["inserted"] == 1
+    assert apply([fixture_row(2)], snapshot=F3)["inserted"] == 1
+    assert apply([fixture_row(3)], snapshot=F1, kind=REST)["inserted"] == 1
+    assert run(db, "SELECT source_kind, source_snapshot_at FROM public.restaurant_import_runs "
+                   "ORDER BY source_kind, source_snapshot_at") == [(GENERAL, F2), (GENERAL, F3), (REST, F1)]
+
+
+def test_existing_unknown_snapshot_history_requires_operator_review(db, apply):
+    # 이전 071(NULL 허용)에서 남은 NULL 이력은 임의 시각으로 고치지 않고, 그 출처의 적용을 거부한다
+    run(db, "ALTER TABLE public.restaurant_import_runs ALTER COLUMN source_snapshot_at DROP NOT NULL")
+    run(db, """INSERT INTO public.restaurant_import_runs
+               (source_kind, source_sha256, source_snapshot_at, source_collected_at, input_rows, result_counts)
+               VALUES (%s, repeat('a', 64), NULL, %s, 1, '{}')""", (GENERAL, F1))
+    with pytest.raises(importer.ImportAborted, match="operator review required"):
+        apply([fixture_row(1)], snapshot=F3)
+    assert one(db, "SELECT count(*) FROM public.restaurants") == 0
+    assert run(db, "SELECT source_snapshot_at FROM public.restaurant_import_runs") == [(None,)]
+    assert apply([fixture_row(2)], snapshot=F3, kind=REST)["inserted"] == 1
+
+
+def test_same_hash_replay_keeps_first_metadata_and_refuses_other_snapshot(db, scratch_url, tmp_path):
+    source = source_file(tmp_path, [fixture_row(1)])
+
+    def load(snapshot, collected, kind_source=source):
+        return importer.apply_fixture(kind_source, collected_at=collected, snapshot_at=snapshot,
+                                      publish_fixture=True, transformer=FixtureTransformer(),
+                                      environ={ENV: scratch_url})
+
+    assert load(F1, F4)["inserted"] == 1
+    first = run(db, "SELECT * FROM public.restaurant_import_runs")
+    # 같은 해시·같은 기준 시각: 수집 시각만 달라도 재처리이며 첫 이력은 그대로
+    assert load(F1, F4 + timedelta(days=3)) == {"duplicate_file": 1}
+    # 같은 해시·다른 기준 시각: 조용히 무시하지 않고 거부
+    for snapshot in (F2, F1 - timedelta(days=1)):
+        with pytest.raises(importer.ImportAborted, match="different supplier snapshot"):
+            load(snapshot, F4)
+    assert run(db, "SELECT * FROM public.restaurant_import_runs") == first
+    # 다른 출처의 같은 해시는 독립 이력
+    rest = source_file(tmp_path, [fixture_row(1)], REST)
+    assert rest.sha256 == source.sha256
+    assert load(F1, F4, rest)["inserted"] == 1
+    assert histories(db) == 2
 
 
 def test_metadata_refresh_prevents_t1_t3_t2_regression(db, apply):
@@ -204,13 +250,27 @@ def test_metadata_refresh_prevents_t1_t3_t2_regression(db, apply):
     assert row_of(db, 1) == refreshed
 
 
-def test_stale_and_missing_versions_cannot_hide_or_overwrite(db, apply):
-    apply([fixture_row(1, modified=T3), fixture_row(2, modified=T3)])
-    first, second = row_of(db, 1), row_of(db, 2)
+def test_stale_and_missing_versions_never_overwrite_and_unversioned_closure_only_hides(db, apply):
+    apply([fixture_row(1, modified=T3), fixture_row(2, modified=T3), fixture_row(3, modified=T3)])
+    first, second, third = row_of(db, 1), row_of(db, 2), row_of(db, 3)
     report = apply([fixture_row(1, modified=T2, status=("03", "02")),
-                    fixture_row(2, modified=None, status=("03", "02"))], snapshot=F2)
-    assert report["stale_rows"] == report["unknown_row_version"] == 1
-    assert row_of(db, 1) == first and row_of(db, 2) == second
+                    fixture_row(2, modified=None, status=("03", "02"), closed="2026-10-05", name="Closed"),
+                    fixture_row(3, modified=None, name="No version")], snapshot=F2)
+    assert report["stale_rows"] == 1
+    assert report["unknown_row_version"] == 2 and report["hidden_by_unversioned_closure"] == 1
+    assert row_of(db, 1) == first and row_of(db, 3) == third
+    # 날짜 없는 폐업(F6): 공개만 내리고 상태·버전·이름은 덮어쓰지 않는다
+    closed = row_of(db, 2)
+    assert closed["visibility"] == "HIDDEN"
+    unchanged = {"visibility", "updated_at"}
+    assert {k: v for k, v in closed.items() if k not in unchanged} == {
+        k: v for k, v in second.items() if k not in unchanged}
+    assert [(item["source_record_id"], item["reason"], item["action"]) for item in report["review"]] == [
+        (key(2), "closure_without_version", "hidden"), (key(3), "unknown_row_version", "unchanged")]
+    assert report["review"][0]["restaurant_id"] == second["restaurant_id"]
+    # 이후 정상 자료로 확인돼도 자동 재공개하지 않는다
+    apply([fixture_row(2, modified=T4)], snapshot=F3)
+    assert row_of(db, 2)["visibility"] == "HIDDEN"
 
 
 def test_equal_row_version_conflict_rejects_whole_file(db, apply):
@@ -272,9 +332,30 @@ def test_update_preserves_local_fields_identity_relationships_and_hidden_state(d
     current = row_of(db, 1)
     assert (current["restaurant_id"], current["created_at"]) == (rid, first["created_at"])
     assert (current["price_range"], current["recommended_menu"], current["business_hours"]) == ("price", "menu", "hours")
-    assert (current["name"], current["category_code"], current["visibility"]) == ("Refreshed", "GROUP_DINING", "HIDDEN")
+    # 수동 분류 기능이 없으므로 카테고리는 최신 업태로 자동 갱신된다 (수동 숨김은 유지)
+    assert (current["name"], current["category_code"], current["visibility"]) == ("Refreshed", "KOREAN", "HIDDEN")
     assert run(db, "SELECT restaurant_id, rating FROM public.restaurant_reviews") == [(rid, 4)]
     assert run(db, "SELECT restaurant_id FROM public.restaurant_scraps") == [(rid,)]
+
+
+def test_category_follows_latest_license_type(db, apply):
+    apply([fixture_row(1), fixture_row(2)])
+    first, second = row_of(db, 1), row_of(db, 2)
+    # 한식 → 커피숍: 공개 유지, 카테고리 CAFE, 실질 정보 변경이므로 updated_at 갱신
+    report = apply([fixture_row(1, modified=T2, business_type="\ucee4\ud53c\uc20d"),
+                    fixture_row(2, modified=T2)], snapshot=F2)
+    cafe = row_of(db, 1)
+    assert (report["updated"], report["refreshed"]) == (1, 1)
+    assert (cafe["category_code"], cafe["visibility"]) == ("CAFE", "VISIBLE")
+    assert cafe["updated_at"] > first["updated_at"]
+    # 업태가 같으면 카테고리도 같고 updated_at은 유지 (버전 메타데이터만 전진)
+    assert (row_of(db, 2)["category_code"], row_of(db, 2)["updated_at"]) == ("KOREAN", second["updated_at"])
+    # 부적합 업태 전환은 숨김, 다시 허용 업태가 돼도 자동 재공개 없음. GROUP_DINING은 자동 배정하지 않는다
+    apply([fixture_row(1, modified=T3, business_type="\uae30\ud0c0")], snapshot=F3)
+    assert (row_of(db, 1)["category_code"], row_of(db, 1)["visibility"]) == ("ETC", "HIDDEN")
+    apply([fixture_row(1, modified=T4)], snapshot=F4)
+    assert (row_of(db, 1)["category_code"], row_of(db, 1)["visibility"]) == ("KOREAN", "HIDDEN")
+    assert one(db, "SELECT count(*) FROM public.restaurants WHERE category_code = 'GROUP_DINING'") == 0
 
 
 def test_source_absence_and_relicense_do_not_merge_or_delete(db, apply):
@@ -285,24 +366,120 @@ def test_source_absence_and_relicense_do_not_merge_or_delete(db, apply):
     assert row_of(db, 2)["restaurant_id"] != old["restaurant_id"]
 
 
-@pytest.mark.parametrize("invalid", ["bad_version", "conflicting_version"])
-def test_quarantine_hides_matched_key_without_copying_values(db, apply, invalid):
-    apply([fixture_row(1), fixture_row(2)])
+def damaged(n, **kwargs):
+    """관리 필드(사업장명)가 CP949 해독 손상으로 격리되는 행."""
+    return fixture_row(n, name=DAMAGED, **kwargs)
+
+
+CLOSED = {"status": ("03", "02")}
+# 기존 DB 행은 모두 T3 정상·공개. (같은 파일의 행들, 기대 공개 상태, 검수 사유, 조치, 정상 행 적용 여부)
+QUARANTINE_CASES = {
+    "older_damaged": ([damaged(1, modified=T1)], "VISIBLE", "stale_quarantine", "unchanged", False),
+    "older_damaged_closure": ([damaged(1, modified=T1, **CLOSED)], "VISIBLE", "stale_quarantine", "unchanged", False),
+    "equal_damaged_no_closure": ([damaged(1, modified=T3)], "VISIBLE", "same_version_quarantine", "unchanged",
+                                 False),
+    "equal_valid_conflict": ([fixture_row(1, modified=T3), fixture_row(1, modified=T3, name="Other")],
+                             "VISIBLE", "same_version_quarantine", "unchanged", False),
+    "older_valid_conflict": ([fixture_row(1, modified=T1), fixture_row(1, modified=T1, name="Other")],
+                             "VISIBLE", "stale_quarantine", "unchanged", False),
+    "newer_damaged": ([damaged(1, modified=T4)], "HIDDEN", "newer_quarantine", "hidden", False),
+    "newer_closed_bad_date": ([fixture_row(1, modified=T4, closed="2026-13-45", **CLOSED)], "HIDDEN",
+                              "newer_quarantine", "hidden", False),
+    "unknown_version_closure": ([damaged(1, modified=None, **CLOSED)], "HIDDEN", "closure_without_version",
+                                "hidden", False),
+    "unreadable_version_closure": ([fixture_row(1, modified=T4, **CLOSED)[:8] + [DAMAGED, "", "1", "1"]],
+                                   "HIDDEN", "closure_without_version", "hidden", False),
+    "unknown_version_no_closure": ([damaged(1, modified=None)], "VISIBLE", "unknown_version_quarantine",
+                                   "unchanged", False),
+    "newest_valid_with_older_damaged": ([fixture_row(1, modified=T4, name="Newest"), damaged(1, modified=T2)],
+                                        "VISIBLE", None, None, True),
+    "older_valid_with_newer_damaged": ([fixture_row(1, modified=T2, name="Older"), damaged(1, modified=T4)],
+                                       "HIDDEN", "newer_quarantine", "hidden", False),
+    "equal_valid_and_damaged": ([fixture_row(1, modified=T4, name="Same"), damaged(1, modified=T4)],
+                                "HIDDEN", "newer_quarantine", "hidden", False),
+    "valid_with_unknown_damaged": ([fixture_row(1, modified=T4, name="Valid"), damaged(1, modified=None)],
+                                   "HIDDEN", "newer_quarantine", "hidden", False),
+}
+
+
+@pytest.mark.parametrize("order", ["forward", "reversed"])
+@pytest.mark.parametrize("case", list(QUARANTINE_CASES))
+def test_quarantine_follows_row_version_and_never_copies_values(db, apply, case, order):
+    rows, visibility, reason, action, applies_valid = QUARANTINE_CASES[case]
+    apply([fixture_row(1, modified=T3), fixture_row(2, modified=T3)])
     before = row_of(db, 1)
-    bad = fixture_row(1, modified=T2, name="Corrupt")
-    rows = [bad, fixture_row(2)]
-    if invalid == "bad_version":
-        bad[8] = "invalid"
-    else:
-        rows.append(fixture_row(1, modified=T2))
-    result = apply(rows, snapshot=F2)
-    assert result["hidden_by_quarantine"] == result["quarantined_keys"] == 1
+    rid = before["restaurant_id"]
+    run(db, "INSERT INTO public.restaurant_reviews (restaurant_id, member_id, rating, content) VALUES (%s,1,4,'ok')",
+        (rid,))
+    run(db, "INSERT INTO public.restaurant_scraps (restaurant_id, member_id) VALUES (%s,2)", (rid,))
+    ordered = rows if order == "forward" else list(reversed(rows))
+    report = apply([*ordered, fixture_row(2, modified=T3)], snapshot=F2)
     after = row_of(db, 1)
-    assert after["visibility"] == "HIDDEN"
-    assert {k: v for k, v in after.items() if k not in {"visibility", "updated_at"}} == {
-        k: v for k, v in before.items() if k not in {"visibility", "updated_at"}
-    }
+    assert after["visibility"] == visibility
+    if applies_valid:
+        assert report["superseded_quarantine_rows"] == 1 and "quarantined_keys" in report
+        assert (after["name"], after["source_modified_at"]) == ("Newest", T4)
+    else:
+        # 격리 값과 버전은 저장 필드에 들어가지 않는다 (공개 상태·updated_at만 바뀔 수 있다)
+        ignored = {"visibility", "updated_at"}
+        assert {k: v for k, v in after.items() if k not in ignored} == {
+            k: v for k, v in before.items() if k not in ignored}
+        if visibility == "VISIBLE":
+            assert after == before
+        review = [item for item in report["review"] if item["source_record_id"] == key(1)]
+        assert review == [{"restaurant_id": rid, "source_record_id": key(1), "reason": reason, "action": action}]
+        stored = one(db, "SELECT result_counts FROM public.restaurant_import_runs WHERE source_snapshot_at = %s",
+                     (F2,))
+        assert stored["review"] == report["review"]
     assert row_of(db, 2)["visibility"] == "VISIBLE"
+    assert run(db, "SELECT restaurant_id FROM public.restaurant_reviews") == [(rid,)]
+    assert run(db, "SELECT restaurant_id FROM public.restaurant_scraps") == [(rid,)]
+    # 격리·검수로 숨긴 뒤 더 최신 정상 파일이 와도 자동 재공개하지 않는다
+    apply([fixture_row(1, modified=T4 + timedelta(days=1)), fixture_row(2, modified=T3)], snapshot=F3)
+    assert row_of(db, 1)["visibility"] == visibility
+
+
+def test_equal_version_closure_evidence_conflict_rejects_whole_file(db, apply):
+    # 같은 수정 시각에 판독 가능한 폐업 근거가 기존 정상 상태와 충돌하면 어느 쪽도 확정하지 않고 파일 전체를 거부한다
+    apply([fixture_row(1, modified=T3), fixture_row(2, modified=T3)])
+    before = run(db, "SELECT * FROM public.restaurants ORDER BY restaurant_id")
+    for rows in ([damaged(1, modified=T3, **CLOSED)],
+                 [fixture_row(1, modified=T3), fixture_row(1, modified=T3, **CLOSED)]):
+        with pytest.raises(importer.ImportAborted, match="closure evidence"):
+            apply([*rows, fixture_row(2, modified=T4)], snapshot=F2)
+    assert run(db, "SELECT * FROM public.restaurants ORDER BY restaurant_id") == before
+    assert histories(db) == 1
+
+
+def test_quarantine_keeps_manual_hidden_and_reports_unstored_keys(db, apply):
+    apply([fixture_row(1, modified=T3)])
+    run(db, "UPDATE public.restaurants SET visibility = 'HIDDEN'")
+    before = row_of(db, 1)
+    report = apply([damaged(1, modified=T4), damaged(9, modified=T4)], snapshot=F2)
+    assert row_of(db, 1) == before
+    assert "hidden_by_quarantine" not in report
+    assert (report["quarantined_keys"], report["quarantined_keys_not_stored"]) == (2, 1)
+    assert [(item["reason"], item["action"]) for item in report["review"]] == [("newer_quarantine", "already_hidden")]
+    assert one(db, "SELECT count(*) FROM public.restaurants") == 1
+
+
+def test_real_pyproj_epsg5174_fixture_reaches_postgres(db, scratch_url, tmp_path):
+    # FixtureTransformer 대신 실제 pyproj(EPSG:5174 → WGS84)로 작은 가상 CSV를 변환해 적재까지 확인한다
+    pytest.importorskip("pyproj")
+    x, y = 189863.137, 440684.861        # 교육장 기준점의 EPSG:5174 좌표
+    rows = [fixture_row(1, x=f"{x}", y=f"{y}"), fixture_row(2, x=f"{x}", y=f"{y + 950}"),
+            fixture_row(3, x=f"{x}", y=f"{y + 1050}"), fixture_row(4, x=f"{y}", y=f"{x}")]
+    source = source_file(tmp_path, rows)
+    report = importer.apply_fixture(source, collected_at=F4, snapshot_at=F1, publish_fixture=True,
+                                    environ={ENV: scratch_url})
+    assert (report["inserted"], report["ineligible_new"]) == (2, 2)
+    center, near = row_of(db, 1), row_of(db, 2)
+    assert center["distance_m"] == 0 and center["walk_minutes"] == 1
+    assert abs(center["latitude"] - prep.CENTER[0]) < 1e-5 and abs(center["longitude"] - prep.CENTER[1]) < 1e-5
+    assert 945 <= near["distance_m"] <= 958 and near["walk_minutes"] == -(-near["distance_m"] // 67)
+    assert near["latitude"] > center["latitude"]          # Y(북쪽) 증가 → 위도 증가 (축 순서 확인)
+    assert one(db, "SELECT count(*) FROM public.restaurants WHERE source_record_id IN (%s, %s)",
+               (key(3), key(4))) == 0
 
 
 @pytest.mark.parametrize(("target", "failure"), [("host", "%2Clocalhost"), ("hostaddr", "10.0.0.1"),
@@ -443,7 +620,7 @@ def test_bulk_fixture_replay_and_update(db, apply):
     assert apply(rows)["inserted"] == size
     inserted_time = time.perf_counter() - start
     start = time.perf_counter()
-    assert apply(rows, snapshot=F2) == {"duplicate_file": 1}
+    assert apply(rows, snapshot=F1) == {"duplicate_file": 1}
     replay_time = time.perf_counter() - start
     start = time.perf_counter()
     assert apply([fixture_row(i, modified=T2, name=f"Updated {i}") for i in range(size)],

@@ -149,18 +149,39 @@ def _has_restaurant_source_key(cursor) -> bool:
 
 
 def _has_restaurant_import_keys(cursor) -> bool:
+    """파일 해시 PK, 출처별 스냅샷 UNIQUE, 공급자 스냅샷 시각 NOT NULL(이전 071은 NULL 허용)."""
     rows = _rows(cursor, """
-        SELECT c.contype, pg_catalog.pg_get_constraintdef(c.oid)
+        SELECT c.contype::text, pg_catalog.pg_get_constraintdef(c.oid)
         FROM pg_catalog.pg_constraint AS c
         JOIN pg_catalog.pg_index AS i ON i.indexrelid = c.conindid
         WHERE c.conrelid = pg_catalog.to_regclass('public.restaurant_import_runs')
           AND c.contype IN ('p', 'u') AND c.convalidated AND NOT c.condeferrable
           AND i.indisvalid AND i.indisready
+        UNION ALL
+        SELECT 'n', 'source_snapshot_at NOT NULL'
+        FROM pg_catalog.pg_attribute AS a
+        WHERE a.attrelid = pg_catalog.to_regclass('public.restaurant_import_runs')
+          AND a.attname = 'source_snapshot_at' AND a.attnotnull AND NOT a.attisdropped
     """)
     return {
         ("p", "PRIMARY KEY (source_kind, source_sha256)"),
         ("u", "UNIQUE (source_kind, source_snapshot_at)"),
+        ("n", "source_snapshot_at NOT NULL"),
     } <= {tuple(row) for row in rows}
+
+
+VISIBLE_DISTANCE_CHECK = "CHECK ((((visibility)::text <> 'VISIBLE'::text) OR (distance_m <= 1000)))"
+
+
+def _has_restaurant_visible_distance_check(cursor) -> bool:
+    """공개 행의 표시 거리 1000m 이하 제약(ck_restaurants_visible_distance)이 검증된 상태로 있는지."""
+    rows = _rows(cursor, """
+        SELECT 1 FROM pg_catalog.pg_constraint AS c
+        WHERE c.conrelid = pg_catalog.to_regclass('public.restaurants')
+          AND c.conname = 'ck_restaurants_visible_distance' AND c.contype = 'c' AND c.convalidated
+          AND pg_catalog.pg_get_constraintdef(c.oid) = %s
+    """, (VISIBLE_DISTANCE_CHECK,))
+    return bool(rows)
 
 
 def check_schema(cursor) -> Report:
@@ -288,8 +309,13 @@ def check_schema(cursor) -> Report:
             ))
     if "restaurant_import_runs" in tables and not _has_restaurant_import_keys(cursor):
         report.issues.append(Issue(
-            "error", "071", "restaurant_import_runs 파일 해시·스냅샷 키 누락",
+            "error", "071", "restaurant_import_runs 파일 해시·스냅샷 키 또는 스냅샷 시각 NOT NULL 누락",
             "공공데이터용 071 적용 이력과 적재 구조 확인",
+        ))
+    if "restaurants" in tables and not _has_restaurant_visible_distance_check(cursor):
+        report.issues.append(Issue(
+            "error", "071", "restaurants 공개 거리 제약(ck_restaurants_visible_distance) 누락",
+            "최신 071 적용 이력과 restaurants 구조 확인",
         ))
     return report
 

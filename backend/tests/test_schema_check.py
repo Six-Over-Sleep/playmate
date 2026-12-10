@@ -15,7 +15,7 @@ class FakeCursor:
     """information_schema·정책 테이블 조회만 흉내 내는 읽기 전용 커서."""
 
     def __init__(self, tables, awards=None, limits=None, levels=None, capped=False, missing_column=None,
-                 restaurant_source_key=True, restaurant_import_keys=True):
+                 restaurant_source_key=True, restaurant_import_keys=True, restaurant_visible_distance=True):
         self.tables = set(tables)
         self.awards = awards if awards is not None else list(required_award_types())
         self.limits = limits if limits is not None else list(REQUIRED_LIMITS)
@@ -24,6 +24,7 @@ class FakeCursor:
         self.missing_column = missing_column
         self.restaurant_source_key = restaurant_source_key
         self.restaurant_import_keys = restaurant_import_keys
+        self.restaurant_visible_distance = restaurant_visible_distance
         self.sql = []
         self.result = []
 
@@ -57,7 +58,15 @@ class FakeCursor:
             self.result = [
                 ("p", "PRIMARY KEY (source_kind, source_sha256)"),
                 ("u", "UNIQUE (source_kind, source_snapshot_at)"),
-            ] if self.restaurant_import_keys else []
+                ("n", "source_snapshot_at NOT NULL"),
+            ] if self.restaurant_import_keys else [
+                # 이전 071: 키는 있으나 스냅샷 시각이 NULL 허용
+                ("p", "PRIMARY KEY (source_kind, source_sha256)"),
+                ("u", "UNIQUE (source_kind, source_snapshot_at)"),
+            ]
+        elif "ck_restaurants_visible_distance" in text:
+            assert params == (schema_check.VISIBLE_DISTANCE_CHECK,)
+            self.result = [(1,)] if self.restaurant_visible_distance else []
         elif "pg_constraint" in text:
             self.result = [(1,)] if self.capped else []
         else:
@@ -111,6 +120,14 @@ def test_missing_import_history_keys_are_071_error():
     assert len(report.errors) == 1
     assert report.errors[0].step == "071"
     assert "restaurant_import_runs" in report.errors[0].message
+    assert "NOT NULL" in report.errors[0].message
+
+
+def test_missing_visible_distance_check_is_071_error():
+    # 이전 071(공개 거리 제약 없음)을 적용한 DB는 strict 기동 검사에서 막는다
+    report = check_schema(FakeCursor(ALL_TABLES, restaurant_visible_distance=False))
+    assert [(issue.step, issue.message) for issue in report.errors] == [
+        ("071", "restaurants 공개 거리 제약(ck_restaurants_visible_distance) 누락")]
 
 
 @pytest.mark.parametrize("column", ["course_code", "cohort"])

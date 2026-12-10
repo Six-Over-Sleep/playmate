@@ -14,7 +14,11 @@ import psycopg2
 import pytest
 from psycopg2 import errors, sql
 
-from backend.app.core.schema_check import _has_restaurant_source_key
+from backend.app.core.schema_check import (
+    _has_restaurant_import_keys,
+    _has_restaurant_source_key,
+    _has_restaurant_visible_distance_check,
+)
 
 from tests.local_test_db import require_local_test_db_url
 
@@ -197,6 +201,46 @@ def test_closed_requires_hidden(migrated):
     rid = restaurant(migrated, **closed)
     rejected(migrated, errors.CheckViolation,
              "UPDATE public.restaurants SET visibility = 'VISIBLE' WHERE restaurant_id = %s", (rid,))
+
+
+def test_visible_requires_display_distance_within_1000(migrated):
+    # 표시 거리(반올림 정수) 기준 최소 방어선. 실제 1km 판정은 적재 시 반올림 전 거리로 한다.
+    public = dict(business_status="LICENSE_ACTIVE", visibility="VISIBLE", **ACTIVE_EVIDENCE)
+    edge = restaurant(migrated, "6001", distance_m=1000, walk_minutes=15, **public)
+    with pytest.raises(errors.CheckViolation, match="ck_restaurants_visible_distance"):
+        restaurant(migrated, "6002", distance_m=1001, walk_minutes=15, **public)
+    # 직접 SQL로 공개 행의 거리를 반경 밖으로 바꾸거나, 반경 밖 행을 공개할 수 없다
+    rejected(migrated, errors.CheckViolation,
+             "UPDATE public.restaurants SET distance_m = 25000, walk_minutes = 374 WHERE restaurant_id = %s", (edge,))
+    far = restaurant(migrated, "6003", distance_m=25000, walk_minutes=374, business_status="LICENSE_ACTIVE",
+                     **ACTIVE_EVIDENCE)
+    rejected(migrated, errors.CheckViolation,
+             "UPDATE public.restaurants SET visibility = 'VISIBLE' WHERE restaurant_id = %s", (far,))
+    # 숨김 행은 반경 밖 거리도 저장한다 (반경 이탈 후 기존 키 갱신)
+    assert run(migrated, "SELECT visibility FROM public.restaurants WHERE restaurant_id = %s", (far,)) == [("HIDDEN",)]
+
+
+def test_import_history_requires_supplier_snapshot_time(migrated):
+    rejected(migrated, errors.NotNullViolation, """
+        INSERT INTO public.restaurant_import_runs
+            (source_kind, source_sha256, source_snapshot_at, source_collected_at, input_rows, result_counts)
+        VALUES ('SEOUL_GENERAL', repeat('a', 64), NULL, '2026-10-01', 1, '{}')""")
+
+
+@pytest.mark.parametrize("change", [
+    "ALTER TABLE public.restaurant_import_runs ALTER COLUMN source_snapshot_at DROP NOT NULL",
+    "ALTER TABLE public.restaurants DROP CONSTRAINT ck_restaurants_visible_distance",
+])
+def test_previous_071_shape_is_rejected_by_strict_check_and_rerun(migrated, change):
+    # 이전 071(스냅샷 시각 NULL 허용, 공개 거리 제약 없음)을 적용한 DB는 기동 검사와 재실행 검증 모두 막는다
+    with migrated.cursor() as cursor:
+        assert _has_restaurant_import_keys(cursor) and _has_restaurant_visible_distance_check(cursor)
+    run(migrated, change)
+    with migrated.cursor() as cursor:
+        assert not (_has_restaurant_import_keys(cursor) and _has_restaurant_visible_distance_check(cursor))
+    with pytest.raises(errors.RaiseException, match="071"):
+        run(migrated, MIGRATION)
+    run(migrated, "ROLLBACK")
 
 
 def test_review_constraints(migrated):

@@ -6,6 +6,7 @@
 Frontend 공유 문서: docs/RESTAURANT_API_GUIDE.md
 """
 
+import re
 from datetime import datetime
 from typing import Any, Literal
 from urllib.parse import quote
@@ -30,10 +31,65 @@ REVIEW_PAGE_SIZE_DEFAULT = 10
 SCRAP_PAGE_SIZE_DEFAULT = 10
 
 
+# 지도 검색어 전용 지역명 추출 (API의 road_address·lot_address 표시값은 원본 그대로 둔다).
+# 검색어는 "상호명 법정동"을 쓰고, 법정동이 없으면 "상호명 자치구", 지역 정보도 없으면 상호명만 쓴다.
+# 실제 서울시 인허가 원본(영업 157,276건) 기준:
+# - 지번주소는 "서울특별시 금천구 가산동 345-50 건물명 호"처럼 셋째 토큰이 법정동이다(99.8%).
+#   "동·가"로 끝나지 않는 서울 법정동은 세종로 하나뿐이다.
+# - 도로명주소는 맨 끝 괄호(참고항목)의 첫 값이 법정동이다: "… 88, 건물 104호 (가산동)", "… (독산동,(두산길54))".
+#   참고항목 괄호는 항상 공백 뒤에 온다. 붙어 있거나 중간에 있는 괄호("태승빌딩(의류상가)", "(1층 116호)호")는
+#   건물명·호수라 쓰지 않는다.
+_SIDO = re.compile(r"[가-힣]+(?:특별시|광역시|특별자치시|특별자치도|도)")
+_GU = re.compile(r"[가-힣]+구")
+_LEGAL_DONG = re.compile(r"[가-힣]+[0-9]*(?:동|가)|세종로")
+_LOT_NUMBER = re.compile(r"산|[0-9]")
+_ROAD_TAIL_NOTE = re.compile(r"\s\(([^()]*(?:\([^()]*\)[^()]*)*)\)$")
+
+
+def _address_tokens(address: str | None) -> list[str]:
+    tokens = (address or "").split()
+    return tokens if len(tokens) >= 3 and _SIDO.fullmatch(tokens[0]) and _GU.fullmatch(tokens[1]) else []
+
+
+def _lot_legal_dong(lot_address: str | None) -> str | None:
+    """지번주소 "시도 구 법정동 [산] 번지 …"의 법정동. 법정동 다음은 없거나 번지(숫자·산)여야 한다."""
+    tokens = _address_tokens(lot_address)
+    if tokens and _LEGAL_DONG.fullmatch(tokens[2]) and (len(tokens) == 3 or _LOT_NUMBER.match(tokens[3])):
+        return tokens[2]
+    return None
+
+
+def _road_legal_dong(road_address: str | None) -> str | None:
+    """도로명주소 맨 끝 괄호(참고항목)의 첫 값이 법정동 형식일 때만 쓴다."""
+    match = _ROAD_TAIL_NOTE.search(" ".join((road_address or "").split()))
+    if not match:
+        return None
+    head = match.group(1).split(",", 1)[0].strip()
+    return head if _LEGAL_DONG.fullmatch(head) else None
+
+
+def map_search_region(road_address: str | None, lot_address: str | None) -> str:
+    """지도 검색어에 붙일 지역명: 지번 법정동 → 도로명 참고항목 법정동 → 자치구 → 빈 문자열.
+
+    지역명을 확인할 수 없으면 다른 지역을 짐작해 넣지 않는다.
+    """
+    dong = _lot_legal_dong(lot_address) or _road_legal_dong(road_address)
+    if dong:
+        return dong
+    for address in (lot_address, road_address):
+        tokens = _address_tokens(address)
+        if tokens:
+            return tokens[1]
+    return ""
+
+
 def map_search_url(name: str, road_address: str | None, lot_address: str | None) -> str:
-    """공공 상호·주소를 고정된 카카오맵 검색 경로의 한 세그먼트로 인코딩한다."""
-    address = (road_address or "").strip() or (lot_address or "").strip()
-    keyword = f"{name.strip()} {address}" if address else name.strip()
+    """공공 상호·지역명을 고정된 카카오맵 검색 경로의 한 세그먼트로 한 번 인코딩한다.
+
+    상호명은 앞뒤 공백만 정리하고 쉼표·공백은 그대로 둔다. 특정 음식점이 검색된다는 보장은 없다.
+    """
+    region = map_search_region(road_address, lot_address)
+    keyword = f"{name.strip()} {region}" if region else name.strip()
     if keyword in {".", ".."}:
         # 브라우저가 검색어를 경로 이동으로 해석하지 않도록 공백을 포함한다.
         keyword += " "

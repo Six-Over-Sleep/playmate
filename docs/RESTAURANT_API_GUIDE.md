@@ -54,7 +54,7 @@
 | `review_count` | int | | 수강생 후기 수. **후기가 없으면 0** |
 | `business_status` | string | | `LICENSE_ACTIVE` (공개 음식점은 항상 이 값) |
 | `kakao_place_url` | string | ? | 기존 장소 상세 링크 필드. 공공데이터 음식점에서는 항상 `null` |
-| `map_search_url` | string | | 카카오맵 검색 결과 링크. 검색어는 상호명과 도로명주소, 도로명주소가 없으면 상호명과 지번주소, 둘 다 없으면 상호명이다. 특정 점포나 후기 화면으로의 이동은 보장하지 않는다. [카카오 지도 공식 가이드](https://apis.map.kakao.com/web/guide/#searchurl) |
+| `map_search_url` | string | | 카카오맵 검색 결과 링크. 검색어는 **상호명 + 법정동**이다(예: `우림정 독산동`). 법정동은 지번주소(`서울특별시 금천구 독산동 302-16 …`)의 셋째 값을 먼저 쓰고, 없으면 도로명주소 맨 끝 참고항목 괄호의 첫 값(`… (독산동,(두산길54))`)을 쓴다. 법정동을 확인할 수 없으면 **상호명 + 자치구**, 지역 정보도 없으면 상호명만 쓴다. 건물명·층·호수 속의 `…동`이나 중간 괄호는 쓰지 않고, 지역을 짐작해 넣지 않는다. 상호명의 쉼표·공백은 그대로 두고 앞뒤 공백만 정리한다. 고정 HTTPS 경로에 UTF-8로 한 번만 인코딩한다. 화면의 `road_address`는 원본 그대로다. 검색 결과 페이지로 이동할 뿐 특정 음식점 검색 성공은 보장하지 않는다(상호명이 카카오 등록명과 다르면 결과가 없을 수 있다). [카카오 지도 공식 가이드](https://apis.map.kakao.com/web/guide/#searchurl) |
 | `scrapped_by_me` | bool | | 현재 로그인 회원의 스크랩 여부 |
 
 ### Review (수강생 후기 한 건)
@@ -124,7 +124,7 @@
       "name": "순대국밥집",
       "category_code": "KOREAN",
       "category_name": "한식",
-      "road_address": "서울 금천구 가산디지털1로 25",
+      "road_address": "서울특별시 금천구 가산디지털1로 25, 1층 101호 (가산동)",
       "distance_m": 280,
       "walk_minutes": 5,
       "price_range": "8,000원 ~ 12,000원",
@@ -133,7 +133,7 @@
       "review_count": 7,
       "business_status": "LICENSE_ACTIVE",
       "kakao_place_url": null,
-      "map_search_url": "https://map.kakao.com/link/search/%EC%88%9C%EB%8C%80%EA%B5%AD%EB%B0%A5%EC%A7%91%20%EC%84%9C%EC%9A%B8%20%EA%B8%88%EC%B2%9C%EA%B5%AC%20%EA%B0%80%EC%82%B0%EB%94%94%EC%A7%80%ED%84%B81%EB%A1%9C%2025",
+      "map_search_url": "https://map.kakao.com/link/search/%EC%88%9C%EB%8C%80%EA%B5%AD%EB%B0%A5%EC%A7%91%20%EA%B0%80%EC%82%B0%EB%8F%99",
       "scrapped_by_me": false
     },
     {
@@ -141,7 +141,7 @@
       "name": "카페 ○○",
       "category_code": "CAFE",
       "category_name": "카페",
-      "road_address": "서울 금천구 가산디지털1로 25",
+      "road_address": "서울특별시 금천구 가산디지털1로 25, 2층 (가산동)",
       "distance_m": 0,
       "walk_minutes": 1,
       "price_range": null,
@@ -150,7 +150,7 @@
       "review_count": 0,
       "business_status": "LICENSE_ACTIVE",
       "kakao_place_url": null,
-      "map_search_url": "https://map.kakao.com/link/search/%EC%B9%B4%ED%8E%98%20%E2%97%8B%E2%97%8B%20%EC%84%9C%EC%9A%B8%20%EA%B8%88%EC%B2%9C%EA%B5%AC%20%EA%B0%80%EC%82%B0%EB%94%94%EC%A7%80%ED%84%B81%EB%A1%9C%2025",
+      "map_search_url": "https://map.kakao.com/link/search/%EC%B9%B4%ED%8E%98%20%E2%97%8B%E2%97%8B%20%EA%B0%80%EC%82%B0%EB%8F%99",
       "scrapped_by_me": true
     }
   ],
@@ -209,7 +209,7 @@
   "name": "순대국밥집",
   "category_code": "KOREAN",
   "category_name": "한식",
-  "road_address": "서울 금천구 가산디지털1로 25",
+  "road_address": "서울특별시 금천구 가산디지털1로 25, 1층 101호 (가산동)",
   "distance_m": 280,
   "walk_minutes": 5,
   "price_range": "8,000원 ~ 12,000원",
@@ -218,7 +218,7 @@
   "review_count": 7,
   "business_status": "LICENSE_ACTIVE",
   "kakao_place_url": null,
-  "map_search_url": "https://map.kakao.com/link/search/%EC%88%9C%EB%8C%80%EA%B5%AD%EB%B0%A5%EC%A7%91%20%EC%84%9C%EC%9A%B8%20%EA%B8%88%EC%B2%9C%EA%B5%AC%20%EA%B0%80%EC%82%B0%EB%94%94%EC%A7%80%ED%84%B81%EB%A1%9C%2025",
+  "map_search_url": "https://map.kakao.com/link/search/%EC%88%9C%EB%8C%80%EA%B5%AD%EB%B0%A5%EC%A7%91%20%EA%B0%80%EC%82%B0%EB%8F%99",
   "scrapped_by_me": false,
   "business_hours": "월 10:00 ~ 20:00 / 화 10:00 ~ 20:00 / 수 10:00 ~ 20:00 / 목 10:00 ~ 20:00 / 금 10:00 ~ 20:00 / 토 휴무 / 일 휴무",
   "latitude": 37.4801,
@@ -515,6 +515,8 @@ Body 없음. **멱등**: 이미 스크랩한 음식점의 PUT, 스크랩하지 �
 | 2026-12-09 | 8~10번 스크랩 API 구현 (계약 필드·상태 코드 변경 없음). 마이페이지 동점 정렬(`restaurant_id DESC`), 처리 방식(3-10-1) 추가. 후기 처리 방식 절 번호를 3-10 → 3-7-1로 변경 (마이페이지 절과 번호 중복) |
 | 2026-12-09 | 회원 탈퇴 연동 (계약 변경 없음): 탈퇴 시 맛집 스크랩 삭제, 후기·스크랩 쓰기 5개에 회원 상태 재확인(인증 뒤 탈퇴 → 401) 추가, 3-10-2 추가 |
 | 2026-12-09 | 코드 리뷰 결함 수정 (요청·응답 필드 변경 없음): 아주 큰 `page`에서 후기 목록·마이페이지 스크랩·목록이 500이던 문제 수정(범위 밖 페이지 정책 명시), 후기 본문 NUL 문자 422 명시, 401 문구 목록 보완, 배포 체크리스트(7) 추가 |
+| 2026-12-09 | 독립 리뷰 결함 수정 (요청·응답 필드·경로 변경 없음): `map_search_url` 검색어를 상호 + 기본 주소로 단순화(층·호·괄호 제외), 예시 주소를 실제 원본 형식으로 교체. 공개 음식점은 DB 제약으로 표시 거리 1000m 이하만 허용. 배포 체크리스트(7)를 11단계로 보강 |
+| 2026-12-10 | 지도 검색어 개선 (요청·응답 필드 변경 없음): 실제 카카오맵 확인 결과 "상호 + 도로명 기본 주소"는 건물·주소 검색으로 바뀌는 경우가 많아, `map_search_url` 검색어를 상호 + 법정동(없으면 자치구, 그것도 없으면 상호만)으로 변경. 예시 URL 갱신 |
 
 ## 6. 조회·후기·스크랩 API 테스트 방법 (Backend)
 
@@ -540,20 +542,49 @@ GET /api/restaurants/scraps?page=1&page_size=10
 
 ## 7. 배포 체크리스트 (071 → Backend)
 
-`deploy-backend.yml`은 `main` push 때 코드 동기화·재시작만 하고 **마이그레이션을 실행하지 않는다.** 신규 Backend의 `withdraw_member`가 `restaurant_scraps`를 지우므로 071이 없는 DB에 신규 Backend를 띄우면 회원 탈퇴가 실패한다. 아래 순서를 지킨다.
+`deploy-backend.yml`은 `main` push 때 코드 동기화·재시작만 하고 **마이그레이션을 실행하지 않는다.** 신규 Backend는 strict
+기동 검사(`PLAYMATE_SCHEMA_CHECK=strict`)에서 071이 없거나 이전 071 구조이면 **기동하지 않는다** (맛집뿐 아니라 Backend 전체).
+또한 신규 `withdraw_member`가 `restaurant_scraps`를 지우므로 071 권한이 없으면 회원 탈퇴가 실패한다. 아래 순서를 지킨다.
+운영 명령은 배포 담당자가 승인 후 실행한다 (이 문서 작성 중 운영에 접속하지 않았다).
 
-1. 최신 `develop`/`main`의 `database/sql/` 번호를 확인한다 (071을 다른 작업이 쓰지 않았는지).
-2. 적용 직전에 운영 PostgreSQL 버전을 다시 확인한다. 이번 검증 기준은 PostgreSQL 18.7이다. 071은 제약·인덱스의 출력 정의까지 검사한다.
-3. 운영과 같은 버전의 일회용 DB에서 071을 적용·재적용해 검증한다. 버전이 다르면 검증 문자열 차이로 071이 실패할 수 있으므로 운영 적용 전에 해결한다.
-4. 운영 DB 현황과 복구 계획을 확인한다 (스냅샷·백업). 071은 적재 이력을 포함해 테이블 5개를 만든다. 이전 071을 적용한 개발 DB는 재구성 또는 전진 마이그레이션을 별도 결정한다.
-5. 팀장 승인 후 운영 DB에 071을 적용한다 (파일 자체가 한 트랜잭션이며 실패하면 전체 롤백).
-6. 신규 테이블·제약조건·카테고리를 확인한다.
-   - 071 마지막의 구조 검증(`DO $verify$`)이 오류 없이 끝났는지 확인
-   - `SELECT category_code, category_name, display_order FROM public.restaurant_categories ORDER BY display_order;` → 8종
-   - **신규 코드**의 배포 전 검사를 운영 DB에 실행해 `071`까지 통과하는지 확인 (읽기 전용): `python -m backend.scripts.check_deploy_schema`
-   - 주의: 지금 떠 있는 **기존 Backend의 `/health/schema` 200은 071 적용을 보장하지 않는다** (기존 코드는 071을 검사하지 않는다).
-7. 신규 Backend를 배포한다.
-8. 앱 기동 뒤 **신규 Backend의** `/health/schema`가 200이고 서버 로그의 검사 결과에 `071`이 포함됐는지 확인한다. 운영 사전 확인값인 `APP_ENV=production`과 strict 검사도 배포 때 다시 확인한다.
-9. 회귀 확인: 테스트 계정 회원 탈퇴(맛집 스크랩 삭제·후기 보존 포함), 기존 게시판·모임·마이페이지 등 주요 기능, 맛집 API 401·빈 목록 응답.
+1. **백업·복구 확인**: 운영 DB 스냅샷 또는 `pg_dump`를 만들고, 복구 절차(복원 대상·소요 시간·담당자)를 확인한다.
+2. **마이그레이션 번호 충돌 확인**: 최신 `develop`/`main`과 진행 중 브랜치의 `database/sql/`에서 071을 다른 작업이 쓰지 않는지 본다.
+   운영 PostgreSQL 버전도 다시 확인한다 (검증 기준 18.7, 071은 제약·인덱스 출력 정의까지 비교한다).
+3. **팀원 공유·개발 DB의 기존 071 확인**: 이전 버전 071(스냅샷 시각 NULL 허용, 공개 거리 제약 없음, 또는 kakao_place_id)을
+   적용한 DB에서는 현재 071 재실행이 구조 검증에서 실패한다. 원격 Git으로는 알 수 없으므로 담당자에게 확인하고,
+   해당 DB는 재구성(맛집 테이블 DROP 후 재적용, 실데이터가 없을 때만) 또는 별도 전진 마이그레이션을 결정한다.
+4. **기존 테이블과 같은 소유 역할로 071 적용**: 071에는 GRANT가 없다. 기존 `members` 등과 같은 소유 역할(예: 앱 역할이
+   소유자라면 그 역할)로 실행한다. superuser 등 다른 역할로 만들면 앱 역할에 권한이 없어 맛집 API와 회원 탈퇴가 실패한다.
+   ```sql
+   -- 적용 전: 기존 테이블 소유자 확인
+   SELECT tablename, tableowner FROM pg_tables WHERE schemaname = 'public' AND tablename IN ('members', 'posts');
+   ```
+5. **신규 테이블·시퀀스·권한 확인** (`<app_role>` = 운영 앱 접속 역할):
+   ```sql
+   SELECT t, has_table_privilege('<app_role>', t, 'SELECT') AS sel,
+          has_table_privilege('<app_role>', t, 'INSERT') AS ins,
+          has_table_privilege('<app_role>', t, 'UPDATE') AS upd,
+          has_table_privilege('<app_role>', t, 'DELETE') AS del
+   FROM unnest(ARRAY['public.restaurant_categories', 'public.restaurants', 'public.restaurant_reviews',
+                     'public.restaurant_scraps', 'public.restaurant_import_runs']) AS t;
+   -- 후기 작성(IDENTITY)·FOR SHARE 잠금에 필요한 권한
+   SELECT has_sequence_privilege('<app_role>', pg_get_serial_sequence('public.restaurant_reviews', 'review_id'), 'USAGE');
+   SELECT tablename, tableowner FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'restaurant%';
+   ```
+   API에 필요한 권한: 음식 종류 SELECT, 음식점 SELECT와 **UPDATE**(후기·스크랩 API가 음식점 행을 `FOR SHARE`로 잠그며,
+   PostgreSQL은 `FOR SHARE`에 SELECT와 함께 최소 한 컬럼의 UPDATE 권한을 요구한다), 후기 SELECT·INSERT·UPDATE·DELETE와
+   시퀀스 USAGE, 스크랩 SELECT·INSERT·DELETE, 회원 탈퇴의 스크랩 DELETE. 소유 역할이면 모두 충족된다.
+   그래서 직접 SQL 우회를 막겠다고 앱 역할의 음식점 UPDATE 권한을 그냥 회수하면 후기·스크랩 API가 실패한다.
+   권한을 줄이거나 바꾸는 작업은 별도 검토 없이 하지 않는다.
+6. **신규 코드 기준 strict 검사**: 신규 코드에서 운영 DB에 읽기 전용 검사를 실행해 `071`까지 통과하는지 확인한다.
+   `python -m backend.scripts.check_deploy_schema`
+   주의: 지금 떠 있는 **기존 Backend의 `/health/schema` 200은 071 구조를 보장하지 않는다** (기존 코드는 071을 검사하지 않는다).
+7. **main Merge 및 자동 배포**: 1~6이 끝난 뒤에만 Merge한다.
+8. **기동 확인**: 신규 Backend의 `/health/schema`가 200이고 서버 로그의 검사 결과에 `071`이 포함됐는지, 맛집 API가
+   401(비로그인)·빈 목록(로그인)으로 응답하는지 확인한다. `APP_ENV=production`과 strict 설정도 다시 확인한다.
+9. **회원 탈퇴 회귀**: 테스트 계정 탈퇴로 맛집 스크랩 삭제·후기 보존(작성자 '탈퇴한 사용자')과 기존 #211 모임 정리를 확인한다.
+10. **승인된 실제 공공데이터 적재**: 이용조건·관리번호 영속성·공급자 스냅샷 기준 시각(승인 기준선)을 확인하고, 해시 검증과
+    별도 리뷰를 거친 운영 적재 도구로만 적재한다. 현재 저장소에는 실제 원본 쓰기 경로가 없다 (`docs/RESTAURANT_IMPORT_GUIDE.md`).
+11. **실서비스 기능 검증**: 공개 후보 수동 검수 후 목록·상세·검색·후기·스크랩·마이페이지와 지도 검색 링크를 확인한다.
 
 운영 코드에는 테이블이 없을 때 넘어가는 우회 로직(`to_regclass` 등)을 두지 않는다. 071 미적용은 배포 순서 문제로 다룬다.

@@ -446,7 +446,9 @@ def list_posts(
                                      limit=limit, offset=offset, sort=sort, summary=summary)
 
 
-def list_featured_posts(kind: str, q: str | None, member_id: int, *, limit: int | None = None) -> list[dict[str, Any]]:
+def list_featured_posts(
+    kind: str, q: str | None, member_id: int, *, limit: int | None = None, period: str | None = None,
+) -> list[dict[str, Any]]:
     """좋아요 집계 기반 읽기 전용 인기 목록."""
     if kind not in {"hall-of-fame", "hot"}:
         raise HTTPException(status_code=404, detail="인기 게시판을 찾을 수 없습니다.")
@@ -466,6 +468,7 @@ def list_featured_posts(kind: str, q: str | None, member_id: int, *, limit: int 
         return repository.list_featured_posts(
             cursor, kind, (q or "").strip(), member_id,
             allowed_board_ids=allowed_ids,
+            period=period,
             **({"limit": limit} if limit is not None else {}),
         )
 

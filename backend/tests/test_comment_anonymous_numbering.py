@@ -48,7 +48,7 @@ def anon_db():
         );
         INSERT INTO posts VALUES (10, 1), (20, 9);
         INSERT INTO members VALUES
-            (1, '작성자실명', 'https://img/1.png', 'ACTIVE'), (2, '에이', 'https://img/2.png', 'ACTIVE'),
+            (1, '본인닉네임', 'https://img/1.png', 'ACTIVE'), (2, '에이', 'https://img/2.png', 'ACTIVE'),
             (3, '비', 'https://img/3.png', 'ACTIVE'), (4, '씨', NULL, 'ACTIVE'),
             (5, '디', NULL, 'ACTIVE'), (9, '다른글쓴이', NULL, 'ACTIVE');
         INSERT INTO comments VALUES
@@ -92,7 +92,7 @@ def test_post_author_anonymous_comments_are_marked(anon_db):
 
 def test_post_author_named_comment_keeps_nickname(anon_db):
     row = listed(anon_db, 10)[107]
-    assert row["author_name"] == "작성자실명"
+    assert row["author_name"] == "본인닉네임"
     assert row["author_id"] == 1
     assert bool(row["is_post_author"]) is False
 
@@ -102,7 +102,7 @@ def test_reply_target_names_use_same_labels(anon_db):
     assert rows[104]["reply_to_author_name"] == "익명1"
     assert rows[105]["reply_to_author_name"] == "익명1"
     assert rows[107]["reply_to_author_name"] == "글쓴이"
-    assert rows[107]["reply_to_author_name"] != "작성자실명"
+    assert rows[107]["reply_to_author_name"] != "본인닉네임"
     assert rows[109]["reply_to_author_name"] == "익명2"
 
 
@@ -125,7 +125,7 @@ def test_anonymous_identity_is_not_exposed(anon_db):
     for comment_id in (101, 102, 103, 104, 105, 109):
         assert rows[comment_id]["author_id"] is None
         assert rows[comment_id]["author_avatar_url"] is None
-        assert rows[comment_id]["author_name"] not in {"작성자실명", "에이", "비", "디"}
+        assert rows[comment_id]["author_name"] not in {"본인닉네임", "에이", "비", "디"}
 
 
 def test_comment_detail_uses_same_labels(anon_db):

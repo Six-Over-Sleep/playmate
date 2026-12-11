@@ -1,11 +1,18 @@
 // PLAYMATE_BOARD_REPORTS_V1
 // PLAYMATE_COURSE_BOARD_PERMISSIONS_V1
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
+import { useNavigate } from 'react-router-dom'
 import remarkGfm from 'remark-gfm'
 import BoardSidebar from '../../components/board/BoardSidebar'
 import CommentForm from '../../components/board/CommentForm'
 import CommentList from '../../components/board/CommentList'
+import AuthorActions from '../../components/message/AuthorActions'
+import MessageComposeModal from '../../components/message/MessageComposeModal'
+import ReportModal from '../../components/report/ReportModal'
+import { reportApi } from '../../services/reportApi'
+import { canMessageAuthor } from '../../utils/messages'
+import { canReportContent } from '../../utils/reports'
 import { mediaUrl } from '../../services/boardApi'
 import { formatBoardDate } from '../../utils/board'
 
@@ -15,16 +22,32 @@ export default function PostDetailPage({
   onBack, onEdit, onDelete, onLike, onScrap, onReport, onComment, onEditComment, onDeleteComment, onLikeComment,
 }) {
   const canWrite = board.can_write !== false
-  const [reportOpen, setReportOpen] = useState(false)
-  const [reportReason, setReportReason] = useState('SPAM')
-  const [reportDetails, setReportDetails] = useState('')
-  const canReport = !post.is_owner && board.name !== '공지사항'
+  const isNotice = board.name === '공지사항'
+  // 쪽지·신고 대상. 모달은 게시글·댓글이 함께 쓰는 각각 하나만 두고, 버튼을 누를 때만 연다.
+  const [messageTarget, setMessageTarget] = useState(null)   // { sourceType, sourceId }
+  const [reportTarget, setReportTarget] = useState(null)     // { type, id }
+  const [notice, setNotice] = useState('')
+  const navigate = useNavigate()
+  const closeMessage = useCallback(() => setMessageTarget(null), [])
+  const closeReport = useCallback(() => setReportTarget(null), [])
+  const composeToComment = useCallback(
+    (commentId) => setMessageTarget({ sourceType: 'COMMENT', sourceId: commentId }),
+    [],
+  )
+  const reportComment = useCallback((commentId) => setReportTarget({ type: 'COMMENT', id: commentId }), [])
+  // 게시글 신고는 누적 비노출 처리(목록 이동)를 위해 게시판 훅(onReport)을 거친다. 실패 시 예외를 모달이 받는다.
+  const submitReport = useCallback(
+    (payload) => (payload.targetType === 'POST'
+      ? onReport(payload.reasonCode, payload.detail)
+      : reportApi.create(payload)),
+    [onReport],
+  )
 
-  async function submitReport(event) {
-    event.preventDefault()
-    const result = await onReport(reportReason, reportDetails)
-    if (result) setReportOpen(false)
-  }
+  useEffect(() => {
+    if (!notice) return undefined
+    const timer = window.setTimeout(() => setNotice(''), 2500)
+    return () => window.clearTimeout(timer)
+  }, [notice])
 
   return (
     <main className="board-shell pm-board-dashboard pm-board-detail-page">
@@ -57,10 +80,19 @@ export default function PostDetailPage({
               </div>
             )}
           </div>
-          <p>
-            <strong>{post.author_name}</strong>
-            <span>{formatBoardDate(post.created_at, 'long')}</span>
-          </p>
+          <div className="detail-meta-row">
+            <p>
+              <strong>{post.author_name}</strong>
+              <span>{formatBoardDate(post.created_at, 'long')}</span>
+            </p>
+            <AuthorActions
+              targetLabel="게시글"
+              canMessage={canMessageAuthor(post)}
+              canReport={canReportContent(post, { isNotice })}
+              onMessage={() => setMessageTarget({ sourceType: 'POST', sourceId: post.id })}
+              onReport={() => setReportTarget({ type: 'POST', id: post.id })}
+            />
+          </div>
         </header>
         <div className={`post-body ${board?.name === '공지사항' ? 'notice-markdown' : ''}`}>
           {board?.name === '공지사항' ? (
@@ -103,30 +135,6 @@ export default function PostDetailPage({
             {post.scrapped_by_me ? '스크랩됨' : '스크랩'}
           </button>
         </div>
-        {canReport && (
-          <section className="board-report-area" aria-label="게시글 신고">
-            <button type="button" disabled={busy} onClick={() => setReportOpen((open) => !open)}>
-              {reportOpen ? '신고 취소' : '게시글 신고'}
-            </button>
-            {reportOpen && (
-              <form className="board-report-form" onSubmit={submitReport}>
-                <label htmlFor="report-reason">신고 사유</label>
-                <select id="report-reason" value={reportReason} disabled={busy}
-                  onChange={(event) => setReportReason(event.target.value)}>
-                  <option value="SPAM">광고·도배</option>
-                  <option value="ABUSE">욕설·괴롭힘</option>
-                  <option value="HATE">혐오 표현</option>
-                  <option value="PRIVACY">개인정보 노출</option>
-                  <option value="OTHER">기타</option>
-                </select>
-                <textarea aria-label="신고 상세 내용" maxLength={500}
-                  placeholder="상세 내용 (선택)" value={reportDetails} disabled={busy}
-                  onChange={(event) => setReportDetails(event.target.value)} />
-                <button type="submit" disabled={busy}>신고 접수</button>
-              </form>
-            )}
-          </section>
-        )}
         <section className="comments">
           <h2>댓글 {post.comment_count}</h2>
           {!canWrite && (
@@ -140,12 +148,33 @@ export default function PostDetailPage({
             onDelete={onDeleteComment}
             onLike={onLikeComment}
             onReply={onComment}
+            onComposeMessage={composeToComment}
+            onReportComment={reportComment}
           />
           {canWrite && <CommentForm busy={busy} onSubmit={onComment} />}
         </section>
           </article>
         </div>
       </div>
+      <MessageComposeModal
+        target={messageTarget}
+        onClose={closeMessage}
+        onOpenConversation={(conversationId) => {
+          setMessageTarget(null)
+          navigate(`/messages/${conversationId}`)
+        }}
+      />
+      <ReportModal
+        target={reportTarget}
+        onClose={closeReport}
+        submit={submitReport}
+        onReported={(_result, target) => {
+          setReportTarget(null)
+          // 게시글 신고 안내는 게시판 훅이 이미 띄운다(누적 비노출 시 다른 안내).
+          if (target.type !== 'POST') setNotice('신고가 접수되었습니다. 운영자가 확인할게요.')
+        }}
+      />
+      {notice && <div className="success-toast" role="status">{notice}</div>}
     </main>
   )
 }

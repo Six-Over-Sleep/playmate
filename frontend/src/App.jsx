@@ -16,6 +16,7 @@ import MeetupSection from './components/meetup/MeetupSection'
 import MyPage from './pages/mypage/MyPage'
 import CareerPage from './pages/career/CareerPage'
 import HomePage from './pages/home/HomePage'
+import MessagesPage from './pages/message/MessagesPage'
 
 import { apiRequest } from './services/apiClient'
 import { getAuthUrl } from './config/api'
@@ -27,6 +28,7 @@ const VALID_SECTIONS = [
   'meetup',
   'mypage',
   'admin',
+  'messages',
 ]
 
 const SECTION_STORAGE_KEY = 'playmate-section'
@@ -592,6 +594,7 @@ function AppContent() {
             roleCode === 'ADMIN'
           }
           onLogout={handleLogout}
+          memberId={currentMemberId}
         />
 
         <ActivityTracker />
@@ -631,6 +634,10 @@ function AppContent() {
               targetMeetupId
             }
           />
+        )}
+
+        {section === 'messages' && (
+          <MessagesPage key={`${menuNavigationKey}:${currentMemberId}`} />
         )}
 
         {section === 'mypage' && (

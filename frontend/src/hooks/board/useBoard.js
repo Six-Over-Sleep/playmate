@@ -3,6 +3,7 @@
 // PLAYMATE_BOARD_ANONYMOUS_V1
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { boardApi } from '../../services/boardApi'
+import { reportApi } from '../../services/reportApi'
 import policy, { BOARD_PAGE_SIZE, NOTICE_BOARD_NAME, FREE_BOARD_NAME } from '../../utils/boardPolicy'
 import { markReplyTargetDeleted } from '../../utils/commentReply'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -631,29 +632,30 @@ export function useBoard(resetVersion) {
     )
   }
 
-  /** 3명 신고로 숨김 처리되면 상세를 닫고 목록을 갱신합니다. */
-  function reportPost(reason, details = '') {
-    if (!post || !board || mutationLock.current) return null
-    return mutate(
-      () => boardApi.reportPost(board.id, post.id, reason, details),
-      (result) => {
-        if (result.hidden) {
-          cancelDetail()
-          cancelList()
-          dirty.current = true
-          setPost(null)
-          setComments([])
-          setView('list')
-          const path = `/board/${board.id}`
-          handledPath.current = path
-          navigate(path)
-          loadPosts(board, query, paging.current.page, paging.current.sort)
-          notify('신고 누적으로 게시글이 자동 비노출 처리되었습니다.')
-        } else {
-          notify('신고가 접수되었습니다.')
-        }
-      },
-    )
+  /**
+   * 공통 신고 API(/api/reports)로 게시글을 신고한다(#213). 실패하면 예외를 그대로 던져
+   * 신고 모달이 입력을 유지하고 오류(중복 신고 등)를 안내한다. 3명 신고로 숨김 처리되면 상세를 닫고 목록을 갱신합니다.
+   */
+  async function reportPost(reason, details = '') {
+    if (!post || !board) return null
+    const result = await reportApi.create({ targetType: 'POST', targetId: post.id, reasonCode: reason, detail: details })
+    if (!mounted.current) return result
+    if (result.hidden) {
+      cancelDetail()
+      cancelList()
+      dirty.current = true
+      setPost(null)
+      setComments([])
+      setView('list')
+      const path = `/board/${board.id}`
+      handledPath.current = path
+      navigate(path)
+      loadPosts(board, query, paging.current.page, paging.current.sort)
+      notify('신고 누적으로 게시글이 자동 비노출 처리되었습니다.')
+    } else {
+      notify('신고가 접수되었습니다.')
+    }
+    return result
   }
 
   /** 스크랩 상태에 맞춰 등록·취소를 보내고 서버가 돌려준 여부로 상세를 갱신한다. */

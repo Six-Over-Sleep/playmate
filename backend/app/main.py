@@ -77,6 +77,12 @@ from backend.app.routers.board_moderation import (  # noqa: E402
 from backend.app.routers.activity import router as activity_router  # noqa: E402
 from backend.app.routers.admin import router as admin_router  # noqa: E402
 
+# 익명 쪽지
+from backend.app.routers.messages import router as messages_router  # noqa: E402
+from backend.app.routers.reports import (  # noqa: E402
+    router as reports_router, admin_router as reports_admin_router,
+)
+
 # 모임
 from backend.app.routers.recruit import router as recruit_router  # noqa: E402
 from backend.app.routers.recruit_program import (  # noqa: E402
@@ -180,6 +186,12 @@ app.include_router(board_reports_router)
 app.include_router(board_reports_admin_router)
 app.include_router(activity_router)
 app.include_router(admin_router)
+
+# 익명 쪽지 API
+# 최종 주소: /api/messages/...
+app.include_router(messages_router)
+app.include_router(reports_router)
+app.include_router(reports_admin_router)
 
 # 모임 API
 app.include_router(recruit_router)

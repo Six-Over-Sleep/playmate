@@ -3,7 +3,10 @@
 // PLAYMATE_BOARD_ANONYMOUS_V1
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { boardApi } from '../../services/boardApi'
-import policy, { BOARD_PAGE_SIZE, NOTICE_BOARD_NAME, FREE_BOARD_NAME } from '../../utils/boardPolicy'
+import policy, {
+  BOARD_PAGE_SIZE, NOTICE_BOARD_NAME, FREE_BOARD_NAME,
+  ALL_PERIODS, HALL_BOARD_ID, HOT_BOARD_ID, hallDescription, hotDescription,
+} from '../../utils/boardPolicy'
 import { markReplyTargetDeleted } from '../../utils/commentReply'
 import { useLocation, useNavigate } from 'react-router-dom'
 
@@ -20,13 +23,15 @@ export const OWN_COMMENT_LIKE_MESSAGE = '내가 쓴 댓글은 공감할 수 없�
 // 좋아요 기준으로 자동 선정되는 특별 게시판
 const FEATURED_BOARDS = [
   {
-    id: 'hall-of-fame',
+    id: HALL_BOARD_ID,
     name: '🏆 명예의 전당',
+    description: hallDescription,
     featured: true,
   },
   {
-    id: 'hot',
+    id: HOT_BOARD_ID,
     name: '🔥 HOT 게시판',
+    description: hotDescription,
     featured: true,
   },
 ]
@@ -59,7 +64,7 @@ function parseBoardPath(pathname) {
     return { boardId: null, postId: null }
   }
 
-  if (parts[1] === 'hall-of-fame' || parts[1] === 'hot') {
+  if (parts[1] === HALL_BOARD_ID || parts[1] === HOT_BOARD_ID) {
     return parts.length === 2 ? { boardId: parts[1], postId: null } : null
   }
 
@@ -104,8 +109,10 @@ export function useBoard(resetVersion) {
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(0)
   const [sort, setSort] = useState('latest')
+  // 명예의 전당 기간("2026-H2"). 빈 문자열은 전체 기간이며 일반 게시판에서는 쓰지 않는다.
+  const [period, setPeriod] = useState(ALL_PERIODS)
   const [hasNext, setHasNext] = useState(false)
-  const paging = useRef({ page: 0, sort: 'latest' })
+  const paging = useRef({ page: 0, sort: 'latest', period: ALL_PERIODS })
   // Session-owned cache survives list/detail remounts, never another user's hook.
   const previews = useRef(new Map())
   const [previewVersion, setPreviewVersion] = useState(0)
@@ -189,23 +196,24 @@ export function useBoard(resetVersion) {
   }, [])
 
   /** 새 검색은 이전 조회를 취소하고 응답·오류·로딩 모두 최신 요청만 반영한다. */
-  const loadPosts = useCallback(async function loadPostList(target, search = '', pageIndex = 0, order = 'latest') {
+  const loadPosts = useCallback(async function loadPostList(target, search = '', pageIndex = 0, order = 'latest', selectedPeriod = ALL_PERIODS) {
     if (!target) return
     const pending = listRequest.current
     // 같은 목록을 기다리는 동안 메뉴·검색을 반복해도 요청을 추가하지 않는다.
-    if (pending.pending && pending.boardId === target.id && pending.query === search && pending.page === pageIndex && pending.sort === order) return
+    if (pending.pending && pending.boardId === target.id && pending.query === search && pending.page === pageIndex && pending.sort === order && pending.period === selectedPeriod) return
     listRequest.current.controller?.abort()
     const controller = new AbortController()
     const id = listRequest.current.id + 1
-    listRequest.current = { id, controller, boardId: target.id, query: search, page: pageIndex, sort: order, pending: true }
+    listRequest.current = { id, controller, boardId: target.id, query: search, page: pageIndex, sort: order, period: selectedPeriod, pending: true }
     setLoading(true)
-    paging.current = { page: pageIndex, sort: order }
+    paging.current = { page: pageIndex, sort: order, period: selectedPeriod }
     setPage(pageIndex)
     setSort(order)
+    setPeriod(selectedPeriod)
     setError('')
     try {
       const received = target.featured
-        ? await boardApi.featuredPosts(target.id, search, { signal: controller.signal })
+        ? await boardApi.featuredPosts(target.id, search, { signal: controller.signal, period: selectedPeriod })
         : await boardApi.posts(target.id, search, { signal: controller.signal, limit: BOARD_PAGE_SIZE + 1, offset: pageIndex * BOARD_PAGE_SIZE, sort: order, summary: true })
       if (!mounted.current || id !== listRequest.current.id) return
       if (!target.featured && !received.length && pageIndex > 0) {
@@ -216,7 +224,7 @@ export function useBoard(resetVersion) {
       const items = target.featured ? received : received.slice(0, BOARD_PAGE_SIZE)
       setHasNext(more)
       setPosts(items)
-      currentList.current = { boardId: target.id, query: search, items, page: pageIndex, sort: order, hasNext: more }
+      currentList.current = { boardId: target.id, query: search, items, page: pageIndex, sort: order, period: selectedPeriod, hasNext: more }
       dirty.current = false
     } catch (cause) {
       if (mounted.current && id === listRequest.current.id && cause.name !== 'AbortError') {
@@ -254,7 +262,7 @@ export function useBoard(resetVersion) {
     setView('list')
 
     if (dirty.current || posts === null) {
-      loadPosts(board, query, paging.current.page, paging.current.sort)
+      loadPosts(board, query, paging.current.page, paging.current.sort, paging.current.period)
     }
 
     if (updateUrl && board) {
@@ -306,15 +314,16 @@ export function useBoard(resetVersion) {
     if (
       cached?.boardId === target.id &&
       cached.query === '' &&
-      cached.page === 0 && cached.sort === 'latest' &&
+      cached.page === 0 && cached.sort === 'latest' && cached.period === ALL_PERIODS &&
       !dirty.current
     ) {
       cancelList()
       setPosts(cached.items)
       setPage(cached.page ?? 0)
       setSort(cached.sort ?? 'latest')
+      setPeriod(cached.period ?? ALL_PERIODS)
       setHasNext(cached.hasNext ?? false)
-      paging.current = { page: cached.page ?? 0, sort: cached.sort ?? 'latest' }
+      paging.current = { page: cached.page ?? 0, sort: cached.sort ?? 'latest', period: cached.period ?? ALL_PERIODS }
       setLoading(false)
       return
     }
@@ -332,17 +341,18 @@ export function useBoard(resetVersion) {
     const search = value.trim()
     const cached = currentList.current
     setQuery(search)
-    if (cached?.boardId === board?.id && cached.query === search && cached.page === 0 && cached.sort === paging.current.sort && !dirty.current) {
+    if (cached?.boardId === board?.id && cached.query === search && cached.page === 0 && cached.sort === paging.current.sort && cached.period === paging.current.period && !dirty.current) {
       cancelList()
       setPosts(cached.items)
       setPage(cached.page ?? 0)
       setSort(cached.sort ?? 'latest')
+      setPeriod(cached.period ?? ALL_PERIODS)
       setHasNext(cached.hasNext ?? false)
-      paging.current = { page: cached.page ?? 0, sort: cached.sort ?? 'latest' }
+      paging.current = { page: cached.page ?? 0, sort: cached.sort ?? 'latest', period: cached.period ?? ALL_PERIODS }
       setLoading(false)
       return
     }
-    loadPosts(board, search, 0, paging.current.sort)
+    loadPosts(board, search, 0, paging.current.sort, paging.current.period)
   }
 
   /** 상세와 댓글은 병렬 조회하되 선택이 바뀌면 이전 결과를 폐기한다. */
@@ -538,8 +548,9 @@ export function useBoard(resetVersion) {
       setPosts([])
       setPage(0)
       setSort('latest')
+      setPeriod(ALL_PERIODS)
       setHasNext(false)
-      paging.current = { page: 0, sort: 'latest' }
+      paging.current = { page: 0, sort: 'latest', period: ALL_PERIODS }
       setPost(null)
       setComments([])
       setView('list')
@@ -598,7 +609,7 @@ export function useBoard(resetVersion) {
       setComments([])
       setView('list')
       // 이전 작성·수정으로 검색 결과가 달라졌을 때만 목록을 새로 가져온다.
-      loadPosts(board, query, paging.current.page, paging.current.sort)
+      loadPosts(board, query, paging.current.page, paging.current.sort, paging.current.period)
     })
   }
 
@@ -647,7 +658,7 @@ export function useBoard(resetVersion) {
           const path = `/board/${board.id}`
           handledPath.current = path
           navigate(path)
-          loadPosts(board, query, paging.current.page, paging.current.sort)
+          loadPosts(board, query, paging.current.page, paging.current.sort, paging.current.period)
           notify('신고 누적으로 게시글이 자동 비노출 처리되었습니다.')
         } else {
           notify('신고가 접수되었습니다.')
@@ -822,9 +833,10 @@ export function useBoard(resetVersion) {
   return {
     boards, board, posts, post, comments, view, query, loading, detailLoading,
     busy, modal, error, success, initialized,
-    page, sort, hasNext, previewVersion, loadPreview,
-    changePage: (next) => { if (!mutationLock.current && next >= 0) loadPosts(board, query, next, paging.current.sort) },
-    changeSort: (order) => { if (!mutationLock.current) loadPosts(board, query, 0, order) },
+    page, sort, period, hasNext, previewVersion, loadPreview,
+    changePage: (next) => { if (!mutationLock.current && next >= 0) loadPosts(board, query, next, paging.current.sort, paging.current.period) },
+    changeSort: (order) => { if (!mutationLock.current) loadPosts(board, query, 0, order, paging.current.period) },
+    changePeriod: (nextPeriod) => { if (!mutationLock.current) loadPosts(board, query, 0, paging.current.sort, nextPeriod) },
     selectBoard, searchPosts, openPost, backToList, createBoard, deleteBoard, savePost,
     deletePost, addComment, editComment, deleteComment, openEditor,
     editPost, cancelEditor, openModal, closeModal, toggleLike, toggleCommentLike, toggleScrap, reportPost,

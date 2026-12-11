@@ -5,7 +5,7 @@
 - 앱 기동: PLAYMATE_SCHEMA_CHECK=strict이면 누락 시 기동 실패(운영 기본값)
 - 기동 결과: GET /health/schema (상세 내용은 서버 로그와 위 스크립트로 확인)
 
-검사 순서: 기본 스키마(000·001) → 023 → 024 → 025 → 027 → 037 → 040 → 044 → 045 → 071.
+검사 순서: 기본 스키마(000·001) → 023 → 024 → 025 → 027 → 037 → 040 → 044 → 045 → web-notifications → 071.
 정책 값은 읽기만 한다. 누락을 고정 기본값으로 채우지 않는다.
 """
 
@@ -57,6 +57,26 @@ COLUMN_FIXES = {
     ("boards", "deleted_at"): ("069", "database/sql/069_board_soft_delete.sql 적용(관리자 게시판 삭제)"),
     ("comment_likes", "member_id"): ("070", "database/sql/070_comment_likes.sql 적용(댓글 좋아요)"),
 }
+# Web notification contract (035, 059, 070). No new migration is needed.
+WEB_NOTIFICATION_COLUMNS = {
+    "user_notifications": (
+        "notification_id", "receiver_member_id", "actor_member_id", "notification_type",
+        "title", "body", "post_id", "comment_id", "dm_message_id", "achievement_id",
+        "event_key", "created_at", "read_at", "dismissed_at",
+    ),
+    "notification_preferences": ("member_id", "notification_type", "enabled"),
+    "comment_likes": ("comment_id", "member_id"),
+    "members": ("member_id", "member_status", "role_code", "nickname"),
+    "posts": ("post_id", "board_id", "author_member_id", "post_type", "post_status", "deleted_at", "title"),
+    "comments": ("comment_id", "post_id", "author_member_id", "body", "deleted_at", "is_anonymous", "parent_comment_id", "reply_to_comment_id"),
+    "boards": ("board_id", "deleted_at", "scope_type", "read_policy", "institution_id", "program_id", "cohort_id"),
+    "member_enrollments": ("member_id", "cohort_id", "enrollment_status"),
+    "cohorts": ("cohort_id", "institution_id", "program_id"),
+    "post_reactions": ("post_id", "member_id", "reaction_type"),
+    "recruits": ("post_id",),
+}
+WEB_NOTIFICATION_FIX = "기존 035·059·070 및 게시판/교육기관 스키마 계약 확인 (자동 DDL 금지)"
+
 BASE_COLUMN_FIX = ("000·001", "database/sql/000_baseline_schema.sql·026_baseline_followups.sql 재실행")
 # 071 맛집 API가 읽는 테이블
 RESTAURANT_TABLES = (
@@ -312,7 +332,32 @@ def check_schema(cursor) -> Report:
         report.issues.append(Issue("error", "045", "post_reactions 테이블 없음(좋아요·스크랩·신고 실패)",
                                    "database/sql/045_post_reactions.sql 적용"))
 
-    # 9. 071 맛집 (음식 종류·음식점·수강생 후기·스크랩). 백엔드 배포 전에 마이그레이션을 먼저 적용한다.
+    # 9. Web notification contract: only read catalog metadata.
+    report.checked.append("web-notifications")
+    for table, required in WEB_NOTIFICATION_COLUMNS.items():
+        if table not in tables:
+            report.issues.append(Issue("error", "web-notifications", f"{table} 테이블 없음", WEB_NOTIFICATION_FIX))
+            continue
+        for column in required:
+            if (table, column) not in columns and (table, column) not in BASE_COLUMNS:
+                report.issues.append(Issue("error", "web-notifications", f"{table}.{column} 컬럼 없음", WEB_NOTIFICATION_FIX))
+    if "user_notifications" in tables:
+        # Match a valid unique partial index usable by ON CONFLICT, not merely its name.
+        unique_event_index = _rows(cursor, """
+            SELECT 1 FROM pg_index AS i
+            JOIN pg_class AS t ON t.oid = i.indrelid
+            JOIN pg_namespace AS s ON s.oid = t.relnamespace
+            WHERE s.nspname = 'public' AND t.relname = 'user_notifications'
+              AND i.indisunique AND i.indisvalid AND i.indisready AND i.indimmediate
+              AND i.indnkeyatts = 2 AND i.indexprs IS NULL
+              AND pg_get_indexdef(i.indexrelid, 1, true) = 'receiver_member_id'
+              AND pg_get_indexdef(i.indexrelid, 2, true) = 'event_key'
+              AND regexp_replace(lower(pg_get_expr(i.indpred, i.indrelid)), '[()[:space:]]', '', 'g') = 'event_keyisnotnull'
+        """)
+        if not unique_event_index:
+            report.issues.append(Issue("error", "web-notifications", "user_notifications 중복 방지 인덱스 없음 또는 무효", WEB_NOTIFICATION_FIX))
+
+    # 10. 071 맛집 (음식 종류·음식점·수강생 후기·스크랩). 백엔드 배포 전에 마이그레이션을 먼저 적용한다.
     report.checked.append("071")
     for table in RESTAURANT_TABLES:
         if table not in tables:

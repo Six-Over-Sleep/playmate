@@ -1,10 +1,11 @@
-import { NOTICE_BOARD_NAME, FREE_BOARD_NAME } from '../../utils/boardPolicy'
+import policy, { NOTICE_BOARD_NAME, FREE_BOARD_NAME, HALL_BOARD_ID, HOT_BOARD_ID } from '../../utils/boardPolicy'
 // 기존 게시판 API와 검색·게시글 기능을 유지하며 메인 큐레이션 순서를 정리합니다.
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import PostSearch from '../../components/board/PostSearch'
 import BoardSidebar from '../../components/board/BoardSidebar'
 import PostCard from '../../components/board/PostCard'
+import { buildHallPeriodOptions } from '../../utils/hallPeriods'
 
 
 function PreviewList({ posts, emptyMessage, onOpen, variant = 'ranked' }) {
@@ -26,17 +27,19 @@ function PreviewList({ posts, emptyMessage, onOpen, variant = 'ranked' }) {
 export default function BoardPage({
   boards, memberCourse, memberCohort, board, posts, query, loading, busy,
   onSelectBoard, onCreateBoard, onDeleteBoard, onSearch, onWrite, onPost,
-  page, sort, hasNext, onPage, onSort, loadPreview, previewVersion,
+  page, sort, period, hasNext, onPage, onSort, onPeriod, loadPreview, previewVersion,
 }) {
   const navigate = useNavigate()
+  // 기간 선택지는 화면이 열려 있는 동안 바뀌지 않으므로 한 번만 만든다.
+  const hallPeriodOptions = useMemo(() => buildHallPeriodOptions(new Date(), policy.hallPeriodStart), [])
   const [hotPosts, setHotPosts] = useState([])
   const [hallPosts, setHallPosts] = useState([])
   const [noticePosts, setNoticePosts] = useState([])
 
   const visiblePosts = Array.isArray(posts) ? posts : []
   const canWrite = board && board.name !== NOTICE_BOARD_NAME && !board.featured && board.can_write !== false
-  const hotBoard = boards.find((candidate) => String(candidate.id) === 'hot')
-  const hallBoard = boards.find((candidate) => String(candidate.id) === 'hall-of-fame')
+  const hotBoard = boards.find((candidate) => String(candidate.id) === HOT_BOARD_ID)
+  const hallBoard = boards.find((candidate) => String(candidate.id) === HALL_BOARD_ID)
   const noticeBoard = boards.find((candidate) => String(candidate.name || '').replace(/^📢\s*/u, '') === NOTICE_BOARD_NAME)
   const noticeBoardId = noticeBoard?.id
   const selectedBoardName = String(board?.name || '').replace(/^[📢🏆🔥]\s*/u, '').trim()
@@ -49,8 +52,8 @@ export default function BoardPage({
     setHotPosts([])
     setHallPosts([])
     if (showHighlights) {
-      loadPreview('hot').then((items) => { if (active) setHotPosts(items) }).catch(() => {})
-      loadPreview('hall-of-fame').then((items) => { if (active) setHallPosts(items) }).catch(() => {})
+      loadPreview(HOT_BOARD_ID).then((items) => { if (active) setHotPosts(items) }).catch(() => {})
+      loadPreview(HALL_BOARD_ID).then((items) => { if (active) setHallPosts(items) }).catch(() => {})
     }
     return () => { active = false }
   }, [showHighlights, loadPreview, previewVersion])
@@ -135,7 +138,7 @@ export default function BoardPage({
               {canWrite && <button type="button" className="button mint write" disabled={busy} onClick={onWrite}>＋ 글쓰기</button>}
             </div>
           </div>
-          {board && <PostSearch key={board.id} value={query} sort={sort} onSort={onSort} onSearch={onSearch} busy={busy || loading} hideSort={Boolean(board.featured)} />}
+          {board && <PostSearch key={board.id} value={query} sort={sort} onSort={onSort} onSearch={onSearch} busy={busy || loading} hideSort={Boolean(board.featured)} periodOptions={String(board.id) === HALL_BOARD_ID ? hallPeriodOptions : null} period={period} onPeriod={onPeriod} />}
           {loading ? <p className="empty-state">불러오는 중…</p>
             : posts === null ? <p className="empty-state error-state">게시글을 불러오지 못했습니다. 상단 오류를 확인해주세요.</p>
               : visiblePosts.length > 0 ? visiblePosts.map((post) => <PostCard key={post.id} post={post} disabled={busy} onClick={() => onPost(post)} />)

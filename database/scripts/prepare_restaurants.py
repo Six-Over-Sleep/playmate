@@ -431,11 +431,22 @@ def classify_type(business_type):
 
 
 def prepare_row(row, transformer):
+    if row.xy is None:
+        return prepare_wgs84(row, None)
+    x_lon, y_lat = transformer.transform(*row.xy)
+    return prepare_wgs84(row, (y_lat, x_lon))
+
+
+def prepare_wgs84(row, coordinates):
+    """Distance, category and candidate decision from WGS84 (latitude, longitude) or None.
+
+    Shared by prepare_row (local EPSG:5174 conversion) and the refined package loader (stage 12), which receives
+    coordinates already converted locally and must not need pyproj."""
     lat = lon = exact = displayed = walk = None
     issue = row.coordinate_issue
     in_radius = False
-    if row.xy is not None:
-        x_lon, y_lat = transformer.transform(*row.xy)
+    if coordinates is not None:
+        y_lat, x_lon = coordinates
         if math.isfinite(x_lon) and math.isfinite(y_lat) and 37.4 <= y_lat <= 37.72 and 126.75 <= x_lon <= 127.2:
             lat, lon = y_lat, x_lon
             exact = haversine(lat, lon)

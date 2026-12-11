@@ -339,6 +339,8 @@ $review = 'C:\dev\project\restaurant-source\review\stage8-20261210'
   `preflight_not_ready`(exit 1)이다.
 - 결과 상태와 종료 코드는 아래 "결과 상태와 보고서"를 따른다.
 - 접속 대상·역할을 바꾸는 옵션(`--host`·`--port`·`--dsn`·`--user`·`--force` 등)은 없다.
+- 운영 서버에서는 `--source` 대신 정제 패키지 `--package`(+ `--approve-package-sha256`)를 쓴다 (아래 "정제 패키지 경량 적재 (12)").
+  원본 직접 파싱 경로는 그대로 있지만 운영 EC2 메모리 기준(1.5 GiB)을 충족하지 못해 운영에서는 쓰지 않는다.
 
 ### 결과 상태와 보고서
 
@@ -445,24 +447,29 @@ CHECK·INITIAL 부분 UNIQUE 인덱스(이전 071 거부), 공개 거리 CHECK, 
   | 원본 SHA-256 | `recorded[].source_sha256` ↔ `source_sha256` |
   | 승인 파일 SHA-256 | `recorded[].manifest_sha256` ↔ `manifest_sha256` |
   | 승인 ID 집합 | `recorded[].approved_ids_sha256`·`stored_ids_sha256`(저장된 관리번호 전체) ↔ `approved_ids_sha256` |
+  | 적재 경로·패키지 (12) | `recorded[].package_sha256`(원본 직접 적재는 `null`) ↔ `package.sha256` |
 
 - 판정 (`readiness`):
   - `ready_for_initial_load`: 그 출처에 아무것도 없다 (커밋되지 않았음). 사용자 확인 뒤 같은 명령(새 보고서 경로)으로 `--execute`.
-  - `initial_already_recorded_matches_this_manifest`: 이 원본·승인 파일로 이미 커밋됐고 저장된 관리번호 집합도 승인 목록과 같다.
-    더 할 일이 없다. 다시 실행해도 `duplicate_file`이며 아무것도 쓰지 않는다.
-  - `blocked`: 다른 원본·승인 파일의 이력이나 음식점이 있다. 실행하지 않고 원인을 조사한다 (삭제로 해결하지 않는다).
+  - `initial_already_recorded_matches_this_manifest`: 이 원본·승인 파일(패키지 경로면 같은 패키지)로 이미 커밋됐고 저장된
+    관리번호 집합도 승인 목록과 같다. 더 할 일이 없다. 다시 실행해도 `duplicate_file`이며 아무것도 쓰지 않는다.
+  - `blocked`: 다른 원본·승인 파일·적재 경로·패키지의 이력이나 음식점이 있거나, 이력은 맞지만 저장된 관리번호가 승인 목록과
+    다르다. 실행하지 않고 원인을 조사한다 (삭제로 해결하지 않는다). 이 상태에서 `--execute`도 `aborted`로 거부된다.
 - 실패한 출처만 위 확인 뒤 다시 실행한다. 성공한 출처는 다시 실행할 필요가 없다 (해도 `duplicate_file`).
 - 같은 확인을 관리자 읽기 전용 세션에서 SQL로 할 수도 있다:
 
   ```sql
   SELECT source_kind, import_mode, source_sha256, result_counts #>> '{approval,manifest_sha256}' AS manifest_sha256,
          result_counts #>> '{approval,approved_ids_sha256}' AS approved_ids_sha256, result_counts ->> 'inserted' AS inserted,
-         applied_at
+         result_counts #>> '{package,sha256}' AS package_sha256, applied_at
   FROM public.restaurant_import_runs ORDER BY source_kind, applied_at;
   SELECT source_kind, count(*) FROM public.restaurants GROUP BY 1 ORDER BY 1;
   ```
 
-### 원본·승인 파일 전달 (제안, AWS 권한·버킷 미확인)
+### 원본·승인 파일 전달 (원본 직접 경로용, 제안, AWS 권한·버킷 미확인)
+
+운영 적재는 정제 패키지 경로(12)로 하므로 **원본 CSV(약 289MB)는 운영 서버에 보내지 않는다.** 정제 패키지와 승인 파일만 보낸다
+("정제 패키지 경량 적재 (12)"의 "전달"). 아래 표와 절차는 원본 직접 경로를 다시 쓰게 될 때의 기록이다.
 
 | 파일 | 바이트 | SHA-256 |
 |---|---|---|
@@ -490,34 +497,62 @@ CHECK·INITIAL 부분 UNIQUE 인덱스(이전 071 거부), 공개 거리 CHECK, 
 - 운영 측정: EC2에서 dry-run을 `/usr/bin/time -v`로 감싸 `Maximum resident set size`·`Elapsed`를 기록한다.
 - 사전 조건 (하나라도 미달이면 진행하지 않음): `free -m`의 available ≥ **1.5 GiB** (측정 최대값의 2배 이상), 원본 보관 위치와
   uv 캐시가 있는 파일 시스템의 여유 ≥ **1 GiB** (`df -h`), 뉴스·채용 수집 등 다른 배치가 실행 중이 아님, 부하가 낮은 시간대.
+  이 기준은 원본 직접 경로의 기준이며 낮추지 않는다. 2026-12-11 운영 EC2 확인값(전체 1905 MiB, available 1012 MiB)은 미달이고
+  사양 상향은 허용되지 않았으므로 **원본 직접 경로는 운영에서 실행하지 않는다.** 운영은 정제 패키지 경로(12)의 기준을 따른다.
 
-### 배포·실행 순서 (팀장 검수 후 확정)
+### 배포·실행 순서 (팀장 검수 후 확정, 12단계 정제 패키지 기준)
 
 `deploy-backend.yml`은 **main push(`backend/**` 변경) 때 자동으로 Backend를 배포**한다. 그래서 main 병합이 곧 배포이고, 운영
 기동 검사(strict)가 071을 요구하므로 **071 적용과 앱 역할 검사가 끝나기 전에는 이 변경을 main에 병합하지 않는다.**
-적재는 배포된 `/opt/playmate` 코드로 한다 (따로 푼 코드 사본으로 실행하지 않는다).
+적재는 배포된 `/opt/playmate` 코드로 한다. 병합 전 신규 코드가 필요한 것은 6단계의 읽기 전용 스키마 검사뿐이다.
 
-1. 최종 리뷰와 결함 수정.
-2. 운영 환경 읽기 전용 사전 확인 (SSM): 기존 테이블 소유자, PUBLIC 권한(`SELECT nspacl FROM pg_namespace WHERE nspname = 'public'`,
-   PUBLIC 쓰기 권한이 있는 표), 메모리·디스크, `uv`·PyPI 접근, `playmate-db-backup.timer` 최근 성공.
-3. PR과 팀장 검수. 적재 시간대·담당자·롤백 담당 합의.
+1. 최종 PR과 팀장 검수. 리뷰·승인한 커밋 SHA(이하 `REVIEWED_SHA`)를 확정한다. 적재 시간대·담당자·롤백 담당 합의.
+2. **로컬 패키지 확정**: `REVIEWED_SHA`를 체크아웃한 깨끗한 작업 트리에서 출처별 `build-package`를 다시 실행한다
+   (`generator.git_commit` = `REVIEWED_SHA`, `git_dirty` = `false`). DB 무접속 검증과 리허설 DB 비교(차이 0)를 다시 하고
+   패키지 SHA-256을 기록한다. 개발 중 만든 패키지(`git_dirty: true`)는 운영 승인 대상이 아니다.
+3. 운영 환경 읽기 전용 사전 확인 (SSM): 기존 테이블 소유자, PUBLIC 권한, 메모리·디스크·PSI, `playmate-db-backup.timer` 최근 성공.
 4. 운영 DB 백업(`pg_dump -Fc`)과 복구 절차 확인.
-5. 최종 071 적용: **기존 테이블 소유 역할로** (아래 "071 적용 역할"). 직전에 `database/sql` 번호 충돌과 이전 071 미적용을 다시 확인한다.
-6. 앱 역할 권한과 strict 스키마 확인: 5개 맛집 표 소유자, 앱 역할 표·시퀀스 권한, **앱 역할 접속으로**
-   `python -m backend.scripts.check_deploy_schema` (`/etc/playmate/api.env`의 `DB_*`)가 `071`까지 통과. 슈퍼유저로만 통과한 것은
-   앱 역할 검증이 아니다.
-7. main 병합 → 자동 Backend 배포. 병합 직전 다시 마이그레이션 번호 충돌을 확인한다.
-8. 서비스 기동, `/health/db`·`/health/schema` 확인. 배포 SHA(`DEPLOYED_SHA`, `/opt/playmate`의 `git rev-parse HEAD`)가 리뷰·승인한
-   커밋을 포함하는지 확인한다. **이때부터 적재 전까지 맛집 목록은 비어 있다** (로그인 사용자에게 빈 목록).
-9. 승인 원본·승인 파일 전송.
-10. 파일 SHA-256과 운영 자원 확인 (메모리·디스크·다른 배치). 미달이면 중단한다.
-11. 적재 전용 역할 생성·권한 부여(관리자) 뒤 출처별 dry-run과 `--preflight` (`ready_for_initial_load`).
-12. 사용자 별도 승인: 출처별 승인 파일 해시와 건수(292·81).
-13. `/opt/playmate`의 배포 코드로 출처별 INITIAL `--execute` (출처마다 새 `--report`).
-14. 출처별 결과 확인 (`applied`, `inserted` 292·81, 이력 `INITIAL` 각 1건, `source_snapshot_at` NULL). exit 3·4나 부분 성공이면
-    위 "부분 성공·장애 복구".
-15. 실제 API(목록·상세·후기·스크랩)·회원 탈퇴와 Frontend E2E.
-16. 임시 권한·파일 정리: 적재 역할 `NOLOGIN`(또는 권한 회수·삭제), 비밀번호 `unset`, EC2 사본·S3 임시 객체·임시 IAM 권한 삭제.
+5. 최종 071 적용: **기존 앱 소유 역할로** (아래 "071 적용 역할"). 직전에 `database/sql` 번호 충돌과 이전 071 미적용을 확인한다.
+6. **승인된 신규 코드 사본으로 앱 역할 strict 스키마 검사** (아래 "병합 전 신규 스키마 검사"). `/opt/playmate`의 기존 코드는 071을
+   검사하지 않으므로 그 통과는 근거가 아니다. 5개 맛집 표 소유자·앱 역할 권한 SQL도 함께 확인한다.
+7. main 병합 → 자동 Backend 배포. 병합 직전 마이그레이션 번호 충돌을 다시 확인한다.
+8. 서비스 기동, `/health/db`·`/health/schema` 확인. 배포 SHA(`DEPLOYED_SHA`, `/opt/playmate`의 `git rev-parse HEAD`)가
+   `REVIEWED_SHA`를 포함하는지 확인한다 (`git merge-base --is-ancestor`). **이때부터 적재 전까지 맛집 목록은 비어 있다.**
+9. 정제 패키지 2개와 기존 승인 파일 2개만 전달한다 (원본 CSV는 보내지 않음, 아래 "전달").
+10. 서버에서 4개 파일 SHA-256 재확인과 자원 확인 (아래 "실행 기준"). 미달이면 중단한다.
+11. DB 무접속 검증: 출처별 `apply --target production --initial-load --package … --approve-manifest-sha256 … --approve-package-sha256 …`
+    (`status: verified`, `package.generator_code_matches_deployed: true`, 건수 292·81). `/usr/bin/time -v`로 최대 메모리를 기록한다.
+12. 적재 전용 역할 생성·권한 부여(관리자) 뒤 출처별 `--preflight` (`ready_for_initial_load`).
+13. 사용자 별도 승인: 출처별 **패키지 해시 + 승인 파일 해시 + 건수(292·81)**.
+14. `/opt/playmate`의 배포 코드로 출처별 INITIAL `--execute --package` (출처마다 새 `--report`, 메모리 상한 적용).
+15. 출처별 결과 확인 (`applied`, `inserted` 292·81, 이력 `INITIAL` 각 1건·`package.sha256` 기록, `source_snapshot_at` NULL).
+    exit 3·4나 부분 성공이면 위 "부분 성공·장애 복구" (같은 패키지로 `--preflight`).
+16. 실제 API(목록·상세·후기·스크랩)·회원 탈퇴와 Frontend E2E.
+17. 정리: 적재 역할 `NOLOGIN`(또는 권한 회수·삭제), 비밀번호 `unset`, EC2의 패키지·승인 파일·보고서 사본, 6단계 임시 체크아웃,
+    S3 임시 객체·임시 IAM 권한 삭제.
+
+### 병합 전 신규 스키마 검사 (10-2 리뷰 P2 정리)
+
+병합 전에는 `/opt/playmate`에 신규 코드가 없다. 검사는 **`REVIEWED_SHA`의 임시 체크아웃 코드 + 배포된 `/opt/playmate/.venv`
+의존성**으로, 앱 역할 접속(`/etc/playmate/api.env`)에서 읽기 전용으로 실행한다. 적재에는 이 사본을 쓰지 않는다.
+
+```bash
+# SSM 세션 (api.env를 읽을 수 있는 운영 계정). REVIEWED_SHA는 1단계 값
+install -d -m 0700 /var/tmp/playmate-schema-check && cd /var/tmp/playmate-schema-check
+git init -q && git fetch -q --depth 1 https://github.com/Six-Over-Sleep/playmate.git "$REVIEWED_SHA" && git checkout -q FETCH_HEAD
+test "$(git rev-parse HEAD)" = "$REVIEWED_SHA"
+# 의존성 동일 확인: 이 체크아웃과 배포 코드의 잠금 파일이 같아야 배포 venv를 쓸 수 있다 (다르면 중단)
+sha256sum uv.lock pyproject.toml /opt/playmate/uv.lock /opt/playmate/pyproject.toml
+# 신규 코드가 실제로 쓰이는지 확인 (경로가 /var/tmp/playmate-schema-check 아래여야 함)
+/opt/playmate/.venv/bin/python -c "import backend.scripts.check_deploy_schema as m; print(m.__file__)"
+( set -a; . /etc/playmate/api.env; set +a; /opt/playmate/.venv/bin/python -m backend.scripts.check_deploy_schema )
+cd / && rm -rf /var/tmp/playmate-schema-check
+```
+
+- 종료 코드 0과 출력의 `071` 포함을 확인한다. 실패하면 병합하지 않는다.
+- 이 브랜치는 `uv.lock`·`pyproject.toml`을 바꾸지 않았다 (운영 배포 SHA `f99e605` 대비 변경 없음, 로컬 확인). 그래도 위 해시 대조를 한다.
+- EC2에서 GitHub 접근이 안 되면, 로컬에서 `git archive "$REVIEWED_SHA" backend` 묶음을 만들어 해시와 함께 패키지와 같은 경로로 보내고
+  같은 방식(해시 대조 → `print(m.__file__)` 확인 → 검사)으로 실행한다.
 
 ### 071 적용 역할
 
@@ -549,3 +584,130 @@ psql -X -v ON_ERROR_STOP=1 -d playmate -c 'SET ROLE playmate_app' -f database/sq
 | 권한 과다·부족 15종·슈퍼유저·071 미적용/이전 구조·카테고리·외래키 누락 거부 | 최종 071 적용 결과와 `schema_check` |
 | 리허설 컨테이너(55432·SSL 꺼짐)가 운영 대상으로 인정되지 않음, SSL 미지원 서버 접속 거부 | EC2 자원, uv·pyproj 설치, 파일 전송 |
 | 실제 원본 두 개의 운영 dry-run (해시·건수·시간·메모리) | 운영 적재 결과·API·Frontend |
+| 정제 패키지(12): 생성·검증·변조 거부 68종, 최소 권한 역할 적재·재실행·경로 교차·장애 분류 15종, 실제 패키지 2개 DB 무접속 검증 | 운영 EC2에서의 패키지 검증 메모리(`/usr/bin/time -v`)와 메모리 상한 동작 |
+| 실제 패키지 373건의 적재 값 = 리허설 DB 저장 값 (적재 컬럼 21개 전체, 읽기 전용 비교) | 운영 적재 결과 |
+
+## 정제 패키지 경량 적재 (12)
+
+운영 EC2(전체 1905 MiB, available 약 1 GiB, 2026-12-11 확인)는 원본 직접 파싱 경로의 기준(available 1.5 GiB)을 충족하지 못하고
+사양 상향은 허용되지 않았다. 그래서 **원본 파싱·좌표 변환은 로컬에서 하고, 승인된 음식점만 담은 정제 패키지를 운영에 보내 적재**한다.
+승인 범위(일반음식점 292·휴게음식점 81, 총 373)와 기존 승인 파일(Manifest v2)은 그대로다. 새 적재 업무 로직은 없다.
+
+| 단계 | 어디서 | 명령 (`python -m database.scripts.import_seoul_restaurants` 생략) | 필요 | DB |
+|---|---|---|---|---|
+| 생성 | 로컬 | `build-package --source-kind <출처> --source <원본> --manifest <승인 파일> --approve-manifest-sha256 <해시> --out <저장소 밖 새 파일>` | 원본, `uv run --with pyproj==3.8.0`, git | 접속 안 함 |
+| 검증 | 운영 | `apply --target production --initial-load --source-kind <출처> --package <패키지> --manifest <승인 파일> --approve-manifest-sha256 <해시> --approve-package-sha256 <해시>` | 패키지·승인 파일만 | 접속 안 함 |
+| 사전 점검 | 운영 | 위 + `--preflight --confirm-database playmate` | 〃 | 읽기 전용 |
+| 적재 | 운영 | 위 + `--execute --confirm-database playmate --report <새 파일>` | 〃 | INITIAL 쓰기 |
+
+- 운영 명령은 `uv run --locked --no-sync python -m …`이며 **pyproj가 필요 없다** (`--with pyproj` 없음, 다운로드 없음).
+- `--package`는 `--target production`에서만, `--source`와 함께 쓸 수 없다. `--execute --package`에는 `--approve-package-sha256`도 필수다.
+- 결과 상태·종료 코드·보고서·장애 복구(`commit_unknown`·`committed_report_failed`·부분 성공)는 9단계와 같다.
+
+### 재사용 범위
+
+| 기능 | 로컬 생성 | 운영 적재 |
+|---|---|---|
+| 원본 읽기·해시·행 파싱 (`read_source`·`parse_row`) | 기존 그대로 | 행 파서만 (`parse_row`로 패키지 레코드를 다시 해석) |
+| 승인 파일 검증 (`parse_manifest`·승인 해시·`check_mode`) | 기존 그대로 | 기존 그대로 |
+| 좌표 변환 (pyproj EPSG:5174→WGS84) | 기존 그대로 | 실행 안 함 (패키지의 WGS84 좌표 사용) |
+| 거리·도보시간·카테고리·후보 판정 | `prepare_wgs84` (기존 `prepare_row`에서 분리, 동작 동일) | 같은 `prepare_wgs84` |
+| 승인 ID ↔ 후보 결합 (`verify_manifest`) | 기존 그대로 | 같은 함수 (패키지가 원본 자리) |
+| 운영 대상·적재 역할·권한·071 검사, 보고서 예약, 결과 분류 | — | 9단계 그대로 |
+| INITIAL 트랜잭션 (잠금·빈 출처·승인 후보만 INSERT·이력 같은 트랜잭션) | — | `apply_initial_transaction` 그대로 (+ 이력에 패키지 해시) |
+
+### 패키지 형식 (`package_format_version` 1, 출처별 JSON 1개)
+
+| 키 | 내용 |
+|---|---|
+| `package_type`, `package_format_version`, `source_kind`, `mode` | `playmate.seoul_restaurant_initial_package`, 1, 출처, `INITIAL` |
+| `source` | 데이터셋(제공기관·ID·이름·URL)·이용조건, 원본 `file_sha256`·`file_bytes`·`input_rows`·`collected_at` (승인 파일과 같아야 함) |
+| `approval` | 승인 파일 SHA-256, 승인 건수, 승인 ID 집합 SHA-256 |
+| `generator` | 생성 도구, `git_commit`, `git_dirty`(적재 모듈 4개가 커밋과 다른지), 적재 모듈 4개의 SHA-256(줄바꿈 정규화), pyproj·PROJ 버전 |
+| `records` | 승인 음식점만, 관리번호 오름차순. 관리번호·사업장명·도로명/지번 주소·업태·상태 코드 2개·폐업일자·최종수정/데이터갱신일자·원본 X/Y 문자열·변환된 위도/경도 |
+
+- 전화번호 등 쓰지 않는 원본 열은 넣지 않는다. 원본 X/Y는 기존 `source_content_sha256`(행 내용 지문)을 원본 경로와 똑같이 만들기 위해 둔다.
+- 패키지 자신의 해시는 넣지 않는다. 해시는 생성 출력(`package_sha256`)과 `sha256sum`으로 따로 전달·승인한다.
+- 결정적 직렬화: 키 정렬, 레코드 정렬, 생성 시각 없음, LF. 같은 원본·승인 파일·코드면 바이트가 같다 (실제 패키지로 재생성 확인).
+  `git_commit`·`git_dirty`·코드 해시가 바뀌면 패키지 해시도 바뀐다 (어떤 코드로 만들었는지가 승인 대상에 포함).
+- 압축·아카이브 형식은 쓰지 않는다 (압축 폭탄·경로 조작 여지 없음, 실제 크기 184 KB·54 KB).
+- 상한: 레코드 5,000개(승인 파일 상한과 같음), 파일 16 MiB. 가장 긴 이름·주소(100·200·200자, UTF-8 3바이트)에서도 레코드당 약 2 KiB라
+  5,000건이 12 MiB 이하이고, 16 MiB는 서버가 읽고 해석하는 양의 한계다.
+- JSON은 중복 키·`NaN`·`Infinity`·예상 밖 필드·잘못된 타입(위도·경도는 소수, 문자열 필드는 문자열 또는 `null`)을 거부한다.
+  레코드는 정규형이어야 한다: 다시 해석해 다시 쓴 결과가 그대로여야 하므로 앞뒤 공백·다른 시각 표기·다른 숫자 표기는 거부된다.
+
+### 신뢰 경계
+
+원본 직접 경로에서는 운영이 원본 파일 해시와 내용을 직접 검증했다. 패키지 경로에서는 **신뢰 경계가 "로컬 정제 + 사용자 패키지 승인"으로
+이동한다.** 패키지 해시 일치는 "승인한 뒤 바뀌지 않았다"는 뜻이지, 패키지가 원본과 의미상 일치한다는 독립 증명이 아니다.
+
+| 운영에서 다시 검증 (패키지만으로 가능) | 로컬 생성 단계에서만 확인 (운영은 패키지 승인을 신뢰) |
+|---|---|
+| 패키지 SHA-256 = 승인 해시, 승인 파일 SHA-256 = 승인 해시 | 원본 파일 SHA-256·크기·행 수 = 승인 파일 (원본을 직접 읽어 확인) |
+| 패키지의 출처·모드·원본 해시·크기·행 수·수집 시각 = 승인 파일 | 레코드 값이 원본의 그 행과 같음 (원본 파싱 결과를 그대로 기록) |
+| 레코드 ID 집합 = 승인 ID 집합 (누락·추가·중복·정렬), 건수, ID 집합 해시 | 중복 행 해소·격리(quarantine) 판정, 격리 키가 승인되지 않았음 |
+| 타입·길이·제어문자·날짜 형식 (원본과 같은 `parse_row`) | 위도·경도가 원본 X/Y를 pyproj 3.8.0으로 변환한 값임 |
+| 정상 인허가(01/01)·폐업일자 없음, 좌표 범위, 반경 1km(거리 재계산), 허용 카테고리, 최종수정일자 존재 | 원본 전체의 최신 수정 시각 ≤ 수집 시각 (운영은 승인된 행만 확인) |
+| 승인 시각 ≤ 현재, 수집 ≤ 승인, 승인 행의 수정 시각 ≤ 수집 시각 | 리허설 DB와 적재 값 전체 일치 (12단계 비교) |
+
+- 규칙을 지키면서 속성만 바꾼 변조(예: 같은 관리번호의 이름 변경)는 운영 의미 검사로는 알 수 없고 **패키지 해시 승인으로만** 막힌다.
+  그래서 2단계(로컬 패키지 확정)의 리허설 DB 비교와 해시 기록이 승인의 근거다.
+
+### 적재 이력과 재실행 정책
+
+- 이력의 원본 SHA-256·승인 파일 SHA-256·승인 정보·INITIAL 의미는 바꾸지 않았다. 패키지 경로의 이력도 `source_sha256`은 **원본 파일 해시**,
+  `input_rows`는 원본 행 수다. 추가로 `result_counts.package` = `{sha256, format_version, generator}`를 남긴다 (스키마 변경 없음, 기존 JSONB).
+- 패키지 경로 이력의 다른 집계(`ineligible_new` 등)는 패키지 레코드만 센다 (원본 전체를 보지 않으므로 0).
+- 같은 이력(INITIAL·원본·승인 파일)이라도 **적재 경로·패키지까지 같아야** 재실행이 `duplicate_file`이다.
+
+| 상황 | 결과 |
+|---|---|
+| 같은 원본·승인 파일·같은 패키지 재실행 | `duplicate_file` (쓰기 없음) |
+| 같은 원본·승인 파일이지만 다른 패키지 (내용·생성 코드가 다름, 같은 ID에 다른 속성 포함) | `aborted` ("different load path or refined package"), `--preflight`는 `blocked` |
+| 원본 직접 적재 뒤 패키지 적재, 패키지 적재 뒤 원본 직접 적재 | `aborted` (경로가 다르면 같은 적재로 보지 않음) |
+| 다른 승인 파일 | `aborted` (기존 정책) |
+| 이력은 맞지만 저장된 관리번호가 승인 목록과 다름 (외부 변경) | `--execute`는 `aborted`("differ from its approved IDs"), `--preflight`는 `blocked`. 자동 복구 없음 |
+| INITIAL 뒤 후속 갱신 | 기존대로 차단 |
+
+### 측정 (2026-12-11)
+
+| 항목 | 일반음식점 | 휴게음식점 |
+|---|---|---|
+| 패키지 크기 | 183,903 B | 53,780 B |
+| 운영 전달 총량 (패키지 2 + 승인 파일 2) | 250,799 B (약 245 KiB) | |
+| 원본 직접 dry-run (Windows 11, Python 3.13) | 23.1초, 최대 작업 메모리 680.8 MiB | 6.2초, 223.2 MiB |
+| 패키지 DB 무접속 검증 (Windows, 3회) | 0.08~0.09초, 39.4~39.6 MiB | 0.08~0.12초, 39.5~39.6 MiB |
+| 패키지 DB 무접속 검증 (Linux 컨테이너 Python 3.12.16, 3회, `VmHWM`) | 0.31~0.39초, 39.0~39.2 MiB | 0.31~0.45초, 38.9~39.1 MiB |
+| 합성 패키지(292·81건) `--execute` 전체 프로세스, 일회용 DB (Windows, 2회) | 40.1 MiB | 39.8~40.2 MiB |
+| 로컬 생성 (`build-package`, 원본 파싱 포함) | 22.6초, 680.8 MiB | 6.1초, 223.4 MiB |
+
+- 메모리 감소: 일반음식점 680.8 → 약 39.5 MiB (약 94% 감소), 휴게음식점 223.2 → 약 39.5 MiB (약 82% 감소). 남은 대부분은 Python·모듈 적재
+  비용이다 (인터프리터 시작 직후 약 15 MiB).
+- Linux 값은 노트북 Docker(WSL2 커널)의 Python 3.12 컨테이너 측정이다. **운영 EC2(Ubuntu, Python 3.12.3)에서는 측정하지 않았다.**
+  `uv run` 부모 프로세스와 PostgreSQL 백엔드 증가분은 위 값에 포함되지 않는다.
+
+### 실행 기준 (제안, 운영 실측 전)
+
+- 패키지 검증·적재 전: `free -m` available ≥ **512 MiB** (측정 최대 약 40 MiB의 10배 이상, `uv` 부모 프로세스·PostgreSQL 백엔드·
+  다른 서비스의 일시 증가 여유), Swap 사용량이 증가 추세가 아님, `/proc/pressure/memory`의 `some avg10` < 1.0, 다른 배치 미실행,
+  디스크 여유 ≥ 1 GiB. 2026-12-11 확인값(available 1012 MiB, PSI 0.00)은 이 기준을 충족하지만 실행 직전에 다시 확인한다.
+- 11단계 DB 무접속 검증을 `/usr/bin/time -v`로 감싸 `Maximum resident set size`를 기록한다. **128 MiB를 넘으면 적재하지 않고 다시 검토**한다.
+- 실행 중 메모리 상한 (기존 서비스 보호): `sudo systemd-run --scope --quiet -p MemoryMax=256M -p MemorySwapMax=0 --uid="$(id -u)" --gid="$(id -g)" -- <명령>`.
+  상한을 넘으면 적재 프로세스만 종료되고 트랜잭션은 커밋되지 않는다 (COMMIT 전이면 롤백, 결과 불명확하면 `--preflight`로 확인).
+  운영 systemd에서 이 방식이 동작하는지는 11단계 검증 명령으로 먼저 확인한다.
+- 원본 직접 경로의 기준(available 1.5 GiB)은 바꾸지 않았다.
+
+### 전달 (제안, AWS 권한 미확인)
+
+| 파일 | 크기 | SHA-256 |
+|---|---|---|
+| `package_SEOUL_GENERAL_initial.json` | 183,903 B | 2단계에서 다시 만든 값 (아래 개발 중 값은 승인 대상 아님) |
+| `package_SEOUL_REST_initial.json` | 53,780 B | 〃 |
+| `manifest_SEOUL_GENERAL_initial.json` | 9,725 B | `1338814d5a2c5579f53715a29d906c61793c4a0e5eabeb4d6989d35f8fbd664f` |
+| `manifest_SEOUL_REST_initial.json` | 3,391 B | `5be09196665810b587feac8fe5661a3f7b6f629886a3a4ff456fcf494141db87` |
+
+- 권장: 기존 계정의 비공개 S3 임시 접두어(퍼블릭 액세스 차단, SSE) → EC2 인스턴스 역할에 그 접두어 `s3:GetObject`만 임시 허용 →
+  SSM 세션에서 `aws s3 cp`. 버킷·IAM 권한은 확인하지 않았다 (만들기 전에 팀장 승인).
+- 대안: 4개 파일이 합계 약 245 KiB라 SSM 세션에서 base64 텍스트로 붙여 넣어 복원할 수 있다. 어느 방법이든 서버에서 `sha256sum`이
+  승인 해시와 같아야 하며 다르면 진행하지 않는다.
+- EC2 보관 위치: `/var/tmp/playmate-restaurant-import/` (`0700`, 파일 `0600`). 적재·결과 확인 뒤 삭제한다.

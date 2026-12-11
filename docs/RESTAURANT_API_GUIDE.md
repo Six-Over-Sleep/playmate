@@ -586,7 +586,9 @@ GET /api/restaurants/scraps?page=1&page_size=10
    그래서 직접 SQL 우회를 막겠다고 앱 역할의 음식점 UPDATE 권한을 그냥 회수하면 후기·스크랩 API가 실패한다.
    권한을 줄이거나 바꾸는 작업은 별도 검토 없이 하지 않는다.
 6. **신규 코드 기준 strict 검사**: 신규 코드에서 운영 DB에 읽기 전용 검사를 실행해 `071`까지 통과하는지 확인한다.
-   `python -m backend.scripts.check_deploy_schema`
+   `python -m backend.scripts.check_deploy_schema`. 병합 전 `/opt/playmate`에는 기존 코드뿐이므로, 리뷰한 커밋의 임시 체크아웃과
+   배포된 `/opt/playmate/.venv`(잠금 파일 해시 대조)로 앱 역할 접속에서 실행한다 (`docs/RESTAURANT_IMPORT_GUIDE.md`
+   "병합 전 신규 스키마 검사"). `/opt/playmate`의 기존 검사 통과는 071 검증 근거가 아니다.
    주의: 지금 떠 있는 **기존 Backend의 `/health/schema` 200은 071 구조를 보장하지 않는다** (기존 코드는 071을 검사하지 않는다).
 7. **main Merge 및 자동 배포**: 1~6이 끝난 뒤에만 Merge한다 (main push가 곧 자동 배포). 6단계의 검사는 슈퍼유저가 아니라
    앱 역할(`/etc/playmate/api.env`의 `DB_*`)로 실행한 결과여야 한다.
@@ -596,7 +598,8 @@ GET /api/restaurants/scraps?page=1&page_size=10
 10. **승인된 실제 공공데이터 적재**: `import_seoul_restaurants` 도구로 검수 목록 → 승인 파일 → 검증 dry-run → 적용 순서를 따른다.
     공급자 스냅샷 시각과 근거가 없으면 SNAPSHOT 승인 파일을 만들 수 없다. 빈 출처에 한해 `--initial-load` 최초 적재(INITIAL)만
     가능하며, 그 출처의 후속 갱신은 기준선 확정 절차 전까지 막힌다. 운영 적재는 `--target production` INITIAL 경로로, 배포된
-    `/opt/playmate` 코드에서 사용자 별도 승인 뒤 실행한다 (`docs/RESTAURANT_IMPORT_GUIDE.md` "운영 최초 적재 (9)"의 순서·결과 상태·복구).
+    `/opt/playmate` 코드에서 사용자 별도 승인 뒤 실행한다. 운영 EC2 메모리 때문에 원본 CSV 대신 로컬에서 만든 **정제 패키지**
+    (`--package`)로 적재한다 (`docs/RESTAURANT_IMPORT_GUIDE.md` "운영 최초 적재 (9)"의 결과 상태·복구와 "정제 패키지 경량 적재 (12)").
 11. **실서비스 기능 검증**: 공개 후보 수동 검수 후 목록·상세·검색·후기·스크랩·마이페이지와 지도 검색 링크를 확인한다.
 
 운영 코드에는 테이블이 없을 때 넘어가는 우회 로직(`to_regclass` 등)을 두지 않는다. 071 미적용은 배포 순서 문제로 다룬다.

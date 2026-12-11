@@ -4,7 +4,9 @@ Only two entry points may call apply_transaction, after all of their own checks 
 - import_seoul_restaurant_fixtures.apply_fixture: reserved synthetic keys on a dedicated 7-3 test database.
 - import_seoul_restaurants.write_reviewed: a real-file approval manifest (stage 8), called by apply_reviewed for the
   local rehearsal target and by apply_production (stage 9, INITIAL only) after the production target, loader role,
-  privileges and final 071 were checked on the open connection (restaurant_import_production).
+  privileges and final 071 were checked on the open connection (restaurant_import_production). For production the
+  rows may come from a verified refined package (stage 12, restaurant_package) instead of the parsed source file;
+  the INITIAL transaction is the same and result_counts["package"] records the package hash.
 Functions here assume those checks already ran and must not be called with an arbitrary cursor.
 
 File policy (restaurant_import_runs.import_mode):
@@ -107,17 +109,25 @@ def check_snapshot(cursor, kind, digest, snapshot_at, approval_sha256=None):
     return True
 
 
-def check_initial(cursor, kind, digest, approval_sha256):
+def check_initial(cursor, kind, digest, approval_sha256, package_sha256=None):
     """INITIAL mode, under the import lock. Return False for a replay of the same INITIAL run, True when the
-    source kind is empty (no history and no restaurants). Anything else is refused."""
+    source kind is empty (no history and no restaurants). Anything else is refused.
+
+    A replay must match the load path too: package_sha256 is the refined package (stage 12) or None for a run
+    that parsed the source file itself. The same file and manifest loaded by the other path or by another
+    package is refused, never treated as the same load."""
     cursor.execute("""
-        SELECT import_mode, source_sha256, result_counts #>> '{approval,manifest_sha256}'
+        SELECT import_mode, source_sha256, result_counts #>> '{approval,manifest_sha256}',
+               result_counts #>> '{package,sha256}'
         FROM public.restaurant_import_runs WHERE source_kind = %s
     """, (kind,))
     history = cursor.fetchall()
     if history:
-        if history == [("INITIAL", digest, approval_sha256)]:
+        if history == [("INITIAL", digest, approval_sha256, package_sha256)]:
             return False
+        if len(history) == 1 and history[0][:3] == ("INITIAL", digest, approval_sha256):
+            raise ImportAborted(f"{kind} was loaded from the same file and manifest by a different load path or "
+                                "refined package; it is not replayed as the same load")
         raise ImportAborted(f"initial load needs a source without import history; {kind} already has "
                             f"{len(history)} run(s)")
     cursor.execute("SELECT count(*) FROM public.restaurants WHERE source_kind = %s", (kind,))
@@ -356,14 +366,23 @@ def write_initial_inserts(cursor, inserts, batch_size):
 
 
 def apply_initial_transaction(cursor, source, prepared_rows, *, collected_at, batch_size, approved_keys,
-                              approval):
+                              approval, package=None):
     """Internal: INITIAL load of an empty source kind (caller commits). No supplier snapshot time is known, so
-    restaurants.source_snapshot_at and the history snapshot stay NULL. Only approved candidates are inserted."""
+    restaurants.source_snapshot_at and the history snapshot stay NULL. Only approved candidates are inserted.
+
+    package: summary of a verified refined package (stage 12), kept in result_counts["package"]; None when the
+    source file itself was parsed."""
     if approved_keys is None or not approval:
         raise ImportAborted("initial load needs a verified approval manifest")
     _acquire_lock(cursor)
     _check_schema(cursor)
-    if not check_initial(cursor, source.source_kind, source.sha256, approval["manifest_sha256"]):
+    package_sha256 = package["sha256"] if package else None
+    if not check_initial(cursor, source.source_kind, source.sha256, approval["manifest_sha256"], package_sha256):
+        # A replay is a no-op only while the stored rows still are the approved set the history describes.
+        cursor.execute("SELECT source_record_id FROM public.restaurants WHERE source_kind = %s", (source.source_kind,))
+        if {row[0] for row in cursor.fetchall()} != set(approved_keys):
+            raise ImportAborted(f"{source.source_kind} history records this INITIAL load but the stored restaurants "
+                                "differ from its approved IDs; nothing is changed, investigate before any action")
         return {"duplicate_file": 1, "import_mode": "INITIAL"}
     counts = Counter(missing_from_file=0, quarantined_keys=len(source.held_keys),
                      approved_keys=len(approved_keys), approved_already_stored=0)
@@ -379,5 +398,7 @@ def apply_initial_transaction(cursor, source, prepared_rows, *, collected_at, ba
         raise ImportAborted("initial load planned changes to stored restaurants")
     write_initial_inserts(cursor, inserts, batch_size)
     result = {**counts, "import_mode": "INITIAL", "supplier_snapshot": "unverified", "approval": approval}
+    if package:
+        result["package"] = package
     write_history(cursor, source, "INITIAL", None, collected_at, result)
     return result

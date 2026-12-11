@@ -14,6 +14,10 @@ apply           Validates the source file against the manifest. Without --execut
                 --preflight for read-only target/role/privilege/schema checks, --execute for the INITIAL load
                 (also needs --confirm-database playmate, --approve-manifest-sha256 and --report). The target is
                 fixed in restaurant_import_production; there is no option to change it and no SNAPSHOT or force.
+                --package (stage 12, production only) replaces --source with a refined package and needs
+                --approve-package-sha256 for --execute: no source file, CSV parser or pyproj on the server.
+build-package   DB-free (stage 12, needs pyproj): refined INITIAL package of the approved candidates of one source,
+                written outside the repository (restaurant_package).
 
 Every check that does not need the database runs before connecting. Database writes reuse
 restaurant_import_core (the same transaction, freshness, quarantine and closure policy as the fixture tests).
@@ -363,26 +367,38 @@ def _require_approval_hash(approve_manifest_sha256, batch_size):
         raise ApplyRefused("invalid batch size")
 
 
-def verified_input(source_path: Path, kind: str, manifest_path: Path, *, approve_manifest_sha256, initial_load,
-                   transformer, now):
-    """DB-free: approved manifest hash, mode flag, source parse and manifest-to-source binding."""
+def verified_approval(manifest_path: Path, *, approve_manifest_sha256, initial_load) -> Approval:
+    """DB-free: parse the manifest, compare its hash with the approved hash (when given) and the mode flag."""
     approval = parse_manifest(_read_limited(manifest_path, MAX_MANIFEST_BYTES))
     if approve_manifest_sha256 is not None and approval.manifest_sha256 != approve_manifest_sha256:
         raise ManifestError("manifest hash differs from the approved hash (the manifest changed after approval?)")
     check_mode(approval, initial_load)
+    return approval
+
+
+def verified_input(source_path: Path, kind: str, manifest_path: Path, *, approve_manifest_sha256, initial_load,
+                   transformer, now):
+    """DB-free: approved manifest hash, mode flag, source parse and manifest-to-source binding."""
+    approval = verified_approval(manifest_path, approve_manifest_sha256=approve_manifest_sha256,
+                                 initial_load=initial_load)
     transformer = transformer if transformer is not None else make_transformer()
     source, prepared = load_source(source_path, kind, transformer)
     verify_manifest(approval, source, prepared, now=now)
     return approval, source, prepared
 
 
-def write_reviewed(cursor, approval: Approval, source, prepared, batch_size):
-    """The one write step for both targets: the shared transaction core, chosen by manifest mode."""
+def write_reviewed(cursor, approval: Approval, source, prepared, batch_size, package=None):
+    """The one write step for both targets: the shared transaction core, chosen by manifest mode.
+
+    package: history summary of a verified refined package (stage 12, INITIAL only), None for a parsed file."""
     if approval.mode == "INITIAL":
         return apply_initial_transaction(
             cursor, source, list(prepared.values()), collected_at=approval.collected_at,
             batch_size=batch_size, approved_keys=approval.approved_ids, approval=approval.history(),
+            package=package,
         )
+    if package is not None:
+        raise ImportAborted("a refined package is only accepted for an INITIAL load")
     return apply_transaction(
         cursor, source, list(prepared.values()), collected_at=approval.collected_at,
         snapshot_at=approval.snapshot_at, publish_new=True, batch_size=batch_size,
@@ -410,24 +426,52 @@ def apply_reviewed(source_path: Path, kind: str, manifest_path: Path, *, approve
 # Production target (stage 9): INITIAL only, fixed target policy, separate loader role
 # ---------------------------------------------------------------------------------------------------------------
 def _production_input(source_path, kind, manifest_path, *, approve_manifest_sha256, confirm_database, initial_load,
-                      environ, transformer, now, target):
+                      environ, transformer, now, target, package_path=None, approve_package_sha256=None):
     """Everything that does not need the production database, in the same order as the rehearsal path:
-    flags and environment first, then the manifest, then the source file."""
+    flags and environment first, then the manifest, then the source file or (stage 12) the refined package.
+    Returns (approval, source, prepared, package info or None). The package path never reads a source file."""
+    if (source_path is None) == (package_path is None):
+        raise ApplyRefused("give exactly one of --source (parse the source file) or --package (refined package)")
     if not initial_load:
         raise ManifestError(PRODUCTION_INITIAL_ONLY)
     if confirm_database != target.dbname:
         raise ApplyRefused(f"--confirm-database must name the production database ({target.dbname})")
     refuse_libpq_environment(os.environ if environ is None else environ, os.environ)
+    if package_path is not None:
+        from database.scripts.restaurant_package import verified_package
+
+        return verified_package(package_path, kind, manifest_path, approve_manifest_sha256=approve_manifest_sha256,
+                                approve_package_sha256=approve_package_sha256, initial_load=initial_load, now=now)
     approval, source, prepared = verified_input(
         source_path, kind, manifest_path, approve_manifest_sha256=approve_manifest_sha256,
         initial_load=initial_load, transformer=transformer, now=now)
     if approval.mode != "INITIAL":
         raise ManifestError(PRODUCTION_INITIAL_ONLY)
-    return approval, source, prepared
+    return approval, source, prepared, None
 
 
-def readiness_of(state, approval: Approval, source):
-    """Compare the read-only source state with this manifest (also the recovery check after commit_unknown)."""
+def _package_fields(package):
+    """Package part of a production result (None for the source-file path)."""
+    if package is None:
+        return {}
+    from database.scripts.restaurant_package import deployed_code_matches
+
+    return {"package": {"sha256": package["sha256"], "bytes": package["bytes"], "records": package["records"],
+                        "format_version": package["format_version"], "generator": package["generator"],
+                        "generator_code_matches_deployed": deployed_code_matches(package)}}
+
+
+def _package_history(package):
+    if package is None:
+        return None
+    from database.scripts.restaurant_package import history_entry
+
+    return history_entry(package)
+
+
+def readiness_of(state, approval: Approval, source, package_sha256=None):
+    """Compare the read-only source state with this manifest and load path (also the recovery check after
+    commit_unknown). package_sha256: the refined package of this run, None when the source file is parsed."""
     if not state["runs"] and not state["restaurants"]:
         return "ready_for_initial_load"
     approved_digest = approval.history()["approved_ids_sha256"]
@@ -436,10 +480,12 @@ def readiness_of(state, approval: Approval, source):
             and recorded[0]["source_sha256"] == source.sha256
             and recorded[0]["manifest_sha256"] == approval.manifest_sha256
             and recorded[0]["approved_ids_sha256"] == approved_digest
+            and recorded[0]["package_sha256"] == package_sha256
             and state["stored_ids_sha256"] == approved_digest
             and state["restaurants"] == len(approval.approved_ids)):
         return "initial_already_recorded_matches_this_manifest (a rerun is a duplicate_file no-op)"
-    return "blocked (the source already has restaurants or history that do not match this manifest)"
+    return ("blocked (the source already has restaurants or history that do not match this manifest, "
+            "load path or package)")
 
 
 def _precheck(connection, kind):
@@ -457,22 +503,25 @@ def _close_quietly(connection):
         connection.close()
 
 
-def preflight_production(source_path: Path, kind: str, manifest_path: Path, *, confirm_database, environ=None,
+def preflight_production(source_path: Path | None, kind: str, manifest_path: Path, *, confirm_database, environ=None,
                          transformer=None, now=None, initial_load=False, target=PRODUCTION_TARGET,
-                         connect=None):
+                         connect=None, package_path=None, approve_package_sha256=None):
     """Read-only: verify the files, connect, check target, role, privileges, 071 and the source state. No write."""
-    approval, source, _ = _production_input(
+    approval, source, _, package = _production_input(
         source_path, kind, manifest_path, approve_manifest_sha256=None, confirm_database=confirm_database,
-        initial_load=initial_load, environ=environ, transformer=transformer, now=now, target=target)
+        initial_load=initial_load, environ=environ, transformer=transformer, now=now, target=target,
+        package_path=package_path, approve_package_sha256=approve_package_sha256)
     connection, summary = (connect or connect_production)(environ, target)
     try:
         checks = _precheck(connection, kind)
     finally:
         _close_quietly(connection)
-    return {"target": summary, "checks": checks, "readiness": readiness_of(checks["source_state"], approval, source),
+    package_sha256 = package["sha256"] if package else None
+    return {"target": summary, "checks": checks,
+            "readiness": readiness_of(checks["source_state"], approval, source, package_sha256),
             "manifest_sha256": approval.manifest_sha256, "source_sha256": source.sha256,
             "approved_count": len(approval.approved_ids),
-            "approved_ids_sha256": approval.history()["approved_ids_sha256"]}
+            "approved_ids_sha256": approval.history()["approved_ids_sha256"], **_package_fields(package)}
 
 
 # Outcomes of a production write. Only the COMMIT request can leave the result unknown: before it PostgreSQL
@@ -511,25 +560,32 @@ def _server_rejected(error):
     return isinstance(error, psycopg2.Error) and getattr(error, "pgcode", None) is not None
 
 
-def apply_production(source_path: Path, kind: str, manifest_path: Path, *, approve_manifest_sha256: str,
+def apply_production(source_path: Path | None, kind: str, manifest_path: Path, *, approve_manifest_sha256: str,
                      confirm_database, environ=None, transformer=None, batch_size=BATCH_SIZE, now=None,
-                     initial_load=False, target=PRODUCTION_TARGET, connect=None):
+                     initial_load=False, target=PRODUCTION_TARGET, connect=None, package_path=None,
+                     approve_package_sha256=None):
     """INITIAL load of one source into the production database. The write is the same core transaction as the
     rehearsal path; before it, the connected target, loader role, privileges and final 071 are checked.
 
-    Raises ApplyRefused (nothing written), ImportAborted/WriteAborted (not committed) or CommitUnknown."""
+    With package_path (stage 12) the refined package replaces the source file; it also needs the approved
+    package hash. Raises ApplyRefused (nothing written), ImportAborted/WriteAborted (not committed) or
+    CommitUnknown."""
     _require_approval_hash(approve_manifest_sha256, batch_size)
-    approval, source, prepared = _production_input(
+    if package_path is not None and (not isinstance(approve_package_sha256, str)
+                                     or not SHA256.fullmatch(approve_package_sha256)):
+        raise ApplyRefused("--approve-package-sha256 with the approved package hash is required for --package")
+    approval, source, prepared, package = _production_input(
         source_path, kind, manifest_path, approve_manifest_sha256=approve_manifest_sha256,
         confirm_database=confirm_database, initial_load=initial_load, environ=environ, transformer=transformer,
-        now=now, target=target)
+        now=now, target=target, package_path=package_path, approve_package_sha256=approve_package_sha256)
     connection, summary = (connect or connect_production)(environ, target)
     try:
         checks = _precheck(connection, kind)
         phase = "write"
         try:
             with connection.cursor() as cursor:
-                result = write_reviewed(cursor, approval, source, prepared, batch_size)
+                result = write_reviewed(cursor, approval, source, prepared, batch_size,
+                                        package=_package_history(package))
             phase = "commit"
             connection.commit()
         except BaseException as error:
@@ -545,7 +601,7 @@ def apply_production(source_path: Path, kind: str, manifest_path: Path, *, appro
             raise WriteAborted(phase, error, rolled_back) from None
     finally:
         _close_quietly(connection)
-    return {"target": summary, "checks": checks, "result": result}
+    return {"target": summary, "checks": checks, "result": result, **_package_fields(package)}
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -945,7 +1001,8 @@ def _main_production(args, environ):
 
 
 def _run_production(args, environ, base):
-    options = {"confirm_database": args.confirm_database, "environ": environ, "initial_load": args.initial_load}
+    options = {"confirm_database": args.confirm_database, "environ": environ, "initial_load": args.initial_load,
+               "package_path": args.package, "approve_package_sha256": args.approve_package_sha256}
     if args.execute:
         outcome = apply_production(args.source, args.source_kind, args.manifest,
                                    approve_manifest_sha256=args.approve_manifest_sha256, **options)
@@ -958,18 +1015,29 @@ def _run_production(args, environ, base):
                 EXIT_OK if ready else EXIT_ABORTED)
     if not args.initial_load:
         raise ManifestError(PRODUCTION_INITIAL_ONLY)
-    approval, source, prepared = verified_input(args.source, args.source_kind, args.manifest,
-                                                approve_manifest_sha256=None, initial_load=True,
-                                                transformer=None, now=None)
+    approve = "--approve-manifest-sha256 <manifest_sha256>"
+    if args.package is not None:
+        from database.scripts.restaurant_package import verified_package
+
+        # DB-free package check on the server: never reads a source file, no CSV parser, no pyproj.
+        approval, source, prepared, package = verified_package(
+            args.package, args.source_kind, args.manifest, approve_manifest_sha256=args.approve_manifest_sha256,
+            approve_package_sha256=args.approve_package_sha256, initial_load=True)
+        approve += " --package <package> --approve-package-sha256 <package.sha256>"
+    else:
+        approval, source, prepared = verified_input(args.source, args.source_kind, args.manifest,
+                                                    approve_manifest_sha256=None, initial_load=True,
+                                                    transformer=None, now=None)
+        package = None
     if approval.mode != "INITIAL":
         raise ManifestError(PRODUCTION_INITIAL_ONLY)
     return ({**base, "status": "verified", "db_connection": False, "mode": approval.mode,
              "supplier_snapshot": "unverified", "manifest_sha256": approval.manifest_sha256,
              "source_sha256": source.sha256, "approved_count": len(approval.approved_ids),
              "approved_ids_sha256": approval.history()["approved_ids_sha256"],
-             "candidates": sum(p.initial_candidate for p in prepared.values()),
+             "candidates": sum(p.initial_candidate for p in prepared.values()), **_package_fields(package),
              "next": ("--preflight --confirm-database playmate, then after user approval --execute --initial-load "
-                      "--confirm-database playmate --approve-manifest-sha256 <manifest_sha256> --report <new path>")},
+                      f"--confirm-database playmate {approve} --report <new path>")},
             EXIT_OK)
 
 
@@ -993,9 +1061,19 @@ def main(argv=None, environ=None):
     builder.add_argument("--snapshot-basis-reference")
     builder.add_argument("--approved-by", required=True)
     builder.add_argument("--approved-at", required=True)
+    packager = commands.add_parser("build-package",
+                                   help="DB-free: refined INITIAL package of the approved candidates (stage 12)")
+    packager.add_argument("--source-kind", choices=SOURCE_KINDS, required=True)
+    packager.add_argument("--source", type=Path, required=True)
+    packager.add_argument("--manifest", type=Path, required=True)
+    packager.add_argument("--approve-manifest-sha256", required=True)
+    packager.add_argument("--out", type=Path, required=True)
     apply = commands.add_parser("apply", help="verify a manifest; --execute writes to the rehearsal target or, INITIAL only, production")
     apply.add_argument("--source-kind", choices=SOURCE_KINDS, required=True)
-    apply.add_argument("--source", type=Path, required=True)
+    apply.add_argument("--source", type=Path, help="the approved source file (exactly one of --source/--package)")
+    apply.add_argument("--package", type=Path,
+                       help="production only (stage 12): refined package from build-package instead of --source")
+    apply.add_argument("--approve-package-sha256", help="with --package: the approved package hash")
     apply.add_argument("--manifest", type=Path, required=True)
     apply.add_argument("--execute", action="store_true")
     apply.add_argument("--initial-load", action="store_true",
@@ -1023,6 +1101,22 @@ def main(argv=None, environ=None):
             _emit({"status": "manifest_written", "mode": approval.mode, "manifest_sha256": approval.manifest_sha256,
                    "approved_count": len(approval.approved_ids)}, None)
             return 0
+        if args.command == "build-package":
+            from database.scripts.restaurant_package import (
+                build_package,
+                generator_info,
+            )
+
+            _emit(build_package(args.source_kind, args.source, args.manifest, args.out,
+                                approve_manifest_sha256=args.approve_manifest_sha256, generator=generator_info()),
+                  None)
+            return 0
+        if (args.source is None) == (args.package is None):
+            raise ApplyRefused("give exactly one of --source (source file) or --package (refined package)")
+        if args.package is not None and args.target != "production":
+            raise ApplyRefused("--package is only for --target production (stage 12 refined package)")
+        if args.approve_package_sha256 is not None and args.package is None:
+            raise ApplyRefused("--approve-package-sha256 needs --package")
         if args.report is not None:
             outside_repository(args.report)
         if args.target == "production":

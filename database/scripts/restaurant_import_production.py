@@ -322,14 +322,15 @@ def schema_problems(cursor):
 
 
 def source_state(cursor, kind):
-    """Read-only state of one source: recorded runs (file, manifest and approved-ID digests from the history) and
+    """Read-only state of one source: recorded runs (file, manifest, approved-ID and package digests; the package
+    digest is None for a run that parsed the source file) and
     a digest of the stored source_record_ids in the same form as Approval.history()["approved_ids_sha256"]."""
-    recorded = [dict(zip(("import_mode", "source_sha256", "manifest_sha256", "approved_ids_sha256", "inserted",
-                          "applied_at"), row, strict=True))
+    recorded = [dict(zip(("import_mode", "source_sha256", "manifest_sha256", "approved_ids_sha256", "package_sha256",
+                          "inserted", "applied_at"), row, strict=True))
                 for row in _fetch(cursor, """
                     SELECT import_mode, source_sha256, result_counts #>> '{approval,manifest_sha256}',
-                           result_counts #>> '{approval,approved_ids_sha256}', (result_counts ->> 'inserted')::int,
-                           to_char(applied_at, 'YYYY-MM-DD HH24:MI:SS')
+                           result_counts #>> '{approval,approved_ids_sha256}', result_counts #>> '{package,sha256}',
+                           (result_counts ->> 'inserted')::int, to_char(applied_at, 'YYYY-MM-DD HH24:MI:SS')
                     FROM public.restaurant_import_runs WHERE source_kind = %s ORDER BY applied_at
                 """, (kind,))]
     stored = [row[0] for row in _fetch(cursor, "SELECT source_record_id FROM public.restaurants "

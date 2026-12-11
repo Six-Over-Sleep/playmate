@@ -5,7 +5,7 @@
 - 앱 기동: PLAYMATE_SCHEMA_CHECK=strict이면 누락 시 기동 실패(운영 기본값)
 - 기동 결과: GET /health/schema (상세 내용은 서버 로그와 위 스크립트로 확인)
 
-검사 순서: 기본 스키마(000·001) → 023 → 024 → 025 → 027 → 037 → 040 → 044 → 045 → web-notifications → 071.
+검사 순서: 기본 스키마(000·001) → 023 → 024 → 025 → 027 → 037 → 040 → 044 → 045 → web-notifications → 071 → 072(경고) → 073 → 074(경고).
 정책 값은 읽기만 한다. 누락을 고정 기본값으로 채우지 않는다.
 """
 
@@ -384,6 +384,35 @@ def check_schema(cursor) -> Report:
             "error", "071", "restaurants 공개 거리 제약(ck_restaurants_visible_distance) 누락",
             "최신 071 적용 이력과 restaurants 구조 확인",
         ))
+    # 11. 072 익명 쪽지: 없으면 쪽지 API만 503이고 다른 기능은 그대로 동작하므로 경고로 표시한다.
+    report.checked.append("072")
+    if "anonymous_messages" not in tables:
+        report.issues.append(Issue("warning", "072", "anonymous_messages 테이블 없음(익명 쪽지 API 503)",
+                                   "database/sql/072_anonymous_messages.sql 적용"))
+
+    # 12. 073 차단·신고: 게시글 신고 화면이 공통 신고 API(/api/reports)를 쓰므로 content_reports가 없으면
+    #     기존 게시글 신고까지 실패한다 → 오류. 차단 컬럼은 쪽지 기능에만 영향 → 경고.
+    report.checked.append("073")
+    if "content_reports" not in tables:
+        report.issues.append(Issue("error", "073", "content_reports 테이블 없음(게시글·댓글·쪽지 신고 실패)",
+                                   "072 적용 후 database/sql/073_message_blocks_reports.sql 적용"))
+    if "anonymous_messages" in tables and ("anonymous_messages", "hidden_for_receiver") not in columns:
+        report.issues.append(Issue("warning", "073", "anonymous_messages.hidden_for_receiver 없음(익명 쪽지 API 503)",
+                                   "database/sql/073_message_blocks_reports.sql 적용"))
+    if "member_blocks" in tables and ("member_blocks", "block_id") not in columns:
+        report.issues.append(Issue("warning", "073", "member_blocks.block_id 없음(쪽지 차단 API 503)",
+                                   "database/sql/073_message_blocks_reports.sql 적용"))
+
+    # 13. 074 쪽지 대화방: 쪽지 화면만 영향(대화방 목록·답장 503) → 경고. 072가 없으면 072 경고만 남긴다.
+    report.checked.append("074")
+    if "anonymous_messages" in tables:
+        missing = [table for table in ("anonymous_conversations", "anonymous_conversation_blocks")
+                   if table not in tables]
+        if ("anonymous_messages", "conversation_id") not in columns:
+            missing.append("anonymous_messages.conversation_id")
+        if missing:
+            report.issues.append(Issue("warning", "074", f"{', '.join(missing)} 없음(쪽지 대화방 API 503)",
+                                       "073 적용 후 database/sql/074_anonymous_conversations.sql 적용"))
     return report
 
 

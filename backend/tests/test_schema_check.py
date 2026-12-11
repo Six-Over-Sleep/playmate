@@ -45,6 +45,8 @@ class FakeCursor:
                 ("recruit_programs", "meetup_curriculum_version"),
                 ("recruit_programs", "meetup_curriculum_items"),
                 ("member_board_visit_events", "board_id"),
+                ("anonymous_messages", "hidden_for_receiver"), ("member_blocks", "block_id"),
+                ("anonymous_messages", "conversation_id"),
             ]
             self.result += [(table, column) for table, names in schema_check.WEB_NOTIFICATION_COLUMNS.items() for column in names]
             if self.missing_column in self.result:
@@ -82,6 +84,8 @@ class FakeCursor:
 ALL_TABLES = set(schema_check.BASE_TABLES) | {
     "xp_award_policies", "member_board_visit_events", "post_attachments", "post_reactions",
     "level_policies", "xp_limit_policies", "recruit_programs", "career", "career_lab_poll_votes",
+    "anonymous_messages", "member_blocks", "content_reports",
+    "anonymous_conversations", "anonymous_conversation_blocks",
 } | set(schema_check.RESTAURANT_TABLES)
 
 ALL_TABLES |= set(schema_check.WEB_NOTIFICATION_COLUMNS)
@@ -91,7 +95,7 @@ def test_complete_schema_passes_in_order_without_writes():
     cursor = FakeCursor(ALL_TABLES)
     report = check_schema(cursor)
     assert report.ok and report.issues == []
-    assert report.checked == ["000·001", "023", "024", "025", "027", "037", "040", "044", "045", "web-notifications", "071"]
+    assert report.checked == ["000·001", "023", "024", "025", "027", "037", "040", "044", "045", "web-notifications", "071", "072", "073", "074"]
 
 
 @pytest.mark.parametrize("table", schema_check.RESTAURANT_TABLES)
@@ -318,3 +322,42 @@ def test_web_notification_unique_partial_index_is_required():
     report = check_schema(FakeCursor(ALL_TABLES, web_index=False))
     assert not report.ok
     assert any(i.step == "web-notifications" and "인덱스" in i.message for i in report.errors)
+
+
+def test_missing_anonymous_messages_is_warning_only():
+    """072 익명 쪽지 테이블이 없으면 경고만 남기고 기동은 막지 않는다(#213)."""
+    report = check_schema(FakeCursor(ALL_TABLES - {"anonymous_messages"}))
+    assert report.ok
+    assert [(i.level, i.step) for i in report.issues] == [("warning", "072")]
+    assert "072_anonymous_messages.sql" in report.issues[0].fix
+
+
+def test_missing_content_reports_blocks_deploy():
+    """게시글 신고 화면이 공통 신고 API를 쓰므로 073 신고 테이블이 없으면 기존 게시글 신고도 실패한다."""
+    report = check_schema(FakeCursor(ALL_TABLES - {"content_reports"}))
+    assert not report.ok
+    assert [(issue.level, issue.step) for issue in report.issues] == [("error", "073")]
+    assert "073_message_blocks_reports.sql" in report.issues[0].fix
+
+
+@pytest.mark.parametrize("missing", [("anonymous_messages", "hidden_for_receiver"), ("member_blocks", "block_id")])
+def test_missing_073_message_columns_are_warnings(missing):
+    report = check_schema(FakeCursor(ALL_TABLES, missing_column=missing))
+    assert report.ok
+    assert [(issue.level, issue.step) for issue in report.issues] == [("warning", "073")]
+
+
+@pytest.mark.parametrize("table", ["anonymous_conversations", "anonymous_conversation_blocks"])
+def test_missing_074_conversation_tables_are_warnings(table):
+    """074 대화방 구조가 없으면 쪽지 화면만 영향받으므로 경고로 남기고 기동은 막지 않는다(#213)."""
+    report = check_schema(FakeCursor(ALL_TABLES - {table}))
+    assert report.ok
+    assert [(issue.level, issue.step) for issue in report.issues] == [("warning", "074")]
+    assert table in report.issues[0].message and "074_anonymous_conversations.sql" in report.issues[0].fix
+
+
+def test_missing_074_conversation_column_is_warning():
+    report = check_schema(FakeCursor(ALL_TABLES, missing_column=("anonymous_messages", "conversation_id")))
+    assert report.ok
+    assert [(issue.level, issue.step) for issue in report.issues] == [("warning", "074")]
+    assert "anonymous_messages.conversation_id" in report.issues[0].message

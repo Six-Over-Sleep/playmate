@@ -9,6 +9,9 @@ import { canManageComment, canReplyTo, commentAuthorClass } from '../../utils/co
 import CommentBodyText from '../comment/CommentBodyText'
 import DefaultAvatar from './DefaultAvatar'
 import CommentForm from './CommentForm'
+import AuthorActions from '../message/AuthorActions'
+import { canMessageAuthor } from '../../utils/messages'
+import { canReportContent } from '../../utils/reports'
 import OwnerActionMenu from './OwnerActionMenu'
 
 import { mediaUrl } from '../../services/boardApi'
@@ -46,7 +49,9 @@ function MemberAvatar({ comment }) {
   )
 }
 
-function Comment({ comment, busy, onEdit, onDelete, onLike, onReply, canReply, replying, onToggleReply }) {
+function Comment({
+  comment, busy, onEdit, onDelete, onLike, onReply, canReply, replying, onToggleReply, onComposeMessage, onReportComment,
+}) {
   const editor = useCommentEditor(comment, busy, onEdit)
   const isReply = Boolean(comment.parent_comment_id)
 
@@ -76,9 +81,11 @@ function Comment({ comment, busy, onEdit, onDelete, onLike, onReply, canReply, r
     <article className={isReply ? 'comment reply' : 'comment'}>
       <CommentAvatar comment={comment} />
       <div className="comment-content">
-        <div>
-          <strong className={commentAuthorClass(comment)}>{comment.author_name}</strong>
-          <time>{formatBoardDate(comment.created_at)}</time>
+        <div className="comment-head">
+          <div className="comment-meta">
+            <strong className={commentAuthorClass(comment)}>{comment.author_name}</strong>
+            <time>{formatBoardDate(comment.created_at)}</time>
+          </div>
           {!editor.editing && canReply && canManageComment(comment) && (
             <OwnerActionMenu
               disabled={busy}
@@ -86,6 +93,14 @@ function Comment({ comment, busy, onEdit, onDelete, onLike, onReply, canReply, r
               onDelete={() => onDelete(comment.id)}
             />
           )}
+          {/* 쪽지는 이 댓글의 실제 작성자에게, 신고는 이 댓글에 대해. 대상 ID는 댓글 ID뿐이다. */}
+          <AuthorActions
+            targetLabel={comment.parent_comment_id ? '답글' : '댓글'}
+            canMessage={Boolean(onComposeMessage) && canMessageAuthor(comment)}
+            canReport={Boolean(onReportComment) && canReportContent(comment)}
+            onMessage={() => onComposeMessage(comment.id)}
+            onReport={() => onReportComment(comment.id)}
+          />
         </div>
         {editor.editing ? (
           <div className="inline-edit">
@@ -148,7 +163,9 @@ function Comment({ comment, busy, onEdit, onDelete, onLike, onReply, canReply, r
 }
 
 /** 서버의 댓글 순서와 id를 유지해 편집 중인 댓글의 상태가 다른 댓글로 이동하지 않게 한다. */
-export default function CommentList({ comments, busy, onEdit, onDelete, onLike, onReply, canReply = true }) {
+export default function CommentList({
+  comments, busy, onEdit, onDelete, onLike, onReply, canReply = true, onComposeMessage, onReportComment,
+}) {
   // 답글 대상 댓글 id. 다른 댓글의 답글을 누르면 대상이 바뀌고, 취소·작성 성공 시 null로 초기화한다.
   const [replyTargetId, setReplyTargetId] = useState(null)
 
@@ -168,6 +185,8 @@ export default function CommentList({ comments, busy, onEdit, onDelete, onLike, 
           canReply={canReply}
           replying={replyTargetId === comment.id}
           onToggleReply={setReplyTargetId}
+          onComposeMessage={onComposeMessage}
+          onReportComment={onReportComment}
         />
       ))}
     </div>

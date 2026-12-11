@@ -1,14 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { adminApi } from '../../services/adminApi'
-
-const REASONS = {
-  SPAM: '광고·도배',
-  ABUSE: '욕설·괴롭힘',
-  HATE: '혐오 표현',
-  PRIVACY: '개인정보 노출',
-  OTHER: '기타',
-}
+import { REPORT_REASON_LABELS as REASONS } from '../../utils/reportPolicy'
 
 function timestamp(value) {
   if (!value) return '-'

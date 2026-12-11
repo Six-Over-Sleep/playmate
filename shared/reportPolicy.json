@@ -1,0 +1,16 @@
+{
+  "reasons": [
+    { "code": "ABUSE", "label": "욕설 및 비방" },
+    { "code": "SPAM", "label": "광고 및 스팸" },
+    { "code": "SEXUAL", "label": "성희롱 및 불쾌한 콘텐츠" },
+    { "code": "PRIVACY", "label": "개인정보 노출" },
+    { "code": "INAPPROPRIATE", "label": "부적절한 콘텐츠" },
+    { "code": "OTHER", "label": "기타" }
+  ],
+  "legacyReasonLabels": { "HATE": "혐오 표현" },
+  "detailMaxLength": 500,
+  "snapshotMaxLength": 2000,
+  "dailyLimit": 20,
+  "adminPageSize": 20,
+  "blockListLimit": 100
+}

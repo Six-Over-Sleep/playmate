@@ -12,13 +12,14 @@ SKILL = [(1, 0), (2, 50), (3, 150), (4, 300), (5, 500)]
 class FakeCursor:
     """information_schema·정책 테이블 조회만 흉내 내는 읽기 전용 커서."""
 
-    def __init__(self, tables, awards=None, limits=None, levels=None, capped=False, missing_column=None):
+    def __init__(self, tables, awards=None, limits=None, levels=None, capped=False, missing_column=None, web_index=True):
         self.tables = set(tables)
         self.awards = awards if awards is not None else list(required_award_types())
         self.limits = limits if limits is not None else list(REQUIRED_LIMITS)
         self.levels = levels if levels is not None else {"OVERALL": OVERALL, "SKILL": SKILL}
         self.capped = capped
         self.missing_column = missing_column
+        self.web_index = web_index
         self.sql = []
         self.result = []
 
@@ -38,6 +39,7 @@ class FakeCursor:
                 ("recruit_programs", "meetup_curriculum_items"),
                 ("member_board_visit_events", "board_id"),
             ]
+            self.result += [(table, column) for table, names in schema_check.WEB_NOTIFICATION_COLUMNS.items() for column in names]
             if self.missing_column in self.result:
                 self.result = [column for column in self.result if column != self.missing_column]
         elif "from xp_award_policies" in text:
@@ -46,6 +48,10 @@ class FakeCursor:
             self.result = [(k,) for k in self.limits]
         elif "from level_policies" in text:
             self.result = list(self.levels.get(params[0], []))
+        elif "pg_index as i" in text:
+            assert "i.indisunique" in text and "i.indisvalid" in text
+            assert "i.indpred" in text and "i.indnkeyatts = 2" in text
+            self.result = [(1,)] if self.web_index else []
         elif "pg_constraint" in text:
             self.result = [(1,)] if self.capped else []
         else:
@@ -60,12 +66,14 @@ ALL_TABLES = set(schema_check.BASE_TABLES) | {
     "level_policies", "xp_limit_policies", "recruit_programs", "career", "career_lab_poll_votes",
 }
 
+ALL_TABLES |= set(schema_check.WEB_NOTIFICATION_COLUMNS)
+
 
 def test_complete_schema_passes_in_order_without_writes():
     cursor = FakeCursor(ALL_TABLES)
     report = check_schema(cursor)
     assert report.ok and report.issues == []
-    assert report.checked == ["000·001", "023", "024", "025", "027", "037", "040", "044", "045"]
+    assert report.checked == ["000·001", "023", "024", "025", "027", "037", "040", "044", "045", "web-notifications"]
 
 
 @pytest.mark.parametrize("column", ["course_code", "cohort"])
@@ -212,3 +220,27 @@ def test_strict_startup_blocks_when_db_unreachable(monkeypatch):
     monkeypatch.setattr(schema_check, "run_check", unreachable)
     with pytest.raises(RuntimeError, match="DB"):
         schema_check.startup_check()
+
+
+@pytest.mark.parametrize("table", ["user_notifications", "notification_preferences", "comment_likes"])
+def test_web_notification_missing_table_blocks_deploy(table):
+    report = check_schema(FakeCursor(ALL_TABLES - {table}))
+    assert not report.ok
+    assert any(i.step == "web-notifications" and table in i.message for i in report.errors)
+
+
+@pytest.mark.parametrize("column", [
+    ("user_notifications", "event_key"), ("user_notifications", "read_at"),
+    ("notification_preferences", "enabled"), ("comments", "is_anonymous"),
+    ("boards", "read_policy"), ("member_enrollments", "enrollment_status"),
+])
+def test_web_notification_missing_column_blocks_deploy(column):
+    report = check_schema(FakeCursor(ALL_TABLES, missing_column=column))
+    assert not report.ok
+    assert any(i.step == "web-notifications" and ".".join(column) in i.message for i in report.errors)
+
+
+def test_web_notification_unique_partial_index_is_required():
+    report = check_schema(FakeCursor(ALL_TABLES, web_index=False))
+    assert not report.ok
+    assert any(i.step == "web-notifications" and "인덱스" in i.message for i in report.errors)

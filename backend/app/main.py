@@ -71,6 +71,7 @@ from backend.app.routers.auth import router as auth_router  # noqa: E402
 
 # 일반 게시판
 from backend.app.routers.board import router as board_router  # noqa: E402
+from backend.app.routers.notification import router as notification_router  # noqa: E402
 from backend.app.routers.board_moderation import (  # noqa: E402
     router as board_reports_router, admin_router as board_reports_admin_router,
 )
@@ -176,6 +177,7 @@ app.include_router(auth_router)
 
 # 일반 게시판 API
 app.include_router(board_router)
+app.include_router(notification_router)
 app.include_router(board_reports_router)
 app.include_router(board_reports_admin_router)
 app.include_router(activity_router)

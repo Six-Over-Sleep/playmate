@@ -102,6 +102,7 @@ def test_reply_target_names_use_same_labels(anon_db):
     assert rows[104]["reply_to_author_name"] == "익명1"
     assert rows[105]["reply_to_author_name"] == "익명1"
     assert rows[107]["reply_to_author_name"] == "글쓴이"
+    assert rows[107]["reply_to_author_name"] != "본인닉네임"
     assert rows[109]["reply_to_author_name"] == "익명2"
 
 

@@ -14,6 +14,7 @@ PLAYMATE_HOST_WITHDRAWAL_TEST_DB_URL에 이 테스트 전용 로컬 일회용 DB
 import threading
 import time
 from contextlib import contextmanager
+from pathlib import Path
 
 import psycopg2
 import pytest
@@ -124,6 +125,17 @@ def db_url():
     with engine.begin() as conn:
         conn.execute(text(EXTRA_DDL))
     engine.dispose()
+    # withdraw_member가 맛집 스크랩도 지우므로(Issue #228) 운영과 같은 071 마이그레이션을 그대로 적용한다.
+    # 071은 자체 BEGIN/COMMIT과 :: 캐스트를 포함하므로 SQLAlchemy text()가 아닌 autocommit 연결로 원문을 실행한다.
+    migration = (Path(__file__).resolve().parents[3] / "database" / "sql" / "071_restaurants.sql").read_text(
+        encoding="utf-8")
+    connection = psycopg2.connect(raw)
+    try:
+        connection.autocommit = True
+        with connection.cursor() as cur:
+            cur.execute(migration)
+    finally:
+        connection.close()
     return url
 
 

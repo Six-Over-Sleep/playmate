@@ -5,7 +5,7 @@
 - 앱 기동: PLAYMATE_SCHEMA_CHECK=strict이면 누락 시 기동 실패(운영 기본값)
 - 기동 결과: GET /health/schema (상세 내용은 서버 로그와 위 스크립트로 확인)
 
-검사 순서: 기본 스키마(000·001) → 023 → 024 → 025 → 027 → 037 → 040 → 044 → 045.
+검사 순서: 기본 스키마(000·001) → 023 → 024 → 025 → 027 → 037 → 040 → 044 → 045 → web-notifications → 071.
 정책 값은 읽기만 한다. 누락을 고정 기본값으로 채우지 않는다.
 """
 
@@ -78,6 +78,17 @@ WEB_NOTIFICATION_COLUMNS = {
 WEB_NOTIFICATION_FIX = "기존 035·059·070 및 게시판/교육기관 스키마 계약 확인 (자동 DDL 금지)"
 
 BASE_COLUMN_FIX = ("000·001", "database/sql/000_baseline_schema.sql·026_baseline_followups.sql 재실행")
+# 071 맛집 API가 읽는 테이블
+RESTAURANT_TABLES = (
+    "restaurant_categories", "restaurants", "restaurant_reviews", "restaurant_scraps", "restaurant_import_runs",
+)
+RESTAURANT_IMPORT_COLUMNS = {
+    ("restaurants", "source_content_sha256"),
+    *(("restaurant_import_runs", name) for name in (
+        "source_kind", "source_sha256", "import_mode", "source_snapshot_at", "source_collected_at",
+        "applied_at", "input_rows", "result_counts",
+    )),
+}
 # 027 지급 한도
 REQUIRED_LIMITS = ("POST_DAILY_COUNT", "COMMENT_DAILY_COUNT", "POST_LIKE_XP_PER_POST")
 
@@ -130,6 +141,89 @@ class Report:
 def _rows(cursor, sql, params=None):
     cursor.execute(sql, params)
     return cursor.fetchall()
+
+
+def _has_restaurant_source_key(cursor) -> bool:
+    rows = _rows(cursor, """
+        SELECT 1
+        FROM pg_catalog.pg_constraint AS c
+        JOIN pg_catalog.pg_index AS i ON i.indexrelid = c.conindid
+        JOIN pg_catalog.pg_attribute AS kind
+          ON kind.attrelid = c.conrelid AND kind.attname = 'source_kind'
+        JOIN pg_catalog.pg_attribute AS record
+          ON record.attrelid = c.conrelid AND record.attname = 'source_record_id'
+        WHERE c.conrelid = pg_catalog.to_regclass('public.restaurants')
+          AND c.contype = 'u' AND c.convalidated AND NOT c.condeferrable
+          AND i.indisvalid AND i.indisready
+          AND c.conkey = ARRAY[kind.attnum, record.attnum]
+          AND kind.attnotnull AND record.attnotnull
+          AND pg_catalog.format_type(kind.atttypid, kind.atttypmod) = 'character varying(16)'
+          AND pg_catalog.format_type(record.atttypid, record.atttypmod) = 'character varying(64)'
+          AND NOT EXISTS (
+              SELECT 1 FROM pg_catalog.pg_attribute AS legacy
+              WHERE legacy.attrelid = c.conrelid
+                AND legacy.attname = 'kakao_place_id' AND NOT legacy.attisdropped
+          )
+    """)
+    return bool(rows)
+
+
+IMPORT_MODE_CHECK = ("CHECK (((import_mode)::text = ANY ((ARRAY['INITIAL'::character varying, "
+                     "'SNAPSHOT'::character varying])::text[])))")
+IMPORT_MODE_SNAPSHOT_CHECK = (
+    "CHECK ((((((import_mode)::text = 'SNAPSHOT'::text) AND (source_snapshot_at IS NOT NULL)) OR "
+    "(((import_mode)::text = 'INITIAL'::text) AND (source_snapshot_at IS NULL))) IS TRUE))"
+)
+IMPORT_INITIAL_INDEX = ("CREATE UNIQUE INDEX uq_restaurant_import_runs_initial ON public.restaurant_import_runs "
+                        "USING btree (source_kind) WHERE ((import_mode)::text = 'INITIAL'::text)")
+RESTAURANT_IMPORT_KEYS = {
+    ("p", "PRIMARY KEY (source_kind, source_sha256)"),
+    ("u", "UNIQUE (source_kind, source_snapshot_at)"),
+    ("c", IMPORT_MODE_CHECK),
+    ("c", IMPORT_MODE_SNAPSHOT_CHECK),
+    ("i", IMPORT_INITIAL_INDEX),
+    ("n", "import_mode NOT NULL"),
+}
+
+
+def _has_restaurant_import_keys(cursor) -> bool:
+    """파일 해시 PK, 출처별 스냅샷 UNIQUE, 적재 모드(INITIAL만 스냅샷 시각 NULL), 출처별 INITIAL 1건.
+
+    이전 071(import_mode 없음, 스냅샷 시각 NOT NULL 또는 NULL 무제한)은 여기서 걸린다.
+    """
+    rows = _rows(cursor, """
+        SELECT c.contype::text, pg_catalog.pg_get_constraintdef(c.oid)
+        FROM pg_catalog.pg_constraint AS c
+        LEFT JOIN pg_catalog.pg_index AS i ON i.indexrelid = c.conindid
+        WHERE c.conrelid = pg_catalog.to_regclass('public.restaurant_import_runs')
+          AND c.contype IN ('p', 'u', 'c') AND c.convalidated AND NOT c.condeferrable
+          AND (c.contype = 'c' OR (i.indisvalid AND i.indisready))
+        UNION ALL
+        SELECT 'i', pg_catalog.pg_get_indexdef(i.indexrelid)
+        FROM pg_catalog.pg_index AS i
+        WHERE i.indrelid = pg_catalog.to_regclass('public.restaurant_import_runs')
+          AND i.indisunique AND i.indisvalid AND i.indisready
+        UNION ALL
+        SELECT 'n', 'import_mode NOT NULL'
+        FROM pg_catalog.pg_attribute AS a
+        WHERE a.attrelid = pg_catalog.to_regclass('public.restaurant_import_runs')
+          AND a.attname = 'import_mode' AND a.attnotnull AND NOT a.attisdropped
+    """)
+    return RESTAURANT_IMPORT_KEYS <= {tuple(row) for row in rows}
+
+
+VISIBLE_DISTANCE_CHECK = "CHECK ((((visibility)::text <> 'VISIBLE'::text) OR (distance_m <= 1000)))"
+
+
+def _has_restaurant_visible_distance_check(cursor) -> bool:
+    """공개 행의 표시 거리 1000m 이하 제약(ck_restaurants_visible_distance)이 검증된 상태로 있는지."""
+    rows = _rows(cursor, """
+        SELECT 1 FROM pg_catalog.pg_constraint AS c
+        WHERE c.conrelid = pg_catalog.to_regclass('public.restaurants')
+          AND c.conname = 'ck_restaurants_visible_distance' AND c.contype = 'c' AND c.convalidated
+          AND pg_catalog.pg_get_constraintdef(c.oid) = %s
+    """, (VISIBLE_DISTANCE_CHECK,))
+    return bool(rows)
 
 
 def check_schema(cursor) -> Report:
@@ -237,6 +331,7 @@ def check_schema(cursor) -> Report:
     if "post_reactions" not in tables:
         report.issues.append(Issue("error", "045", "post_reactions 테이블 없음(좋아요·스크랩·신고 실패)",
                                    "database/sql/045_post_reactions.sql 적용"))
+
     # 9. Web notification contract: only read catalog metadata.
     report.checked.append("web-notifications")
     for table, required in WEB_NOTIFICATION_COLUMNS.items():
@@ -261,6 +356,34 @@ def check_schema(cursor) -> Report:
         """)
         if not unique_event_index:
             report.issues.append(Issue("error", "web-notifications", "user_notifications 중복 방지 인덱스 없음 또는 무효", WEB_NOTIFICATION_FIX))
+
+    # 10. 071 맛집 (음식 종류·음식점·수강생 후기·스크랩). 백엔드 배포 전에 마이그레이션을 먼저 적용한다.
+    report.checked.append("071")
+    for table in RESTAURANT_TABLES:
+        if table not in tables:
+            report.issues.append(Issue("error", "071", f"{table} 테이블 없음(맛집 API 실패)",
+                                       "database/sql/071_restaurants.sql 적용"))
+    if "restaurants" in tables and not _has_restaurant_source_key(cursor):
+        report.issues.append(Issue(
+            "error", "071", "restaurants 공공데이터 출처 복합 키 구조 누락 또는 불일치",
+            "공공데이터용 071 적용 이력과 restaurants 구조 확인",
+        ))
+    for table, column in sorted(RESTAURANT_IMPORT_COLUMNS):
+        if table in tables and (table, column) not in columns:
+            report.issues.append(Issue(
+                "error", "071", f"{table}.{column} 적재 이력 구조 누락",
+                "공공데이터용 071 적용 이력과 적재 구조 확인",
+            ))
+    if "restaurant_import_runs" in tables and not _has_restaurant_import_keys(cursor):
+        report.issues.append(Issue(
+            "error", "071", "restaurant_import_runs 파일 해시·스냅샷 키 또는 적재 모드(INITIAL/SNAPSHOT) 제약 누락",
+            "공공데이터용 071 적용 이력과 적재 구조 확인",
+        ))
+    if "restaurants" in tables and not _has_restaurant_visible_distance_check(cursor):
+        report.issues.append(Issue(
+            "error", "071", "restaurants 공개 거리 제약(ck_restaurants_visible_distance) 누락",
+            "최신 071 적용 이력과 restaurants 구조 확인",
+        ))
     return report
 
 

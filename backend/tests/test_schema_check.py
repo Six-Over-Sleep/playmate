@@ -1,5 +1,7 @@
 """배포 전 필수 스키마·XP 정책 검사(core/schema_check.py). DB에 접속하지 않는다."""
 
+import re
+
 import pytest
 
 from backend.app.core import schema_check
@@ -12,13 +14,18 @@ SKILL = [(1, 0), (2, 50), (3, 150), (4, 300), (5, 500)]
 class FakeCursor:
     """information_schema·정책 테이블 조회만 흉내 내는 읽기 전용 커서."""
 
-    def __init__(self, tables, awards=None, limits=None, levels=None, capped=False, missing_column=None, web_index=True):
+    def __init__(self, tables, awards=None, limits=None, levels=None, capped=False, missing_column=None,
+                 restaurant_source_key=True, restaurant_import_keys=True, restaurant_visible_distance=True,
+                 web_index=True):
         self.tables = set(tables)
         self.awards = awards if awards is not None else list(required_award_types())
         self.limits = limits if limits is not None else list(REQUIRED_LIMITS)
         self.levels = levels if levels is not None else {"OVERALL": OVERALL, "SKILL": SKILL}
         self.capped = capped
         self.missing_column = missing_column
+        self.restaurant_source_key = restaurant_source_key
+        self.restaurant_import_keys = restaurant_import_keys
+        self.restaurant_visible_distance = restaurant_visible_distance
         self.web_index = web_index
         self.sql = []
         self.result = []
@@ -26,11 +33,11 @@ class FakeCursor:
     def execute(self, sql, params=None):
         self.sql.append(" ".join(sql.split()))
         text = sql.lower()
-        assert not any(word in text for word in ("insert", "update ", "delete", "alter", "create", "drop"))
+        assert not re.search(r"\b(insert|update|delete|alter|create|drop)\b", text)
         if "information_schema.tables" in text:
             self.result = [(t,) for t in self.tables]
         elif "information_schema.columns" in text:
-            self.result = list(schema_check.BASE_COLUMNS) + [
+            self.result = list(schema_check.BASE_COLUMNS) + list(schema_check.RESTAURANT_IMPORT_COLUMNS) + [
                 ("member_xp_history", "history_id"), ("member_xp_history", "created_at"),
                 ("comments", "parent_comment_id"), ("comments", "reply_to_comment_id"),
                 ("boards", "course_code"), ("boards", "cohort"),
@@ -48,7 +55,18 @@ class FakeCursor:
             self.result = [(k,) for k in self.limits]
         elif "from level_policies" in text:
             self.result = list(self.levels.get(params[0], []))
-        elif "pg_index as i" in text:
+        elif "source_record_id" in text and "pg_constraint" in text:
+            self.result = [(1,)] if self.restaurant_source_key else []
+        elif "restaurant_import_runs" in text and "pg_constraint" in text:
+            self.result = sorted(schema_check.RESTAURANT_IMPORT_KEYS) if self.restaurant_import_keys else [
+                # 이전 071: 키는 있으나 적재 모드 열·모드별 스냅샷 제약·INITIAL 1건 인덱스가 없다
+                ("p", "PRIMARY KEY (source_kind, source_sha256)"),
+                ("u", "UNIQUE (source_kind, source_snapshot_at)"),
+            ]
+        elif "ck_restaurants_visible_distance" in text:
+            assert params == (schema_check.VISIBLE_DISTANCE_CHECK,)
+            self.result = [(1,)] if self.restaurant_visible_distance else []
+        elif "t.relname = 'user_notifications'" in text:
             assert "i.indisunique" in text and "i.indisvalid" in text
             assert "i.indpred" in text and "i.indnkeyatts = 2" in text
             self.result = [(1,)] if self.web_index else []
@@ -64,7 +82,7 @@ class FakeCursor:
 ALL_TABLES = set(schema_check.BASE_TABLES) | {
     "xp_award_policies", "member_board_visit_events", "post_attachments", "post_reactions",
     "level_policies", "xp_limit_policies", "recruit_programs", "career", "career_lab_poll_votes",
-}
+} | set(schema_check.RESTAURANT_TABLES)
 
 ALL_TABLES |= set(schema_check.WEB_NOTIFICATION_COLUMNS)
 
@@ -73,7 +91,63 @@ def test_complete_schema_passes_in_order_without_writes():
     cursor = FakeCursor(ALL_TABLES)
     report = check_schema(cursor)
     assert report.ok and report.issues == []
-    assert report.checked == ["000·001", "023", "024", "025", "027", "037", "040", "044", "045", "web-notifications"]
+    assert report.checked == ["000·001", "023", "024", "025", "027", "037", "040", "044", "045", "web-notifications", "071"]
+
+
+@pytest.mark.parametrize("table", schema_check.RESTAURANT_TABLES)
+def test_missing_restaurant_table_is_error_with_071(table):
+    report = check_schema(FakeCursor(ALL_TABLES - {table}))
+    assert not report.ok
+    assert [(i.step, i.fix) for i in report.errors] == [("071", "database/sql/071_restaurants.sql 적용")]
+    assert table in report.errors[0].message
+
+
+def test_strict_startup_blocks_on_missing_restaurant_source_key(monkeypatch):
+    monkeypatch.setattr(schema_check, "check_mode", lambda: "strict")
+    monkeypatch.setattr(schema_check, "run_check", lambda: check_schema(
+        FakeCursor(ALL_TABLES, restaurant_source_key=False)))
+    report = schema_check.run_check()
+    assert [issue.step for issue in report.errors] == ["071"]
+    with pytest.raises(RuntimeError, match="restaurants"):
+        schema_check.startup_check()
+
+
+@pytest.mark.parametrize("column", sorted(schema_check.RESTAURANT_IMPORT_COLUMNS))
+def test_missing_import_history_column_is_071_error(column):
+    report = check_schema(FakeCursor(ALL_TABLES, missing_column=column))
+    assert len(report.errors) == 1
+    assert report.errors[0].step == "071"
+    assert ".".join(column) in report.errors[0].message
+
+
+def test_missing_import_history_keys_are_071_error():
+    report = check_schema(FakeCursor(ALL_TABLES, restaurant_import_keys=False))
+    assert len(report.errors) == 1
+    assert report.errors[0].step == "071"
+    assert "restaurant_import_runs" in report.errors[0].message
+    assert "적재 모드" in report.errors[0].message
+
+
+@pytest.mark.parametrize("missing", sorted(schema_check.RESTAURANT_IMPORT_KEYS))
+def test_each_import_mode_key_is_required(monkeypatch, missing):
+    # 모드 열 NOT NULL, 모드 값 CHECK, 모드별 스냅샷 NULL CHECK, 출처별 INITIAL 1건 인덱스 중 하나라도 없으면 071 오류
+    cursor = FakeCursor(ALL_TABLES)
+    execute = cursor.execute
+
+    def without(sql, params=None):
+        execute(sql, params)
+        if "restaurant_import_runs" in sql and "pg_constraint" in sql:
+            cursor.result = [row for row in cursor.result if row != missing]
+    monkeypatch.setattr(cursor, "execute", without)
+    report = check_schema(cursor)
+    assert [issue.step for issue in report.errors] == ["071"]
+
+
+def test_missing_visible_distance_check_is_071_error():
+    # 이전 071(공개 거리 제약 없음)을 적용한 DB는 strict 기동 검사에서 막는다
+    report = check_schema(FakeCursor(ALL_TABLES, restaurant_visible_distance=False))
+    assert [(issue.step, issue.message) for issue in report.errors] == [
+        ("071", "restaurants 공개 거리 제약(ck_restaurants_visible_distance) 누락")]
 
 
 @pytest.mark.parametrize("column", ["course_code", "cohort"])

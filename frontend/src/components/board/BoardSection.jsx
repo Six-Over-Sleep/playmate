@@ -74,9 +74,11 @@ export default function BoardSection({ resetVersion, memberCourse, memberCohort 
               onDeleteBoard={boardState.deleteBoard}
               page={boardState.page}
               sort={boardState.sort}
+              period={boardState.period}
               hasNext={boardState.hasNext}
               onPage={boardState.changePage}
               onSort={boardState.changeSort}
+              onPeriod={boardState.changePeriod}
               loadPreview={boardState.loadPreview}
               previewVersion={boardState.previewVersion}
               onSearch={boardState.searchPosts}

@@ -17,7 +17,7 @@ function PostMetricIcon({ type }) {
   )
 }
 
-/** 댓글 → 좋아요 → 스크랩 순서로 실제 서버 집계 값을 표시합니다. */
+/** 좋아요 → 댓글 → 스크랩 순서로 실제 서버 집계 값을 표시합니다. */
 export default function PostCard({ post, disabled, onClick }) {
   const commentCount = post.comment_count ?? 0
   const likeCount = post.like_count ?? 0
@@ -31,11 +31,11 @@ export default function PostCard({ post, disabled, onClick }) {
       <div className="post-meta">
         <strong>{post.author_name}</strong>
         <span className="pm-board-post-date">{formatBoardDate(post.created_at)}</span>
+        <span className="pm-board-post-metric" title="공감" aria-label={`공감 ${likeCount}개`}>
+          <PostMetricIcon type="like" /><span>{likeCount}</span>
+        </span>
         <span className="pm-board-post-metric" title="댓글" aria-label={`댓글 ${commentCount}개`}>
           <PostMetricIcon type="comment" /><span>{commentCount}</span>
-        </span>
-        <span className="pm-board-post-metric" title="좋아요" aria-label={`좋아요 ${likeCount}개`}>
-          <PostMetricIcon type="like" /><span>{likeCount}</span>
         </span>
         <span className="pm-board-post-metric" title={post.scrap_count == null ? '스크랩 수 정보 없음' : '스크랩'}
           aria-label={post.scrap_count == null ? '스크랩 수 정보 없음' : `스크랩 ${post.scrap_count}개`}>

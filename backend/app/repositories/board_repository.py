@@ -15,6 +15,9 @@ from psycopg2.errors import UndefinedColumn, UndefinedTable
 from app.core import uploads
 
 
+KST = ZoneInfo("Asia/Seoul")
+
+
 def _session_timezone(cursor):
     """comments 시각(TIMESTAMP)은 DB 세션 시간대 값이다. 알 수 없으면 공용 DB 기본값 UTC."""
     try:
@@ -22,6 +25,22 @@ def _session_timezone(cursor):
         return ZoneInfo(name) if name else timezone.utc
     except Exception:
         return timezone.utc
+
+
+def _half_year_range(cursor, period: str) -> tuple[datetime, datetime]:
+    """"YYYY-H1/H2"의 반기 경계를 한국 시간(사용자가 보는 날짜) 기준으로 계산해 DB 시각(TIMESTAMP)으로 바꾼다.
+
+    DB가 UTC여도 7월 1일 0시(KST)에 작성한 글이 올바른 반기로 분류된다. 연도 형식·범위는 라우터가 검증한다.
+    """
+    year_text, half_text = period.split("-H")
+    year, half = int(year_text), int(half_text)
+    start_local = datetime(year, 1 if half == 1 else 7, 1, tzinfo=KST)
+    end_local = datetime(year, 7, 1, tzinfo=KST) if half == 1 else datetime(year + 1, 1, 1, tzinfo=KST)
+    db_zone = _session_timezone(cursor)
+    return (
+        start_local.astimezone(db_zone).replace(tzinfo=None),
+        end_local.astimezone(db_zone).replace(tzinfo=None),
+    )
 
 
 def _with_timezone(cursor, row):
@@ -1118,8 +1137,9 @@ def list_featured_posts(
     member_id: int,
     allowed_board_ids: list[int] | None = None,
     *, limit: int = FEATURED_LIMIT,
+    period: str | None = None,
 ) -> list[dict[str, Any]]:
-    """누적 100개 이상(명예) / 최근 7일 10개 이상(HOT) 조회."""
+    """누적 100개 이상(명예) / 최근 30일 10개 이상(HOT) 조회. period(YYYY-H1/H2)가 있으면 그 반기에 작성된 글만."""
     filters = {
         "hall-of-fame": f"likes.total_likes >= {HALL_MIN_LIKES}",
         "hot": f"likes.recent_likes >= {HOT_MIN_LIKES}",
@@ -1144,6 +1164,12 @@ def list_featured_posts(
     if search:
         search_sql = "AND (p.title ILIKE %s OR p.body ILIKE %s)"
         params.extend([f"%{search}%", f"%{search}%"])
+    # 반기 필터: 상반기 1~6월, 하반기 7~12월. 게시글 작성일(created_at) 기준.
+    period_sql = ""
+    if period:
+        start, end = _half_year_range(cursor, period)
+        period_sql = "AND p.created_at >= %s AND p.created_at < %s"
+        params.extend([start, end])
 
     cursor.execute(
         f"""
@@ -1197,6 +1223,7 @@ def list_featured_posts(
           AND {filters[kind]}
           {access_sql}
           {search_sql}
+          {period_sql}
         ORDER BY {orders[kind]}, p.created_at DESC, p.post_id DESC
         LIMIT %s
         """,

@@ -170,7 +170,7 @@ class CommentResponse(BaseModel):
 
     # 익명 여부
     is_anonymous: bool = False
-    # 게시글 작성자가 단 익명 댓글인지 ("익명(글쓴이)" 강조 표시용, 실명 댓글은 항상 False)
+    # 게시글 작성자가 단 익명 댓글인지 ("글쓴이" 강조 표시용, 실명 댓글은 항상 False)
     is_post_author: bool = False
 
     created_at: datetime

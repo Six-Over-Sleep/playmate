@@ -28,6 +28,7 @@ import os
 import re
 import sys
 from collections import Counter
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -425,6 +426,37 @@ def _production_input(source_path, kind, manifest_path, *, approve_manifest_sha2
     return approval, source, prepared
 
 
+def readiness_of(state, approval: Approval, source):
+    """Compare the read-only source state with this manifest (also the recovery check after commit_unknown)."""
+    if not state["runs"] and not state["restaurants"]:
+        return "ready_for_initial_load"
+    approved_digest = approval.history()["approved_ids_sha256"]
+    recorded = state["recorded"]
+    if (len(recorded) == 1 and recorded[0]["import_mode"] == "INITIAL"
+            and recorded[0]["source_sha256"] == source.sha256
+            and recorded[0]["manifest_sha256"] == approval.manifest_sha256
+            and recorded[0]["approved_ids_sha256"] == approved_digest
+            and state["stored_ids_sha256"] == approved_digest
+            and state["restaurants"] == len(approval.approved_ids)):
+        return "initial_already_recorded_matches_this_manifest (a rerun is a duplicate_file no-op)"
+    return "blocked (the source already has restaurants or history that do not match this manifest)"
+
+
+def _precheck(connection, kind):
+    """Read-only checks on the open connection. A driver error here happens before any write: refused."""
+    import psycopg2
+
+    try:
+        return check_production_database(connection, kind)
+    except psycopg2.Error as error:
+        raise ApplyRefused(f"database error during the read-only production checks: {db_error_text(error)}") from None
+
+
+def _close_quietly(connection):
+    with suppress(Exception):   # closing must not replace the recorded outcome
+        connection.close()
+
+
 def preflight_production(source_path: Path, kind: str, manifest_path: Path, *, confirm_database, environ=None,
                          transformer=None, now=None, initial_load=False, target=PRODUCTION_TARGET,
                          connect=None):
@@ -434,26 +466,58 @@ def preflight_production(source_path: Path, kind: str, manifest_path: Path, *, c
         initial_load=initial_load, environ=environ, transformer=transformer, now=now, target=target)
     connection, summary = (connect or connect_production)(environ, target)
     try:
-        checks = check_production_database(connection, kind)
+        checks = _precheck(connection, kind)
     finally:
-        connection.close()
-    state = checks["source_state"]
-    if not state["runs"] and not state["restaurants"]:
-        readiness = "ready_for_initial_load"
-    elif state["runs"] == {"INITIAL": 1}:
-        readiness = "initial_already_recorded (only the same file and manifest replays as duplicate_file)"
-    else:
-        readiness = "blocked (the source already has restaurants or history)"
-    return {"target": summary, "checks": checks, "readiness": readiness,
+        _close_quietly(connection)
+    return {"target": summary, "checks": checks, "readiness": readiness_of(checks["source_state"], approval, source),
             "manifest_sha256": approval.manifest_sha256, "source_sha256": source.sha256,
-            "approved_count": len(approval.approved_ids)}
+            "approved_count": len(approval.approved_ids),
+            "approved_ids_sha256": approval.history()["approved_ids_sha256"]}
+
+
+# Outcomes of a production write. Only the COMMIT request can leave the result unknown: before it PostgreSQL
+# cannot have committed anything (autocommit is off); a COMMIT the server answered with an error was rolled back.
+class WriteAborted(ImportAborted):
+    """A database error before COMMIT was sent, or a COMMIT the server rejected. Nothing was committed."""
+
+    def __init__(self, phase, error, rollback_confirmed):
+        self.phase, self.db_error, self.rollback_confirmed = phase, db_error(error), rollback_confirmed
+        super().__init__(f"database error during {phase}; nothing was committed ({db_error_text(error)})")
+
+
+class CommitUnknown(Exception):
+    """COMMIT was sent but its result could not be read (connection lost). The data may or may not be committed."""
+
+    def __init__(self, error):
+        self.db_error = db_error(error)
+        super().__init__(f"COMMIT result unknown ({db_error_text(error)}); check with --preflight before any retry")
+
+
+def db_error(error):
+    """Driver error summary without connection details: class, SQLSTATE and the server's primary message only."""
+    diag = getattr(error, "diag", None)
+    return {"class": type(error).__name__, "sqlstate": getattr(error, "pgcode", None),
+            "message": getattr(diag, "message_primary", None) if diag is not None else None}
+
+
+def db_error_text(error):
+    summary = db_error(error)
+    return ", ".join(f"{key}={value}" for key, value in summary.items() if value)
+
+
+def _server_rejected(error):
+    import psycopg2
+
+    return isinstance(error, psycopg2.Error) and getattr(error, "pgcode", None) is not None
 
 
 def apply_production(source_path: Path, kind: str, manifest_path: Path, *, approve_manifest_sha256: str,
                      confirm_database, environ=None, transformer=None, batch_size=BATCH_SIZE, now=None,
                      initial_load=False, target=PRODUCTION_TARGET, connect=None):
     """INITIAL load of one source into the production database. The write is the same core transaction as the
-    rehearsal path; before it, the connected target, loader role, privileges and final 071 are checked."""
+    rehearsal path; before it, the connected target, loader role, privileges and final 071 are checked.
+
+    Raises ApplyRefused (nothing written), ImportAborted/WriteAborted (not committed) or CommitUnknown."""
     _require_approval_hash(approve_manifest_sha256, batch_size)
     approval, source, prepared = _production_input(
         source_path, kind, manifest_path, approve_manifest_sha256=approve_manifest_sha256,
@@ -461,12 +525,91 @@ def apply_production(source_path: Path, kind: str, manifest_path: Path, *, appro
         now=now, target=target)
     connection, summary = (connect or connect_production)(environ, target)
     try:
-        checks = check_production_database(connection, kind)
-        with connection, connection.cursor() as cursor:
-            result = write_reviewed(cursor, approval, source, prepared, batch_size)
+        checks = _precheck(connection, kind)
+        phase = "write"
+        try:
+            with connection.cursor() as cursor:
+                result = write_reviewed(cursor, approval, source, prepared, batch_size)
+            phase = "commit"
+            connection.commit()
+        except BaseException as error:
+            if phase == "commit" and not _server_rejected(error):
+                raise CommitUnknown(error) from None
+            try:
+                connection.rollback()
+                rolled_back = True
+            except Exception:  # noqa: BLE001 - an uncommitted transaction ends with the session anyway
+                rolled_back = False
+            if isinstance(error, ImportAborted):
+                raise
+            raise WriteAborted(phase, error, rolled_back) from None
     finally:
-        connection.close()
+        _close_quietly(connection)
     return {"target": summary, "checks": checks, "result": result}
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Production report file: reserved before connecting, finished once with the real outcome
+# ---------------------------------------------------------------------------------------------------------------
+RESERVED_REPORT = {
+    "status": "in_progress", "db_outcome": "unknown",
+    "note": ("reserved before connecting; not a result. If this content remains, the run was interrupted: "
+             "check the source with --preflight before doing anything else"),
+}
+
+
+class ReportFile:
+    """--report for production runs. Created exclusively (never overwrites) before any DB access, so a bad path is
+    refused while nothing was written. The placeholder says in_progress; finish() replaces it once with the
+    outcome. The file is never deleted automatically: an in_progress file means an interrupted run."""
+
+    _open = staticmethod(os.open)
+    _write = staticmethod(os.write)
+    _fsync = staticmethod(os.fsync)
+
+    def __init__(self, path: Path):
+        path = outside_repository(path)
+        if not path.parent.is_dir():
+            raise ApplyRefused("the --report directory does not exist or is not a directory")
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+        try:
+            self.fd = self._open(path, flags, 0o600)
+        except FileExistsError:
+            raise ApplyRefused("the --report file already exists; reports are never overwritten") from None
+        except OSError as error:
+            raise ApplyRefused(f"the --report file cannot be created ({type(error).__name__})") from None
+        self.path = path
+        try:
+            self._replace(_report_text(RESERVED_REPORT))
+        except OSError as error:
+            self._close()
+            raise ApplyRefused(f"the --report file cannot be written ({type(error).__name__}); "
+                               "an empty or partial file may remain") from None
+
+    def _replace(self, text):
+        data = text.encode("utf-8")
+        os.lseek(self.fd, 0, os.SEEK_SET)
+        os.ftruncate(self.fd, 0)
+        view = memoryview(data)
+        while view:
+            view = view[self._write(self.fd, view):]
+        self._fsync(self.fd)
+
+    def _close(self):
+        fd, self.fd = self.fd, None
+        if fd is not None:
+            os.close(fd)
+
+    def finish(self, text):
+        """Write the outcome and close. Returns None or the OSError class name (the caller reports it)."""
+        try:
+            self._replace(text)
+            self._close()
+            return None
+        except OSError as error:
+            with suppress(OSError):
+                self._close()
+            return type(error).__name__
 
 
 def _read_limited(path: Path, limit: int) -> bytes:
@@ -726,6 +869,41 @@ def build_manifest(*, kind, source_path, reviewed_path, out_path, collected_at, 
 # ---------------------------------------------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------------------------------------------
+def _report_text(result):
+    return json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True, default=str) + "\n"
+
+
+def _print_quietly(text, stream=None):
+    """Printing is not part of the outcome: a closed stdout must not turn a committed load into an error."""
+    try:
+        print(text, file=stream or sys.stdout, flush=True)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+# Production exit codes. 0-2 keep their meaning; 3 and 4 are new and never mean "nothing was written".
+EXIT_OK, EXIT_ABORTED, EXIT_REFUSED, EXIT_COMMITTED_REPORT_FAILED, EXIT_COMMIT_UNKNOWN = 0, 1, 2, 3, 4
+
+
+def _finish_production(result, code, report):
+    """Print the outcome, then write it to the reserved report. A report failure never changes what the database
+    did: after a commit it becomes committed_report_failed (exit 3) with the full outcome on stdout/stderr."""
+    text = _report_text(result)
+    _print_quietly(text.rstrip("\n"))
+    failure = report.finish(text) if report is not None else None
+    if failure is None:
+        return code
+    committed = result.get("db_committed") is True
+    notice = {"status": "committed_report_failed" if committed else "report_failed",
+              "db_outcome": result["status"], "db_committed": result.get("db_committed"),
+              "report_error": failure, "report": str(report.path), "outcome": result}
+    _print_quietly(_report_text(notice).rstrip("\n"), sys.stderr)
+    if committed:
+        return EXIT_COMMITTED_REPORT_FAILED
+    return code if code != EXIT_OK else EXIT_REFUSED
+
+
 def _emit(result, report: Path | None):
     text = json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True, default=str)
     print(text)
@@ -735,24 +913,49 @@ def _emit(result, report: Path | None):
 
 
 def _main_production(args, environ):
-    """Production CLI. Refusals (exit 2) happen before any write; aborted transactions (exit 1) are reported."""
+    """Production CLI. Every outcome is classified by what the database did (see RESTAURANT_IMPORT_GUIDE.md):
+    refused (2, nothing written), aborted (1, not committed), applied/duplicate_file (0), committed_report_failed
+    (3, committed but the report failed) and commit_unknown (4). Nothing is deleted or retried automatically."""
     if args.execute and args.preflight:
         raise ApplyRefused("--execute and --preflight cannot be combined")
+    if args.execute and args.report is None:
+        raise ApplyRefused("--report <path outside the repository> is required for a production load")
+    report = ReportFile(args.report) if args.report is not None else None     # refused here: nothing reserved
+    base = {"target": "production", "source_kind": args.source_kind}
+    try:
+        result, code = _run_production(args, environ, base)
+    except CommitUnknown as error:
+        result, code = ({**base, "status": "commit_unknown", "db_committed": None, "error": str(error),
+                         "db_error": error.db_error}, EXIT_COMMIT_UNKNOWN)
+    except ImportConflict as error:
+        result, code = ({**base, "status": "aborted", "db_committed": False, "error": str(error),
+                         "conflicts": error.conflicts}, EXIT_ABORTED)
+    except WriteAborted as error:
+        result, code = ({**base, "status": "aborted", "db_committed": False, "error": str(error),
+                         "phase": error.phase, "db_error": error.db_error,
+                         "rollback_confirmed": error.rollback_confirmed}, EXIT_ABORTED)
+    except ImportAborted as error:
+        result, code = ({**base, "status": "aborted", "db_committed": False, "error": str(error)}, EXIT_ABORTED)
+    except (ApplyRefused, SourceError, OSError) as error:
+        if report is None:
+            raise
+        result, code = {**base, "status": "refused", "db_write": False, "error": str(error)}, EXIT_REFUSED
+        _print_quietly(f"refused: {error}", sys.stderr)
+    return _finish_production(result, code, report)
+
+
+def _run_production(args, environ, base):
     options = {"confirm_database": args.confirm_database, "environ": environ, "initial_load": args.initial_load}
     if args.execute:
-        if args.report is None:
-            raise ApplyRefused("--report <path outside the repository> is required for a production load")
         outcome = apply_production(args.source, args.source_kind, args.manifest,
                                    approve_manifest_sha256=args.approve_manifest_sha256, **options)
         status = "duplicate_file" if "duplicate_file" in outcome["result"] else "applied"
-        _emit({"status": status, "target": "production", "source_kind": args.source_kind, **outcome}, args.report)
-        return 0
+        return {**base, "status": status, "db_committed": True, **outcome}, EXIT_OK
     if args.preflight:
         outcome = preflight_production(args.source, args.source_kind, args.manifest, **options)
         ready = outcome["readiness"] == "ready_for_initial_load"
-        _emit({"status": "preflight_ok" if ready else "preflight_not_ready", "target": "production",
-               "db_write": False, "source_kind": args.source_kind, **outcome}, args.report)
-        return 0 if ready else 1
+        return ({**base, "status": "preflight_ok" if ready else "preflight_not_ready", "db_write": False, **outcome},
+                EXIT_OK if ready else EXIT_ABORTED)
     if not args.initial_load:
         raise ManifestError(PRODUCTION_INITIAL_ONLY)
     approval, source, prepared = verified_input(args.source, args.source_kind, args.manifest,
@@ -760,14 +963,14 @@ def _main_production(args, environ):
                                                 transformer=None, now=None)
     if approval.mode != "INITIAL":
         raise ManifestError(PRODUCTION_INITIAL_ONLY)
-    _emit({"status": "verified", "db_connection": False, "target": "production", "mode": approval.mode,
-           "supplier_snapshot": "unverified", "manifest_sha256": approval.manifest_sha256,
-           "source_sha256": source.sha256, "approved_count": len(approval.approved_ids),
-           "candidates": sum(p.initial_candidate for p in prepared.values()),
-           "next": ("--preflight --confirm-database playmate, then after user approval --execute --initial-load "
-                    "--confirm-database playmate --approve-manifest-sha256 <manifest_sha256> --report <path>")},
-          args.report)
-    return 0
+    return ({**base, "status": "verified", "db_connection": False, "mode": approval.mode,
+             "supplier_snapshot": "unverified", "manifest_sha256": approval.manifest_sha256,
+             "source_sha256": source.sha256, "approved_count": len(approval.approved_ids),
+             "approved_ids_sha256": approval.history()["approved_ids_sha256"],
+             "candidates": sum(p.initial_candidate for p in prepared.values()),
+             "next": ("--preflight --confirm-database playmate, then after user approval --execute --initial-load "
+                      "--confirm-database playmate --approve-manifest-sha256 <manifest_sha256> --report <new path>")},
+            EXIT_OK)
 
 
 def main(argv=None, environ=None):

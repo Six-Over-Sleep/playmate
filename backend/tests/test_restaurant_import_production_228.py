@@ -1,5 +1,8 @@
 """9단계 운영 최초 적재 경로: CLI 거부 조건·고정 대상 정책·접속 후 대상 확인 (DB 없음, 가짜 연결만 사용)."""
 
+import json
+
+import psycopg2
 import pytest
 
 from database.scripts import import_restaurants as legacy
@@ -68,13 +71,13 @@ def execute_args(source, manifest, digest, report, *drop):
     (("--report",), "--report"),
 ])
 def test_production_execute_needs_every_flag_before_reading_input(tmp_path, no_io, capsys, drop, message):
-    args = execute_args(tmp_path / "x.csv", tmp_path / "m.json", "a" * 64, tmp_path.parent / "r.json", *drop)
+    args = execute_args(tmp_path / "x.csv", tmp_path / "m.json", "a" * 64, tmp_path / "report.json", *drop)
     assert real.main(args, environ=PRODUCTION_ENV) == 2
     assert message in capsys.readouterr().err
 
 
 def test_wrong_confirm_database_is_refused(tmp_path, no_io, capsys):
-    args = execute_args(tmp_path / "x.csv", tmp_path / "m.json", "a" * 64, tmp_path.parent / "r.json")
+    args = execute_args(tmp_path / "x.csv", tmp_path / "m.json", "a" * 64, tmp_path / "report.json")
     args[args.index("playmate")] = "playmate_test"
     assert real.main(args, environ=PRODUCTION_ENV) == 2
     assert "--confirm-database must name the production database" in capsys.readouterr().err
@@ -83,7 +86,7 @@ def test_wrong_confirm_database_is_refused(tmp_path, no_io, capsys):
 @pytest.mark.parametrize("name", ["PGHOST", "PGHOSTADDR", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD",
                                   "PGSERVICE", "PGSERVICEFILE", "PGOPTIONS", "PGSSLMODE", "PGTARGETSESSIONATTRS"])
 def test_libpq_environment_is_refused_before_reading_input(tmp_path, no_io, capsys, name):
-    args = execute_args(tmp_path / "x.csv", tmp_path / "m.json", "a" * 64, tmp_path.parent / "r.json")
+    args = execute_args(tmp_path / "x.csv", tmp_path / "m.json", "a" * 64, tmp_path / "report.json")
     assert real.main(args, environ={**PRODUCTION_ENV, name: "db.example.com"}) == 2
     err = capsys.readouterr().err
     assert name in err and "db.example.com" not in err and PASSWORD not in err
@@ -97,7 +100,7 @@ def test_libpq_variables_in_the_real_process_environment_are_refused(monkeypatch
 
 def test_snapshot_manifest_is_refused_for_production(tmp_path, source, snapshot_manifest, no_connect, capsys):
     manifest, digest = snapshot_manifest
-    assert real.main(execute_args(source, manifest, digest, tmp_path.parent / "r.json"), environ=PRODUCTION_ENV) == 2
+    assert real.main(execute_args(source, manifest, digest, tmp_path / "report.json"), environ=PRODUCTION_ENV) == 2
     assert "needs --initial-load" in capsys.readouterr().err
     assert real.main(production_args(source, manifest, "--initial-load"), environ={}) == 2
 
@@ -105,12 +108,12 @@ def test_snapshot_manifest_is_refused_for_production(tmp_path, source, snapshot_
 def test_changed_manifest_is_refused_before_connecting(tmp_path, source, initial_manifest, no_connect, capsys):
     manifest, digest = initial_manifest
     manifest.write_bytes(manifest.read_bytes() + b" ")
-    assert real.main(execute_args(source, manifest, digest, tmp_path.parent / "r.json"), environ=PRODUCTION_ENV) == 2
+    assert real.main(execute_args(source, manifest, digest, tmp_path / "report.json"), environ=PRODUCTION_ENV) == 2
     assert "manifest hash differs" in capsys.readouterr().err
 
 
 def test_execute_and_preflight_cannot_be_combined(tmp_path, no_io, capsys):
-    args = execute_args(tmp_path / "x.csv", tmp_path / "m.json", "a" * 64, tmp_path.parent / "r.json")
+    args = execute_args(tmp_path / "x.csv", tmp_path / "m.json", "a" * 64, tmp_path / "report.json")
     assert real.main([*args, "--preflight"], environ=PRODUCTION_ENV) == 2
     assert "cannot be combined" in capsys.readouterr().err
 
@@ -266,3 +269,69 @@ def test_grant_sql_matches_the_guide():
         assert statement in guide
     for forbidden in ("GRANT DELETE", "GRANT UPDATE", "GRANT TRUNCATE", "GRANT ALL"):
         assert all(forbidden not in statement for statement in production.loader_grants())
+
+
+# ---------------------------------------------------------------------------------------------- 보고서 예약·결과 분류
+def test_report_is_reserved_exclusively_with_an_in_progress_placeholder(tmp_path):
+    path = tmp_path / "report.json"
+    report = real.ReportFile(path)
+    placeholder = json.loads(path.read_text(encoding="utf-8"))
+    assert placeholder["status"] == "in_progress" and placeholder["db_outcome"] == "unknown"
+    assert report.finish('{"status": "applied"}\n') is None
+    assert json.loads(path.read_text(encoding="utf-8")) == {"status": "applied"}
+    with pytest.raises(legacy.ApplyRefused, match="already exists"):
+        real.ReportFile(path)
+    assert json.loads(path.read_text(encoding="utf-8")) == {"status": "applied"}      # 덮어쓰지 않는다
+
+
+@pytest.mark.parametrize(("relative", "message"), [("missing/r.json", "does not exist"), ("file/r.json", "not a directory")])
+def test_report_directory_must_exist(tmp_path, relative, message):
+    (tmp_path / "file").write_text("x", encoding="utf-8")
+    with pytest.raises(legacy.ApplyRefused, match=message):
+        real.ReportFile(tmp_path / relative)
+
+
+def test_report_inside_the_repository_is_refused():
+    with pytest.raises(legacy.ApplyRefused, match="outside the repository"):
+        real.ReportFile(ROOT / "production-report.json")
+    assert not (ROOT / "production-report.json").exists()
+
+
+class BrokenReport:
+    path = "r.json"
+
+    def finish(self, text):
+        return "OSError"
+
+
+@pytest.mark.parametrize(("result", "code", "expected_code", "status"), [
+    ({"status": "applied", "db_committed": True}, 0, 3, "committed_report_failed"),
+    ({"status": "duplicate_file", "db_committed": True}, 0, 3, "committed_report_failed"),
+    ({"status": "aborted", "db_committed": False}, 1, 1, "report_failed"),
+    ({"status": "commit_unknown", "db_committed": None}, 4, 4, "report_failed"),
+    ({"status": "preflight_ok", "db_write": False}, 0, 2, "report_failed"),
+])
+def test_report_failure_never_changes_the_database_outcome(capsys, result, code, expected_code, status):
+    assert real._finish_production(result, code, BrokenReport()) == expected_code
+    out, err = capsys.readouterr()
+    assert json.loads(out) == result
+    notice = json.loads(err)
+    assert notice["status"] == status and notice["db_outcome"] == result["status"]
+
+
+def test_refusal_after_reservation_is_written_to_the_report(tmp_path, source, initial_manifest, no_connect, capsys):
+    manifest, digest = initial_manifest
+    report = tmp_path / "report.json"
+    code = real.main(execute_args(source, manifest, "f" * 64, report), environ=PRODUCTION_ENV)
+    assert code == 2
+    written = json.loads(report.read_text(encoding="utf-8"))
+    assert written["status"] == "refused" and written["db_write"] is False
+    assert "manifest hash differs" in written["error"] and PASSWORD not in report.read_text(encoding="utf-8")
+
+
+def test_driver_error_summary_has_no_connection_details():
+    error = psycopg2.OperationalError(
+        f'connection to server at "127.0.0.1", port 5432 failed: FATAL: password "{PASSWORD}" for user "loader"')
+    summary = real.db_error(error)
+    assert summary == {"class": "OperationalError", "sqlstate": None, "message": None}
+    assert PASSWORD not in real.db_error_text(error) and "127.0.0.1" not in real.db_error_text(error)

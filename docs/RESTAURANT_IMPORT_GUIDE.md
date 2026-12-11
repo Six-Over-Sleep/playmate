@@ -337,9 +337,38 @@ $review = 'C:\dev\project\restaurant-source\review\stage8-20261210'
   `--preflight`는 함께 쓸 수 없다. `--preflight`·`--confirm-database`는 리허설 대상에서 거부한다.
 - 사전 점검은 출처 상태가 비어 있을 때만 `preflight_ok`(exit 0)이다. 이미 INITIAL 이력이 있거나 음식점·이력이 있으면
   `preflight_not_ready`(exit 1)이다.
-- 결과: `applied`(exit 0) 또는 `duplicate_file`(같은 원본·같은 승인 파일 재실행, 쓰기 없음). 트랜잭션 중단은 `aborted`(exit 1)이고
-  `--report`에 남는다. 접속 전·사전 검사 거부는 `refused`(exit 2, 표준 오류)이며 아무것도 쓰지 않는다.
+- 결과 상태와 종료 코드는 아래 "결과 상태와 보고서"를 따른다.
 - 접속 대상·역할을 바꾸는 옵션(`--host`·`--port`·`--dsn`·`--user`·`--force` 등)은 없다.
+
+### 결과 상태와 보고서
+
+상태는 **DB가 실제로 한 일**로 정한다. 보고서 저장 결과는 그와 따로 보고하며, DB 결과를 바꾸지 않는다.
+
+| 상태 | exit | DB | 의미 |
+|---|---|---|---|
+| `applied` | 0 | 커밋됨 | 정상 적재 |
+| `duplicate_file` | 0 | 변경 없음 | 같은 원본·같은 승인 파일이 이미 INITIAL로 기록됨 (멱등 재실행) |
+| `preflight_ok` / `preflight_not_ready` | 0 / 1 | 읽기만 | 사전 점검 (`--preflight`) |
+| `aborted` | 1 | 커밋 안 됨 | 정책 중단, COMMIT 전 DB 오류(`phase: write`), 서버가 거부한 COMMIT(`phase: commit`, SQLSTATE 있음) |
+| `refused` | 2 | 쓰기 없음 | 입력·옵션·보고서 경로·접속 대상·역할·권한·071 검사 거부 (쓰기 트랜잭션 시작 전) |
+| `committed_report_failed` | 3 | **커밋됨** | 적재(또는 `duplicate_file`)는 끝났고 보고서 쓰기·fsync만 실패 |
+| `commit_unknown` | 4 | **알 수 없음** | COMMIT을 보냈지만 응답을 받지 못함 (연결 끊김 등, SQLSTATE 없음) |
+
+- `aborted`의 근거: PostgreSQL은 COMMIT을 받기 전에는 아무것도 커밋하지 않는다. 그래서 COMMIT 전 오류는 롤백 호출 성공 여부
+  (`rollback_confirmed`)와 무관하게 커밋되지 않은 것이 확정이다. 서버가 오류로 답한 COMMIT도 롤백이다.
+- DB 오류는 오류 종류·SQLSTATE·서버의 주 메시지만 남긴다. 드라이버 원문(주소·계정이 들어갈 수 있음)은 출력하지 않는다.
+- 결과 JSON은 표준 출력에 먼저 쓰고, 그 다음 보고서 파일에 쓴다. 표준 출력이 닫혀 있어도 결과는 바뀌지 않는다.
+  보고서 쓰기가 실패하면 표준 오류에 `committed_report_failed`(커밋됨) 또는 `report_failed`(커밋 없음)와 전체 결과 JSON을 남긴다.
+  보고서 실패만으로는 exit가 0이 되지 않는다 (커밋됐으면 3, 그 밖에는 원래 코드, 원래 코드가 0이면 2).
+
+**보고서 파일 정책** (`--target production`에서 `--report`를 준 경우, `--execute`는 필수)
+
+1. DB에 접속하기 전에 배타적 생성(`O_EXCL`, 권한 0600)으로 예약한다. 이미 있으면(덮어쓰지 않음), 상위 폴더가 없거나 폴더가
+   아니면, 만들거나 쓸 수 없으면 `refused`(exit 2)이며 접속하지 않는다. 저장소 안 경로는 계속 거부한다.
+2. 예약 직후 내용은 `{"status": "in_progress", "db_outcome": "unknown", ...}`이다. 적재 결과가 아니다.
+3. 끝나면 같은 파일을 한 번 최종 결과로 바꾸고 fsync한다. 예약 뒤 거부되면 `refused` 결과가 들어간다.
+4. 파일은 자동으로 지우지 않는다. 보고서가 `in_progress`이거나 비어 있거나 JSON이 아니면 그 실행은 끝까지 기록되지 못한 것이다.
+   **보고서로 DB 상태를 추정하지 말고** 아래 복구 확인을 한다. 다음 실행에는 새 보고서 경로를 쓴다.
 
 ### 접속 대상 검증과 한계
 
@@ -400,14 +429,38 @@ GRANT INSERT (source_kind, source_sha256, import_mode, source_snapshot_at, sourc
 CHECK·INITIAL 부분 UNIQUE 인덱스(이전 071 거부), 공개 거리 CHECK, `category_code` 외래키, 음식 종류 8종. 트랜잭션 안의 기존
 `_check_schema`도 그대로 실행된다. 운영에서 `PLAYMATE_SCHEMA_CHECK=off`를 쓰지 않는다 (앱 기동 strict 검사와 별개).
 
-### 부분 성공과 재시도
+### 부분 성공·장애 복구
 
-- 두 출처는 각각 별도 명령·트랜잭션이다. 출처 하나의 중간 실패는 그 출처 전체가 롤백된다 (음식점·이력 0건).
-- 일반음식점만 성공하고 휴게음식점이 실패하면 **부분 성공**으로 보고한다. 성공한 출처의 데이터는 지우지 않는다.
-- 실패한 출처는 원인(보고서·표준 오류)을 해결한 뒤 같은 원본·같은 승인 파일로 `--preflight` → `--execute`를 다시 한다.
-  그 출처에 이력이 없으면 처음부터 적재된다. 성공한 출처를 다시 실행하면 `duplicate_file`이며 아무것도 쓰지 않는다.
-- 다른 승인 파일·다른 원본으로 다시 최초 적재하는 것은 거부된다. 승인 목록을 바꿔야 하면 새 검수·승인 절차가 필요하다.
-- COMMIT 응답이 유실되면 결과를 추측하지 말고 `--preflight`로 출처 상태(INITIAL 이력 유무)를 먼저 확인한다.
+- 두 출처는 각각 별도 명령·트랜잭션이다. 일반음식점만 성공하고 휴게음식점이 실패하면 **부분 성공**으로 보고한다.
+- `committed_report_failed`, `commit_unknown`, 부분 성공에서 **자동 삭제·자동 재적재는 없다.** 성공 여부가 불명확하다는 이유로
+  음식점·적재 이력을 지우지 않는다. 다른 승인 파일을 새로 만들어 재실행하지 않는다.
+- 복구는 항상 읽기 전용 확인부터 한다. 같은 원본·같은 승인 파일로 `--preflight --confirm-database playmate`를 실행하면 출력의
+  `checks.source_state`와 `readiness`가 다음을 보여 준다.
+
+  | 확인 값 | 출력 위치 |
+  |---|---|
+  | 출처 | `source_kind` |
+  | INITIAL 이력 유무·적용 시각 | `checks.source_state.runs`, `recorded[].import_mode`·`applied_at` |
+  | 실제 등록 건수 | `checks.source_state.restaurants`, `recorded[].inserted` |
+  | 원본 SHA-256 | `recorded[].source_sha256` ↔ `source_sha256` |
+  | 승인 파일 SHA-256 | `recorded[].manifest_sha256` ↔ `manifest_sha256` |
+  | 승인 ID 집합 | `recorded[].approved_ids_sha256`·`stored_ids_sha256`(저장된 관리번호 전체) ↔ `approved_ids_sha256` |
+
+- 판정 (`readiness`):
+  - `ready_for_initial_load`: 그 출처에 아무것도 없다 (커밋되지 않았음). 사용자 확인 뒤 같은 명령(새 보고서 경로)으로 `--execute`.
+  - `initial_already_recorded_matches_this_manifest`: 이 원본·승인 파일로 이미 커밋됐고 저장된 관리번호 집합도 승인 목록과 같다.
+    더 할 일이 없다. 다시 실행해도 `duplicate_file`이며 아무것도 쓰지 않는다.
+  - `blocked`: 다른 원본·승인 파일의 이력이나 음식점이 있다. 실행하지 않고 원인을 조사한다 (삭제로 해결하지 않는다).
+- 실패한 출처만 위 확인 뒤 다시 실행한다. 성공한 출처는 다시 실행할 필요가 없다 (해도 `duplicate_file`).
+- 같은 확인을 관리자 읽기 전용 세션에서 SQL로 할 수도 있다:
+
+  ```sql
+  SELECT source_kind, import_mode, source_sha256, result_counts #>> '{approval,manifest_sha256}' AS manifest_sha256,
+         result_counts #>> '{approval,approved_ids_sha256}' AS approved_ids_sha256, result_counts ->> 'inserted' AS inserted,
+         applied_at
+  FROM public.restaurant_import_runs ORDER BY source_kind, applied_at;
+  SELECT source_kind, count(*) FROM public.restaurants GROUP BY 1 ORDER BY 1;
+  ```
 
 ### 원본·승인 파일 전달 (제안, AWS 권한·버킷 미확인)
 
@@ -440,35 +493,57 @@ CHECK·INITIAL 부분 UNIQUE 인덱스(이전 071 거부), 공개 거리 CHECK, 
 
 ### 배포·실행 순서 (팀장 검수 후 확정)
 
-1. 최종 PR 검수와 배포 일정 합의 (적재 시간대, 담당자, 롤백 담당).
-2. SSM 세션에서 실제 운영 DB 대상과 백업 상태 재확인 (`playmate-db-backup.timer` 최근 성공).
-3. 다른 팀원의 마이그레이션 번호 충돌 재확인 (`database/sql`에 다른 071 없음).
-4. 운영 백업 생성(`pg_dump -Fc`)과 복구 절차 확인 (복원 대상 이름·담당자).
-5. 최종 071 적용 (관리자 역할). 이 브랜치의 이전 071이 적용되지 않았음을 먼저 확인한다.
-6. 스키마·권한 검증: 적재 역할 생성·권한 SQL, 앱 기동 검사와 같은 `schema_check`.
-7. 승인 원본·승인 파일 전송 (위 표, SHA-256 대조).
-8. 서버 자원 확인 (메모리·디스크·다른 배치).
-9. 운영 dry-run (`--target production --initial-load`, DB 무접속). 출력의 `manifest_sha256`·`source_sha256`·`approved_count` 확인.
-10. `--preflight --confirm-database playmate`로 대상·역할·권한·071·빈 출처(`ready_for_initial_load`) 확인.
-11. 사용자 별도 승인: 출처별 승인 파일 해시와 건수(292·81).
-12. 운영 INITIAL 실행 (출처별 `--execute`, 보고서 파일 각각).
-13. 출처별 결과 확인 (`inserted` 292·81, 이력 `INITIAL` 각 1건, `source_snapshot_at` NULL). 부분 성공이면 위 재시도 절차.
-14. main 배포와 서비스 기동 확인 (strict 기동 검사 통과).
-15. `/health/db`·`/health/schema` 확인.
-16. 실제 API(목록·상세·후기·스크랩)와 Frontend E2E 확인.
-17. 임시 자격증명(`NOLOGIN`·`unset`)과 전송 파일·S3 임시 객체·임시 IAM 권한 정리.
+`deploy-backend.yml`은 **main push(`backend/**` 변경) 때 자동으로 Backend를 배포**한다. 그래서 main 병합이 곧 배포이고, 운영
+기동 검사(strict)가 071을 요구하므로 **071 적용과 앱 역할 검사가 끝나기 전에는 이 변경을 main에 병합하지 않는다.**
+적재는 배포된 `/opt/playmate` 코드로 한다 (따로 푼 코드 사본으로 실행하지 않는다).
 
-- **071은 main 배포 전에 적용**해야 한다. 운영 기동 검사(strict)가 071 구조를 요구하므로, 순서를 바꾸면 기동이 막힌다.
-  071만 적용된 상태의 기존 운영 앱은 맛집 표를 읽지 않으므로 영향이 없다.
-- **적재 코드의 버전**: 배포 workflow는 `backend/**` 변경만 감지하고 `/opt/playmate`는 배포된 커밋 기준이다. 12단계를 14단계 전에
-  하면 `/opt/playmate`에는 적재 코드가 없을 수 있다. 이 경우 **병합된 main 커밋**을 `/var/tmp/playmate-restaurant-import/code-<sha>`에
-  `git archive`로 따로 풀어 실행하고 보고서에 커밋 SHA를 적는다 (기능 브랜치 코드로 실행하지 않는다). 다른 선택지는 14단계(배포) 뒤
-  `/opt/playmate`에서 적재하는 것이며, 그동안 맛집 목록은 빈 상태로 응답한다. 어느 쪽을 쓸지 팀장이 정한다.
+1. 최종 리뷰와 결함 수정.
+2. 운영 환경 읽기 전용 사전 확인 (SSM): 기존 테이블 소유자, PUBLIC 권한(`SELECT nspacl FROM pg_namespace WHERE nspname = 'public'`,
+   PUBLIC 쓰기 권한이 있는 표), 메모리·디스크, `uv`·PyPI 접근, `playmate-db-backup.timer` 최근 성공.
+3. PR과 팀장 검수. 적재 시간대·담당자·롤백 담당 합의.
+4. 운영 DB 백업(`pg_dump -Fc`)과 복구 절차 확인.
+5. 최종 071 적용: **기존 테이블 소유 역할로** (아래 "071 적용 역할"). 직전에 `database/sql` 번호 충돌과 이전 071 미적용을 다시 확인한다.
+6. 앱 역할 권한과 strict 스키마 확인: 5개 맛집 표 소유자, 앱 역할 표·시퀀스 권한, **앱 역할 접속으로**
+   `python -m backend.scripts.check_deploy_schema` (`/etc/playmate/api.env`의 `DB_*`)가 `071`까지 통과. 슈퍼유저로만 통과한 것은
+   앱 역할 검증이 아니다.
+7. main 병합 → 자동 Backend 배포. 병합 직전 다시 마이그레이션 번호 충돌을 확인한다.
+8. 서비스 기동, `/health/db`·`/health/schema` 확인. 배포 SHA(`DEPLOYED_SHA`, `/opt/playmate`의 `git rev-parse HEAD`)가 리뷰·승인한
+   커밋을 포함하는지 확인한다. **이때부터 적재 전까지 맛집 목록은 비어 있다** (로그인 사용자에게 빈 목록).
+9. 승인 원본·승인 파일 전송.
+10. 파일 SHA-256과 운영 자원 확인 (메모리·디스크·다른 배치). 미달이면 중단한다.
+11. 적재 전용 역할 생성·권한 부여(관리자) 뒤 출처별 dry-run과 `--preflight` (`ready_for_initial_load`).
+12. 사용자 별도 승인: 출처별 승인 파일 해시와 건수(292·81).
+13. `/opt/playmate`의 배포 코드로 출처별 INITIAL `--execute` (출처마다 새 `--report`).
+14. 출처별 결과 확인 (`applied`, `inserted` 292·81, 이력 `INITIAL` 각 1건, `source_snapshot_at` NULL). exit 3·4나 부분 성공이면
+    위 "부분 성공·장애 복구".
+15. 실제 API(목록·상세·후기·스크랩)·회원 탈퇴와 Frontend E2E.
+16. 임시 권한·파일 정리: 적재 역할 `NOLOGIN`(또는 권한 회수·삭제), 비밀번호 `unset`, EC2 사본·S3 임시 객체·임시 IAM 권한 삭제.
+
+### 071 적용 역할
+
+071에는 GRANT가 없다. 앱 역할(이전 확인 기준 `playmate_app`, 실제 소유자는 2단계에서 확인)이 소유하지 않은 맛집 표는 앱 역할의
+`information_schema`에 보이지 않아 strict 기동 검사가 "테이블 없음"으로 실패하고 Backend 전체가 뜨지 않는다 (로컬 재현). 회원 탈퇴의
+스크랩 삭제도 실패한다. 그래서 관리자 세션에서 소유 역할로 바꿔 적용한다. 071은 자체 `BEGIN … COMMIT`과 `SET LOCAL`만 쓰므로
+세션 단위 `SET ROLE`이 파일 전체에 적용된다.
+
+```bash
+# 관리자 역할로 접속한 psql 세션에서 (소유 역할 이름은 2단계 확인 값)
+psql -X -v ON_ERROR_STOP=1 -d playmate -c 'SET ROLE playmate_app' -f database/sql/071_restaurants.sql
+```
+
+- 적용 전 확인: `SELECT tablename, tableowner FROM pg_tables WHERE schemaname='public' AND tablename IN ('members','posts');`,
+  `SELECT has_schema_privilege('playmate_app', 'public', 'CREATE');`. CREATE가 없으면 진행하지 않고 DBA가 결정한다
+  (DB 전체의 소유권·PUBLIC 권한을 일괄 변경하지 않는다).
+- 적용 후 확인: 5개 맛집 표 소유자가 앱 역할인지, 앱 역할 권한(`docs/RESTAURANT_API_GUIDE.md` 7절 5단계), 앱 역할 접속의
+  `check_deploy_schema`, 테스트 계정 회원 탈퇴의 `restaurant_scraps` 삭제.
+- 적재 전용 역할 권한(`loader_grants`)은 관리자가 별도로 부여한다 (앱 소유 표에도 같은 SQL).
 
 ### 로컬에서 검증한 것과 운영에서 확인할 것
 
 | 로컬 검증 완료 (일회용 DB·일회용 비슈퍼유저 역할) | 운영에서만 확인 가능 |
 |---|---|
+| 결과 분류: 보고서 경로 사전 거부, 커밋 후 보고서·fsync 실패(exit 3), COMMIT 전 DB 오류·서버 거부 COMMIT(aborted), COMMIT 응답 유실(exit 4)과 `--preflight` 복구, 부분 성공 재시도 | 운영 디스크·권한에서의 보고서 쓰기 |
+| 슈퍼유저 소유 071 + 권한 없는 앱 역할의 strict 검사 실패, `SET ROLE` 적용 시 통과와 API·탈퇴 작업 권한 | 운영 `playmate_app` 소유권·권한과 `check_deploy_schema` |
 | 문서의 권한 SQL만 준 역할로 INITIAL 적재 성공, 기존 코어 정책(빈 출처·재처리·다른 승인 파일 거부·롤백) 동일 | EC2의 실제 연결(루프백 5432·SSL·`playmate`) 성공 |
 | 그 역할의 DELETE·UPDATE·TRUNCATE·가격 컬럼 INSERT·다른 표 쓰기·DDL·setval 실패 | 운영 `playmate_restaurant_loader` 생성과 권한 |
 | 권한 과다·부족 15종·슈퍼유저·071 미적용/이전 구조·카테고리·외래키 누락 거부 | 최종 071 적용 결과와 `schema_check` |

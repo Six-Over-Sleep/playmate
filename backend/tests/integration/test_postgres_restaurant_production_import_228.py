@@ -102,7 +102,8 @@ def problems(loader):
 # ---------------------------------------------------------------------------------------------- 최소 권한 적재
 def test_minimal_loader_role_passes_checks_and_loads_initial_through_the_core(db, loader, produce):  # noqa: F811
     assert checks(loader) == {"role": "ok", "privileges": "ok", "schema_071": "ok",
-                              "source_state": {"runs": {}, "restaurants": 0}}
+                              "source_state": {"runs": {}, "restaurants": 0, "recorded": [],
+                                               "stored_ids_sha256": None}}
     preflight = produce(basic_rows(), [real_id(1), real_id(2)], preflight=True)
     assert preflight["readiness"] == "ready_for_initial_load" and preflight["approved_count"] == 2
     assert one(db, "SELECT count(*) FROM public.restaurants") == 0               # 사전 점검은 쓰지 않는다

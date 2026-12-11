@@ -17,9 +17,11 @@ ProductionTarget·driver_connect·peer_of 인자는 테스트에서만 바꾼다
 """
 
 import getpass
+import hashlib
 import os
 import re
 import sys
+from collections import Counter
 from dataclasses import dataclass
 
 from backend.app.core.schema_check import (
@@ -320,10 +322,21 @@ def schema_problems(cursor):
 
 
 def source_state(cursor, kind):
-    runs = _fetch(cursor, "SELECT import_mode, count(*) FROM public.restaurant_import_runs WHERE source_kind = %s "
-                          "GROUP BY 1 ORDER BY 1", (kind,))
-    stored = _fetch(cursor, "SELECT count(*) FROM public.restaurants WHERE source_kind = %s", (kind,))[0][0]
-    return {"runs": dict(runs), "restaurants": stored}
+    """Read-only state of one source: recorded runs (file, manifest and approved-ID digests from the history) and
+    a digest of the stored source_record_ids in the same form as Approval.history()["approved_ids_sha256"]."""
+    recorded = [dict(zip(("import_mode", "source_sha256", "manifest_sha256", "approved_ids_sha256", "inserted",
+                          "applied_at"), row, strict=True))
+                for row in _fetch(cursor, """
+                    SELECT import_mode, source_sha256, result_counts #>> '{approval,manifest_sha256}',
+                           result_counts #>> '{approval,approved_ids_sha256}', (result_counts ->> 'inserted')::int,
+                           to_char(applied_at, 'YYYY-MM-DD HH24:MI:SS')
+                    FROM public.restaurant_import_runs WHERE source_kind = %s ORDER BY applied_at
+                """, (kind,))]
+    stored = [row[0] for row in _fetch(cursor, "SELECT source_record_id FROM public.restaurants "
+                                               "WHERE source_kind = %s ORDER BY 1", (kind,))]
+    digest = hashlib.sha256("\n".join(sorted(stored)).encode("utf-8")).hexdigest() if stored else None
+    return {"runs": dict(Counter(run["import_mode"] for run in recorded)), "restaurants": len(stored),
+            "recorded": recorded, "stored_ids_sha256": digest}
 
 
 def check_production_database(connection, kind):

@@ -1,7 +1,7 @@
 """익명 쪽지 대화방(#213)을 실제 PostgreSQL과 실제 HTTP 경로(서명 세션 쿠키 → 인증 → 서비스 → DB)로 검증한다.
 
 PLAYMATE_LOCAL_TEST_DB_URL에 로컬 일회용 테스트 DB(127.0.0.1/localhost, DB 이름에 test 포함)를 줄 때만 실행한다.
-073_anonymous_conversations.sql까지 적용된 DB가 필요하다(없으면 건너뜀). 공용·운영 DB는 사용하지 않는다.
+074_anonymous_conversations.sql까지 적용된 DB가 필요하다(없으면 건너뜀). 공용·운영 DB는 사용하지 않는다.
 테스트가 만든 회원·게시판·게시글·댓글·대화방·쪽지는 끝날 때 지운다.
 
 계정

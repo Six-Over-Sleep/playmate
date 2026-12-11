@@ -7,6 +7,7 @@ import remarkGfm from 'remark-gfm'
 import BoardSidebar from '../../components/board/BoardSidebar'
 import CommentForm from '../../components/board/CommentForm'
 import CommentList from '../../components/board/CommentList'
+import OwnerActionMenu from '../../components/board/OwnerActionMenu'
 import AuthorActions from '../../components/message/AuthorActions'
 import MessageComposeModal from '../../components/message/MessageComposeModal'
 import ReportModal from '../../components/report/ReportModal'
@@ -74,10 +75,7 @@ export default function PostDetailPage({
           <div className="detail-title-row">
             <h1>{post.title}</h1>
             {post.is_owner && canWrite && (
-              <div className="owner-actions">
-                <button disabled={busy} onClick={onEdit}>수정</button>
-                <button disabled={busy} onClick={onDelete}>삭제</button>
-              </div>
+              <OwnerActionMenu disabled={busy} onEdit={onEdit} onDelete={onDelete} />
             )}
           </div>
           <div className="detail-meta-row">
@@ -124,7 +122,7 @@ export default function PostDetailPage({
             disabled={busy}
             onClick={onLike}
           >
-            {post.liked_by_me ? '♥' : '♡'} 좋아요 {post.like_count}
+            {post.liked_by_me ? '♥' : '♡'} 공감 {post.like_count}
           </button>
           <button
             className={`button ${post.scrapped_by_me ? 'purple' : 'ghost'}`}

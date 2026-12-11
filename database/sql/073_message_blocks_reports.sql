@@ -1,6 +1,6 @@
--- PLAYMATE 072: 익명 쪽지 차단 + 댓글·쪽지 신고 (#213 추가 개발)
+-- PLAYMATE 073: 익명 쪽지 차단 + 댓글·쪽지 신고 (#213 추가 개발)
 --
--- 전제: 045(post_reactions), 071(anonymous_messages) 적용. 백업 후 실행.
+-- 전제: 045(post_reactions), 072(anonymous_messages) 적용. 백업 후 실행.
 -- 한 트랜잭션, 재실행 가능(IF NOT EXISTS / DROP IF EXISTS). 기존 데이터는 삭제하지 않는다.
 --
 -- 1) member_blocks(034) 재사용: 034가 없는 DB를 위해 같은 정의로 먼저 만든다(있으면 그대로 둔다).
@@ -41,7 +41,7 @@ ALTER TABLE public.member_blocks
 ALTER TABLE public.anonymous_messages
     ADD COLUMN IF NOT EXISTS hidden_for_receiver BOOLEAN NOT NULL DEFAULT FALSE;
 
--- 받은 쪽지함(최신순 커서)·미읽음 수는 보이는 쪽지만 읽는다. 기존 071 인덱스를 대체한다.
+-- 받은 쪽지함(최신순 커서)·미읽음 수는 보이는 쪽지만 읽는다. 기존 072 인덱스를 대체한다.
 CREATE INDEX IF NOT EXISTS idx_anonymous_messages_receiver_visible
     ON public.anonymous_messages(receiver_member_id, message_id DESC)
     WHERE NOT hidden_for_receiver;

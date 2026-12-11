@@ -1,11 +1,11 @@
--- PLAYMATE 072 롤백: 차단·신고 추가분만 되돌린다(071 쪽지 데이터와 034 member_blocks 차단 행은 유지).
+-- PLAYMATE 073 롤백: 차단·신고 추가분만 되돌린다(072 쪽지 데이터와 034 member_blocks 차단 행은 유지).
 --
 -- 주의(백업 후 실행):
 -- - content_reports(댓글·쪽지 신고와 증거 스냅샷)가 모두 삭제된다.
 -- - hidden_for_receiver 컬럼이 사라지면 차단 중에 보낸 쪽지가 수신자 받은 쪽지함에 보이게 된다.
 --   보이지 않게 하려면 롤백 전에 아래 주석의 DELETE를 먼저 실행한다.
 -- - 게시글 신고 사유 SEXUAL·INAPPROPRIATE는 이전 제약에 없으므로 OTHER로 바꾼 뒤 제약을 되돌린다.
--- - member_blocks는 034 소유 테이블이므로 지우지 않고 072에서 추가한 컬럼만 제거한다.
+-- - member_blocks는 034 소유 테이블이므로 지우지 않고 073에서 추가한 컬럼만 제거한다.
 BEGIN;
 SET LOCAL lock_timeout = '10s';
 SET LOCAL search_path = public, pg_catalog;

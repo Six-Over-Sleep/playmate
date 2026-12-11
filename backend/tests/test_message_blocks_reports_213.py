@@ -91,7 +91,7 @@ def test_reason_codes_match_shared_policy_and_db_check():
     # 기존 게시글 신고 API도 같은 사유를 받는다(HATE는 기존 데이터 호환용으로 유지).
     post_reasons = set(get_args(PostReportCreate.model_fields["reason"].annotation))
     assert set(codes) <= post_reasons and "HATE" in post_reasons
-    migration = (Path(__file__).resolve().parents[2] / "database" / "sql" / "072_message_blocks_reports.sql")
+    migration = (Path(__file__).resolve().parents[2] / "database" / "sql" / "073_message_blocks_reports.sql")
     sql = migration.read_text(encoding="utf-8")
     for code in codes:
         assert f"'{code}'" in sql

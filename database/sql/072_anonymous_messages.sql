@@ -1,4 +1,4 @@
--- PlayMate 071: 게시글·댓글 작성자에게 보내는 익명 쪽지 (#213)
+-- PlayMate 072: 게시글·댓글 작성자에게 보내는 익명 쪽지 (#213)
 -- PostgreSQL 14+ / prerequisite: public.members, public.posts, public.comments
 --
 -- 설계 요약
@@ -8,7 +8,7 @@
 -- - 실제 발신자/수신자 ID는 DB에만 저장하고 API 응답에는 내보내지 않는다.
 -- - 시각은 034·035와 같이 TIMESTAMPTZ로 저장한다.
 -- - 기존 데이터는 변경하지 않는다. CREATE ... IF NOT EXISTS로 재실행해도 안전하다.
--- 롤백: database/sql/071_anonymous_messages_rollback.sql
+-- 롤백: database/sql/072_anonymous_messages_rollback.sql
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.anonymous_messages (

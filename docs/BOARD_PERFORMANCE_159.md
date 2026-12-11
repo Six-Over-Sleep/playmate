@@ -21,7 +21,7 @@ PR의 기준은 `develop`이다. 기존 `045` 인덱스·테스트·검증 스�
 | 이미지 수정 | 사전 권한/첨부 검사 → 파일 저장 → 최종 잠금·재검사 | 최초 `403/409/422`는 쓰기 0회. 충돌/확정 실패는 새 파일만 정리. 불명확 커밋은 보존 |
 | 검색 | 신규 `047`의 선택적 pg_trgm GIN 인덱스 | 기존 `ILIKE '%검색어%'` 검색 의미 유지 |
 | 공통 기준 | `shared/boardPolicy.json`, 프론트 adapter, 서버 `board_policy.py` | 이미지 3장·5MB·형식, 제목/본문 제한, 페이지 크기를 추가 API 없이 공유 |
-| 운영 선정 기준 | 서버 정책 모듈에 신고 3건·HOT 7일/10개·명예 100개 | 명예 주석의 101을 실제 SQL 동작 100에 맞춤. 정책 의미는 변경하지 않음 |
+| 운영 선정 기준 | 서버 정책 모듈에 신고 3건·HOT 30일/10개·명예 100개 | 명예 주석의 101을 실제 SQL 동작 100에 맞춤. 이 작업(#159)에서는 정책 의미를 바꾸지 않았음. 이후 2026-12-08에 HOT 기준을 7일에서 30일로 변경(`HOT_DAYS`) |
 
 주요 파일: `board_repository.py`, `board_service.py`, `routers/board.py`,
 `core/db_connect.py`, `core/database.py`, `main.py`, `useBoard.js`, `BoardPage.jsx`,

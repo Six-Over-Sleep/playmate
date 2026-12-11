@@ -1,5 +1,7 @@
 """배포 전 필수 스키마·XP 정책 검사(core/schema_check.py). DB에 접속하지 않는다."""
 
+import re
+
 import pytest
 
 from backend.app.core import schema_check
@@ -12,24 +14,30 @@ SKILL = [(1, 0), (2, 50), (3, 150), (4, 300), (5, 500)]
 class FakeCursor:
     """information_schema·정책 테이블 조회만 흉내 내는 읽기 전용 커서."""
 
-    def __init__(self, tables, awards=None, limits=None, levels=None, capped=False, missing_column=None):
+    def __init__(self, tables, awards=None, limits=None, levels=None, capped=False, missing_column=None,
+                 restaurant_source_key=True, restaurant_import_keys=True, restaurant_visible_distance=True,
+                 web_index=True):
         self.tables = set(tables)
         self.awards = awards if awards is not None else list(required_award_types())
         self.limits = limits if limits is not None else list(REQUIRED_LIMITS)
         self.levels = levels if levels is not None else {"OVERALL": OVERALL, "SKILL": SKILL}
         self.capped = capped
         self.missing_column = missing_column
+        self.restaurant_source_key = restaurant_source_key
+        self.restaurant_import_keys = restaurant_import_keys
+        self.restaurant_visible_distance = restaurant_visible_distance
+        self.web_index = web_index
         self.sql = []
         self.result = []
 
     def execute(self, sql, params=None):
         self.sql.append(" ".join(sql.split()))
         text = sql.lower()
-        assert not any(word in text for word in ("insert", "update ", "delete", "alter", "create", "drop"))
+        assert not re.search(r"\b(insert|update|delete|alter|create|drop)\b", text)
         if "information_schema.tables" in text:
             self.result = [(t,) for t in self.tables]
         elif "information_schema.columns" in text:
-            self.result = list(schema_check.BASE_COLUMNS) + [
+            self.result = list(schema_check.BASE_COLUMNS) + list(schema_check.RESTAURANT_IMPORT_COLUMNS) + [
                 ("member_xp_history", "history_id"), ("member_xp_history", "created_at"),
                 ("comments", "parent_comment_id"), ("comments", "reply_to_comment_id"),
                 ("boards", "course_code"), ("boards", "cohort"),
@@ -40,6 +48,7 @@ class FakeCursor:
                 ("anonymous_messages", "hidden_for_receiver"), ("member_blocks", "block_id"),
                 ("anonymous_messages", "conversation_id"),
             ]
+            self.result += [(table, column) for table, names in schema_check.WEB_NOTIFICATION_COLUMNS.items() for column in names]
             if self.missing_column in self.result:
                 self.result = [column for column in self.result if column != self.missing_column]
         elif "from xp_award_policies" in text:
@@ -48,6 +57,21 @@ class FakeCursor:
             self.result = [(k,) for k in self.limits]
         elif "from level_policies" in text:
             self.result = list(self.levels.get(params[0], []))
+        elif "source_record_id" in text and "pg_constraint" in text:
+            self.result = [(1,)] if self.restaurant_source_key else []
+        elif "restaurant_import_runs" in text and "pg_constraint" in text:
+            self.result = sorted(schema_check.RESTAURANT_IMPORT_KEYS) if self.restaurant_import_keys else [
+                # 이전 071: 키는 있으나 적재 모드 열·모드별 스냅샷 제약·INITIAL 1건 인덱스가 없다
+                ("p", "PRIMARY KEY (source_kind, source_sha256)"),
+                ("u", "UNIQUE (source_kind, source_snapshot_at)"),
+            ]
+        elif "ck_restaurants_visible_distance" in text:
+            assert params == (schema_check.VISIBLE_DISTANCE_CHECK,)
+            self.result = [(1,)] if self.restaurant_visible_distance else []
+        elif "t.relname = 'user_notifications'" in text:
+            assert "i.indisunique" in text and "i.indisvalid" in text
+            assert "i.indpred" in text and "i.indnkeyatts = 2" in text
+            self.result = [(1,)] if self.web_index else []
         elif "pg_constraint" in text:
             self.result = [(1,)] if self.capped else []
         else:
@@ -62,14 +86,72 @@ ALL_TABLES = set(schema_check.BASE_TABLES) | {
     "level_policies", "xp_limit_policies", "recruit_programs", "career", "career_lab_poll_votes",
     "anonymous_messages", "member_blocks", "content_reports",
     "anonymous_conversations", "anonymous_conversation_blocks",
-}
+} | set(schema_check.RESTAURANT_TABLES)
+
+ALL_TABLES |= set(schema_check.WEB_NOTIFICATION_COLUMNS)
 
 
 def test_complete_schema_passes_in_order_without_writes():
     cursor = FakeCursor(ALL_TABLES)
     report = check_schema(cursor)
     assert report.ok and report.issues == []
-    assert report.checked == ["000·001", "023", "024", "025", "027", "037", "040", "044", "045", "071", "072", "073"]
+    assert report.checked == ["000·001", "023", "024", "025", "027", "037", "040", "044", "045", "web-notifications", "071", "072", "073", "074"]
+
+
+@pytest.mark.parametrize("table", schema_check.RESTAURANT_TABLES)
+def test_missing_restaurant_table_is_error_with_071(table):
+    report = check_schema(FakeCursor(ALL_TABLES - {table}))
+    assert not report.ok
+    assert [(i.step, i.fix) for i in report.errors] == [("071", "database/sql/071_restaurants.sql 적용")]
+    assert table in report.errors[0].message
+
+
+def test_strict_startup_blocks_on_missing_restaurant_source_key(monkeypatch):
+    monkeypatch.setattr(schema_check, "check_mode", lambda: "strict")
+    monkeypatch.setattr(schema_check, "run_check", lambda: check_schema(
+        FakeCursor(ALL_TABLES, restaurant_source_key=False)))
+    report = schema_check.run_check()
+    assert [issue.step for issue in report.errors] == ["071"]
+    with pytest.raises(RuntimeError, match="restaurants"):
+        schema_check.startup_check()
+
+
+@pytest.mark.parametrize("column", sorted(schema_check.RESTAURANT_IMPORT_COLUMNS))
+def test_missing_import_history_column_is_071_error(column):
+    report = check_schema(FakeCursor(ALL_TABLES, missing_column=column))
+    assert len(report.errors) == 1
+    assert report.errors[0].step == "071"
+    assert ".".join(column) in report.errors[0].message
+
+
+def test_missing_import_history_keys_are_071_error():
+    report = check_schema(FakeCursor(ALL_TABLES, restaurant_import_keys=False))
+    assert len(report.errors) == 1
+    assert report.errors[0].step == "071"
+    assert "restaurant_import_runs" in report.errors[0].message
+    assert "적재 모드" in report.errors[0].message
+
+
+@pytest.mark.parametrize("missing", sorted(schema_check.RESTAURANT_IMPORT_KEYS))
+def test_each_import_mode_key_is_required(monkeypatch, missing):
+    # 모드 열 NOT NULL, 모드 값 CHECK, 모드별 스냅샷 NULL CHECK, 출처별 INITIAL 1건 인덱스 중 하나라도 없으면 071 오류
+    cursor = FakeCursor(ALL_TABLES)
+    execute = cursor.execute
+
+    def without(sql, params=None):
+        execute(sql, params)
+        if "restaurant_import_runs" in sql and "pg_constraint" in sql:
+            cursor.result = [row for row in cursor.result if row != missing]
+    monkeypatch.setattr(cursor, "execute", without)
+    report = check_schema(cursor)
+    assert [issue.step for issue in report.errors] == ["071"]
+
+
+def test_missing_visible_distance_check_is_071_error():
+    # 이전 071(공개 거리 제약 없음)을 적용한 DB는 strict 기동 검사에서 막는다
+    report = check_schema(FakeCursor(ALL_TABLES, restaurant_visible_distance=False))
+    assert [(issue.step, issue.message) for issue in report.errors] == [
+        ("071", "restaurants 공개 거리 제약(ck_restaurants_visible_distance) 누락")]
 
 
 @pytest.mark.parametrize("column", ["course_code", "cohort"])
@@ -218,40 +300,64 @@ def test_strict_startup_blocks_when_db_unreachable(monkeypatch):
         schema_check.startup_check()
 
 
+@pytest.mark.parametrize("table", ["user_notifications", "notification_preferences", "comment_likes"])
+def test_web_notification_missing_table_blocks_deploy(table):
+    report = check_schema(FakeCursor(ALL_TABLES - {table}))
+    assert not report.ok
+    assert any(i.step == "web-notifications" and table in i.message for i in report.errors)
+
+
+@pytest.mark.parametrize("column", [
+    ("user_notifications", "event_key"), ("user_notifications", "read_at"),
+    ("notification_preferences", "enabled"), ("comments", "is_anonymous"),
+    ("boards", "read_policy"), ("member_enrollments", "enrollment_status"),
+])
+def test_web_notification_missing_column_blocks_deploy(column):
+    report = check_schema(FakeCursor(ALL_TABLES, missing_column=column))
+    assert not report.ok
+    assert any(i.step == "web-notifications" and ".".join(column) in i.message for i in report.errors)
+
+
+def test_web_notification_unique_partial_index_is_required():
+    report = check_schema(FakeCursor(ALL_TABLES, web_index=False))
+    assert not report.ok
+    assert any(i.step == "web-notifications" and "인덱스" in i.message for i in report.errors)
+
+
 def test_missing_anonymous_messages_is_warning_only():
-    """071 익명 쪽지 테이블이 없으면 경고만 남기고 기동은 막지 않는다(#213)."""
+    """072 익명 쪽지 테이블이 없으면 경고만 남기고 기동은 막지 않는다(#213)."""
     report = check_schema(FakeCursor(ALL_TABLES - {"anonymous_messages"}))
     assert report.ok
-    assert [(i.level, i.step) for i in report.issues] == [("warning", "071")]
-    assert "071_anonymous_messages.sql" in report.issues[0].fix
+    assert [(i.level, i.step) for i in report.issues] == [("warning", "072")]
+    assert "072_anonymous_messages.sql" in report.issues[0].fix
 
 
 def test_missing_content_reports_blocks_deploy():
-    """게시글 신고 화면이 공통 신고 API를 쓰므로 072 신고 테이블이 없으면 기존 게시글 신고도 실패한다."""
+    """게시글 신고 화면이 공통 신고 API를 쓰므로 073 신고 테이블이 없으면 기존 게시글 신고도 실패한다."""
     report = check_schema(FakeCursor(ALL_TABLES - {"content_reports"}))
     assert not report.ok
-    assert [(issue.level, issue.step) for issue in report.issues] == [("error", "072")]
-    assert "072_message_blocks_reports.sql" in report.issues[0].fix
+    assert [(issue.level, issue.step) for issue in report.issues] == [("error", "073")]
+    assert "073_message_blocks_reports.sql" in report.issues[0].fix
 
 
 @pytest.mark.parametrize("missing", [("anonymous_messages", "hidden_for_receiver"), ("member_blocks", "block_id")])
-def test_missing_072_message_columns_are_warnings(missing):
+def test_missing_073_message_columns_are_warnings(missing):
     report = check_schema(FakeCursor(ALL_TABLES, missing_column=missing))
     assert report.ok
-    assert [(issue.level, issue.step) for issue in report.issues] == [("warning", "072")]
+    assert [(issue.level, issue.step) for issue in report.issues] == [("warning", "073")]
 
 
 @pytest.mark.parametrize("table", ["anonymous_conversations", "anonymous_conversation_blocks"])
-def test_missing_073_conversation_tables_are_warnings(table):
-    """073 대화방 구조가 없으면 쪽지 화면만 영향받으므로 경고로 남기고 기동은 막지 않는다(#213)."""
+def test_missing_074_conversation_tables_are_warnings(table):
+    """074 대화방 구조가 없으면 쪽지 화면만 영향받으므로 경고로 남기고 기동은 막지 않는다(#213)."""
     report = check_schema(FakeCursor(ALL_TABLES - {table}))
     assert report.ok
-    assert [(issue.level, issue.step) for issue in report.issues] == [("warning", "073")]
-    assert table in report.issues[0].message and "073_anonymous_conversations.sql" in report.issues[0].fix
+    assert [(issue.level, issue.step) for issue in report.issues] == [("warning", "074")]
+    assert table in report.issues[0].message and "074_anonymous_conversations.sql" in report.issues[0].fix
 
 
-def test_missing_073_conversation_column_is_warning():
+def test_missing_074_conversation_column_is_warning():
     report = check_schema(FakeCursor(ALL_TABLES, missing_column=("anonymous_messages", "conversation_id")))
     assert report.ok
-    assert [(issue.level, issue.step) for issue in report.issues] == [("warning", "073")]
+    assert [(issue.level, issue.step) for issue in report.issues] == [("warning", "074")]
     assert "anonymous_messages.conversation_id" in report.issues[0].message

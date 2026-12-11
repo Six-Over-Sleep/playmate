@@ -3,8 +3,9 @@
 게시판 게시글·댓글 작성자에게 서비스 안에서 익명으로 쪽지를 보내고, **같은 글/댓글에서 시작한 대화는 하나의 채팅형 대화방**에서 이어 가는 기능이다.
 받는 사람은 **게시글/댓글 ID로 서버가 결정**한다. API·화면 어디에도 상대방의 회원 ID·닉네임·Discord 정보가 나가지 않는다.
 
-> 마이그레이션 번호: 처음에는 069·070으로 만들었으나, develop에 `069_board_soft_delete.sql`·`070_comment_likes.sql`이 먼저 머지되어
-> **071(익명 쪽지) → 072(차단·신고) → 073(대화방)**으로 번호만 바꿨다(내용 변경 없음). 이 문서의 예전 측정 기록에서 말하는 "069·070"은 지금의 071·072다.
+> 마이그레이션 순서: develop의 맛집 마이그레이션은 `071_restaurants.sql`이다.
+> 익명 쪽지는 **072(익명 쪽지) → 073(차단·신고) → 074(대화방)** 순으로 적용한다.
+> 쪽지 SQL의 번호와 참조만 바꿨다. 아래의 과거 로컬 검증 기록은 현재 파일 번호로 표기한다.
 
 ## 1. 범위
 
@@ -17,7 +18,7 @@
 
 ## 2. DB
 
-### 2-1. 071 — `anonymous_messages` (쪽지 한 건)
+### 2-1. 072 — `anonymous_messages` (쪽지 한 건)
 
 `034`의 `dm_conversations/dm_messages`는 두 회원의 **실명 1:1 대화방**(회원 쌍당 1개)이라 재사용하지 않았다.
 회원 쌍으로 묶으면 서로 다른 익명 글의 작성자가 같은 사람임이 드러나고, 메시지별 읽음 상태와 발송 기준 글을 담을 수 없다. 034 테이블은 수정하지 않는다.
@@ -25,7 +26,7 @@
 | 컬럼 | 타입 | NULL | 설명 |
 |---|---|---|---|
 | message_id | BIGINT IDENTITY | N | PK. 대화방 안의 정렬·커서 기준 |
-| conversation_id | BIGINT FK anonymous_conversations ON DELETE CASCADE | N | **073에서 추가** |
+| conversation_id | BIGINT FK anonymous_conversations ON DELETE CASCADE | N | **074에서 추가** |
 | sender_member_id / receiver_member_id | BIGINT FK members ON DELETE CASCADE | N | 실제 발신자·수신자(응답에 노출 안 함) |
 | source_type | VARCHAR(10) `POST`/`COMMENT` | N | 발송 기준 |
 | source_post_id / source_comment_id | BIGINT FK ON DELETE SET NULL | Y | 기준 게시글·댓글 |
@@ -33,12 +34,12 @@
 | body | TEXT, 1~1000자, 공백만 불가(CHECK) | N | 본문 |
 | created_at | TIMESTAMPTZ | N | 발송 시각 |
 | read_at | TIMESTAMPTZ | Y | 수신자가 **처음** 읽은 시각 |
-| hidden_for_receiver | BOOLEAN DEFAULT FALSE | N | **072**. 차단 관계에서 보낸 메시지를 수신자에게 숨김 |
+| hidden_for_receiver | BOOLEAN DEFAULT FALSE | N | **073**. 차단 관계에서 보낸 메시지를 수신자에게 숨김 |
 
 - `CHECK (sender <> receiver)`로 자기 자신에게 발송 불가를 DB에서도 보장한다.
 - 회원 탈퇴는 soft delete(`member_status='WITHDRAWN'`)라 쪽지는 남는다. 탈퇴한 상대에게는 새 메시지를 보낼 수 없다.
 
-### 2-2. 072 — 차단·신고
+### 2-2. 073 — 차단·신고
 
 | 대상 | 변경 | 이유 |
 |---|---|---|
@@ -47,7 +48,7 @@
 | `content_reports`(신규) | 댓글·쪽지 신고, 신고 시점 스냅샷, UNIQUE(대상, 신고자) | 원문이 지워져도 검토 가능, 중복 신고 방지 |
 | `post_reactions_reason_check` | 사유 `SEXUAL`, `INAPPROPRIATE` 추가 | 신고 사유 6종 통일 |
 
-### 2-3. 073 — 대화방 (`database/sql/073_anonymous_conversations.sql`)
+### 2-3. 074 — 대화방 (`database/sql/074_anonymous_conversations.sql`)
 
 **`anonymous_conversations`** — "누가(starter) 어떤 글/댓글(source)의 작성자(recipient)에게 시작한 대화"가 한 행이다.
 
@@ -74,7 +75,7 @@
 2. 출처가 지워져 알 수 없는 쪽지는 추측해서 합치지 않고 **쪽지마다 별도 대화방**을 만든다(source_id NULL — UNIQUE에서 NULL끼리는 서로 다름).
 3. `conversation_id`를 NOT NULL로 바꾼다.
 4. 참여자별 마지막 메시지 ID를 계산한다(내가 보낸 것 + 나에게 숨기지 않은 받은 것).
-5. 072의 쪽지 기준 차단(`member_blocks.source_message_id`)을 그 쪽지의 대화방 차단으로 옮긴다(`member_blocks` 행은 그대로).
+5. 073의 쪽지 기준 차단(`member_blocks.source_message_id`)을 그 쪽지의 대화방 차단으로 옮긴다(`member_blocks` 행은 그대로).
 
 **인덱스**
 
@@ -86,24 +87,24 @@
 | `anonymous_conversations (starter_member_id, conversation_id DESC)` | 새 대화 시작 빈도 제한 |
 | `anonymous_conversations (source_post_id)`, `(source_comment_id)` 부분 인덱스 | 원문 실제 삭제 시 FK 확인 |
 | `anonymous_conversation_blocks (blocker_member_id, blocked_member_id)` | 차단 목록, "같은 상대의 다른 대화방 차단이 남았는지" |
-| 제거: 072의 `idx_anonymous_messages_receiver_visible`, `idx_anonymous_messages_receiver_unread_visible` | 받은/보낸 쪽지함 API를 없애 쓰지 않게 됨(롤백 시 다시 생성) |
+| 제거: 073의 `idx_anonymous_messages_receiver_visible`, `idx_anonymous_messages_receiver_unread_visible` | 받은/보낸 쪽지함 API를 없애 쓰지 않게 됨(롤백 시 다시 생성) |
 
 ### 2-4. 적용·롤백
 
 ```powershell
 # 로컬 테스트 DB 전용 예시 (docker 컨테이너 playmate-msg-test)
-docker cp database/sql/073_anonymous_conversations.sql playmate-msg-test:/tmp/073.sql
-docker exec playmate-msg-test psql -v ON_ERROR_STOP=1 -U postgres -d playmate_msg_test -f /tmp/073.sql
+docker cp database/sql/074_anonymous_conversations.sql playmate-msg-test:/tmp/074.sql
+docker exec playmate-msg-test psql -v ON_ERROR_STOP=1 -U postgres -d playmate_msg_test -f /tmp/074.sql
 ```
 
-- **적용 순서: 071 → 072 → 073 → 백엔드 배포.** 모두 재실행 안전(`IF NOT EXISTS`, `ON CONFLICT DO NOTHING`, 이전된 행 재처리 안 함).
-- 로컬 Docker DB(073 미적용 복제본, 쪽지 20,051건)의 일회용 사본에서 073 2회 적용(멱등) → 롤백 → 재적용을 확인했다.
-  각 단계에서 쪽지 수·숨김 수·읽음 수·본문 해시가 처음과 같았고, 대화방 1,208개·`conversation_id` NULL 0건, 롤백 후 표·컬럼 제거와 072 인덱스 복원을 확인했다.
-  072 쪽지 기준 차단 1건을 넣은 사본에서 그 쪽지의 대화방 차단으로 옮겨지고 `member_blocks` 행이 남는 것도 확인했다. 사본은 확인 후 삭제했다.
+- **적용 순서: 072 → 073 → 074 → 백엔드 배포.** 모두 재실행 안전(`IF NOT EXISTS`, `ON CONFLICT DO NOTHING`, 이전된 행 재처리 안 함).
+- 로컬 Docker DB(074 미적용 복제본, 쪽지 20,051건)의 일회용 사본에서 074 2회 적용(멱등) → 롤백 → 재적용을 확인했다.
+  각 단계에서 쪽지 수·숨김 수·읽음 수·본문 해시가 처음과 같았고, 대화방 1,208개·`conversation_id` NULL 0건, 롤백 후 표·컬럼 제거와 073 인덱스 복원을 확인했다.
+  073 쪽지 기준 차단 1건을 넣은 사본에서 그 쪽지의 대화방 차단으로 옮겨지고 `member_blocks` 행이 남는 것도 확인했다. 사본은 확인 후 삭제했다.
   통합 테스트 `test_every_message_belongs_to_a_matching_conversation`은 모든 쪽지의 대화방이 참여자·출처와 맞는지 검사한다.
 - 공용 개발 DB·운영(RDS)에는 적용하지 않았다. DB 담당자와 협의 후 백업 → 적용 → `/health/schema` 확인 → 백엔드 배포 순서로 진행한다.
-- 073이 없으면 `/health/schema`에 **경고(073)**가 뜨고 쪽지 API만 503, 다른 기능은 그대로 동작한다.
-- 롤백: `073_anonymous_conversations_rollback.sql` — **쪽지는 지우지 않는다.** `conversation_id` 컬럼과 대화방·대화방 차단 표만 제거하고 072 인덱스를 다시 만든다.
+- 074가 없으면 `/health/schema`에 **경고(074)**가 뜨고 쪽지 API만 503, 다른 기능은 그대로 동작한다.
+- 롤백: `074_anonymous_conversations_rollback.sql` — **쪽지는 지우지 않는다.** `conversation_id` 컬럼과 대화방·대화방 차단 표만 제거하고 073 인덱스를 다시 만든다.
   `member_blocks`(회원 쌍 차단)는 남는다. 실행 전 `pg_dump -t public.anonymous_conversations -t public.anonymous_conversation_blocks`로 백업한다.
 
 ## 3. 대화방 동작
@@ -216,16 +217,16 @@ docker exec playmate-msg-test psql -v ON_ERROR_STOP=1 -U postgres -d playmate_ms
 
 - 대화방 ⋯ → `신고하기` → 상대 메시지를 길게 누르거나 메시지 옆 `신고`를 누르는 방법을 안내한다 → 공통 신고 모달 → `POST /api/reports {target_type: "MESSAGE", target_id: 메시지 ID}`.
   내가 받은(숨김 아닌) 메시지만 신고할 수 있다. 중복 신고는 409 → 모달에 "이미 신고한 쪽지입니다."
-- 사유 6종, 상세 500자, 하루 20건, 신고 시점 본문 스냅샷, 관리자 검토는 072 그대로.
+- 사유 6종, 상세 500자, 하루 20건, 신고 시점 본문 스냅샷, 관리자 검토는 073 그대로.
 
 ## 8. 성능 (모두 로컬 측정)
 
 > **측정 환경: 로컬 PC + 로컬 Docker PostgreSQL 16.** 원격 RDS·공용 개발 DB·운영 환경에서는 측정하지 않았다. 원격 DB에서는 네트워크 왕복이 더해져 절대값이 다르다.
 
-### 8-1. 대화방 구조(073) 전/후
+### 8-1. 대화방 구조(074) 전/후
 
-- **전**: 대화방 작업 직전 백엔드 스냅샷(코드 수정 없음) + 073을 적용하지 않은 DB 복제본(`playmate_msg_preconv`)
-- **후**: 현재 백엔드 + 073 적용 DB(`playmate_msg_test`). 두 DB는 같은 시드에서 복제(쪽지 약 2만 건, 측정 회원 A는 받은 쪽지 601건·미읽음 150건·상대 201명, 메시지 40건짜리 대화방 1개).
+- **전**: 대화방 작업 직전 백엔드 스냅샷(코드 수정 없음) + 074을 적용하지 않은 DB 복제본(`playmate_msg_preconv`)
+- **후**: 현재 백엔드 + 074 적용 DB(`playmate_msg_test`). 두 DB는 같은 시드에서 복제(쪽지 약 2만 건, 측정 회원 A는 받은 쪽지 601건·미읽음 150건·상대 201명, 메시지 40건짜리 대화방 1개).
 - 같은 사용자 작업끼리 비교한다(예: 예전 "받은 쪽지함" ↔ 지금 "대화방 목록"). 조회: 엔드포인트마다 두 서버를 번갈아 **워밍업 20회 + 200회 × 3라운드(600회)**.
   발송: 발신자 60명 × 글 3개, 앞 10회 제외(170회). 측정 데이터는 측정 후 모두 삭제했다(남은 측정 메시지·빈 대화방 0건 확인).
 
@@ -275,8 +276,8 @@ docker exec playmate-msg-test psql -v ON_ERROR_STOP=1 -U postgres -d playmate_ms
 
 ### 8-3. 예전 측정 기록
 
-차단·신고(072) 추가 전/후, 익명 쪽지(071) 추가 전/후 측정에서 기존 게시판 API는 변화가 측정 잡음 범위(중앙값 차이 1ms 미만)였다.
-072의 쪽지 발송 +1.08ms(차단 확인 쿼리 1회)는 위 8-1의 "이전" 값에 이미 포함되어 있다.
+차단·신고(073) 추가 전/후, 익명 쪽지(072) 추가 전/후 측정에서 기존 게시판 API는 변화가 측정 잡음 범위(중앙값 차이 1ms 미만)였다.
+073의 쪽지 발송 +1.08ms(차단 확인 쿼리 1회)는 위 8-1의 "이전" 값에 이미 포함되어 있다.
 
 ## 9. 테스트
 
@@ -286,7 +287,7 @@ docker exec playmate-msg-test psql -v ON_ERROR_STOP=1 -U postgres -d playmate_ms
 | `test_message_blocks_reports_213.py` | 31 | 차단·신고 HTTP, 관리자 403 선확인 |
 | `integration/test_postgres_anonymous_messages.py` | 20 | 실제 DB: 전체 흐름, 문맥별 대화방 분리·재사용, 댓글·익명 글 작성자, 자기 자신·탈퇴 상대, 메시지 페이지·증분, 목록 페이지, ID까지 읽음, 중복 키(다른 방이면 409), 동시 첫 발송(방 1개)·답장 전 제한, 동시 답장 GREATEST, 새 대화 제한, 시간당 제한, DB 오류 롤백, 원문 삭제 후 대화, 모든 쪽지-대화방 정합성 |
 | `integration/test_postgres_message_blocks_reports.py` | 19 | 대화방 차단 흐름, 모든 방 해제 전까지 회원 쌍 차단 유지, 역방향·중복 차단, starter도 차단 가능·제3자 404, 남의 차단 해제 불가, 발송 중 차단 대기, 동시 차단 교착 없음, 신고 저장·중복·동시 중복·일일 제한·관리자 처리, 식별 정보 비노출 |
-| `test_schema_check.py` | +3 | 073 표·컬럼 누락 시 경고 |
+| `test_schema_check.py` | +3 | 074 표·컬럼 누락 시 경고 |
 | `frontend/src/utils/messages.test.js` | 18 | 경로, 병합, 타임라인 묶기, 시간 표시, Enter 판정, polling 간격·멈춤·재개(가짜 타이머) |
 
 **기존 테스트를 바꾼 곳과 이유**(검증 조건 완화 없음):
@@ -313,11 +314,11 @@ docker exec playmate-msg-test psql -v ON_ERROR_STOP=1 -U postgres -d playmate_ms
 
 ### 10-2. 마이그레이션 검증(로컬 Docker DB 전용)
 
-- 번호: develop 최신 마이그레이션은 `070_comment_likes.sql`. 쪽지는 071·072·073 — 번호·파일명 중복 없음.
-- 이름 충돌: 071~073이 정의하는 표·인덱스·제약 이름을 develop 전체 SQL에서 검색. 겹치는 것은 034의 `member_blocks`·`chk_member_blocks_no_self`·`idx_member_blocks_blocked`뿐이며, 072가 같은 정의로 `IF NOT EXISTS` 재사용하는 의도된 경우다. `dm_*` 표는 손대지 않는다.
-- **신규 DB**: 빈 DB에 `database/sql` 전체를 번호 순으로 적용 → 071·072·073은 오류 없이 적용, 쪽지 표 5개·인덱스 23개와 develop의 `comment_likes`·`dm_*`가 공존.
+- 번호: develop의 맛집은 `071_restaurants.sql`이고, 쪽지는 072·073·074다.
+- 이름 충돌: 072~074에서 정의하는 표·인덱스·제약 이름을 develop 전체 SQL에서 검색. 겹치는 것은 034의 `member_blocks`·`chk_member_blocks_no_self`·`idx_member_blocks_blocked`뿐이며, 073에서 같은 정의로 `IF NOT EXISTS` 재사용하는 의도된 경우다. `dm_*` 표는 손대지 않는다.
+- **신규 DB**: 빈 DB에 `database/sql` 전체를 번호 순으로 적용 → 072·073·074은 오류 없이 적용, 쪽지 표 5개·인덱스 23개와 develop의 `comment_likes`·`dm_*`가 공존.
   develop 일부 파일(031, gamezone 054~067, 068 등)은 빈 DB에서 자체 안전장치("Local Docker test DB only", 감사 선행 필요 등)로 멈추는데, 쪽지 기능과 무관한 develop 기존 전제다.
-- **기존 데이터 DB**: (a) 073 미적용 복제본, (b) 073 적용된 테스트 DB의 일회용 사본에 071→072→073을 다시 적용 → 쪽지 수·숨김 수·읽음 수·본문 해시, 신고·차단·게시글 신고 수가 전후 동일,
+- **기존 데이터 DB**: (a) 074 미적용 복제본, (b) 074 적용된 테스트 DB의 일회용 사본에 072→073→074을 다시 적용 → 쪽지 수·숨김 수·읽음 수·본문 해시, 신고·차단·게시글 신고 수가 전후 동일,
   대화방 없는 쪽지 0, 대화방-참여자 불일치 0, 대상이 없는 쪽지 신고 0. 사본은 확인 후 삭제.
 
 ### 10-3. 테스트 비교(같은 로컬 DB, 같은 환경변수)
@@ -379,10 +380,10 @@ A/B/C 쪽지 API 응답·DOM에 회원 ID·닉네임·Discord 없음 → develop
 - 숨김 메시지만 있어 수신자에게 보이는 메시지가 없는 대화방은 find_conversation_for_member에서 역할별 last_message_id NOT NULL을 요구하여 404 처리합니다. 기존 보이는 내역은 차단 후에도 유지됩니다.
 - 같은 UUID 답장 재시도는 최초 저장 body를 반환합니다. 새 요청 본문으로 응답을 덮어쓰지 않습니다.
 - 대화 목록/차단 목록 제목도 _mask_unreadable_source_titles에서 현재 게시판 권한을 일괄 재검사합니다. 원문 열람권한 상실/게시판 삭제는 source_title=null. 게시판1회 batch, 범위정책이면 회원/소속 각1회 조회로 N+1을 피합니다.
-- 새 SQL/인덱스/운영환경변수 없음. 071→072→073 적용 순서 유지. 재적용 전후 메시지20064/대화1210/신고6과 별도 차단 데이터 행 해시 보존. 073 롤백은 메시지를 유지하지만 방/방별 차단 문맥은 잃을 수 있어 백업 필요합니다.
+- 새 SQL/인덱스/운영환경변수 없음. 072→073→074 적용 순서 유지. 재적용 전후 메시지20064/대화1210/신고6과 별도 차단 데이터 행 해시 보존. 074 롤백은 메시지를 유지하지만 방/방별 차단 문맥은 잃을 수 있어 백업 필요합니다.
 - Backend 전체: develop1100 PASS/4 FAIL/111 SKIP, 수정 전1215/4/111, 최종1218/4/111. 실패4건은 #221 관련 test_comment_anonymous_numbering.py 기대값이며 팀원 테스트를 임의로 고치지 않았습니다. 신규 PostgreSQL 기능42건 PASS. Frontend 전체70 PASS, build 성공.
 - 실제 Chrome으로 게시글/댓글/대댓글 쪽지·콘텐츠 신고·쪽지 신고·관리자 상세/처리·중복신고·차단/해제·숨김방404·제3자404·일반관리자403·로그아웃401 확인.320/375/430px에서 가로 넘침/입력창 확인. 실기기·모든 지연 경쟁상태는 미검증.
 - 로컬100개방/20000메시지 조회 성능은 저장소 밖 codex-performance.json, 실행계획은 codex-explain.json. 단일 순차 라운드이므로 변화율을 최적화 효과로 단정하지 않습니다. 쓰기 API/운영성능은 미측정.
-- 신규 DB에서071~073은 성공했지만 전체 SQL 무조건 순차 실행은 기존031/034_035 verify 정렬/050 AFTER_DEPLOY/054~068 전환 가드 등18개에서 중단됩니다. 전제조건을 무시하고 가드를 해제하지 마세요. 전체 설치 및111 SKIP을 PASS로 보고하지 않습니다.
+- 신규 DB에서072~074은 성공했지만 전체 SQL 무조건 순차 실행은 기존031/034_035 verify 정렬/050 AFTER_DEPLOY/054~068 전환 가드 등18개에서 중단됩니다. 전제조건을 무시하고 가드를 해제하지 마세요. 전체 설치 및111 SKIP을 PASS로 보고하지 않습니다.
 
 현재 로컬 실행은 저장소 밖 anonymous-message-213의 start-local-db.ps1 → start-local-backend.ps1 → start-local-frontend.ps1을 사용합니다. 기존 Python3.13.14 venv를 명시하고 로컬DB만 사용합니다. create-local-test-users.ps1 -Account A/B/C/ADMIN/BLOCK_A/BLOCK_B는 별도 Chrome 세션을 열며 운영 인증을 바꾸지 않습니다. 실제 상세 결과/직접 실행 가이드/PR 초안은 외부 CODEX_FINAL_REVIEW.md, LOCAL_RUN_GUIDE.md, PR_READY.md에 있습니다.

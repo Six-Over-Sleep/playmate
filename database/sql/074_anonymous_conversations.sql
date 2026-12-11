@@ -1,7 +1,7 @@
--- PLAYMATE 073: 익명 쪽지 대화방 구조 (#213 채팅형 개선)
+-- PLAYMATE 074: 익명 쪽지 대화방 구조 (#213 채팅형 개선)
 --
--- 전제: 071(anonymous_messages), 072(차단·신고) 적용. 백업 후 실행. 재실행해도 안전하다.
--- 롤백: database/sql/073_anonymous_conversations_rollback.sql
+-- 전제: 072(anonymous_messages), 073(차단·신고) 적용. 백업 후 실행. 재실행해도 안전하다.
+-- 롤백: database/sql/074_anonymous_conversations_rollback.sql
 --
 -- 1) anonymous_conversations: "누가(starter) 어떤 글/댓글(source)의 작성자(recipient)에게 시작한 대화"가 한 행.
 --    같은 사람이 같은 글/댓글로 다시 보내면 같은 대화방을 쓰고, 다른 글/댓글로 시작하면 다른 대화방이 된다.
@@ -129,7 +129,7 @@ CREATE TABLE IF NOT EXISTS public.anonymous_conversation_blocks (
 COMMENT ON TABLE public.anonymous_conversation_blocks IS
     '어느 대화방에서 차단했는지(#213). 발송 제한은 member_blocks(회원 쌍)로 하고, 이 표는 화면 표시·해제 단위.';
 
--- 072에서 쪽지 기준으로 만든 차단을 그 쪽지의 대화방 차단으로 옮긴다(member_blocks 행은 그대로).
+-- 073에서 쪽지 기준으로 만든 차단을 그 쪽지의 대화방 차단으로 옮긴다(member_blocks 행은 그대로).
 INSERT INTO public.anonymous_conversation_blocks (conversation_id, blocker_member_id, blocked_member_id, created_at)
 SELECT m.conversation_id, mb.blocker_member_id, mb.blocked_member_id, mb.created_at
 FROM public.member_blocks AS mb
@@ -145,7 +145,7 @@ CREATE INDEX IF NOT EXISTS idx_anonymous_messages_conversation
 CREATE INDEX IF NOT EXISTS idx_anonymous_messages_unread_by_conversation
     ON public.anonymous_messages (receiver_member_id, conversation_id)
     WHERE read_at IS NULL AND NOT hidden_for_receiver;
--- 받은/보낸 쪽지함 API를 없애면서 쓰지 않게 된 072 인덱스 2개(받은함 최신순, 수신자별 미읽음)
+-- 받은/보낸 쪽지함 API를 없애면서 쓰지 않게 된 073 인덱스 2개(받은함 최신순, 수신자별 미읽음)
 DROP INDEX IF EXISTS public.idx_anonymous_messages_receiver_visible;
 DROP INDEX IF EXISTS public.idx_anonymous_messages_receiver_unread_visible;
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import RestaurantHome from '../../components/restaurant/RestaurantHome'
 import { fetchInsight } from '../../services/careerInsightsApi'
 import { boardApi } from '../../services/boardApi'
 import { meetupApi } from '../../services/meetupApi'
@@ -175,6 +176,7 @@ export default function HomePage({ onNavigate }) {
           <strong>{meetup.title}</strong><span className="home-meetup-meta">{getMeetupStatus(meetup).label} · {meetup.participant_count ?? meetup.member_count ?? 0}/{meetup.capacity ?? '-'}명</span>
         </button>)}</div> : <HomeEmptyState type="meetup" title="아직 추천 모임이 없어요" description="함께 성장할 팀원을 직접 모집해 보세요!" action="모임 만들기" onAction={() => onNavigate('meetup')} />)}
       </section>
+      <RestaurantHome />
     </div>
   </main>
 }

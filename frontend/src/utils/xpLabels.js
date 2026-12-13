@@ -1,4 +1,5 @@
 const LABELS = {
+  QUIZ_COMPLETE: '학습실 문제 풀이 완료',
   ATTEND: '일일 출석',
   ATTEND_7: '7일 연속 출석',
   ATTEND_30: '30일 연속 출석',

@@ -1998,3 +1998,8 @@
   }
 }
 
+
+/* 학습실 카테고리별 일일 XP: 기존 마이페이지 카드 스타일 유지 */
+.pm-mypage.pm-mypage--refined .mypage-skill-daily { border-top: 1px solid #e2eaf4; margin-top: 12px; padding-top: 12px; }
+.pm-mypage.pm-mypage--refined .pm-mypage-level-skills .mypage-skill-daily .mypage-skill-xp { margin-top: 0; }
+.pm-mypage.pm-mypage--refined .pm-mypage-level-skills .mypage-skill-daily .mypage-skill-progress-fill { background: #4c8acc !important; }

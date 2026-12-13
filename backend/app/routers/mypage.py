@@ -25,7 +25,8 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from backend.app.schemas.mypage import MyAttendanceResponse
-from backend.app.schemas.mypage import MySkillResponse
+from backend.app.schemas.mypage import MySkillResponse, MyQuizSkillResponse
+from app.services.quiz_xp_service import category_xp_progress
 from backend.app.schemas.mypage import MySkillTopicResponse
 from backend.app.schemas.mypage import MySkillAccuracyResponse
 from backend.app.schemas.mypage import MyScrapPageResponse
@@ -270,6 +271,7 @@ def get_my_xp_history(
             SELECT
                 history_id,
                 activity_type,
+                CASE WHEN activity_type = 'QUIZ_COMPLETE' THEN '학습실 문제 풀이 완료' END AS activity_label,
                 xp_change,
                 activity_date,
                 created_at
@@ -341,8 +343,19 @@ def get_my_attendance(
 
 
 # 내 스킬 레벨 조회
-@router.get("/skills", response_model=list[MySkillResponse])
-def get_my_skills(
+@router.get("/skills", response_model=list[MyQuizSkillResponse])
+def get_my_skills(member_id: int = Depends(get_current_member_id)):
+    with db_cursor(read_only=True) as cursor:
+        rows = category_xp_progress(cursor, member_id)
+        thresholds = read_level_thresholds(cursor, "SKILL")
+    return [dict(row, skill_code=row["category_code"].upper(),
+                 skill_name=row["category_name"],
+                 **level_progress(thresholds, row["total_xp"])) for row in rows]
+
+
+# Preserve access to the original, separately earned skill balances.
+@router.get("/skills/legacy", response_model=list[MySkillResponse])
+def get_my_legacy_skills(
     member_id: int = Depends(get_current_member_id)
 ):
     with db_cursor(read_only=True) as cursor:
@@ -1129,7 +1142,8 @@ def get_my_xp_history_paged_v3(
         total = cursor.fetchone()["total"]
         cursor.execute(
             """
-            SELECT history_id, activity_type, xp_change, activity_date, created_at
+            SELECT history_id, activity_type, xp_change, activity_date, created_at,
+                   CASE WHEN activity_type = 'QUIZ_COMPLETE' THEN '학습실 문제 풀이 완료' END AS activity_label
             FROM member_xp_history
             WHERE member_id = %s
             ORDER BY created_at DESC, history_id DESC

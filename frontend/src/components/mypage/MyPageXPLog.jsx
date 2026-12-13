@@ -78,7 +78,7 @@ export default function MyPageXPLog() {
         <ul className="mypage-xplog-list">
           {history.map((item) => {
             const amount = Number(item.xp_change) || 0
-            const label = xpActivityLabel(item.activity_type)
+            const label = item.activity_label || xpActivityLabel(item.activity_type)
             return (
               <li key={item.history_id}>
                 <div>

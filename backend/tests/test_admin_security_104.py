@@ -13,7 +13,7 @@ from itsdangerous import TimestampSigner
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.core import auth
-from app.routers import admin, board_moderation
+from app.routers import admin, board_moderation, reports
 from app.services import admin_service
 
 
@@ -32,6 +32,10 @@ ADMIN_ENDPOINTS = [
     ("GET", "/api/admin/meetup-xp/activities", None),
     ("GET", "/api/admin/board-reports", None),
     ("GET", "/api/admin/board-reports/details", None),
+    # #213: 댓글·쪽지 신고 관리자 검토
+    ("GET", "/api/admin/content-reports", None),
+    ("GET", "/api/admin/content-reports/1", None),
+    ("PATCH", "/api/admin/content-reports/1", {"status": "RESOLVED"}),
 ]
 
 
@@ -106,6 +110,7 @@ def security_client(monkeypatch):
     )
     app.include_router(admin.router)
     app.include_router(board_moderation.admin_router)
+    app.include_router(reports.admin_router)
 
     with TestClient(app) as client:
         yield client, state, app
@@ -137,6 +142,9 @@ def test_all_admin_endpoints_are_covered(security_client):
             ).replace(
                 "/posts/1/visibility",
                 "/posts/{post_id}/visibility",
+            ).replace(
+                "/content-reports/1",
+                "/content-reports/{report_id}",
             ),
         )
         for method, path, _ in ADMIN_ENDPOINTS

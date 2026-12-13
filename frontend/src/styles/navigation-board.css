@@ -255,23 +255,11 @@
   border-color: #c4dff9;
   color: #3175bc;
 }
-.board-shell.pm-board-detail-page .pm-board-detail-card .comment-avatar:not(.has-photo) {
-  background: #548dc9;
-  color: #fff;
-}
 .board-shell.pm-board-detail-page .pm-board-detail-card .comment-actions > button {
   color: #6585a8;
 }
 .board-shell.pm-board-detail-page .pm-board-detail-card .comment-actions > button:hover:not(:disabled) {
   color: #3477b8;
-}
-.board-shell.pm-board-detail-page .pm-board-detail-card .owner-actions button:not(.delete) {
-  background: #eff6ff;
-  color: #4b79ad;
-  border-color: #e0ebfa;
-}
-.board-shell.pm-board-detail-page .pm-board-detail-card .owner-actions button:hover:not(:disabled) {
-  filter: brightness(.97);
 }
 .board-shell.pm-board-detail-page .pm-board-detail-card .inline-edit > button {
   border: 1px solid #dce8f7;

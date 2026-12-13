@@ -1,0 +1,19 @@
+{
+  "bodyMaxLength": 1000,
+  "conversationPageSize": 20,
+  "messagePageSize": 30,
+  "newMessagesLimit": 100,
+  "previewLength": 80,
+  "unreadCountCap": 100,
+  "sendLimits": {
+    "perHour": 60,
+    "perDay": 300,
+    "newConversationsPerHour": 10,
+    "newConversationsPerDay": 50,
+    "unansweredPerConversation": 5
+  },
+  "polling": {
+    "intervalMs": 12000,
+    "maxIntervalMs": 60000
+  }
+}

@@ -1145,3 +1145,12 @@
   color: #736b85;
 }
 
+
+/* #213 댓글·쪽지 신고 검토 */
+.admin-content-reports { margin-top: 36px; }
+.admin-content-reports .admin-reports-toolbar button.active {
+  border-color: var(--pm-blue, #4c8acc);
+  background: var(--pm-blue-pale, #e9f3ff);
+  color: var(--pm-blue-strong, #3478c7);
+}
+.admin-content-reports .admin-report-details { color: #6b7d93; font-size: 13px; }

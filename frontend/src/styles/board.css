@@ -62,7 +62,6 @@
 .pm-board-detail-card .post-images img { max-width: 100%; }
 .pm-board-detail-card .post-reactions { border-color: #e6eef8; }
 .pm-board-detail-card .comments h2 { color: var(--pm-ink); }
-.pm-board-detail-card .owner-actions { flex-wrap: wrap; }
 
 .pm-board-editor-card .editor-heading {
   margin-bottom: 22px;

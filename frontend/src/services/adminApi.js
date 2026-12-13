@@ -19,6 +19,13 @@ export const adminApi = {
   /** 신고받은 글과 신고별 상세 사유를 관리자에게 조회합니다. */
   reportedPosts: (page = 1, q = '', status = 'all') =>
     apiRequest(`${base}/board-reports/details?page=${page}&q=${encodeURIComponent(q)}&status_filter=${status}`),
+  /** 댓글·쪽지 신고 목록(status: PENDING | RESOLVED | ALL), 상세, 처리 상태 변경 (#213). */
+  contentReports: (status = 'PENDING', page = 1) =>
+    apiRequest(`${base}/content-reports?status=${encodeURIComponent(status)}&page=${page}`),
+  contentReport: (id) => apiRequest(`${base}/content-reports/${id}`),
+  updateContentReport: (id, status) => apiRequest(`${base}/content-reports/${id}`, {
+    method: 'PATCH', body: JSON.stringify({ status }),
+  }),
   members: (page = 1, q = '') => apiRequest(`${base}/members?page=${page}&q=${encodeURIComponent(q)}`),
   /** 확정 참여자가 제출한 모임 활동 기록(최신순)을 조회합니다. */
   meetupXPActivities: (limit = 50) => apiRequest(`${base}/meetup-xp/activities?limit=${limit}`),

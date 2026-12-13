@@ -440,7 +440,7 @@ def test_http_successful_mutations_and_detail(
 @pytest.mark.parametrize(
     "method,results,status",
     [
-        ("post", [{"exists": 1}, {"comment_id": 3}, "comment"], 201),
+        ("post", [{"exists": 1}, {"comment_id": 3}, None, "comment"], 201),
         ("patch", [None, "comment"], 200),
         ("delete", [None], 204),
         ("get", [{"exists": 1}, ["comment"]], 200),
@@ -493,7 +493,7 @@ AUTHOR = {"author_member_id": 99}
 
 
 def test_like_post_single_transaction(database):
-    cursor, connection, factory = database([{"exists": 1}, AUTHOR, None, like_row()])
+    cursor, connection, factory = database([{"exists": 1}, AUTHOR, None, None, like_row()])
     assert service.like_post(1, 2, 1) == like_row()
     assert "SELECT author_member_id FROM posts WHERE post_id = %s" in cursor.queries[1][0]
     sql, params = cursor.queries[2]
@@ -501,7 +501,9 @@ def test_like_post_single_transaction(database):
     assert "ON CONFLICT (post_id, reaction_type, member_id) DO NOTHING" in sql
     assert "ON CONFLICT (post_id, reaction_type, member_id) DO NOTHING" in sql
     assert params == (2, 1)
-    assert cursor.queries[3][1] == (2, 1, 2)
+    assert "INSERT INTO public.user_notifications" in cursor.queries[3][0]
+    assert cursor.queries[3][1] == {"target_id": 2, "actor_id": 1}
+    assert cursor.queries[4][1] == (2, 1, 2)
     factory.assert_called_once()
     connection.commit.assert_called_once()
     connection.rollback.assert_not_called()
@@ -510,9 +512,10 @@ def test_like_post_single_transaction(database):
 
 def test_duplicate_like_keeps_single_row(database):
     """이미 좋아요한 글은 기본키 충돌을 무시하므로 오류 없이 같은 상태를 반환한다."""
-    cursor, connection, _ = database([{"exists": 1}, AUTHOR, None, like_row(like_count=1)])
+    cursor, connection, _ = database([{"exists": 1}, AUTHOR, None, like_row(like_count=1)], rowcount=0)
     assert service.like_post(1, 2, 1)["like_count"] == 1
     assert "ON CONFLICT (post_id, reaction_type, member_id) DO NOTHING" in cursor.queries[2][0]
+    assert not any("user_notifications" in sql for sql, _ in cursor.queries)
     connection.commit.assert_called_once()
 
 
@@ -528,17 +531,17 @@ def test_unlike_post_without_existing_like(database):
 
 
 def test_like_count_increases_and_decreases(database):
-    database([{"exists": 1}, AUTHOR, None, like_row(like_count=3)])
+    database([{"exists": 1}, AUTHOR, None, None, like_row(like_count=3)])
     assert service.like_post(1, 2, 1)["like_count"] == 3
-    database([{"exists": 1}, None, like_row(like_count=2, liked_by_me=False)])
+    database([{"exists": 1}, None, None, like_row(like_count=2, liked_by_me=False)])
     response = service.unlike_post(1, 2, 1)
     assert response["like_count"] == 2 and response["liked_by_me"] is False
 
 
 def test_different_members_like_same_post(database):
-    first, _, _ = database([{"exists": 1}, AUTHOR, None, like_row(like_count=1)])
+    first, _, _ = database([{"exists": 1}, AUTHOR, None, None, like_row(like_count=1)])
     service.like_post(1, 2, 1)
-    second, _, _ = database([{"exists": 1}, AUTHOR, None, like_row(like_count=2)])
+    second, _, _ = database([{"exists": 1}, AUTHOR, None, None, like_row(like_count=2)])
     assert service.like_post(1, 2, 7)["like_count"] == 2
     assert first.queries[2][1] == (2, 1) and second.queries[2][1] == (2, 7)
 
@@ -585,7 +588,7 @@ def test_get_post_includes_like_fields(database):
 def test_http_like_service_repository(client, database, method, liked):
     """좋아요 등록·취소의 HTTP→Service→Repository 계약과 커밋을 검증한다."""
     row = like_row(like_count=1 if liked else 0, liked_by_me=liked)
-    results = [{"exists": 1}, AUTHOR, None, row] if liked else [{"exists": 1}, None, row]
+    results = [{"exists": 1}, AUTHOR, None, None, row] if liked else [{"exists": 1}, None, None, row]
     _, connection, _ = database(results)
     response = client.request(method.upper(), "/api/boards/1/posts/2/like")
     assert response.status_code == 200 and response.json() == row
@@ -742,12 +745,14 @@ def comment_row(comment_id=5, parent_comment_id=3, **changes):
 
 def test_create_top_level_comment_skips_parent_check(database, monkeypatch):
     """일반 댓글은 부모 조회 없이 parent_comment_id NULL로 저장한다."""
-    # 알림 저장은 댓글 커밋 뒤 별도 트랜잭션이므로 댓글 트랜잭션 검증에서는 제외한다.
+    # Discord DM 알림은 댓글 커밋 뒤 별도 트랜잭션이므로 제외한다. 웹 알림은 같은 트랜잭션에서 검증한다.
     monkeypatch.setattr(service, "save_comment_notification", lambda *args: 0)
     row = comment_row(3, None, body="댓글")
-    cursor, connection, _ = database([{"exists": 1}, {"comment_id": 3}, row])
+    cursor, connection, _ = database([{"exists": 1}, {"comment_id": 3}, None, row])
     assert service.create_comment(1, 2, "댓글", 1) == row
-    assert len(cursor.queries) == 3
+    assert len(cursor.queries) == 4
+    assert "INSERT INTO public.user_notifications" in cursor.queries[2][0]
+    assert cursor.queries[2][1] == {"target_id": 3, "actor_id": 1}
     sql, params = cursor.queries[1]
     assert "INSERT INTO comments" in sql and "is_anonymous" in sql
     assert params == (2, 1, "댓글", None, False)
@@ -755,13 +760,14 @@ def test_create_top_level_comment_skips_parent_check(database, monkeypatch):
 
 
 def test_create_reply_validates_parent_in_same_transaction(database, monkeypatch):
-    # 알림 저장은 댓글 커밋 뒤 별도 트랜잭션이므로 댓글 트랜잭션 검증에서는 제외한다.
+    # Discord DM 알림은 댓글 커밋 뒤 별도 트랜잭션이므로 제외한다. 웹 알림은 같은 트랜잭션에서 검증한다.
     monkeypatch.setattr(service, "save_comment_notification", lambda *args: 0)
     cursor, connection, factory = database(
         [
             {"exists": 1},
             {"post_id": 2, "parent_comment_id": None},
             {"comment_id": 5},
+            None,  # web notification INSERT
             comment_row(),
         ]
     )
@@ -846,7 +852,7 @@ def test_comment_count_includes_replies(database):
             "post",
             {"body": "답글", "parent_comment_id": 3},
             [{"exists": 1}, {"post_id": 2, "parent_comment_id": None},
-             {"comment_id": 5}, "reply"],
+             {"comment_id": 5}, None, "reply"],
             201,
         ),
         (

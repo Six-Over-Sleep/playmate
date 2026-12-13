@@ -71,11 +71,18 @@ from backend.app.routers.auth import router as auth_router  # noqa: E402
 
 # 일반 게시판
 from backend.app.routers.board import router as board_router  # noqa: E402
+from backend.app.routers.notification import router as notification_router  # noqa: E402
 from backend.app.routers.board_moderation import (  # noqa: E402
     router as board_reports_router, admin_router as board_reports_admin_router,
 )
 from backend.app.routers.activity import router as activity_router  # noqa: E402
 from backend.app.routers.admin import router as admin_router  # noqa: E402
+
+# 익명 쪽지
+from backend.app.routers.messages import router as messages_router  # noqa: E402
+from backend.app.routers.reports import (  # noqa: E402
+    router as reports_router, admin_router as reports_admin_router,
+)
 
 # 모임
 from backend.app.routers.recruit import router as recruit_router  # noqa: E402
@@ -92,6 +99,12 @@ from backend.app.routers.career import router as career_router  # noqa: E402
 # 커리어 브리핑 뉴스
 from backend.app.routers.career_news import router as career_news_router  # noqa: E402
 from backend.app.routers.career_insights import router as career_insights_router  # noqa: E402
+
+# 교육장 주변 맛집 (Issue #228)
+from backend.app.routers.restaurant import router as restaurant_router  # noqa: E402
+
+# 학습실
+from backend.app.routers.quiz import router as quiz_router  # noqa: E402
 
 
 # =========================================================
@@ -176,10 +189,17 @@ app.include_router(auth_router)
 
 # 일반 게시판 API
 app.include_router(board_router)
+app.include_router(notification_router)
 app.include_router(board_reports_router)
 app.include_router(board_reports_admin_router)
 app.include_router(activity_router)
 app.include_router(admin_router)
+
+# 익명 쪽지 API
+# 최종 주소: /api/messages/...
+app.include_router(messages_router)
+app.include_router(reports_router)
+app.include_router(reports_admin_router)
 
 # 모임 API
 app.include_router(recruit_router)
@@ -193,6 +213,13 @@ app.include_router(career_router)
 # 최종 주소: /api/career/news...
 app.include_router(career_news_router)
 app.include_router(career_insights_router)
+
+# 맛집 API (목록·음식 종류·상세 조회)
+# 최종 주소: /api/restaurants...
+app.include_router(restaurant_router)
+
+# 학습실 API
+app.include_router(quiz_router)
 
 # 마이페이지 API
 # 최종 주소: /api/mypage/...

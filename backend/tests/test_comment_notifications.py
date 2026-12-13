@@ -57,6 +57,8 @@ def prepare_board(monkeypatch, events, fail=False):
                         lambda cursor, comment_id, member_id: comment_row(comment_id))
     monkeypatch.setattr(board_service, "grant_xp", lambda member_id, kind, source_id: events.append(("xp", kind)))
     monkeypatch.setattr(board_service, "save_comment_notification", record_notification(events, fail))
+    monkeypatch.setattr(board_service.web_notifications, "create_comment_notification",
+                        lambda cursor, comment_id, member_id: events.append(("web", comment_id, member_id)))
 
 
 @pytest.mark.parametrize("parent_id,kind", [(None, "COMMENT"), (3, "REPLY")])
@@ -64,7 +66,17 @@ def test_board_comment_saves_notification_after_commit(monkeypatch, events, pare
     prepare_board(monkeypatch, events)
     result = board_service.create_comment(1, 2, "댓글", 5, parent_id)
     assert result == comment_row(9)
-    assert events == ["begin", "commit", ("xp", kind), ("notify", 2, 9, 5, parent_id)]
+    assert events == ["begin", ("web", 9, 5), "commit", ("xp", kind), ("notify", 2, 9, 5, parent_id)]
+
+
+def test_board_web_notification_failure_prevents_commit(monkeypatch, events):
+    prepare_board(monkeypatch, events)
+    def fail(*args):
+        raise RuntimeError("web notification insert failed")
+    monkeypatch.setattr(board_service.web_notifications, "create_comment_notification", fail)
+    with pytest.raises(RuntimeError, match="web notification insert failed"):
+        board_service.create_comment(1, 2, "댓글", 5)
+    assert events == ["begin"]
 
 
 def test_board_notification_failure_keeps_comment(monkeypatch, events, caplog):
@@ -81,7 +93,7 @@ def test_board_failed_comment_does_not_notify(monkeypatch, events):
                         lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("insert failed")))
     with pytest.raises(RuntimeError):
         board_service.create_comment(1, 2, "댓글", 5)
-    assert not any(isinstance(e, tuple) and e[0] == "notify" for e in events)
+    assert not any(isinstance(e, tuple) and e[0] in {"web", "notify"} for e in events)
 
 
 # ---------------------------------------------------------------------------

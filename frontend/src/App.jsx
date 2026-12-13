@@ -16,17 +16,24 @@ import MeetupSection from './components/meetup/MeetupSection'
 import MyPage from './pages/mypage/MyPage'
 import CareerPage from './pages/career/CareerPage'
 import HomePage from './pages/home/HomePage'
+import GrowthPage from './components/quiz/GrowthPage'
+import MessagesPage from './pages/message/MessagesPage'
+import RestaurantPage from './pages/restaurant/RestaurantPage'
+import { RestaurantSession } from './components/restaurant/RestaurantSession'
 
 import { apiRequest } from './services/apiClient'
 import { getAuthUrl } from './config/api'
 
 const VALID_SECTIONS = [
   'home',
+  'growth',
   'board',
   'career',
   'meetup',
   'mypage',
   'admin',
+  'messages',
+  'restaurants',
 ]
 
 const SECTION_STORAGE_KEY = 'playmate-section'
@@ -312,12 +319,6 @@ function AppContent() {
   const handleNavigate = (
     nextSection,
   ) => {
-    // 성장 페이지는 현재 준비 중입니다. 실제 페이지나 라우트는 아직 만들지 않습니다.
-    if (nextSection === 'growth') {
-      window.alert('성장 페이지는 현재 준비 중입니다. 조금만 기다려 주세요!')
-      return
-    }
-
     if (
       !VALID_SECTIONS.includes(
         nextSection,
@@ -580,7 +581,7 @@ function AppContent() {
     }
 
     return (
-      <>
+      <RestaurantSession key={currentMemberId} memberId={currentMemberId} onUnauthorized={checkAuth}>
         <Header
           activeSection={section}
           onNavigate={
@@ -592,11 +593,18 @@ function AppContent() {
             roleCode === 'ADMIN'
           }
           onLogout={handleLogout}
+          memberId={currentMemberId}
         />
 
         <ActivityTracker />
 
         {section === 'home' && <HomePage key={menuNavigationKey} onNavigate={handleNavigate} />}
+
+        {section === 'growth' && (
+          <main className="pq-page">
+            <GrowthPage key={`${menuNavigationKey}:${currentMemberId}`} />
+          </main>
+        )}
 
         {section === 'board' && (
           <BoardSection
@@ -633,6 +641,12 @@ function AppContent() {
           />
         )}
 
+        {section === 'messages' && (
+          <MessagesPage key={`${menuNavigationKey}:${currentMemberId}`} />
+        )}
+
+        {section === 'restaurants' && <RestaurantPage key={menuNavigationKey} />}
+
         {section === 'mypage' && (
           <MyPage
             key={menuNavigationKey}
@@ -646,7 +660,7 @@ function AppContent() {
             onWithdraw={handleWithdraw}
           />
         )}
-      </>
+      </RestaurantSession>
     )
   }
 

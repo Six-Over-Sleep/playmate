@@ -7,7 +7,12 @@ import { useCommentEditor } from '../../hooks/board/useBoardForms'
 import { formatBoardDate } from '../../utils/board'
 import { canManageComment, canReplyTo, commentAuthorClass } from '../../utils/commentReply'
 import CommentBodyText from '../comment/CommentBodyText'
+import DefaultAvatar from './DefaultAvatar'
 import CommentForm from './CommentForm'
+import AuthorActions from '../message/AuthorActions'
+import { canMessageAuthor } from '../../utils/messages'
+import { canReportContent } from '../../utils/reports'
+import OwnerActionMenu from './OwnerActionMenu'
 
 import { mediaUrl } from '../../services/boardApi'
 /**
@@ -16,31 +21,37 @@ import { mediaUrl } from '../../services/boardApi'
  * 원댓글·대댓글 모두에 답글을 달 수 있지만 서버가 원댓글 아래 2단계로 저장하므로 들여쓰기는 한 단계뿐이다.
  * 답글 입력창은 목록 전체에서 하나만 열린다(대상을 바꾸면 새 대상으로 옮겨진다).
  */
-/** 익명 댓글은 사진을 공개하지 않습니다. 이미지 실패 시 글자로 대체합니다. */
+/** 익명 댓글은 사진을 공개하지 않습니다. 사진이 없거나 실패하면 사람 실루엣 기본 프로필로 대체합니다. */
 function CommentAvatar({ comment }) {
+  if (comment.is_anonymous) return <DefaultAvatar seed={comment.author_name} />
+  return <MemberAvatar comment={comment} />
+}
+
+function MemberAvatar({ comment }) {
   const url = !comment.is_anonymous && !comment.is_deleted
     ? comment.author_avatar_url
     : null
   const [failedUrl, setFailedUrl] = useState(null)
   const showImage = Boolean(url) && failedUrl !== url
 
+  // 프로필 사진이 없거나 불러오지 못한 실명 회원도 글자 대신 사람 실루엣 기본 프로필을 쓴다.
+  if (!showImage) return <DefaultAvatar seed={comment.author_name} />
+
   return (
-    <div className={`comment-avatar${showImage ? ' has-photo' : ''}`}>
-      {showImage ? (
-        <img
-          src={mediaUrl(url)}
-          alt=""
-          referrerPolicy="no-referrer"
-          onError={() => setFailedUrl(url)}
-        />
-      ) : (
-        comment.is_anonymous ? '익' : (comment.author_name?.charAt(0) || 'U')
-      )}
+    <div className="comment-avatar has-photo">
+      <img
+        src={mediaUrl(url)}
+        alt=""
+        referrerPolicy="no-referrer"
+        onError={() => setFailedUrl(url)}
+      />
     </div>
   )
 }
 
-function Comment({ comment, busy, onEdit, onDelete, onLike, onReply, canReply, replying, onToggleReply }) {
+function Comment({
+  comment, busy, onEdit, onDelete, onLike, onReply, canReply, replying, onToggleReply, onComposeMessage, onReportComment,
+}) {
   const editor = useCommentEditor(comment, busy, onEdit)
   const isReply = Boolean(comment.parent_comment_id)
 
@@ -58,7 +69,7 @@ function Comment({ comment, busy, onEdit, onDelete, onLike, onReply, canReply, r
   if (comment.is_deleted) {
     return (
       <article className="comment deleted">
-        <div className="comment-avatar">-</div>
+        <DefaultAvatar color="#c3c9d4" />
         <div className="comment-content">
           <p>삭제된 댓글입니다.</p>
         </div>
@@ -70,9 +81,26 @@ function Comment({ comment, busy, onEdit, onDelete, onLike, onReply, canReply, r
     <article className={isReply ? 'comment reply' : 'comment'}>
       <CommentAvatar comment={comment} />
       <div className="comment-content">
-        <div>
-          <strong className={commentAuthorClass(comment)}>{comment.author_name}</strong>
-          <time>{formatBoardDate(comment.created_at)}</time>
+        <div className="comment-head">
+          <div className="comment-meta">
+            <strong className={commentAuthorClass(comment)}>{comment.author_name}</strong>
+            <time>{formatBoardDate(comment.created_at)}</time>
+          </div>
+          {!editor.editing && canReply && canManageComment(comment) && (
+            <OwnerActionMenu
+              disabled={busy}
+              onEdit={editor.startEditing}
+              onDelete={() => onDelete(comment.id)}
+            />
+          )}
+          {/* 쪽지는 이 댓글의 실제 작성자에게, 신고는 이 댓글에 대해. 대상 ID는 댓글 ID뿐이다. */}
+          <AuthorActions
+            targetLabel={comment.parent_comment_id ? '답글' : '댓글'}
+            canMessage={Boolean(onComposeMessage) && canMessageAuthor(comment)}
+            canReport={Boolean(onReportComment) && canReportContent(comment)}
+            onMessage={() => onComposeMessage(comment.id)}
+            onReport={() => onReportComment(comment.id)}
+          />
         </div>
         {editor.editing ? (
           <div className="inline-edit">
@@ -107,7 +135,7 @@ function Comment({ comment, busy, onEdit, onDelete, onLike, onReply, canReply, r
                 type="button"
                 className={`comment-like${comment.liked_by_me ? ' liked' : ''}`}
                 aria-pressed={Boolean(comment.liked_by_me)}
-                aria-label={`댓글 좋아요 ${comment.like_count ?? 0}`}
+                aria-label={`댓글 공감 ${comment.like_count ?? 0}`}
                 disabled={busy}
                 onClick={() => onLike(comment.id)}
               >
@@ -118,12 +146,6 @@ function Comment({ comment, busy, onEdit, onDelete, onLike, onReply, canReply, r
               <button disabled={busy} onClick={() => onToggleReply(replying ? null : comment.id)}>
                 {replying ? '답글 취소' : '답글'}
               </button>
-            )}
-            {canReply && canManageComment(comment) && (
-              <div className="owner-actions">
-                <button disabled={busy} onClick={editor.startEditing}>수정</button>
-                <button disabled={busy} onClick={() => onDelete(comment.id)}>삭제</button>
-              </div>
             )}
           </div>
         )}
@@ -141,7 +163,9 @@ function Comment({ comment, busy, onEdit, onDelete, onLike, onReply, canReply, r
 }
 
 /** 서버의 댓글 순서와 id를 유지해 편집 중인 댓글의 상태가 다른 댓글로 이동하지 않게 한다. */
-export default function CommentList({ comments, busy, onEdit, onDelete, onLike, onReply, canReply = true }) {
+export default function CommentList({
+  comments, busy, onEdit, onDelete, onLike, onReply, canReply = true, onComposeMessage, onReportComment,
+}) {
   // 답글 대상 댓글 id. 다른 댓글의 답글을 누르면 대상이 바뀌고, 취소·작성 성공 시 null로 초기화한다.
   const [replyTargetId, setReplyTargetId] = useState(null)
 
@@ -161,6 +185,8 @@ export default function CommentList({ comments, busy, onEdit, onDelete, onLike, 
           canReply={canReply}
           replying={replyTargetId === comment.id}
           onToggleReply={setReplyTargetId}
+          onComposeMessage={onComposeMessage}
+          onReportComment={onReportComment}
         />
       ))}
     </div>

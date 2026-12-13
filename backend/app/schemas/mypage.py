@@ -41,6 +41,7 @@ class MyLevelResponse(BaseModel):
 
 
 class MyXPHistoryResponse(BaseModel):
+    activity_label: str | None = None
     history_id: int
     activity_type: str
     xp_change: int
@@ -69,6 +70,13 @@ class MySkillResponse(BaseModel):
     next_level_xp: int | None
     remaining_xp: int
     progress_percent: float
+
+
+class MyQuizSkillResponse(MySkillResponse):
+    today_xp: int
+    daily_limit: int
+    daily_remaining_xp: int
+    xp_per_correct: int
 
 
 class MySkillTopicResponse(BaseModel):

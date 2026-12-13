@@ -20,6 +20,7 @@ import './styles/mypage.css'
 import './styles/board-responsive.css'
 import './styles/home-insights.css'
 import './styles/messages.css'
+import './styles/restaurant.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

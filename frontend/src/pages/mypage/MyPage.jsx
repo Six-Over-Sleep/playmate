@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import ProfileCard from '../../components/mypage/ProfileCard'
 import OverallLevel from '../../components/mypage/OverallLevel'
 import MyPageLevelPreview from '../../components/mypage/MyPageLevelPreview'
@@ -97,6 +97,11 @@ export default function MyPage({ onOpenMeetup, onOpenPost, avatarUrl, onWithdraw
                 </section>
                 <section className="pm-mypage-level-section pm-mypage-level-skills" aria-label="스킬별 레벨">
                   <SkillLevels />
+                  <div className="pq-mypage-links">
+                    <Link to="/growth?tab=saved">저장 문제 보기 ›</Link>
+                    <Link to="/growth?tab=wrong">오답노트 ›</Link>
+                    <Link to="/growth?tab=stats">학습 통계 ›</Link>
+                  </div>
                 </section>
                 <section className="pm-mypage-level-section pm-mypage-level-history" aria-label="XP 획득 및 회수 내역">
                   <MyPageXPLog />

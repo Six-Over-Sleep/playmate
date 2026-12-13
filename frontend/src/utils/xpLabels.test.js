@@ -10,3 +10,7 @@ test('attendance and policy-driven streak rows get readable labels', () => {
   assert.equal(xpActivityLabel('UNKNOWN_TYPE'), 'UNKNOWN_TYPE')
   assert.equal(xpActivityLabel(null), '기타 활동')
 })
+
+test('quiz reward has a Korean activity label', () => {
+  assert.equal(xpActivityLabel('QUIZ_COMPLETE'), '학습실 문제 풀이 완료')
+})

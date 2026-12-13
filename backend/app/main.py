@@ -103,6 +103,9 @@ from backend.app.routers.career_insights import router as career_insights_router
 # 교육장 주변 맛집 (Issue #228)
 from backend.app.routers.restaurant import router as restaurant_router  # noqa: E402
 
+# 학습실
+from backend.app.routers.quiz import router as quiz_router  # noqa: E402
+
 
 # =========================================================
 # 4. FastAPI 애플리케이션 생성
@@ -214,6 +217,9 @@ app.include_router(career_insights_router)
 # 맛집 API (목록·음식 종류·상세 조회)
 # 최종 주소: /api/restaurants...
 app.include_router(restaurant_router)
+
+# 학습실 API
+app.include_router(quiz_router)
 
 # 마이페이지 API
 # 최종 주소: /api/mypage/...

@@ -5,7 +5,9 @@ function read(path, params, signal) {
   for (const [key, value] of Object.entries(params)) {
     if (value != null && value !== '') search.set(key, value)
   }
-  return apiRequest(`${path}${search.size ? `?${search}` : ''}`, { signal, cache: 'no-store' })
+  // URLSearchParams.size는 구형 브라우저(Safari 17 미만 등)에 없어 문자열 길이로 판단한다.
+  const query = search.toString()
+  return apiRequest(`${path}${query ? `?${query}` : ''}`, { signal, cache: 'no-store' })
 }
 
 const base = '/restaurants'

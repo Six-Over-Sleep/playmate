@@ -14,6 +14,7 @@ function QuickNavIcon({ name }) {
     meetup: <><circle cx="9" cy="8" r="3"/><path d="M2.75 21v-1.5A5.5 5.5 0 0 1 8.25 14h1.5a5.5 5.5 0 0 1 5.5 5.5V21"/><circle cx="18" cy="9" r="2.5"/><path d="M17 15h1a4.25 4.25 0 0 1 4.25 4.25V21"/></>,
     career: <><rect x="2.5" y="7.5" width="19" height="14" rx="2"/><path d="M8.5 7.5V5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2.5M2.5 13h19M10 13v2.5h4V13"/></>,
     growth: <><path d="M3 20.5h18M5.5 17V12M11.5 17V8.5M17.5 17V5"/><path d="m4 9 5-4 4 2.5 6-5M16.5 2.5H19v2.5"/></>,
+    restaurants: <><path d="M7 2.5v19M4 2.5V8a3 3 0 0 0 6 0V2.5"/><path d="M18 21.5v-19c-2.5 1.2-3.75 4.5-3.75 9.5H18"/></>,
   }
   return <svg className="home-quick-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
 }
@@ -22,6 +23,7 @@ const NAV = [
   { id: 'board', label: '게시판' },
   { id: 'meetup', label: '모임' },
   { id: 'career', label: '취업' },
+  { id: 'restaurants', label: '맛집' },
   { id: 'growth', label: '성장' },
 ]
 const asList = (value) => Array.isArray(value) ? value : Array.isArray(value?.items) ? value.items : []
@@ -151,7 +153,7 @@ export default function HomePage({ onNavigate }) {
       </section>
     </div>
 
-    <div className="home-quick-wrap"><nav className="home-quick-links" aria-label="바로가기">
+    <div className="home-quick-wrap"><nav className="home-quick-links home-quick-links--five" aria-label="바로가기">
       {NAV.map((item) => <button key={item.id} type="button" onClick={() => onNavigate(item.id)}>
         <span className="home-quick-icon"><QuickNavIcon name={item.id} /></span><strong>{item.label}</strong><span className="home-quick-arrow">→</span>
       </button>)}

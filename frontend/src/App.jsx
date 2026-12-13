@@ -585,7 +585,7 @@ function AppContent() {
     }
 
     return (
-      <RestaurantSession key={currentMemberId} onUnauthorized={checkAuth}>
+      <RestaurantSession key={currentMemberId} memberId={currentMemberId} onUnauthorized={checkAuth}>
         <Header
           activeSection={section}
           onNavigate={

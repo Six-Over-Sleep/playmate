@@ -110,14 +110,15 @@ export default function Header({
           <img className="brand-logo" src={playmateLogo} alt="PlayMate" />
         </a>
 
-        <nav className={`app-nav${activeSection === 'home' ? ' app-nav--home' : ''}`} aria-label="주 메뉴">
+        {activeSection !== 'home' && (
+        <nav className="app-nav" aria-label="주 메뉴">
           {[
             { section: 'board', label: '게시판' },
             { section: 'meetup', label: '모임' },
             { section: 'career', label: '취업' },
             { section: 'restaurants', label: '맛집' },
             { section: 'growth', label: '성장' },
-          ].filter(({ section }) => activeSection !== 'home' || section === 'restaurants').map(({ section, label }) => (
+          ].map(({ section, label }) => (
             <button
               key={section}
               type="button"
@@ -128,12 +129,13 @@ export default function Header({
               {label}
             </button>
           ))}
-          {isAdmin && activeSection !== 'home' && (
+          {isAdmin && (
             <button type="button" className={activeSection === 'admin' ? 'active' : ''} onClick={() => go('admin')}>
               ⚙ 관리자
             </button>
           )}
         </nav>
+        )}
 
         <div className="profile-container">
           <button

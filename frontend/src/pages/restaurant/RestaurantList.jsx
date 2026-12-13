@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { RestaurantMeta, RestaurantPagination, RestaurantRating, RestaurantScrapButton, RestaurantStatus } from '../../components/restaurant/RestaurantUI'
+import {
+  RestaurantCategoryIcon, RestaurantDataNotice, RestaurantMeta, RestaurantPagination, RestaurantRating, RestaurantScrapButton, RestaurantStatus,
+} from '../../components/restaurant/RestaurantUI'
 import { useRestaurantQuery } from '../../components/restaurant/RestaurantSession'
 import { restaurantApi } from '../../services/restaurantApi'
 
@@ -15,9 +17,11 @@ function SearchForm({ query, onSearch }) {
     onSearch(draft.trim())
   }}>
     <label htmlFor="restaurant-search">가게명 검색</label>
-    <div>
-      <input id="restaurant-search" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={50} placeholder="가게명을 입력하세요" />
-      <button className="restaurant-button restaurant-primary" type="submit">검색</button>
+    <div className="restaurant-search-box">
+      <svg className="restaurant-search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"
+        strokeLinecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      <input id="restaurant-search" type="search" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={50} placeholder="가게명을 입력하세요" />
+      <button className="restaurant-button restaurant-primary restaurant-search-submit" type="submit">검색</button>
     </div>
   </form>
 }
@@ -32,9 +36,11 @@ export default function RestaurantList() {
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
   const list = useRestaurantQuery(useCallback((signal) => restaurantApi.list({
     q: query, category, sort, page, page_size: PAGE_SIZE,
-  }, signal), [query, category, sort, page]))
+  }, signal), [query, category, sort, page]), { watchScraps: true })
   const categories = useRestaurantQuery(restaurantApi.categories)
-  const listPath = `/restaurants${params.size ? `?${params}` : ''}`
+  // URLSearchParams.size는 구형 브라우저에 없어 문자열로 판단합니다.
+  const queryString = params.toString()
+  const listPath = `/restaurants${queryString ? `?${queryString}` : ''}`
 
   function changeFilters(changes) {
     const next = { q: query, category, sort, page: 1, ...changes }
@@ -71,13 +77,15 @@ export default function RestaurantList() {
         </select>
       </label>
       <div className="restaurant-categories" role="group" aria-label="음식 종류">
-        <button type="button" aria-pressed={!category} onClick={() => changeFilters({ category: '' })}>전체</button>
+        <button type="button" aria-pressed={!category} onClick={() => changeFilters({ category: '' })}>
+          <RestaurantCategoryIcon code="ALL" />전체
+        </button>
         {categories.data?.items.map((item) => <button
           key={item.category_code}
           type="button"
           aria-pressed={category === item.category_code}
           onClick={() => changeFilters({ category: item.category_code })}
-        >{item.category_name}</button>)}
+        ><RestaurantCategoryIcon code={item.category_code} />{item.category_name}</button>)}
       </div>
       {categories.error && <RestaurantStatus error={categories.error} onRetry={categories.reload} />}
     </section>
@@ -89,14 +97,14 @@ export default function RestaurantList() {
           <Link to={`/restaurants/${restaurant.restaurant_id}`} state={{ backTo: listPath }} className="restaurant-card-link">
             <RestaurantMeta restaurant={restaurant} />
             <h2>{restaurant.name}</h2>
-            {restaurant.road_address && <p>{restaurant.road_address}</p>}
             <RestaurantRating restaurant={restaurant} />
+            {restaurant.road_address && <p className="restaurant-card-address" title={restaurant.road_address}>{restaurant.road_address}</p>}
           </Link>
-          <RestaurantScrapButton restaurant={restaurant} />
+          <RestaurantScrapButton restaurant={restaurant} fetchedAt={list.fetchedAt} />
         </li>)}
       </ul> : <RestaurantStatus>{query || category ? '조건에 맞는 가게가 없어요.' : '등록된 가게가 아직 없어요.'}</RestaurantStatus>}
       <RestaurantPagination page={page} total={total} pageSize={PAGE_SIZE} onChange={(next) => changeFilters({ page: next })} label="맛집 목록 페이지" />
     </>}
-    <p className="restaurant-source">출처 · 서울특별시 일반·휴게음식점 인허가 정보 (가공). 도보시간은 직선거리 기준 예상입니다.</p>
+    <RestaurantDataNotice />
   </main>
 }

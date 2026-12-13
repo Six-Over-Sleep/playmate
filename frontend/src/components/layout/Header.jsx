@@ -116,12 +116,14 @@ export default function Header({
             { section: 'board', label: '게시판' },
             { section: 'meetup', label: '모임' },
             { section: 'career', label: '취업' },
+            { section: 'restaurants', label: '맛집' },
             { section: 'growth', label: '성장' },
           ].map(({ section, label }) => (
             <button
               key={section}
               type="button"
               className={activeSection === section ? 'active' : ''}
+              aria-current={activeSection === section ? 'page' : undefined}
               onClick={() => go(section)}
             >
               {label}

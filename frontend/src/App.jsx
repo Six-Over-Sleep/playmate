@@ -18,6 +18,8 @@ import CareerPage from './pages/career/CareerPage'
 import HomePage from './pages/home/HomePage'
 import GrowthPage from './components/quiz/GrowthPage'
 import MessagesPage from './pages/message/MessagesPage'
+import RestaurantPage from './pages/restaurant/RestaurantPage'
+import { RestaurantSession } from './components/restaurant/RestaurantSession'
 
 import { apiRequest } from './services/apiClient'
 import { getAuthUrl } from './config/api'
@@ -31,6 +33,7 @@ const VALID_SECTIONS = [
   'mypage',
   'admin',
   'messages',
+  'restaurants',
 ]
 
 const SECTION_STORAGE_KEY = 'playmate-section'
@@ -578,7 +581,7 @@ function AppContent() {
     }
 
     return (
-      <>
+      <RestaurantSession key={currentMemberId} memberId={currentMemberId} onUnauthorized={checkAuth}>
         <Header
           activeSection={section}
           onNavigate={
@@ -642,6 +645,8 @@ function AppContent() {
           <MessagesPage key={`${menuNavigationKey}:${currentMemberId}`} />
         )}
 
+        {section === 'restaurants' && <RestaurantPage key={menuNavigationKey} />}
+
         {section === 'mypage' && (
           <MyPage
             key={menuNavigationKey}
@@ -655,7 +660,7 @@ function AppContent() {
             onWithdraw={handleWithdraw}
           />
         )}
-      </>
+      </RestaurantSession>
     )
   }
 

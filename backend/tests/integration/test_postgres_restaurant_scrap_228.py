@@ -70,6 +70,7 @@ CREATE TABLE public.enrollment_verifications (verification_id BIGINT PRIMARY KEY
                                               enrollment_id BIGINT REFERENCES public.member_enrollments);
 CREATE TABLE public.member_career_specs (member_id BIGINT PRIMARY KEY REFERENCES public.members);
 CREATE TABLE public.notifications (notification_id BIGINT PRIMARY KEY, receiver_member_id BIGINT, actor_member_id BIGINT);
+CREATE TABLE public.user_notifications (notification_id BIGINT PRIMARY KEY, receiver_member_id BIGINT, actor_member_id BIGINT);
 CREATE TABLE public.post_reactions (post_id BIGINT, member_id BIGINT, reaction_type VARCHAR(20));
 """
 SCRAP_ITEM_KEYS = {"item_type", "restaurant_id", "name", "category_code", "category_name", "walk_minutes",

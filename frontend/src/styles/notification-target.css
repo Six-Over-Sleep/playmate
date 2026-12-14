@@ -1,0 +1,17 @@
+/* Only a notification's exact comment target is highlighted. */
+.pm-board-detail-page .comments,
+.pm-board-detail-page [data-notification-comment-id] { scroll-margin-top: 92px; }
+.pm-board-detail-page .comment.pm-notification-target {
+  outline: 2px solid var(--pm-blue-strong, #3478c7);
+  outline-offset: -2px;
+  border-radius: 10px;
+  background: var(--pm-blue-pale, #e9f3ff);
+}
+.pm-board-detail-page .pm-notification-target-missing {
+  color: var(--pm-ink, #172231);
+  background: var(--pm-blue-pale, #e9f3ff);
+  border: 1px solid var(--pm-border, #dbe9fa);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+}

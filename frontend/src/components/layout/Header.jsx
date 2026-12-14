@@ -5,6 +5,7 @@ import { onMyAttendanceUpdated } from '../../utils/attendanceEvents'
 import useUnreadMessageCount from '../../hooks/useUnreadMessageCount'
 import { unreadBadgeLabel } from '../../utils/messages'
 import playmateLogo from '../../assets/playmate-logo.png'
+import NotificationPanel from './NotificationPanel.jsx'
 
 export default function Header({
   activeSection,
@@ -152,23 +153,7 @@ export default function Header({
             </svg>
             {unreadLabel && <span className="header-message-badge" aria-hidden="true">{unreadLabel}</span>}
           </button>
-          <span className="header-notification-icon" aria-hidden="true">
-            <svg
-              className="header-bell-svg"
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              focusable="false"
-            >
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-              <path d="M10 21h4" />
-            </svg>
-          </span>
+          <NotificationPanel key={memberId ?? 'guest'} memberId={memberId} profileOpen={profileOpen} onOpening={() => setProfileOpen(false)} />
           <button
             type="button"
             className="profile-avatar"

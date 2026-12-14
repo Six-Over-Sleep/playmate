@@ -23,8 +23,8 @@ const NAV = [
   { id: 'board', label: '게시판' },
   { id: 'meetup', label: '모임' },
   { id: 'career', label: '취업' },
-  { id: 'restaurants', label: '맛집' },
   { id: 'growth', label: '성장' },
+  { id: 'restaurants', label: '맛집' },
 ]
 const asList = (value) => Array.isArray(value) ? value : Array.isArray(value?.items) ? value.items : []
 const number = (value) => Number(value || 0).toLocaleString('ko-KR')

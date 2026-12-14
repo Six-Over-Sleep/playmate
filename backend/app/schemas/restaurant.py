@@ -234,6 +234,8 @@ class RestaurantSummary(BaseModel):
     category_code: RestaurantCategoryCode
     category_name: str
     road_address: str | None
+    latitude: float
+    longitude: float
     distance_m: int = Field(ge=0)            # 교육장 기준 직선거리
     walk_minutes: int = Field(ge=1)          # 직선거리 ÷ 67m/분 올림 (실제 경로 아님)
     price_range: str | None                  # 예: "8,000원 ~ 30,000원" / 없거나 이용 허가 전이면 null
@@ -275,8 +277,6 @@ class RestaurantDetail(RestaurantSummary):
     """GET /api/restaurants/{restaurant_id}"""
 
     business_hours: str | None               # 수집 시점 한 주의 영업시간 문자열 / 없거나 이용 허가 전이면 null
-    latitude: float
-    longitude: float
     source_collected_at: datetime            # 원본 수집 시각 (정보 기준 시점 안내용)
     my_review: RestaurantReview | None       # 내가 쓴 후기, 없으면 null
 

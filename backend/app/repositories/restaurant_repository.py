@@ -31,6 +31,8 @@ _SUMMARY_COLUMNS = """
     c.category_name,
     r.road_address,
     r.lot_address,
+    r.latitude,
+    r.longitude,
     r.distance_m,
     r.walk_minutes,
     r.price_range,
@@ -155,8 +157,6 @@ def get_restaurant(cursor, restaurant_id: int, member_id: int) -> dict[str, Any]
         SELECT
             {_SUMMARY_COLUMNS},
             r.business_hours,
-            r.latitude,
-            r.longitude,
             r.source_collected_at,
             s.rating_avg,
             COALESCE(s.review_count, 0) AS review_count,

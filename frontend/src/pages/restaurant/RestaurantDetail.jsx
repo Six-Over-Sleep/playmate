@@ -43,6 +43,7 @@ function AddressCopy({ address }) {
 export default function RestaurantDetail({ id }) {
   const { state } = useLocation()
   const backTo = state?.backTo ?? '/restaurants'
+  const backLabel = backTo === '/' ? '홈' : backTo.startsWith('/mypage') ? '스크랩한 맛집' : '맛집 지도'
   const detail = useRestaurantQuery(useCallback((signal) => restaurantApi.detail(id, signal), [id]), { watchScraps: true })
   const [reviewChange, setReviewChange] = useState(null)
   const [lostDraft, setLostDraft] = useState(null)
@@ -84,7 +85,7 @@ export default function RestaurantDetail({ id }) {
   const mapUrl = restaurant?.kakao_place_url || restaurant?.map_search_url
 
   return <main className="restaurant-page restaurant-detail-page">
-    <Link className="restaurant-back" to={backTo}>‹ {backTo.startsWith('/mypage') ? '스크랩한 맛집' : '맛집 목록'}</Link>
+    <Link className="restaurant-back" to={backTo}>‹ {backLabel}</Link>
     {!restaurant || unavailable ? <>
       <RestaurantStatus error={unavailable ? null : detail.error} loading={detail.loading} onRetry={detail.reload}>
         현재 볼 수 없는 가게예요. 비공개로 바뀌었거나 정보 확인이 필요한 가게일 수 있어요.

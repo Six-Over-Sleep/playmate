@@ -125,6 +125,8 @@
       "category_code": "KOREAN",
       "category_name": "한식",
       "road_address": "서울특별시 금천구 가산디지털1로 25, 1층 101호 (가산동)",
+      "latitude": 37.4701,
+      "longitude": 126.8873,
       "distance_m": 280,
       "walk_minutes": 5,
       "price_range": "8,000원 ~ 12,000원",
@@ -142,6 +144,8 @@
       "category_code": "CAFE",
       "category_name": "카페",
       "road_address": "서울특별시 금천구 가산디지털1로 25, 2층 (가산동)",
+      "latitude": 37.4682826508417,
+      "longitude": 126.886200814697,
       "distance_m": 0,
       "walk_minutes": 1,
       "price_range": null,
@@ -162,7 +166,7 @@
 
 **상태 코드**: 200 (결과가 없어도 `items: []`, `total: 0`) / 401 / 422
 
-**홈 미리보기**: `GET /api/restaurants?sort=distance&page=1&page_size=4` — 가게명·`walk_minutes`·`rating_avg`·`review_count`를 쓴다.
+**홈 미리보기**: `GET /api/restaurants?sort=distance&page=1&page_size=4` — 가게명·좌표(`latitude`, `longitude`)·`walk_minutes`·`rating_avg`·`review_count`를 쓴다.
 
 ---
 
@@ -198,8 +202,6 @@
 | 필드 | 타입 | null | 설명 |
 |---|---|---|---|
 | `business_hours` | string | ? | 수집 시점 한 주의 영업시간. 예: `"월 10:00 ~ 20:00 / 화 10:00 ~ 20:00 / … / 일 휴무"` (요일 순서가 월요일부터가 아닐 수 있다. `" / "`로 나눠 줄바꿈 표시 권장) |
-| `latitude` | number | | 위도 (지도 표시용) |
-| `longitude` | number | | 경도 |
 | `source_collected_at` | string | | 정보 수집 시각 ("2026-10-05 기준" 안내용) |
 | `my_review` | Review | ? | 내가 쓴 후기. 없으면 null → "후기 작성" 버튼, 있으면 "내 후기 수정" |
 

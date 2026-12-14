@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { loadKakaoMaps } from '../../utils/kakaoMap'
 
 // 교육장 건물 대표 좌표입니다. 출입구의 정확한 위치가 아닙니다.
@@ -37,37 +38,100 @@ function overlayElement(className, text) {
   return element
 }
 
-function drawMap(kakao, container, place) {
+function restaurantLink(place, onOpen) {
+  const link = document.createElement('a')
+  const path = `/restaurants/${place.restaurant_id}`
+  link.href = path
+  link.addEventListener('click', (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    onOpen(path)
+  })
+  return link
+}
+
+function pinImageElement() {
+  const icon = document.createElement('img')
+  icon.src = PIN_SRC
+  icon.alt = ''
+  return icon
+}
+
+function relatedPlaceOverlay(kakao, map, position, places, onOpen) {
+  let content
+  if (places.length === 1) {
+    const [place] = places
+    content = restaurantLink(place, onOpen)
+    content.className = 'restaurant-map-pin'
+    content.title = place.name
+    content.setAttribute('aria-label', `${place.name} 상세 보기`)
+    content.append(pinImageElement())
+  } else {
+    content = document.createElement('details')
+    content.className = 'restaurant-map-pin-group'
+    const button = document.createElement('summary')
+    button.className = 'restaurant-map-pin'
+    button.setAttribute('aria-label', `같은 위치의 가게 ${places.length}곳 보기`)
+    button.append(pinImageElement(), overlayElement('restaurant-map-pin-count', String(places.length)))
+    const links = overlayElement('restaurant-map-pin-list')
+    for (const place of places) {
+      const link = restaurantLink(place, onOpen)
+      link.textContent = place.name
+      links.append(link)
+    }
+    content.append(button, links)
+  }
+  const overlay = new kakao.maps.CustomOverlay({
+    map, position, content, clickable: true, xAnchor: 0.5, yAnchor: 1, zIndex: 3,
+  })
+  if (places.length > 1) content.addEventListener('toggle', () => overlay.setZIndex(content.open ? 5 : 3))
+  return overlay
+}
+
+function drawMap(kakao, container, places, onOpen) {
   const campus = new kakao.maps.LatLng(CAMPUS.latitude, CAMPUS.longitude)
-  const target = new kakao.maps.LatLng(place.latitude, place.longitude)
   const map = new kakao.maps.Map(container, { center: campus, level: MIN_LEVEL, scrollwheel: false })
   map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT)
 
-  // 교육장: 파란 원형 표시 + 아래쪽 이름표, 가게: 빨간 핀 마커(범례와 동일) + 위쪽 이름표.
-  // 같은 건물이라 좌표가 겹쳐도 이름표가 위아래로 나뉘어 둘 다 읽을 수 있습니다.
-  const pinImage = new kakao.maps.MarkerImage(
-    PIN_SRC,
-    new kakao.maps.Size(PIN_WIDTH, PIN_HEIGHT),
-    { offset: new kakao.maps.Point(PIN_WIDTH / 2, PIN_HEIGHT) },
-  )
   const items = [
     new kakao.maps.CustomOverlay({ map, position: campus, content: overlayElement('restaurant-map-campus-dot'), xAnchor: 0.5, yAnchor: 0.5, zIndex: 1 }),
     new kakao.maps.CustomOverlay({ map, position: campus, content: overlayElement('restaurant-map-label restaurant-map-label--campus', '교육장 (건물 대표 위치)'), xAnchor: 0.5, yAnchor: 0, zIndex: 2 }),
-    new kakao.maps.Marker({ map, position: target, title: place.name, image: pinImage, zIndex: 3 }),
-    new kakao.maps.CustomOverlay({ map, position: target, content: overlayElement('restaurant-map-label restaurant-map-label--place', place.name), xAnchor: 0.5, yAnchor: 1, zIndex: 4 }),
   ]
+  const groups = new Map()
+  for (const place of places) {
+    const key = `${place.latitude},${place.longitude}`
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(place)
+  }
+  const positions = []
+  for (const group of groups.values()) {
+    const [place] = group
+    const target = new kakao.maps.LatLng(place.latitude, place.longitude)
+    positions.push(target)
+    if (onOpen) {
+      items.push(relatedPlaceOverlay(kakao, map, target, group, onOpen))
+    } else {
+      const image = new kakao.maps.MarkerImage(PIN_SRC, new kakao.maps.Size(PIN_WIDTH, PIN_HEIGHT),
+        { offset: new kakao.maps.Point(PIN_WIDTH / 2, PIN_HEIGHT) })
+      items.push(new kakao.maps.Marker({ map, position: target, title: place.name, image, zIndex: 3 }))
+      items.push(new kakao.maps.CustomOverlay({ map, position: target,
+        content: overlayElement('restaurant-map-label restaurant-map-label--place', place.name),
+        xAnchor: 0.5, yAnchor: 1, zIndex: 4 }))
+    }
+  }
 
   function fit() {
     map.relayout()
     const bounds = new kakao.maps.LatLngBounds()
     bounds.extend(campus)
-    bounds.extend(target)
-    // 위쪽은 가게 마커·이름표, 아래쪽은 교육장 이름표가 잘리지 않도록 여백을 둡니다.
-    map.setBounds(bounds, 64, 48, 44, 48)
-    if (map.getLevel() < MIN_LEVEL) {
+    positions.forEach((position) => bounds.extend(position))
+    if (!positions.length || positions.every((position) => position.equals(campus))) {
       map.setLevel(MIN_LEVEL)
-      map.setCenter(new kakao.maps.LatLng((CAMPUS.latitude + place.latitude) / 2, (CAMPUS.longitude + place.longitude) / 2))
+      map.setCenter(campus)
+      return
     }
+    map.setBounds(bounds, 64, 48, 44, 48)
+    if (map.getLevel() < MIN_LEVEL) map.setLevel(MIN_LEVEL, { anchor: map.getCenter() })
   }
   fit()
 
@@ -104,11 +168,16 @@ const MESSAGES = {
   LOAD: '지도를 불러오지 못했어요.',
 }
 
-export default function RestaurantMap({ restaurant, mapUrl }) {
+export default function RestaurantMap({ restaurant, restaurants, mapUrl, backTo }) {
   const containerRef = useRef(null)
-  const { name, latitude, longitude } = restaurant
-  const valid = validPosition(latitude, longitude)
-  const key = `${latitude},${longitude},${name}`
+  const navigate = useNavigate()
+  const open = useEffectEvent((path) => navigate(path, backTo ? { state: { backTo } } : undefined))
+  const browse = restaurant == null
+  const places = (browse ? restaurants : [restaurant]) ?? []
+  // 조회 결과의 후기·스크랩 정보가 바뀌어도 지도 위치와 마커가 같으면 뷰를 유지합니다.
+  const key = JSON.stringify(places.filter(({ latitude, longitude }) => validPosition(latitude, longitude))
+    .map(({ restaurant_id, name, latitude, longitude }) => ({ restaurant_id, name, latitude, longitude })))
+  const valid = browse || key !== '[]'
   const [result, setResult] = useState(null)
 
   useEffect(() => {
@@ -122,7 +191,7 @@ export default function RestaurantMap({ restaurant, mapUrl }) {
       (kakao) => {
         if (cancelled) return
         try {
-          cleanupMap = drawMap(kakao, container, { name, latitude, longitude })
+          cleanupMap = drawMap(kakao, container, JSON.parse(key), browse ? (path) => open(path) : null)
           setResult({ key, status: 'ready' })
         } catch {
           container.replaceChildren()
@@ -139,17 +208,18 @@ export default function RestaurantMap({ restaurant, mapUrl }) {
       cancelled = true
       cleanupMap?.()
     }
-  }, [valid, key, name, latitude, longitude])
+  }, [valid, key, browse])
 
   const current = result?.key === key ? result : null
   const status = !valid ? 'error' : current?.status ?? 'loading'
   const code = !valid ? 'INVALID' : current?.code
 
-  return <figure className="restaurant-map" aria-label={`교육장과 ${name} 위치 지도`}>
+  return <figure className={`restaurant-map${browse ? ' restaurant-map--browse' : ''}`} aria-label={browse ? '교육장 주변 맛집 위치 지도' : `교육장과 ${restaurant.name} 위치 지도`}>
     <div className="restaurant-map-frame">
       <div ref={containerRef} className="restaurant-map-canvas" hidden={status === 'error'} />
       {status === 'loading' && <p className="restaurant-map-status" role="status">지도를 불러오는 중…</p>}
       {status === 'error' && <div className="restaurant-map-fallback" role="status">
+        {browse && <PlacePinIcon />}
         <p>{MESSAGES[code] ?? MESSAGES.LOAD}</p>
         {mapUrl && <a href={mapUrl} target="_blank" rel="noopener noreferrer">
           카카오맵에서 검색 <span aria-hidden="true">↗</span><span className="restaurant-sr-only">(새 창)</span>
@@ -158,8 +228,10 @@ export default function RestaurantMap({ restaurant, mapUrl }) {
     </div>
     {status !== 'error' && <figcaption className="restaurant-map-legend">
       <span><i className="restaurant-map-legend-campus" aria-hidden="true" />교육장 (건물 대표 위치)</span>
-      <span><PlacePinIcon />{name}</span>
-      <small>공공데이터 좌표 기준이라 같은 건물의 가게는 위치가 겹쳐 보일 수 있어요.</small>
+      {(!browse || key !== '[]') && <span><PlacePinIcon />{browse ? '가게' : restaurant.name}</span>}
+      {browse && key === '[]' && places.length > 0 && <small>표시할 가게 좌표가 아직 없어요. 아래 목록에서 가게를 볼 수 있어요.</small>}
+      {browse && key !== '[]' && <small>현재 목록의 가게를 표시해요. 마커를 눌러 가게 상세를 열 수 있어요.</small>}
+      {!browse && <small>공공데이터 좌표 기준이라 같은 건물의 가게는 위치가 겹쳐 보일 수 있어요.</small>}
     </figcaption>}
   </figure>
 }

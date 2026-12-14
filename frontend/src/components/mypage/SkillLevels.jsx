@@ -9,6 +9,11 @@ const SKILL_INFO = {
   GIT: { name: 'Git / GitHub', color: '#df7352' },
   REACT: { name: 'React', color: '#409ec5' },
   LANGCHAIN: { name: 'LangChain', color: '#659a69' },
+  SQLITE3: { name: 'SQLite3', color: '#d28a3c' },
+  FRONTEND: { name: 'Frontend', color: '#409ec5' },
+  LINUX: { name: 'Linux', color: '#3676ab' },
+  AI: { name: 'AI', color: '#659a69' },
+  CS_DEVOPS: { name: 'CS & DevOps', color: '#7958ce' },
 }
 
 export default function SkillLevels() {
@@ -37,7 +42,7 @@ export default function SkillLevels() {
     <div className="mypage-skills">
       <div className="mypage-skills-heading">
         <h2>스킬 레벨</h2>
-        <span>5개 스킬</span>
+        <span>{skills.length}개 스킬</span>
       </div>
 
       {skills.length === 0 ? (
@@ -57,11 +62,14 @@ export default function SkillLevels() {
             )
 
             const isMaxLevel = skill.next_level_xp == null
+            const name = skill.skill_name || info.name
+            const hasDaily = Number.isFinite(skill.daily_limit) && skill.daily_limit > 0
+            const dailyProgress = hasDaily ? Math.min(100, Math.max(0, 100 * skill.today_xp / skill.daily_limit)) : 0
 
             return (
               <div className="mypage-skill-card" key={code}>
                 <div className="mypage-skill-top">
-                  <strong>{info.name}</strong>
+                  <strong>{name}</strong>
                   <span>LV. {skill.level}</span>
                 </div>
 
@@ -76,7 +84,7 @@ export default function SkillLevels() {
                 <div
                   className="mypage-skill-progress"
                   role="progressbar"
-                  aria-label={`${info.name} 레벨 진행률`}
+                  aria-label={`${name} 레벨 진행률`}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={progress}
@@ -95,6 +103,15 @@ export default function SkillLevels() {
                     ? '최고 레벨 달성'
                     : `다음 레벨까지 ${skill.remaining_xp} XP`}
                 </p>
+                {hasDaily && (
+                  <div className="mypage-skill-daily">
+                    <div className="mypage-skill-xp"><span>오늘 획득 XP</span><span>{skill.today_xp} / {skill.daily_limit} XP</span></div>
+                    <div className="mypage-skill-progress" role="progressbar" aria-label={`${name} 일일 XP`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={dailyProgress}>
+                      <div className="mypage-skill-progress-fill" style={{ width: `${dailyProgress}%` }} />
+                    </div>
+                    <p className="mypage-skill-remaining">{skill.daily_remaining_xp === 0 ? '오늘 XP 한도 도달' : `오늘 ${skill.daily_remaining_xp} XP 추가 획득 가능`}</p>
+                  </div>
+                )}
               </div>
             )
           })}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { adminApi } from '../../services/adminApi'
 import AdminReportsPanel from '../../components/admin/AdminReportsPanel'
+import AdminContentReportsPanel from '../../components/admin/AdminContentReportsPanel'
 import AdminUsagePanel from '../../components/admin/AdminUsagePanel'
 import AdminMeetupXPPanel from '../../components/admin/AdminMeetupXPPanel'
 
@@ -339,7 +340,12 @@ export default function AdminPage() {
             </>
           )}
 
-          {tab === 'reports' && <AdminReportsPanel />}
+          {tab === 'reports' && (
+            <>
+              <AdminReportsPanel />
+              <AdminContentReportsPanel />
+            </>
+          )}
 
           {tab === 'usage' && <AdminUsagePanel />}
 

@@ -100,8 +100,10 @@ def inserts(cursor):
 # ---------------------------------------------------------------------------
 def test_top_level_comment_unchanged(database, isolate_side_effects):
     """원댓글: 답글 관계 조회 없이 기존 INSERT(답글 대상 컬럼 없음)로 저장한다."""
-    cursor, connection = database([POST_EXISTS, {"comment_id": 9}, detail()])
+    cursor, connection = database([POST_EXISTS, {"comment_id": 9}, None, detail()])
     service.create_comment(1, 2, "댓글", 1)
+    assert "INSERT INTO public.user_notifications" in cursor.queries[2][0]
+    assert cursor.queries[2][1] == {"target_id": 9, "actor_id": 1}
     (sql, params), = inserts(cursor)
     assert "reply_to_comment_id" not in sql and params == (2, 1, "댓글", None, False)
     assert isolate_side_effects == {"xp": ["COMMENT"], "notify": [None]}
@@ -111,7 +113,7 @@ def test_top_level_comment_unchanged(database, isolate_side_effects):
 def test_legacy_parent_only_reply_keeps_existing_query_and_null_target(database, isolate_side_effects):
     """기존 방식(parent_comment_id만): 기존 부모 검증·기존 INSERT 그대로, 저장되는 답글 대상은 NULL."""
     cursor, _ = database([POST_EXISTS, {"post_id": 2, "parent_comment_id": None},
-                          {"comment_id": 9}, detail(parent=3, reply_to=3)])
+                          {"comment_id": 9}, None, detail(parent=3, reply_to=3)])
     service.create_comment(1, 2, "답글", 1, 3)
     assert cursor.queries[1][0].endswith("FROM comments WHERE comment_id = %s AND deleted_at IS NULL")
     (sql, params), = inserts(cursor)
@@ -131,7 +133,7 @@ def test_legacy_parent_pointing_to_reply_keeps_existing_error(database):
 
 def test_reply_to_root_stores_root_as_both(database, isolate_side_effects):
     """새 방식으로 원댓글에 답글: parent = reply_to = 원댓글. 대상 행은 FOR SHARE로 잠근다."""
-    cursor, _ = database([POST_EXISTS, target(3), {"comment_id": 9}, detail(parent=3, reply_to=3)])
+    cursor, _ = database([POST_EXISTS, target(3), {"comment_id": 9}, None, detail(parent=3, reply_to=3)])
     service.create_comment(1, 2, "답글", 1, reply_to_comment_id=3)
     sql, params = cursor.queries[1]
     assert "FOR SHARE OF target" in sql and "target.deleted_at IS NULL" in sql and params == (3,)
@@ -143,7 +145,7 @@ def test_reply_to_root_stores_root_as_both(database, isolate_side_effects):
 @pytest.mark.parametrize("target_id,label", [(5, "대댓글에 답글"), (7, "답글에 다시 답글")])
 def test_reply_to_reply_is_saved_under_root(database, target_id, label):
     """대댓글·답글의 답글도 서버가 원댓글(3)을 계산해 항상 2단계로 저장한다."""
-    cursor, _ = database([POST_EXISTS, target(target_id, parent=3), {"comment_id": 9},
+    cursor, _ = database([POST_EXISTS, target(target_id, parent=3), {"comment_id": 9}, None,
                           detail(parent=3, reply_to=target_id)])
     result = service.create_comment(1, 2, label, 1, reply_to_comment_id=target_id)
     (_, params), = inserts(cursor)
@@ -153,7 +155,7 @@ def test_reply_to_reply_is_saved_under_root(database, target_id, label):
 
 def test_consistent_parent_and_target_accepted(database):
     """두 필드를 함께 주면 parent_comment_id가 계산된 원댓글과 같을 때만 허용한다."""
-    cursor, _ = database([POST_EXISTS, target(5, parent=3), {"comment_id": 9}, detail(parent=3, reply_to=5)])
+    cursor, _ = database([POST_EXISTS, target(5, parent=3), {"comment_id": 9}, None, detail(parent=3, reply_to=5)])
     service.create_comment(1, 2, "답글", 1, 3, reply_to_comment_id=5)
     assert inserts(cursor)[0][1] == (2, 1, "답글", 3, 5, False)
 
@@ -212,7 +214,7 @@ def test_career_conflicting_fields_rejected(database, monkeypatch):
 # HTTP 요청·수정 차단
 # ---------------------------------------------------------------------------
 def test_http_create_reply_to_reply(client, database):
-    database([POST_EXISTS, target(5, parent=3), {"comment_id": 9},
+    database([POST_EXISTS, target(5, parent=3), {"comment_id": 9}, None,
               dict(detail(parent=3, reply_to=5), reply_to_author_name="원작성자")])
     response = client.post("/api/boards/1/posts/2/comments",
                            json={"body": "답글", "reply_to_comment_id": 5})

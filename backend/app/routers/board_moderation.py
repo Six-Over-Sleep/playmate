@@ -25,7 +25,8 @@ _REPORTS = """(
 
 class ReportCreate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    reason: Literal["SPAM", "ABUSE", "HATE", "PRIVACY", "OTHER"]
+    # 072에서 SEXUAL·INAPPROPRIATE 추가(공통 신고 사유 shared/reportPolicy.json). HATE는 기존 데이터·호환용.
+    reason: Literal["SPAM", "ABUSE", "HATE", "PRIVACY", "OTHER", "SEXUAL", "INAPPROPRIATE"]
     details: str | None = Field(default=None, max_length=500)
 
 

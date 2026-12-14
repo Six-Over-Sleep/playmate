@@ -337,9 +337,17 @@ def withdraw_member(member_id: int, discord_id: str) -> bool:
             "DELETE FROM public.notifications WHERE receiver_member_id = %s OR actor_member_id = %s",
             (member_id, member_id),
         )
+        # 웹 알림은 Discord 전송 큐와 분리하여 같은 탈퇴 트랜잭션에서 정리한다.
+        cursor.execute(
+            "DELETE FROM public.user_notifications WHERE receiver_member_id = %s OR actor_member_id = %s",
+            (member_id, member_id),
+        )
         # 좋아요·스크랩만 지운다. 신고 기록(REPORT)은 기존 post_reports처럼 남긴다.
         cursor.execute(
             "DELETE FROM public.post_reactions WHERE member_id = %s AND reaction_type IN ('LIKE', 'SCRAP')",
             (member_id,),
         )
+        # 맛집 스크랩도 지운다 (Issue #228). 맛집 후기는 남기고 작성자 표시만 가린다.
+        # 위 회원 UPDATE가 회원 행을 잠그므로, 회원 행을 FOR SHARE로 재확인하는 맛집 스크랩 등록과 순서가 정해진다.
+        cursor.execute("DELETE FROM public.restaurant_scraps WHERE member_id = %s", (member_id,))
     return True

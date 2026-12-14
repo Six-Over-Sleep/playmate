@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import ProfileCard from '../../components/mypage/ProfileCard'
 import OverallLevel from '../../components/mypage/OverallLevel'
 import MyPageLevelPreview from '../../components/mypage/MyPageLevelPreview'
@@ -8,14 +9,29 @@ import MyPageActivityOverview from '../../components/mypage/MyPageActivityOvervi
 import MyActivity from '../../components/mypage/MyActivity'
 import CareerSpecCard from '../../components/mypage/CareerSpecCard'
 import MyPageDiscordLink from '../../components/mypage/MyPageDiscordLink'
+import RestaurantScraps from '../../components/restaurant/RestaurantScraps'
 
 const MENU = [
   { id: 'activity', label: '내 활동', description: '게시글과 활동 기록' },
+  { id: 'restaurant-scraps', label: '스크랩한 맛집', description: '저장한 음식점과 카페' },
   { id: 'level', label: '레벨·XP', description: '스킬과 경험치 내역' },
   { id: 'spec', label: '내 취업 스펙', description: '이력서와 스펙 관리' },
 ]
 export default function MyPage({ onOpenMeetup, onOpenPost, avatarUrl, onWithdraw }) {
-  const [selectedMenu, setSelectedMenu] = useState('activity')
+  const [menu, setMenu] = useState('activity')
+  const [params, setParams] = useSearchParams()
+  const selectedMenu = params.get('tab') === 'restaurant-scraps' ? 'restaurant-scraps' : menu
+
+  function selectMenu(id) {
+    if (id === selectedMenu) return
+    const next = new URLSearchParams(params)
+    if (id === 'restaurant-scraps') next.set('tab', id)
+    else {
+      setMenu(id)
+      next.delete('tab')
+    }
+    if (next.toString() !== params.toString()) setParams(next)
+  }
 
   return (
     <main className="mypage mypage-dashboard mypage-dashboard-v3 pm-mypage pm-mypage--refined">
@@ -40,7 +56,7 @@ export default function MyPage({ onOpenMeetup, onOpenPost, avatarUrl, onWithdraw
                   type="button"
                   className={`mypage-nav-item ${selectedMenu === item.id ? 'active' : ''}`}
                   aria-current={selectedMenu === item.id ? 'page' : undefined}
-                  onClick={() => setSelectedMenu(item.id)}
+                  onClick={() => selectMenu(item.id)}
                 >
                   <span className="mypage-nav-copy"><strong>{item.label}</strong><small>{item.description}</small></span>
                   <span className="pm-mypage-nav-arrow" aria-hidden="true">›</span>
@@ -57,6 +73,7 @@ export default function MyPage({ onOpenMeetup, onOpenPost, avatarUrl, onWithdraw
         </aside>
 
         <div className="pm-mypage-main">
+          {selectedMenu === 'restaurant-scraps' && <RestaurantScraps />}
           {selectedMenu === 'activity' && (
             <>
               <section className="pm-mypage-content-card pm-mypage-overview-card" aria-label="나의 활동 통계">
@@ -80,6 +97,11 @@ export default function MyPage({ onOpenMeetup, onOpenPost, avatarUrl, onWithdraw
                 </section>
                 <section className="pm-mypage-level-section pm-mypage-level-skills" aria-label="스킬별 레벨">
                   <SkillLevels />
+                  <div className="pq-mypage-links">
+                    <Link to="/growth?tab=saved">저장 문제 보기 ›</Link>
+                    <Link to="/growth?tab=wrong">오답노트 ›</Link>
+                    <Link to="/growth?tab=stats">학습 통계 ›</Link>
+                  </div>
                 </section>
                 <section className="pm-mypage-level-section pm-mypage-level-history" aria-label="XP 획득 및 회수 내역">
                   <MyPageXPLog />

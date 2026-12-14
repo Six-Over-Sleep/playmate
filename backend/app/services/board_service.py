@@ -18,6 +18,7 @@ from app.core.db_connect import CommitOutcomeUnknownError, db_cursor
 from app.core.uploads import MAX_POST_IMAGES, remove_saved_images, store_validated_images
 # repository : 게시판·게시글·댓글에 대한 실제 SQL 실행을 담당함.
 from backend.app.repositories import board_repository as repository
+from backend.app.repositories import notification_repository as web_notifications
 import logging
 from backend.app.services.xp_service import (
     grant_xp,
@@ -445,7 +446,9 @@ def list_posts(
                                      limit=limit, offset=offset, sort=sort, summary=summary)
 
 
-def list_featured_posts(kind: str, q: str | None, member_id: int, *, limit: int | None = None) -> list[dict[str, Any]]:
+def list_featured_posts(
+    kind: str, q: str | None, member_id: int, *, limit: int | None = None, period: str | None = None,
+) -> list[dict[str, Any]]:
     """좋아요 집계 기반 읽기 전용 인기 목록."""
     if kind not in {"hall-of-fame", "hot"}:
         raise HTTPException(status_code=404, detail="인기 게시판을 찾을 수 없습니다.")
@@ -465,6 +468,7 @@ def list_featured_posts(kind: str, q: str | None, member_id: int, *, limit: int 
         return repository.list_featured_posts(
             cursor, kind, (q or "").strip(), member_id,
             allowed_board_ids=allowed_ids,
+            period=period,
             **({"limit": limit} if limit is not None else {}),
         )
 
@@ -676,6 +680,7 @@ def like_post(
                 post_id,
                 member_id,
             )
+            web_notifications.create_post_like_notification(cursor, post_id, member_id)
 
         # 4. 현재 좋아요 상태 반환
         return repository.get_post_like(
@@ -687,7 +692,8 @@ def unlike_post(board_id: int, post_id: int, member_id: int) -> dict[str, Any]:
     with db_cursor(commit=True) as cursor:
         _require_board_reader(cursor, board_id, member_id)
         _require_post(cursor, board_id, post_id)
-        repository.unlike_post(cursor, post_id, member_id)
+        if repository.unlike_post(cursor, post_id, member_id):
+            web_notifications.delete_post_like_notification(cursor, post_id, member_id)
         return repository.get_post_like(cursor, post_id, member_id)
 
 
@@ -705,12 +711,13 @@ def _require_likeable_comment(cursor, comment_id: int, member_id: int) -> dict[s
 
 
 def like_comment(comment_id: int, member_id: int) -> dict[str, Any]:
-    """게시판 댓글 좋아요. 본인 댓글은 403, 중복 요청은 현재 상태를 반환한다. XP·알림은 없다."""
+    """게시판 댓글 좋아요. 본인 댓글은 403, 신규 좋아요만 웹 알림 생성. XP는 없다."""
     with db_cursor(commit=True) as cursor:
         comment = _require_likeable_comment(cursor, comment_id, member_id)
         if comment["author_member_id"] == member_id:
             raise HTTPException(status_code=403, detail=OWN_COMMENT_LIKE_MESSAGE)
-        repository.like_comment(cursor, comment_id, member_id)
+        if repository.like_comment(cursor, comment_id, member_id):
+            web_notifications.create_comment_like_notification(cursor, comment_id, member_id)
         return repository.get_comment_like(cursor, comment_id, member_id)
 
 
@@ -718,7 +725,8 @@ def unlike_comment(comment_id: int, member_id: int) -> dict[str, Any]:
     """게시판 댓글 좋아요 취소. 누른 적이 없어도 성공한다."""
     with db_cursor(commit=True) as cursor:
         _require_likeable_comment(cursor, comment_id, member_id)
-        repository.unlike_comment(cursor, comment_id, member_id)
+        if repository.unlike_comment(cursor, comment_id, member_id):
+            web_notifications.delete_comment_like_notification(cursor, comment_id, member_id)
         return repository.get_comment_like(cursor, comment_id, member_id)
 
 
@@ -838,6 +846,8 @@ def create_comment(
             reply_to_comment_id,
         )
 
+        # Web notification participates in the comment transaction.
+        web_notifications.create_comment_notification(cursor, comment_id, member_id)
         comment = _comment_detail(
             cursor, comment_id, member_id
         )

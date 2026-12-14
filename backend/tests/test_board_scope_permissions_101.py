@@ -103,7 +103,7 @@ def test_featured_applies_allowed_boards_before_sql_limit(monkeypatch):
     monkeypatch.setattr(service, "_verified_enrollments", lambda *_: VERIFIED)
     captured = {}
 
-    def fake_featured(_cursor, kind, search, member_id, *, allowed_board_ids):
+    def fake_featured(_cursor, kind, search, member_id, *, allowed_board_ids, period=None):
         captured.update(kind=kind, search=search, member_id=member_id, allowed=allowed_board_ids)
         return []
 

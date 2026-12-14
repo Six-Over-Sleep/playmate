@@ -142,11 +142,13 @@ STATE = {"comment_id": 5, "like_count": 1, "liked_by_me": True}
 
 
 def test_like_comment_saves_and_returns_state(database):
-    cursor, connection = database([TARGET, None, STATE])
+    cursor, connection = database([TARGET, None, None, STATE])
     assert service.like_comment(5, 1) == STATE
     lookup, params = cursor.queries[0]
     assert "p.post_type = 'BOARD'" in lookup and "FOR SHARE OF c" in lookup and params == (5,)
     assert "INSERT INTO comment_likes" in cursor.queries[1][0] and cursor.queries[1][1] == (5, 1)
+    assert "INSERT INTO public.user_notifications" in cursor.queries[2][0]
+    assert cursor.queries[2][1] == {"target_id": 5, "actor_id": 1}
     connection.commit.assert_called_once()
 
 
@@ -173,14 +175,16 @@ def test_non_board_or_deleted_comment_is_404(database, method):
 
 def test_unlike_own_comment_is_allowed(database):
     """예전에 눌러 둔 좋아요는 본인 댓글이어도 취소할 수 있다."""
-    cursor, _ = database([dict(TARGET, author_member_id=1), None, dict(STATE, like_count=0, liked_by_me=False)])
+    cursor, _ = database([dict(TARGET, author_member_id=1), None, None, dict(STATE, like_count=0, liked_by_me=False)])
     assert service.unlike_comment(5, 1)["liked_by_me"] is False
     assert "DELETE FROM comment_likes" in cursor.queries[1][0]
+    assert "DELETE FROM public.user_notifications" in cursor.queries[2][0]
+    assert cursor.queries[2][1]["event_key"] == "board:comment-like:5:1"
 
 
 def test_board_reader_permission_is_checked(database, monkeypatch):
     calls = []
     monkeypatch.setattr(service, "_require_board_reader", lambda _c, board_id, member_id: calls.append((board_id, member_id)))
-    database([TARGET, None, STATE])
+    database([TARGET, None, None, STATE])
     service.like_comment(5, 1)
     assert calls == [(1, 1)]

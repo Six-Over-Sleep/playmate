@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { checkMyAttendance, getMyAttendance } from '../../services/mypageApi'
 import { onMyAttendanceUpdated } from '../../utils/attendanceEvents'
+import useUnreadMessageCount from '../../hooks/useUnreadMessageCount'
+import { unreadBadgeLabel } from '../../utils/messages'
 import playmateLogo from '../../assets/playmate-logo.png'
 import NotificationPanel from './NotificationPanel.jsx'
 
@@ -9,11 +11,13 @@ export default function Header({
   activeSection,
   onNavigate,
   nickname,
-  memberId,
   avatarUrl,
   onLogout,
   isAdmin = false,
+  memberId = null,
 }) {
+  const unread = useUnreadMessageCount(memberId)
+  const unreadLabel = unreadBadgeLabel(unread.count, unread.capped)
   const [profileOpen, setProfileOpen] = useState(false)
   const [attendance, setAttendance] = useState(null)
   const [attendanceLoading, setAttendanceLoading] = useState(false)
@@ -113,12 +117,14 @@ export default function Header({
             { section: 'board', label: '게시판' },
             { section: 'meetup', label: '모임' },
             { section: 'career', label: '취업' },
+            { section: 'restaurants', label: '맛집' },
             { section: 'growth', label: '성장' },
           ].map(({ section, label }) => (
             <button
               key={section}
               type="button"
               className={activeSection === section ? 'active' : ''}
+              aria-current={activeSection === section ? 'page' : undefined}
               onClick={() => go(section)}
             >
               {label}
@@ -133,6 +139,20 @@ export default function Header({
         )}
 
         <div className="profile-container">
+          <button
+            type="button"
+            className={`header-message-button${activeSection === 'messages' ? ' active' : ''}`}
+            aria-label={unreadLabel ? `쪽지함, 읽지 않은 쪽지 ${unreadLabel}개` : '쪽지함'}
+            title="쪽지함"
+            onClick={() => go('messages')}
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="m3 7 9 6 9-6" />
+            </svg>
+            {unreadLabel && <span className="header-message-badge" aria-hidden="true">{unreadLabel}</span>}
+          </button>
           <NotificationPanel key={memberId ?? 'guest'} memberId={memberId} profileOpen={profileOpen} onOpening={() => setProfileOpen(false)} />
           <button
             type="button"

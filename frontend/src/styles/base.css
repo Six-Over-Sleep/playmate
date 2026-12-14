@@ -8,7 +8,7 @@
   --pm-blue: #4c8acc;
   --pm-blue-strong: #3478c7;
   --pm-blue-pale: #e9f3ff;
-  /* 게시글 작성자가 단 익명 댓글("익명(글쓴이)") 이름 색 */
+  /* 게시글 작성자가 단 익명 댓글("글쓴이") 이름 색 */
   --pm-comment-op-color: #14A39A;
   --pm-border: #dbe9fa;
   --pm-surface: #fff;
@@ -491,7 +491,7 @@ html, body, body * {
   outline-offset: 3px;
 }
 
-/* "익명(글쓴이)" 댓글 작성자 이름만 민트색으로 강조한다. 크기·굵기는 기존 스타일을 그대로 쓴다. */
+/* "글쓴이" 댓글 작성자 이름만 민트색으로 강조한다. 크기·굵기는 기존 스타일을 그대로 쓴다. */
 .comment-content strong.comment-author-op,
 .career-comment-head strong.comment-author-op,
 .career-page .career-comment-head strong.comment-author-op {

@@ -1,0 +1,1200 @@
+/* 익명 쪽지(#213): 작성자 메뉴·작성 모달·쪽지함·헤더 Badge. 기존 .modal/.button 규칙을 그대로 사용한다. */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- 헤더 쪽지함 버튼 ---------- */
+.app-header .header-message-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #7f9cbd;
+  cursor: pointer;
+  flex: none;
+}
+
+.app-header .header-message-button:hover,
+.app-header .header-message-button.active {
+  background: var(--pm-blue-pale, #e9f3ff);
+  color: var(--pm-blue-strong, #3478c7);
+}
+
+.app-header .header-message-button:focus-visible {
+  outline: 2px solid var(--pm-blue, #4c8acc);
+  outline-offset: 2px;
+}
+
+.app-header .header-message-button svg {
+  display: block;
+}
+
+.header-message-badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+@media (max-width: 580px) {
+  .app-header .header-message-button {
+    width: 30px;
+    height: 34px;
+    margin-right: 2px;
+  }
+
+  /* 쪽지함 버튼이 들어갈 자리만큼 주 메뉴 간격을 줄여 4개 메뉴가 한 줄에 모두 보이게 한다. */
+  .app-header--with-nav .app-nav {
+    gap: 0;
+  }
+
+  .app-header--with-nav .app-nav button {
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+}
+
+@media (max-width: 420px) {
+  /* 동작이 없는 장식용 종 아이콘(aria-hidden)은 좁은 화면에서 숨겨 주 메뉴 자리를 확보한다. */
+  .app-header--with-nav .header-notification-icon {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .app-header--with-nav .app-nav button {
+    padding-left: 3px;
+    padding-right: 3px;
+  }
+}
+
+/* ---------- 게시글·댓글 작성자 영역의 '쪽지'·'신고' 버튼 ---------- */
+/* 작성자·작성 시간 줄 오른쪽에 붙는 작은 텍스트 버튼. 보이는 크기는 작게, 클릭 영역은 32px 이상 확보한다. */
+.detail-meta-row,
+.comment-content > .comment-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.detail-meta-row {
+  flex-wrap: wrap;
+}
+
+.detail-meta-row > p {
+  min-width: 0;
+}
+
+.comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.author-actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.author-actions .author-action {
+  min-width: 36px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pm-muted, #7e93aa);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.author-actions .author-action:hover:not(:disabled) {
+  background: var(--pm-blue-pale, #e9f3ff);
+  color: var(--pm-blue-strong, #3478c7);
+}
+
+.author-actions .author-action:focus-visible {
+  outline: 2px solid var(--pm-blue, #4c8acc);
+  outline-offset: 1px;
+}
+
+.author-actions .author-action:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* 텍스트 사이 얇은 구분점 */
+.author-actions .author-action + .author-action {
+  position: relative;
+}
+
+.author-actions .author-action + .author-action::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -1px;
+  width: 1px;
+  height: 10px;
+  background: #d6e0ec;
+  transform: translateY(-50%);
+}
+
+/* ---------- 쪽지 작성 모달 ---------- */
+.modal.message-compose-modal {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.message-compose-recipient {
+  margin: 4px 0 12px;
+  color: var(--pm-muted, #71849c);
+}
+
+.message-compose-recipient strong {
+  margin-left: 6px;
+  color: var(--pm-ink, #172231);
+}
+
+.message-compose-modal textarea {
+  width: 100%;
+  min-height: 140px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.message-compose-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  color: var(--pm-muted, #71849c);
+  font-size: 12px;
+}
+
+.message-compose-meta span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.message-compose-meta .is-over,
+.message-compose-error {
+  color: #d23b3b;
+}
+
+.message-compose-error {
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+
+.messages-status,
+.messages-empty {
+  margin: 0;
+  padding: 36px 8px;
+  color: var(--pm-muted, #71849c);
+  text-align: center;
+}
+
+.messages-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff1f1;
+  color: #c43a3a;
+}
+
+.messages-more {
+  display: block;
+  margin: 14px auto 0;
+}
+
+/* ---------- 신고 모달 ---------- */
+.modal.report-modal,
+.modal.block-confirm-modal {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.report-modal-guide,
+.block-confirm-body {
+  margin: 4px 0 14px;
+  color: var(--pm-muted, #71849c);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.report-reasons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+
+.report-reasons legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--pm-ink, #172231);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.report-required {
+  color: #d23b3b;
+  font-weight: 600;
+}
+
+/* 공통 .modal label/input(grid·회색 배경·100% 폭) 규칙을 신고 모달에서만 되돌린다. */
+.modal.report-modal form {
+  gap: 0;
+}
+
+.modal.report-modal .report-reasons label {
+  display: flex;
+  grid-template-columns: none;
+  justify-content: flex-start;
+  background: none;
+  text-align: left;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--pm-border, #dbe9fa);
+  border-radius: 10px;
+  color: #34465c;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.report-reasons label.is-selected {
+  border-color: var(--pm-blue, #4c8acc);
+  background: var(--pm-blue-pale, #e9f3ff);
+  color: var(--pm-blue-strong, #3478c7);
+  font-weight: 700;
+}
+
+.modal.report-modal .report-reasons label.is-selected {
+  background: var(--pm-blue-pale, #e9f3ff);
+}
+
+.modal.report-modal .report-reasons input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  accent-color: var(--pm-blue, #4c8acc);
+}
+
+.modal.report-modal .report-detail-label {
+  display: block;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  margin-bottom: 6px;
+  color: var(--pm-ink, #172231);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.report-modal textarea {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.report-detail-count {
+  margin: 4px 0 6px;
+  color: var(--pm-muted, #71849c);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.button.danger-solid {
+  border: 0;
+  background: #d9474c;
+  color: #fff;
+}
+
+.button.danger-solid:hover:not(:disabled) {
+  background: #c03a3f;
+}
+
+@media (max-width: 580px) {
+  .report-reasons {
+    grid-template-columns: 1fr;
+  }
+
+  .message-compose-meta {
+    flex-direction: column;
+  }
+}
+
+.message-compose-sent p {
+  margin: 8px 0 4px;
+  line-height: 1.6;
+}
+
+/* ---------- 쪽지 대화(채팅형) ---------- */
+/* 높이: 헤더 아래 남은 화면(--messages-offset은 실제 헤더 높이, --messages-viewport-h는 키보드 반영 높이) */
+.messages-page {
+  --chat-mine: var(--pm-blue-strong, #3478c7);
+  --chat-bg: var(--pm-subpage-background, #f7f9fc);
+  width: min(var(--pm-content-max, 1200px), calc(100% - 2 * var(--pm-page-gutter, 24px)));
+  height: calc(var(--messages-viewport-h, 100dvh) - var(--messages-offset, 74px) - 40px);
+  min-height: 520px;
+  margin: 20px auto;
+  color: var(--pm-ink, #172231);
+}
+
+.messages-shell {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--pm-border, #dbe9fa);
+  border-radius: 18px;
+  background: var(--pm-surface, #fff);
+  box-shadow: var(--pm-shadow, none);
+}
+
+.messages-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--pm-border, #dbe9fa);
+}
+
+.messages-sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 18px 6px;
+}
+
+.messages-sidebar-head h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.messages-blocks-link {
+  padding: 6px 10px;
+  border: 1px solid var(--pm-border, #dbe9fa);
+  border-radius: 999px;
+  background: var(--pm-surface, #fff);
+  color: var(--pm-muted, #71849c);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.messages-blocks-link:hover,
+.messages-blocks-link.active {
+  border-color: var(--pm-blue, #4c8acc);
+  color: var(--pm-blue-strong, #3478c7);
+}
+
+.messages-sidebar-note {
+  margin: 0;
+  padding: 0 18px 10px;
+  color: var(--pm-muted, #71849c);
+  font-size: 12px;
+}
+
+.conversation-list-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 8px 12px;
+}
+
+.conversation-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conversation-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.conversation-row:hover,
+.conversation-row:focus-visible {
+  background: var(--chat-bg);
+}
+
+.conversation-row:focus-visible {
+  outline: 2px solid var(--pm-blue, #4c8acc);
+  outline-offset: -2px;
+}
+
+.conversation-row.is-active {
+  background: var(--pm-blue-pale, #e9f3ff);
+}
+
+.conversation-body {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.conversation-top,
+.conversation-bottom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.conversation-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pm-ink, #172231);
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-kind {
+  margin-right: 6px;
+  color: var(--pm-muted, #71849c);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.conversation-top time {
+  flex: none;
+  color: var(--pm-muted, #71849c);
+  font-size: 12px;
+}
+
+.conversation-preview {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pm-muted, #71849c);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-row.is-unread .conversation-title {
+  font-weight: 800;
+}
+
+.conversation-row.is-unread .conversation-preview {
+  color: var(--pm-ink, #172231);
+  font-weight: 600;
+}
+
+.conversation-unread {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.conversation-skeleton {
+  display: grid;
+  gap: 10px;
+  padding: 12px 18px;
+}
+
+.conversation-skeleton span {
+  height: 58px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #eef3f9 0%, #f7fafd 50%, #eef3f9 100%);
+  background-size: 200% 100%;
+  animation: conversation-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes conversation-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conversation-skeleton span { animation: none; }
+}
+
+.anon-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #dfe8f3;
+  color: #8aa0b8;
+}
+
+.anon-avatar svg {
+  width: 62%;
+  height: 62%;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 0;
+}
+
+.anon-avatar svg path {
+  fill: currentColor;
+}
+
+.anon-avatar-sm {
+  width: 34px;
+  height: 34px;
+}
+
+.messages-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--chat-bg);
+}
+
+.messages-placeholder {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  color: var(--pm-muted, #71849c);
+}
+
+.chat-room,
+.block-manager {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.chat-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 8px 12px 8px 16px;
+  border-bottom: 1px solid var(--pm-border, #dbe9fa);
+  background: var(--pm-surface, #fff);
+}
+
+.chat-header-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-title {
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-subtitle {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--pm-muted, #71849c);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-icon-button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--pm-ink, #172231);
+  cursor: pointer;
+}
+
+.chat-icon-button:hover {
+  background: var(--chat-bg);
+}
+
+.chat-icon-button:focus-visible,
+.chat-send-button:focus-visible,
+.chat-report-button:focus-visible,
+.chat-menu-list button:focus-visible {
+  outline: 2px solid var(--pm-blue, #4c8acc);
+  outline-offset: 1px;
+}
+
+.chat-icon-button svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.chat-back svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* PC 2단 화면에서는 목록이 옆에 있으므로 뒤로가기를 숨긴다. */
+.chat-back {
+  display: none;
+}
+
+.chat-menu {
+  position: relative;
+}
+
+.chat-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  min-width: 180px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--pm-border, #dbe9fa);
+  border-radius: 12px;
+  background: var(--pm-surface, #fff);
+  box-shadow: 0 12px 28px rgba(23, 34, 49, .14);
+  list-style: none;
+}
+
+.chat-menu-list button {
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pm-ink, #172231);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-menu-list button:hover {
+  background: var(--chat-bg);
+}
+
+.chat-menu-list button.is-danger {
+  color: #c43a3a;
+}
+
+.chat-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px 16px;
+}
+
+.chat-load-error {
+  padding: 40px 8px;
+  color: var(--pm-muted, #71849c);
+  text-align: center;
+}
+
+.chat-older {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0 8px;
+}
+
+.chat-older-button {
+  padding: 6px 12px;
+  border: 1px solid var(--pm-border, #dbe9fa);
+  border-radius: 999px;
+  background: var(--pm-surface, #fff);
+  color: var(--pm-muted, #71849c);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.chat-older-error {
+  color: #c43a3a;
+  font-size: 12px;
+}
+
+.chat-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-date {
+  display: flex;
+  justify-content: center;
+  margin: 14px 0 10px;
+}
+
+.chat-date span {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(113, 132, 156, .12);
+  color: var(--pm-muted, #71849c);
+  font-size: 12px;
+}
+
+.chat-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 3px;
+}
+
+.chat-row.group-start {
+  margin-top: 12px;
+}
+
+.chat-row.is-mine {
+  justify-content: flex-end;
+}
+
+.chat-avatar-slot {
+  flex: none;
+  width: 34px;
+}
+
+.chat-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: min(72%, 560px);
+}
+
+.chat-row.is-mine .chat-content {
+  align-items: flex-end;
+}
+
+.chat-sender {
+  margin: 0 0 4px 2px;
+  color: var(--pm-muted, #71849c);
+  font-size: 12px;
+}
+
+.chat-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.chat-bubble {
+  min-width: 0;
+  margin: 0;
+  padding: 9px 13px;
+  border-radius: 18px;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.chat-row.is-theirs .chat-bubble {
+  border: 1px solid var(--pm-border, #dbe9fa);
+  background: var(--pm-surface, #fff);
+  color: var(--pm-ink, #172231);
+}
+
+.chat-row.is-theirs.group-start .chat-bubble {
+  border-top-left-radius: 6px;
+}
+
+.chat-row.is-mine .chat-bubble {
+  background: var(--chat-mine);
+  color: #fff;
+}
+
+.chat-row.is-mine.group-start .chat-bubble {
+  border-top-right-radius: 6px;
+}
+
+.chat-time {
+  flex: none;
+  padding-bottom: 2px;
+  color: var(--pm-muted, #71849c);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.chat-report-button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-bottom: -2px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--pm-muted, #71849c);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity .15s;
+}
+
+.chat-report-button svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.chat-row:hover .chat-report-button,
+.chat-report-button:focus-visible {
+  opacity: 1;
+}
+
+.chat-report-button:hover {
+  background: rgba(113, 132, 156, .14);
+}
+
+/* 터치 기기는 마우스 올림이 없으므로 항상 보이게(옅게) 둔다. 길게 누르기로도 신고할 수 있다. */
+@media (hover: none) {
+  .chat-report-button {
+    opacity: .55;
+  }
+}
+
+.chat-new-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 84px;
+  z-index: 5;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pm-ink, #172231);
+  color: #fff;
+  font-size: 13px;
+  box-shadow: 0 8px 20px rgba(23, 34, 49, .2);
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+.chat-composer {
+  flex: none;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--pm-border, #dbe9fa);
+  background: var(--pm-surface, #fff);
+}
+
+.chat-composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.chat-composer textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 132px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--pm-border, #dbe9fa);
+  border-radius: 20px;
+  background: var(--chat-bg);
+  color: var(--pm-ink, #172231);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+  resize: none;
+  box-sizing: border-box;
+}
+
+.chat-composer textarea:focus {
+  border-color: var(--pm-blue, #4c8acc);
+  outline: none;
+  background: var(--pm-surface, #fff);
+}
+
+.chat-send-button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--chat-mine);
+  color: #fff;
+  cursor: pointer;
+}
+
+.chat-send-button:disabled {
+  background: #c7d5e6;
+  cursor: default;
+}
+
+.chat-send-button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chat-send-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, .45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: chat-spin .8s linear infinite;
+}
+
+@keyframes chat-spin {
+  to { transform: rotate(360deg); }
+}
+
+.chat-composer-error {
+  margin: 0 4px 8px;
+  color: #c43a3a;
+  font-size: 13px;
+}
+
+.chat-composer-count {
+  margin: 4px 8px 0 0;
+  color: var(--pm-muted, #71849c);
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-composer-count.is-full {
+  color: #c43a3a;
+}
+
+.chat-blocked {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--pm-border, #dbe9fa);
+  background: var(--pm-surface, #fff);
+  color: var(--pm-muted, #71849c);
+  font-size: 14px;
+}
+
+.chat-blocked p {
+  flex: 1;
+  min-width: 200px;
+  margin: 0;
+}
+
+.block-manager-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px;
+}
+
+.block-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.block-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--pm-border, #dbe9fa);
+  border-radius: 14px;
+  background: var(--pm-surface, #fff);
+}
+
+.block-row-info {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.block-row-info strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.block-row-info span {
+  color: var(--pm-muted, #71849c);
+  font-size: 12px;
+}
+
+.block-row-action {
+  flex: none;
+  min-height: 36px;
+}
+
+/* ---------- 모바일: 목록 → 대화방 전체 화면 ---------- */
+@media (max-width: 768px) {
+  .messages-page {
+    width: 100%;
+    height: calc(var(--messages-viewport-h, 100dvh) - var(--messages-offset, 64px));
+    min-height: 0;
+    margin: 0;
+  }
+
+  .messages-shell {
+    grid-template-columns: minmax(0, 1fr);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .messages-sidebar {
+    border-right: 0;
+  }
+
+  .messages-view-list .messages-main,
+  .messages-view-room .messages-sidebar,
+  .messages-view-blocks .messages-sidebar {
+    display: none;
+  }
+
+  .chat-back {
+    display: inline-grid;
+  }
+
+  .chat-header {
+    padding-left: 4px;
+  }
+
+  .chat-scroll {
+    padding: 10px 10px 14px;
+  }
+
+  .chat-content {
+    max-width: 78%;
+  }
+
+  .block-row {
+    flex-wrap: wrap;
+  }
+
+  .block-row-action {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 360px) {
+  .conversation-row {
+    gap: 10px;
+    padding: 10px 6px;
+  }
+
+  .anon-avatar {
+    width: 38px;
+    height: 38px;
+  }
+
+  .anon-avatar-sm {
+    width: 30px;
+    height: 30px;
+  }
+
+  .chat-avatar-slot {
+    width: 30px;
+  }
+
+  .chat-bubble {
+    font-size: 14px;
+  }
+}

@@ -35,12 +35,16 @@ erDiagram
     members ||--o{ user_notifications : receives
     dm_messages |o--o{ user_notifications : references
     achievement_definitions |o--o{ user_notifications : references
-    game_badges |o--o{ user_notifications : references
+    posts |o--o{ user_notifications : targets
+    comments |o--o{ user_notifications : targets
+    members |o--o{ user_notifications : acts
 ```
 
 참고: `dm_conversations.member_low_id`와 `member_high_id`가 각각 `members`를 참조하는 **두 개의 FK**입니다. 실물 ERD에서는 두 관계를 구분해야 합니다.
 
 기존 `notifications`는 Discord Bot 발송 큐이며 `user_notifications`와 별개입니다. 회원 신고 테이블은 신규 도입하지 않았습니다(기존 `post_reports` 유지).
+
+웹 알림 관계는 059 이후 game_badge_id 제거를 반영했습니다. 상세: [웹 알림 DB 계약](../../docs/WEB_NOTIFICATION_DB_DESIGN.md).
 
 ## 3. GameZone (2차 개발 예정)
 

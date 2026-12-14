@@ -43,9 +43,9 @@ export const boardApi = {
 
   /** 좋아요 기준으로 자동 선정된 읽기 전용 게시글 목록 */
   featuredPosts(kind, query = '', options = {}) {
-    const { limit, ...requestOptions } = options
+    const { limit, period, ...requestOptions } = options
     return request(
-      `/boards/featured/${kind}/posts?q=${encodeURIComponent(query)}${limit == null ? '' : `&limit=${limit}`}`,
+      `/boards/featured/${kind}/posts?q=${encodeURIComponent(query)}${limit == null ? '' : `&limit=${limit}`}${period ? `&period=${encodeURIComponent(period)}` : ''}`,
       requestOptions,
     )
   },

@@ -41,11 +41,11 @@ INSERT INTO public.members (member_id, discord_id, nickname, profile_image_url, 
     (4, '1004', '떠난회원', '/uploads/avatars/4.png', 'WITHDRAWN');
 """
 SUMMARY_KEYS = {
-    "restaurant_id", "name", "category_code", "category_name", "road_address", "distance_m", "walk_minutes",
+    "restaurant_id", "name", "category_code", "category_name", "road_address", "latitude", "longitude", "distance_m", "walk_minutes",
     "price_range", "recommended_menu", "rating_avg", "review_count", "business_status", "kakao_place_url",
     "map_search_url", "scrapped_by_me",
 }
-DETAIL_KEYS = SUMMARY_KEYS | {"business_hours", "latitude", "longitude", "source_collected_at", "my_review"}
+DETAIL_KEYS = SUMMARY_KEYS | {"business_hours", "source_collected_at", "my_review"}
 REVIEW_KEYS = {"review_id", "rating", "content", "author_id", "author_name", "author_avatar_url", "is_owner",
                "created_at", "updated_at"}
 NOT_FOUND = {"detail": "음식점을 찾을 수 없습니다."}
@@ -176,6 +176,7 @@ def test_list_shows_only_public_restaurants(api):
     assert item["kakao_place_url"] is None
     assert unquote(urlsplit(item["map_search_url"]).path) == "/link/search/공개 가까움 가상동"
     assert item["scrapped_by_me"] is False
+    assert (item["latitude"], item["longitude"]) == (37.48, 126.88)
 
 
 def test_empty_db_returns_empty_list(api):

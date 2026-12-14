@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import {
   RestaurantCategoryIcon, RestaurantDataNotice, RestaurantMeta, RestaurantPagination, RestaurantRating, RestaurantScrapButton, RestaurantStatus,
 } from '../../components/restaurant/RestaurantUI'
+import RestaurantMap from '../../components/restaurant/RestaurantMap'
 import { useRestaurantQuery } from '../../components/restaurant/RestaurantSession'
 import { restaurantApi } from '../../services/restaurantApi'
 
@@ -63,48 +64,61 @@ export default function RestaurantList() {
     setParams(next, { replace: true })
   }, [page, params, setParams, total])
 
-  return <main className="restaurant-page">
+  return <main className="restaurant-page restaurant-explore-page">
     <header className="restaurant-page-header">
-      <h1>교육장 주변 맛집</h1>
-      <p>교육장 근처 음식점과 카페를 수강생 후기와 함께 둘러보세요.</p>
+      <h1>맛집</h1>
+      <p>교육장 근처 음식점을 지도에서 찾아보세요.</p>
     </header>
-    <section className="restaurant-filters" aria-label="맛집 검색 및 필터">
-      <SearchForm key={query} query={query} onSearch={(q) => changeFilters({ q })} />
-      <label className="restaurant-sort">
-        <span>정렬</span>
-        <select value={sort} onChange={(event) => changeFilters({ sort: event.target.value })}>
-          {Object.entries(SORTS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </label>
-      <div className="restaurant-categories" role="group" aria-label="음식 종류">
-        <button type="button" aria-pressed={!category} onClick={() => changeFilters({ category: '' })}>
-          <RestaurantCategoryIcon code="ALL" />전체
-        </button>
-        {categories.data?.items.map((item) => <button
-          key={item.category_code}
-          type="button"
-          aria-pressed={category === item.category_code}
-          onClick={() => changeFilters({ category: item.category_code })}
-        ><RestaurantCategoryIcon code={item.category_code} />{item.category_name}</button>)}
-      </div>
-      {categories.error && <RestaurantStatus error={categories.error} onRetry={categories.reload} />}
-    </section>
 
-    {!list.data || list.error ? <RestaurantStatus {...list} onRetry={list.reload} /> : <>
-      <p className="restaurant-result-count" role="status">가게 {total.toLocaleString('ko-KR')}곳</p>
-      {list.data.items.length ? <ul className="restaurant-grid">
-        {list.data.items.map((restaurant) => <li className="restaurant-card" key={restaurant.restaurant_id}>
-          <Link to={`/restaurants/${restaurant.restaurant_id}`} state={{ backTo: listPath }} className="restaurant-card-link">
-            <RestaurantMeta restaurant={restaurant} />
-            <h2>{restaurant.name}</h2>
-            <RestaurantRating restaurant={restaurant} />
-            {restaurant.road_address && <p className="restaurant-card-address" title={restaurant.road_address}>{restaurant.road_address}</p>}
-          </Link>
-          <RestaurantScrapButton restaurant={restaurant} fetchedAt={list.fetchedAt} />
-        </li>)}
-      </ul> : <RestaurantStatus>{query || category ? '조건에 맞는 가게가 없어요.' : '등록된 가게가 아직 없어요.'}</RestaurantStatus>}
-      <RestaurantPagination page={page} total={total} pageSize={PAGE_SIZE} onChange={(next) => changeFilters({ page: next })} label="맛집 목록 페이지" />
-    </>}
+    <div className="restaurant-explore-layout">
+      <section className="restaurant-panel restaurant-browse-map" aria-label="교육장 주변 맛집 지도">
+        <RestaurantMap restaurants={list.error ? undefined : list.data?.items} backTo={listPath} />
+      </section>
+
+      <aside className="restaurant-panel restaurant-explore-sidebar" aria-labelledby="restaurant-explore-title">
+        <div className="restaurant-explore-heading">
+          <h2 id="restaurant-explore-title">가게 찾기</h2>
+          {list.data && !list.error && <span role="status">{total.toLocaleString('ko-KR')}곳</span>}
+        </div>
+        <div className="restaurant-explore-filters" role="group" aria-label="맛집 검색 및 필터">
+          <SearchForm key={query} query={query} onSearch={(q) => changeFilters({ q })} />
+          <div className="restaurant-categories" role="group" aria-label="음식 종류">
+            <button type="button" aria-pressed={!category} onClick={() => changeFilters({ category: '' })}>
+              <RestaurantCategoryIcon code="ALL" />전체
+            </button>
+            {categories.data?.items.map((item) => <button
+              key={item.category_code}
+              type="button"
+              aria-pressed={category === item.category_code}
+              onClick={() => changeFilters({ category: item.category_code })}
+            ><RestaurantCategoryIcon code={item.category_code} />{item.category_name}</button>)}
+          </div>
+          {categories.error && <RestaurantStatus error={categories.error} onRetry={categories.reload} />}
+          <label className="restaurant-sort restaurant-explore-sort">
+            <span>정렬</span>
+            <select value={sort} onChange={(event) => changeFilters({ sort: event.target.value })}>
+              {Object.entries(SORTS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+        </div>
+
+        {!list.data || list.error ? <RestaurantStatus {...list} onRetry={list.reload} /> : <>
+          {list.data.items.length ? <ul className="restaurant-explore-results" aria-label="맛집 검색 결과">
+            {list.data.items.map((restaurant) => <li key={restaurant.restaurant_id}>
+              <Link to={`/restaurants/${restaurant.restaurant_id}`} state={{ backTo: listPath }} className="restaurant-card-link">
+                <h3>{restaurant.name}</h3>
+                <RestaurantMeta restaurant={restaurant} />
+                <RestaurantRating restaurant={restaurant} />
+                {restaurant.road_address && <p>{restaurant.road_address}</p>}
+              </Link>
+              <RestaurantScrapButton restaurant={restaurant} fetchedAt={list.fetchedAt} />
+            </li>)}
+          </ul> : <RestaurantStatus>{query || category ? '조건에 맞는 가게가 없어요.' : '등록된 가게가 아직 없어요.'}</RestaurantStatus>}
+          <RestaurantPagination page={page} total={total} pageSize={PAGE_SIZE} onChange={(next) => changeFilters({ page: next })} label="맛집 목록 페이지" />
+        </>}
+      </aside>
+    </div>
+
     <RestaurantDataNotice />
   </main>
 }

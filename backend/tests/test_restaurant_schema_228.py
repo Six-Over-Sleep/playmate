@@ -178,16 +178,16 @@ def test_responses_have_no_external_rating_review_or_image_fields():
 
 def test_summary_and_detail_field_contract():
     assert list(RestaurantSummary.model_fields) == [
-        "restaurant_id", "name", "category_code", "category_name", "road_address", "distance_m", "walk_minutes",
+        "restaurant_id", "name", "category_code", "category_name", "road_address", "latitude", "longitude", "distance_m", "walk_minutes",
         "price_range", "recommended_menu", "rating_avg", "review_count", "business_status", "kakao_place_url",
         "map_search_url", "scrapped_by_me"]
     assert set(RestaurantDetail.model_fields) - set(RestaurantSummary.model_fields) == {
-        "business_hours", "latitude", "longitude", "source_collected_at", "my_review"}
+        "business_hours", "source_collected_at", "my_review"}
 
 
 def summary(**over):
     base = dict(restaurant_id=1, name="국밥집", category_code="KOREAN", category_name="한식", road_address=None,
-                distance_m=280, walk_minutes=5, price_range=None, recommended_menu=None, rating_avg=None,
+                latitude=37.48, longitude=126.88, distance_m=280, walk_minutes=5, price_range=None, recommended_menu=None, rating_avg=None,
                 review_count=0, business_status="LICENSE_ACTIVE", kakao_place_url=None,
                 map_search_url=map_search_url("국밥집", None, None),
                 scrapped_by_me=False)
@@ -206,7 +206,7 @@ def test_no_reviews_means_null_average_and_zero_count():
 
 
 def test_nullable_detail_strings_and_my_review():
-    detail = RestaurantDetail(**summary(), business_hours=None, latitude=37.48, longitude=126.88,
+    detail = RestaurantDetail(**summary(), business_hours=None,
                               source_collected_at=datetime(2026, 10, 5, 12), my_review=None)
     dumped = detail.model_dump()
     assert dumped["price_range"] is None and dumped["recommended_menu"] is None and dumped["business_hours"] is None
@@ -318,8 +318,9 @@ def test_map_search_region_keeps_display_address():
     row = {"restaurant_id": 1, "name": "가게", "category_code": "KOREAN", "category_name": "한식",
            "road_address": road, "lot_address": lot, "distance_m": 10, "walk_minutes": 1, "price_range": None,
            "recommended_menu": None, "rating_avg": None, "review_count": 0, "business_status": "LICENSE_ACTIVE",
-           "scrapped_by_me": False}
+           "latitude": 37.48, "longitude": 126.88, "scrapped_by_me": False}
     summary = _to_summary(row)
+    assert (summary["latitude"], summary["longitude"]) == (37.48, 126.88)
     assert summary["road_address"] == road
     assert summary["kakao_place_url"] is None
     assert unquote(urlsplit(summary["map_search_url"]).path) == "/link/search/가게 가산동"

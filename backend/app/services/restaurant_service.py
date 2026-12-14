@@ -57,6 +57,8 @@ def _to_summary(row: dict[str, Any]) -> dict[str, Any]:
         "category_code": row["category_code"],
         "category_name": row["category_name"],
         "road_address": row["road_address"],
+        "latitude": row["latitude"],
+        "longitude": row["longitude"],
         "distance_m": row["distance_m"],
         "walk_minutes": row["walk_minutes"],
         "price_range": row["price_range"],
@@ -132,8 +134,6 @@ def get_restaurant(restaurant_id: int, member_id: int) -> dict[str, Any]:
     return {
         **_to_summary(row),
         "business_hours": row["business_hours"],
-        "latitude": row["latitude"],
-        "longitude": row["longitude"],
         "source_collected_at": row["source_collected_at"],
         "my_review": my_review,
     }

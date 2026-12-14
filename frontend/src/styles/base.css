@@ -76,7 +76,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .home-quick-links strong { font-size: 16px; font-weight: 800; }
 .home-quick-icon { color: #283d55; font-size: 24px; }
 .home-quick-arrow { margin-left: auto; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #4c89d2; background: #e8f2ff; font-size: 23px; }
-.home-community-layout { max-width: var(--pm-content-max); width: calc(100% - 2 * var(--pm-page-gutter)); margin: 0 auto; padding: 22px 0 60px; display: grid; grid-template-columns: 1fr 1fr; gap: 19px; }
+.home-community-layout { max-width: var(--pm-content-max); width: calc(100% - 2 * var(--pm-page-gutter)); margin: 0 auto; padding: 22px 0 60px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 19px; }
 .home-community-panel { min-width: 0; padding: 22px 24px; background: #fff; border: 1px solid #dce9fa; border-radius: 22px; box-shadow: var(--pm-shadow); }
 .home-panel-title { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 17px; }
 .home-panel-title h2 { display: flex; align-items: center; gap: 9px; font-size: 19px; margin: 0; letter-spacing: -.5px; }

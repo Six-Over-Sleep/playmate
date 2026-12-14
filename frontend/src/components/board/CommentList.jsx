@@ -50,7 +50,7 @@ function MemberAvatar({ comment }) {
 }
 
 function Comment({
-  comment, busy, onEdit, onDelete, onLike, onReply, canReply, replying, onToggleReply, onComposeMessage, onReportComment,
+  comment, busy, onEdit, onDelete, onLike, onReply, canReply, replying, onToggleReply, onComposeMessage, onReportComment, notificationTarget,
 }) {
   const editor = useCommentEditor(comment, busy, onEdit)
   const isReply = Boolean(comment.parent_comment_id)
@@ -78,7 +78,8 @@ function Comment({
   }
 
   return (
-    <article className={isReply ? 'comment reply' : 'comment'}>
+    <article className={`${isReply ? 'comment reply' : 'comment'}${notificationTarget ? ' pm-notification-target' : ''}`}
+      data-notification-comment-id={comment.id} tabIndex={notificationTarget ? -1 : undefined}>
       <CommentAvatar comment={comment} />
       <div className="comment-content">
         <div className="comment-head">
@@ -164,7 +165,7 @@ function Comment({
 
 /** 서버의 댓글 순서와 id를 유지해 편집 중인 댓글의 상태가 다른 댓글로 이동하지 않게 한다. */
 export default function CommentList({
-  comments, busy, onEdit, onDelete, onLike, onReply, canReply = true, onComposeMessage, onReportComment,
+  comments, busy, onEdit, onDelete, onLike, onReply, canReply = true, onComposeMessage, onReportComment, notificationTargetId = null,
 }) {
   // 답글 대상 댓글 id. 다른 댓글의 답글을 누르면 대상이 바뀌고, 취소·작성 성공 시 null로 초기화한다.
   const [replyTargetId, setReplyTargetId] = useState(null)
@@ -177,6 +178,7 @@ export default function CommentList({
         <Comment
           key={comment.id}
           comment={comment}
+          notificationTarget={notificationTargetId === comment.id}
           busy={busy}
           onEdit={onEdit}
           onDelete={onDelete}

@@ -202,7 +202,7 @@
 
 
 /* ===========================================================
-   공통 페이지 타이틀: 게시판 / 모임 / 취업 / 마이페이지
+   공통 페이지 타이틀: 게시판 / 모임 / 취업 / 마이페이지 / 맛집
    메인 콘텐츠 1200px 기준선과 제목 크기, 굵기, 상단 위치 통일
    =========================================================== */
 :root {
@@ -222,7 +222,8 @@
 .pm-board-title h1,
 .pm-meetup-title h1,
 .career-page-heading h1,
-.pm-mypage .mypage-dashboard-title h1 {
+.pm-mypage .mypage-dashboard-title h1,
+.restaurant-page-header h1 {
   margin: 0;
   color: var(--pm-ink);
   font-size: var(--pm-page-title-size);
@@ -235,7 +236,8 @@
 .pm-board-title p,
 .pm-meetup-title p,
 .career-page-heading p,
-.pm-mypage .mypage-dashboard-title p {
+.pm-mypage .mypage-dashboard-title p,
+.restaurant-page-header p {
   margin: 8px 0 0;
   font-size: 13px;
   font-weight: 400;
@@ -245,7 +247,8 @@
 /* 제목 블록 아래 컨텐츠 간격 통일 (취업은 그리드 gap 포함) */
 .pm-board-title,
 .pm-meetup-title,
-.pm-mypage .mypage-dashboard-title {
+.pm-mypage .mypage-dashboard-title,
+.restaurant-page-header {
   margin: 0 0 20px;
 }
 .career-page-heading { margin: 0 0 1px; }
@@ -261,7 +264,8 @@
   .pm-board-title h1,
   .pm-meetup-title h1,
   .career-page-heading h1,
-  .pm-mypage .mypage-dashboard-title h1 {
+  .pm-mypage .mypage-dashboard-title h1,
+  .restaurant-page-header h1 {
     font-size: 25px;
   }
 }

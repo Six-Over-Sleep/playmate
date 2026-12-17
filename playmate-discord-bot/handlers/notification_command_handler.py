@@ -1,4 +1,7 @@
-"""/알림설정: 댓글 DM 알림을 버튼 하나로 켜고 끈다 (본인에게만 보이고, 같은 메시지를 갱신)."""
+"""/알림설정: 댓글·대댓글·익명 쪽지 DM 알림을 버튼 하나로 켜고 끈다 (본인에게만 보이고, 같은 메시지를 갱신).
+
+설정 값은 기존 members.external_dm_opt_in 하나다. 익명 쪽지 알림(#250)도 같은 값으로 켜고 끈다 (별도 설정 없음).
+"""
 import discord
 from discord import app_commands
 
@@ -19,7 +22,8 @@ NOT_LINKED_MESSAGE = (
 
 def render_status(opt_in: bool | None) -> str:
     state = "켜짐 🔔" if dm_allowed(opt_in) else "꺼짐 🔕"
-    return f"**PlayMate DM 알림: {state}**\n내 게시글에 댓글이 달리면 Discord DM으로 알려드려요."
+    return (f"**PlayMate DM 알림: {state}**\n"
+            "내 게시글의 새 댓글, 내 댓글의 새 답글, 새 익명 쪽지를 Discord DM으로 알려드려요.")
 
 
 def button_label(opt_in: bool | None) -> str:
@@ -66,7 +70,7 @@ class NotificationToggleView(discord.ui.View):
 
 
 def build_notification_command(service: NotificationService) -> app_commands.Command:
-    @app_commands.command(name="알림설정", description="PlayMate 댓글 DM 알림을 확인하고 켜거나 끕니다.")
+    @app_commands.command(name="알림설정", description="PlayMate 댓글·대댓글 및 익명 쪽지 DM 알림을 확인하고 켜거나 끕니다.")
     async def notification_settings(interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True, thinking=True)
         try:

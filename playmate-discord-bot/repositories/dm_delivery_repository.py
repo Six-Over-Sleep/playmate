@@ -14,8 +14,23 @@ config와 discord.py를 import하지 않는다 (DM DB Lambda가 그대로 쓴다
      PENDING(다른 쪽이 보내는 중) / SENT / UNKNOWN / 자동 재시도 없는 FAILED는 다시 선점되지 않는다.
   4. 행마다 savepoint: FK 위반(그 사이 notifications가 삭제됨)이면 그 알림만 빼고 배치는 계속한다.
 결과는 claim_token이 같을 때만 반영한다. notifications 갱신은 모두 `status = 'PENDING'`일 때만 적용된다 (기존 규칙).
+
+익명 쪽지 알림 (ANONYMOUS_MESSAGE, Issue #250)
+  후보 조회 SQL이 두 개다. 기존 알림만 보는 CANDIDATES_SQL은 ANONYMOUS_MESSAGE 행을 **고르지 않는다** (PENDING 그대로 보존).
+  발송 플래그(anonymous_send_enabled, PLAYMATE_ANONYMOUS_MESSAGE_DM_SEND_ENABLED, 기본 OFF)가 켜져 있고
+  발송 준비(anonymous_ready)가 확인됐을 때만 CANDIDATES_WITH_ANONYMOUS_SQL을 쓴다. 플래그 OFF면 준비 확인도 하지 않는다. 이 SQL은 notifications.message_id로
+  anonymous_messages를 붙여 선점 시점의 쪽지·회원·차단 상태를 anon_* 값으로 읽는다 (쪽지 본문은 읽지 않는다).
+  ORDER BY·LIMIT·FOR UPDATE OF n SKIP LOCKED는 기존과 같다: 기존 알림과 쪽지 알림이 한 순서·한 batch 한도로 선점되고,
+  잠그는 행은 notifications뿐이다 (anonymous_messages·members·member_blocks는 잠그지 않는다).
+  준비 상태 = 필요한 컬럼(형식 포함)이 있고 현재 DB 계정이 그 컬럼을 SELECT할 수 있음 (catalog 조회, 읽기 전용).
+    - 프로세스(이 저장소 인스턴스)별 캐시다. 준비됨은 계속 기억하고, 준비 안 됨은 ANONYMOUS_RECHECK_SECONDS(5분)마다 다시 확인한다.
+      그래서 079 적용·GRANT 뒤에는 재시작하거나 최대 5분 기다리면 된다. 그 밖의 운영 중 변경을 자동으로 감지하지는 않는다.
+    - 확인 쿼리가 연결 오류 등 예상하지 못한 오류로 실패하면 캐시하지 않고 그대로 올린다 (기존 선점도 같은 연결을 쓴다).
+  준비 확인 뒤 실제 조회에서 구조·권한 오류(ANONYMOUS_SCHEMA_ERRORS)가 나면: 그 트랜잭션은 rollback된 상태로 끝나고(같은
+  트랜잭션에서 다른 SQL을 실행하지 않는다), 준비 안 됨으로 바꾼 뒤 **새 트랜잭션**에서 기존 알림만 다시 선점한다.
 """
 import logging
+import time
 from datetime import datetime, timedelta, timezone
 
 from career_share import state
@@ -55,8 +70,67 @@ def _aware(value: datetime | None) -> datetime | None:
     return None if value is None else value.replace(tzinfo=UTC)
 
 
-# 기존 PostgresNotificationRepository.claim_pending과 같은 JOIN·조건 + 공동 선점 조건 + 행 잠금
-CANDIDATES_SQL = f"""
+ANONYMOUS_MESSAGE = "ANONYMOUS_MESSAGE"
+ANONYMOUS_RECHECK_SECONDS = 300
+# 익명 쪽지 조회에서 "구조·권한이 아직(또는 더 이상) 없음"으로 보는 SQLSTATE: 기존 알림만 계속 처리한다.
+# 42P01 테이블 없음 / 42703 컬럼 없음 / 42501 권한 없음. 그 밖의 오류(연결·잠금·취소 등)는 기존처럼 그대로 올린다.
+ANONYMOUS_SCHEMA_ERRORS = frozenset({"42P01", "42703", "42501"})
+
+# 익명 쪽지 발송에 필요한 컬럼과 형식(NULL이면 형식 무관). 모두 있고 현재 계정이 SELECT할 수 있어야 준비됨이다.
+# 쪽지 본문(anonymous_messages.body)은 읽지 않으므로 그 권한은 요구하지 않는다.
+ANONYMOUS_READY_SQL = """
+    WITH need(rel, col, typ) AS (VALUES
+        ('notifications', 'message_id', 'bigint'),
+        ('anonymous_messages', 'message_id', 'bigint'),
+        ('anonymous_messages', 'conversation_id', 'bigint'),
+        ('anonymous_messages', 'sender_member_id', 'bigint'),
+        ('anonymous_messages', 'receiver_member_id', 'bigint'),
+        ('anonymous_messages', 'hidden_for_receiver', 'boolean'),
+        ('anonymous_messages', 'read_at', NULL),
+        ('member_blocks', 'blocker_member_id', 'bigint'),
+        ('member_blocks', 'blocked_member_id', 'bigint'),
+        ('members', 'member_id', 'bigint'),
+        ('members', 'member_status', NULL))
+    SELECT COUNT(*) FILTER (
+               WHERE a.attnum IS NOT NULL
+                 AND (need.typ IS NULL OR a.atttypid = pg_catalog.to_regtype(need.typ))
+                 AND pg_catalog.has_column_privilege(a.attrelid, a.attnum, 'SELECT')
+           ) = COUNT(*) AS ready
+      FROM need
+      LEFT JOIN pg_catalog.pg_attribute a
+             ON a.attrelid = pg_catalog.to_regclass('public.' || need.rel)
+            AND a.attname = need.col AND a.attnum > 0 AND NOT a.attisdropped
+"""
+
+# 익명 쪽지 행에만 붙이는 선점 시점 상태 (services.notification_policy.ANONYMOUS_FIELDS). 다른 종류의 행은 모두 NULL이다.
+# 쪽지 본문·발신자 닉네임·Discord ID는 읽지 않는다. 차단은 member_blocks(회원 쌍, 양방향)만 본다: 대화방 차단을 기록할 때
+# member_blocks도 함께 기록되고, 해제는 같은 상대를 차단한 다른 대화방이 없을 때만 member_blocks를 지운다 (backend 계약).
+_ANON = "n.notification_type = 'ANONYMOUS_MESSAGE'"
+_ANONYMOUS_COLUMNS = f""",
+           CASE WHEN {_ANON} THEN am.message_id IS NOT NULL END AS anon_message_found,
+           CASE WHEN {_ANON} THEN (am.receiver_member_id = n.receiver_member_id
+                                   AND am.sender_member_id = n.actor_member_id) END AS anon_refs_match,
+           CASE WHEN {_ANON} THEN am.conversation_id END AS anon_conversation_id,
+           CASE WHEN {_ANON} THEN am.hidden_for_receiver END AS anon_hidden,
+           CASE WHEN {_ANON} THEN am.read_at IS NOT NULL END AS anon_read,
+           CASE WHEN {_ANON} THEN COALESCE(sm.member_status = 'ACTIVE', FALSE) END AS anon_sender_active,
+           CASE WHEN {_ANON} THEN COALESCE(m.member_status = 'ACTIVE', FALSE) END AS anon_receiver_active,
+           CASE WHEN {_ANON} THEN EXISTS (
+                SELECT 1 FROM member_blocks mb
+                 WHERE (mb.blocker_member_id = n.receiver_member_id AND mb.blocked_member_id = n.actor_member_id)
+                    OR (mb.blocker_member_id = n.actor_member_id AND mb.blocked_member_id = n.receiver_member_id)) END
+             AS anon_blocked"""
+_ANONYMOUS_JOINS = """
+      LEFT JOIN anonymous_messages am ON am.message_id = n.message_id AND n.notification_type = 'ANONYMOUS_MESSAGE'
+      LEFT JOIN members sm ON sm.member_id = am.sender_member_id"""
+
+
+def _candidates_sql(anonymous: bool) -> str:
+    """후보 조회 SQL. anonymous=False면 기존 조회와 같고 ANONYMOUS_MESSAGE 행만 고르지 않는다 (079 전 DB에서도 같은 SQL)."""
+    columns = _ANONYMOUS_COLUMNS if anonymous else ""
+    joins = _ANONYMOUS_JOINS if anonymous else ""
+    type_filter = "" if anonymous else "\n       AND n.notification_type <> 'ANONYMOUS_MESSAGE'"
+    return f"""
     SELECT n.notification_id, n.notification_type, n.receiver_member_id,
            n.actor_member_id, n.post_id, n.comment_id, n.retry_count,
            m.discord_id AS receiver_discord_id,
@@ -66,16 +140,16 @@ CANDIDATES_SQL = f"""
            r.recruit_id, cp.category_code AS career_category,
            ((n.post_id IS NOT NULL AND (p.post_id IS NULL OR p.deleted_at IS NOT NULL))
             OR (n.comment_id IS NOT NULL AND (c.comment_id IS NULL OR c.deleted_at IS NOT NULL))
-           ) AS target_missing
+           ) AS target_missing{columns}
       FROM notifications n
       JOIN members m ON m.member_id = n.receiver_member_id
       LEFT JOIN posts p ON p.post_id = n.post_id
       LEFT JOIN recruits r ON r.post_id = n.post_id
       -- The consolidated career table is used directly.
       LEFT JOIN career cp ON cp.post_id = n.post_id
-      LEFT JOIN comments c ON c.comment_id = n.comment_id
+      LEFT JOIN comments c ON c.comment_id = n.comment_id{joins}
       LEFT JOIN {TABLE} d ON d.notification_id = n.notification_id
-     WHERE n.status = 'PENDING'
+     WHERE n.status = 'PENDING'{type_filter}
        AND (n.last_attempt_at IS NULL
             OR n.last_attempt_at <= CURRENT_TIMESTAMP - make_interval(secs => %(retry_seconds)s))
        AND (d.notification_id IS NULL
@@ -87,6 +161,12 @@ CANDIDATES_SQL = f"""
      LIMIT %(limit)s
      FOR UPDATE OF n SKIP LOCKED
 """
+
+
+# 기존 PostgresNotificationRepository.claim_pending과 같은 JOIN·조건 + 공동 선점 조건 + 행 잠금 (익명 쪽지 행은 보류)
+CANDIDATES_SQL = _candidates_sql(False)
+# 발송 준비가 확인됐을 때: 위와 같은 조회 + 익명 쪽지 상태 (#250)
+CANDIDATES_WITH_ANONYMOUS_SQL = _candidates_sql(True)
 
 UPSERT_SQL = f"""
     INSERT INTO {TABLE} AS d
@@ -107,16 +187,70 @@ UPSERT_SQL = f"""
 
 class DmDeliveryRepository:
     def __init__(self, database, *, retry_seconds: int = 60, max_attempts: int = 3,
-                 gateway_takeover_minutes: int = GATEWAY_TAKEOVER_MINUTES):
+                 gateway_takeover_minutes: int = GATEWAY_TAKEOVER_MINUTES,
+                 anonymous_recheck_seconds: int = ANONYMOUS_RECHECK_SECONDS, monotonic=time.monotonic,
+                 anonymous_send_enabled: bool = False):
         self._db = database
+        # #250 발송 플래그 (기본 OFF). 생성하는 쪽(Gateway bot.py / DmSettings)이 넘긴다. 빠뜨린 경로는 OFF로 동작한다.
+        self.anonymous_send_enabled = anonymous_send_enabled is True
+        self._send_disabled_logged = False
         self.retry_seconds = retry_seconds
         self.max_attempts = max_attempts
         self.gateway_takeover_minutes = gateway_takeover_minutes   # 테스트에서 수정 전 동작 재현용으로만 바꾼다
         self.last_breaker: dict = {}
+        self.anonymous_recheck_seconds = anonymous_recheck_seconds
+        self._monotonic = monotonic
+        self._anonymous_ready: bool | None = None   # 프로세스별 캐시 (None = 아직 확인 안 함)
+        self._anonymous_checked_at = 0.0
 
     def available(self) -> bool:
         """053이 적용됐는가. 적용 뒤에는 Gateway도 반드시 이 저장소로 선점해야 한다."""
         return self._db.table_exists(TABLE)
+
+    # -- 익명 쪽지 발송 준비 상태 (#250) ---------------------------------------------------------------------------
+    def _remember_anonymous(self, ready: bool, why: str | None = None) -> None:
+        if ready != self._anonymous_ready:
+            if ready:
+                log.info("[DM] 익명 쪽지 알림 발송 준비 확인: 쪽지 알림도 선점합니다.")
+            else:
+                log.warning("[DM] 익명 쪽지 알림 발송 준비 안 됨(%s): 쪽지 알림은 PENDING으로 보류하고 기존 알림만 처리합니다 "
+                            "(079 적용·SELECT 권한 확인, %s초마다 다시 확인).", why or "구조·권한 없음",
+                            self.anonymous_recheck_seconds)
+        self._anonymous_ready = ready
+        self._anonymous_checked_at = self._monotonic()
+
+    def anonymous_ready(self) -> bool:
+        """익명 쪽지 알림을 선점해도 되는가 (필요한 컬럼·형식·SELECT 권한). 프로세스별 캐시, 준비 안 됨은 주기적으로 다시 확인."""
+        if self._anonymous_ready is True:
+            return True
+        if (self._anonymous_ready is False
+                and self._monotonic() - self._anonymous_checked_at < self.anonymous_recheck_seconds):
+            return False
+        try:
+            row = self._db.execute(ANONYMOUS_READY_SQL, fetch="one")
+        except Exception as error:
+            code = getattr(error, "sqlstate", None)
+            if code not in ANONYMOUS_SCHEMA_ERRORS:
+                raise   # 연결 오류 등: 준비 실패로 기억하지 않는다
+            self._remember_anonymous(False, f"확인 쿼리 sqlstate={code}")
+            return False
+        ready = bool(row and row["ready"])
+        self._remember_anonymous(ready)
+        return ready
+
+    def anonymous_claim_allowed(self) -> bool:
+        """이번 선점에 쪽지 포함 SQL을 쓸까 = 발송 플래그 ON **그리고** 발송 준비됨.
+
+        플래그 OFF면 준비 확인(catalog 조회)도 하지 않고 기존 SQL만 쓴다: 쪽지 알림은 PENDING 그대로(retry_count·error_message 불변).
+        결과 반영·UNKNOWN 확인·만료 마감은 이 값과 무관하다 (새 send 작업의 선점만 막는다).
+        """
+        if not self.anonymous_send_enabled:
+            if not self._send_disabled_logged:
+                self._send_disabled_logged = True
+                log.info("[DM] 익명 쪽지 DM 발송 플래그 OFF(PLAYMATE_ANONYMOUS_MESSAGE_DM_SEND_ENABLED): "
+                         "쪽지 알림은 선점하지 않고 PENDING으로 둡니다. 기존 알림은 그대로 처리합니다.")
+            return False
+        return self.anonymous_ready()
 
     # -- notifications 갱신 (기존 PostgresNotificationRepository와 같은 의미, PENDING일 때만) ---------------------------
     @staticmethod
@@ -182,8 +316,10 @@ class DmDeliveryRepository:
         """
         if sender not in (SENDER_GATEWAY, SENDER_LAMBDA):
             raise ValueError("sender")
+        anonymous = self.anonymous_claim_allowed()
+        stage = {"candidates": False}
 
-        def work(cur):
+        def work(cur, anonymous: bool):
             take, probe = limit, False
             if sender == SENDER_LAMBDA:
                 # 모든 Lambda 선점을 한 트랜잭션씩 직렬화한다: 차단기 판정과 시험 선점이 동시에 두 번 일어나지 않는다.
@@ -194,8 +330,11 @@ class DmDeliveryRepository:
                     return []
                 if breaker["state"] == "PROBE":
                     take, probe = 1, True
-            cur.execute(CANDIDATES_SQL, dict(retry_seconds=self.retry_seconds, now=_naive(now), limit=take,
-                                             sender=sender, takeover=self.gateway_takeover_minutes))
+            stage["candidates"] = True
+            cur.execute(CANDIDATES_WITH_ANONYMOUS_SQL if anonymous else CANDIDATES_SQL,
+                        dict(retry_seconds=self.retry_seconds, now=_naive(now), limit=take,
+                             sender=sender, takeover=self.gateway_takeover_minutes))
+            stage["candidates"] = False
             claims = []
             for row in cur.fetchall():
                 reason = skip_reason(row)
@@ -211,7 +350,16 @@ class DmDeliveryRepository:
                     claims.append({"notification": row, "claim_token": token, "claimed_at": now,
                                    "recipient_id": str(to_discord_id(row["receiver_discord_id"]))})
             return claims
-        return self._db.transaction(work)
+        try:
+            return self._db.transaction(lambda cur: work(cur, anonymous))
+        except Exception as error:
+            code = getattr(error, "sqlstate", None)
+            if not (anonymous and stage["candidates"] and code in ANONYMOUS_SCHEMA_ERRORS):
+                raise
+        # 준비 확인 뒤 쪽지 조회의 구조·권한이 사라졌다. 위 트랜잭션은 이미 rollback됐다: 새 트랜잭션에서 기존 알림만 선점한다.
+        self._remember_anonymous(False, f"조회 sqlstate={code}")
+        stage["candidates"] = False
+        return self._db.transaction(lambda cur: work(cur, False))
 
     # -- R5: Discord 401 인증 차단기 ------------------------------------------------------------------------------
     def _breaker(self, cur) -> dict:
@@ -458,4 +606,18 @@ class DmDeliveryRepository:
         pending = self._db.execute("SELECT COUNT(*) AS n FROM notifications WHERE status = 'PENDING'", fetch="one")
         counts["notifications_pending"] = int(pending["n"])
         counts["auth_blocked"] = self.auth_open()
+        # #250: 익명 쪽지 알림 PENDING 수(보류 포함), 이 프로세스의 발송 플래그와 발송 준비 판단. notifications 외 새 권한은 쓰지 않는다
+        # (준비 확인은 catalog만 읽는다). 플래그 OFF면 준비 확인을 하지 않는다: anonymous_ready=None(확인 안 함).
+        #   anonymous_send_state: DISABLED(플래그 OFF) / NOT_READY(079·권한 부족) / READY(쪽지 알림도 선점)
+        anonymous = self._db.execute("SELECT COUNT(*) AS n FROM notifications "
+                                     "WHERE status = 'PENDING' AND notification_type = 'ANONYMOUS_MESSAGE'", fetch="one")
+        counts["anonymous_pending"] = int(anonymous["n"])
+        counts["anonymous_send_enabled"] = self.anonymous_send_enabled
+        if self.anonymous_send_enabled:
+            ready = self.anonymous_ready()
+            counts["anonymous_ready"] = ready
+            counts["anonymous_send_state"] = "READY" if ready else "NOT_READY"
+        else:
+            counts["anonymous_ready"] = None
+            counts["anonymous_send_state"] = "DISABLED"
         return counts

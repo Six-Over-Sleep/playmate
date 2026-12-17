@@ -14,7 +14,7 @@ ERROR_MESSAGE_LIMIT = 500
 class PendingNotification(TypedDict):
     """claim_pending이 돌려주는 값. receiver_*는 members JOIN, post_title은 posts JOIN 결과다."""
     notification_id: int
-    notification_type: str  # COMMENT / REPLY / REACTION
+    notification_type: str  # COMMENT / REPLY / REACTION (ANONYMOUS_MESSAGE는 claim_pending이 고르지 않는다)
     receiver_member_id: int
     actor_member_id: int
     post_id: int | None
@@ -78,6 +78,9 @@ class PostgresNotificationRepository:
         원본 게시글 링크에 필요한 종류 정보(post_type, 게시판 ID, 모임 ID, 취업 카테고리)도 함께 가져온다.
         recruits.post_id는 UNIQUE, career.post_id는 기본키라서 JOIN이 알림 행을 늘리지 않는다.
         필요한 DB 권한: recruits, career SELECT.
+        익명 쪽지 알림(ANONYMOUS_MESSAGE, #250)은 고르지 않고 PENDING으로 둔다: 이 레거시 경로(053 미적용)에는 행 잠금·공동
+        선점과 쪽지 상태 확인이 없어 안전하게 보낼 수 없다. 053 공동 선점 경로(dm_delivery_repository)만 보낸다.
+        079 전 DB에서도 같은 SQL이 그대로 동작한다 (컬럼을 새로 참조하지 않는다).
         """
         return self._db.execute(
             """
@@ -98,6 +101,7 @@ class PostgresNotificationRepository:
               LEFT JOIN career cp ON cp.post_id = n.post_id
               LEFT JOIN comments c ON c.comment_id = n.comment_id
              WHERE n.status = 'PENDING'
+               AND n.notification_type <> 'ANONYMOUS_MESSAGE'
                AND (n.last_attempt_at IS NULL
                     OR n.last_attempt_at <= CURRENT_TIMESTAMP - make_interval(secs => %s))
              ORDER BY n.created_at, n.notification_id

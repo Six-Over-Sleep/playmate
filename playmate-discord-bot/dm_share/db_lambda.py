@@ -25,8 +25,10 @@ def build_service() -> DmShareService:
     from repositories.dm_delivery_repository import DmDeliveryRepository
     settings = load_dm_settings()
     # connect_for_lambda는 Gateway(connect_from_env)와 같은 TimeZone=Asia/Seoul이다: notifications의 CURRENT_TIMESTAMP 의미가 같다.
+    # 익명 쪽지 DM 발송 선점(#250)은 설정의 별도 플래그로만 켠다 (기본 OFF). EC2 DB Runner도 이 함수로 만든다.
     repo = DmDeliveryRepository(Database(lambda: connect_for_lambda("playmate_dm_share")),
-                                retry_seconds=settings.retry_seconds, max_attempts=settings.max_attempts)
+                                retry_seconds=settings.retry_seconds, max_attempts=settings.max_attempts,
+                                anonymous_send_enabled=settings.anonymous_send_enabled)
     return DmShareService(repo, SqsPublisher(), settings)
 
 

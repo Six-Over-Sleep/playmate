@@ -46,6 +46,9 @@ GATEWAY_KEYS = {
     "PLAYMATE_CAREER_CHANNEL_ID",
     "PLAYMATE_HOT_CHANNEL_ID",
     "PLAYMATE_ADMIN_ROLE_ID",
+    # 익명 쪽지 DM 발송 선점(#250, 기본 OFF). 여기서는 그대로 넘기기만 하고 검사하지 않는다:
+    # 잘못된 값은 bot(dm_share.settings.anonymous_send_enabled)이 OFF + 경고로 처리한다 (기동을 막지 않는다).
+    "PLAYMATE_ANONYMOUS_MESSAGE_DM_SEND_ENABLED",
 }
 
 # config.py SWITCH_TRUE / SWITCH_FALSE와 같은 목록 (테스트가 일치를 확인한다).

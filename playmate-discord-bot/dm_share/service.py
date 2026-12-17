@@ -13,7 +13,7 @@ from career_share.service import CareerShareService
 from dm_share.fifo import DmFifoPublisher
 from dm_share.messages import dm_payload
 from repositories.dm_delivery_repository import SENDER_LAMBDA, dm_unit_id, notification_id_of
-from services.web_links import notification_post_url
+from services.web_links import notification_url
 
 log = logging.getLogger("dm_share")
 KIND_DM = "DM"
@@ -30,7 +30,8 @@ class DmShareService(CareerShareService):
         if not self.s.base_url:
             return None
         try:
-            return notification_post_url(self.s.base_url, notification)
+            # 익명 쪽지는 대화방(/messages/{id}), 그 밖의 종류는 기존 게시글 링크 규칙 그대로 (#250)
+            return notification_url(self.s.base_url, notification)
         except Exception:   # 링크 문제로 DM을 막지 않는다 (기존 Gateway와 같음)
             return None
 

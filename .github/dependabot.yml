@@ -17,6 +17,19 @@ updates:
     commit-message:
       prefix: "chore(deps)"
 
+    groups:
+      # React 관련 패키지 동시 업데이트
+      react:
+        patterns:
+          - "react"
+          - "react-dom"
+
+      # Vite 관련 패키지 동시 업데이트
+      vite:
+        patterns:
+          - "vite"
+          - "@vitejs/plugin-react"
+
   # GitHub Actions 의존성 관리
   - package-ecosystem: "github-actions"
     directory: "/"

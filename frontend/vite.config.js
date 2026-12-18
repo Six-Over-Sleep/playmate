@@ -18,11 +18,23 @@ export default defineConfig(({ mode, command }) => {
     plugins: [react()],
     envDir,
     server: {
+      // 개발 서버는 로컬 환경에서만 접근 허용
+      host: '127.0.0.1',
       port: 5173,
+
       proxy: (target || previewTarget) ? {
-        '/api': { target: target || previewTarget, changeOrigin: true },
-        '/auth': { target: target || previewTarget, changeOrigin: true },
-        '/uploads': { target: target || previewTarget, changeOrigin: true },
+        '/api': {
+          target: target || previewTarget,
+          changeOrigin: true,
+        },
+        '/auth': {
+          target: target || previewTarget,
+          changeOrigin: true,
+        },
+        '/uploads': {
+          target: target || previewTarget,
+          changeOrigin: true,
+        },
       } : undefined,
     },
   }

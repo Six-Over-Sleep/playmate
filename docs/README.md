@@ -124,3 +124,11 @@ design/
 | [부하 테스트 보고서](operations/07_LOAD_TEST_REPORT.md) | 640건 요청 성능 검증 |
 | [운영자 매뉴얼](operations/08_OPERATION_MANUAL.md) | 운영 및 장애 대응 절차 |
 | [최종 체크리스트](operations/09_PRODUCTION_CHECKLIST.md) | 구축 결과 및 잔여 과제 |
+
+## 코딩 스피드 배틀 개발 문서
+
+실시간 1:1 Python 코딩 대결 기능의 설계 및 개발 문서입니다.
+
+- 상위 이슈: #268
+- 통합 브랜치: `feature/coding-battle`
+- [코딩 배틀 설계 문서 목차](coding-battle/README.md)

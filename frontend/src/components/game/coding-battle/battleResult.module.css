@@ -1,0 +1,490 @@
+/* 공통 */
+
+.root {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+  color: var(--pm-ink, #172231);
+}
+
+.panel {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid #dbe9fa;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.panel h2 {
+  margin: 0;
+  color: #263d6b;
+  font-size: 20px;
+  font-weight: 750;
+}
+
+.description {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.notice {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* ========================================
+   1. 승패 결과
+   ======================================== */
+
+.hero {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 40px 24px;
+  border: 1px solid var(--result-border);
+  border-radius: 20px;
+  background: var(--result-background);
+  text-align: center;
+}
+
+/* 승리 - PLAYMATE 블루 */
+
+.hero.win {
+  --result-color: #5072b6;
+  --result-background: #edf3ff;
+  --result-border: #dbe7fa;
+}
+
+/* 패배 - 레드 */
+
+.hero.loss {
+  --result-color: #c45a60;
+  --result-background: #fff1f2;
+  --result-border: #f0d5d7;
+}
+
+/* 무승부 - 그레이 */
+
+.hero.draw {
+  --result-color: #64748b;
+  --result-background: #f1f5f9;
+  --result-border: #dce3ec;
+}
+
+/* 결과 아이콘 */
+
+.hero .heroIcon {
+  display: grid;
+  place-items: center;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 76px;
+  line-height: 1.3;
+}
+
+/* 승리 / 패배 / 무승부 타이틀 */
+
+.hero .resultTitle {
+  margin: 0;
+  color: var(--result-color);
+  font-size: clamp(52px, 8vw, 80px);
+  font-weight: 900;
+  letter-spacing: 4px;
+  line-height: 1.2;
+}
+
+/* 결과 설명 */
+
+.hero .resultDescription {
+  margin: 0;
+  color: #64748b;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+/* 난이도 및 대결 정보 */
+
+.hero .difficultyBadge {
+  margin-top: 4px;
+  padding: 10px 18px;
+  border: 1px solid var(--result-border);
+  border-radius: 999px;
+  background: #fff;
+  color: #315f94;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+/* 모바일 반응형 */
+
+@media (max-width: 560px) {
+  .hero {
+    gap: 12px;
+    padding: 30px 16px;
+  }
+
+  .hero .heroIcon {
+    width: auto;
+    height: auto;
+    font-size: 60px;
+  }
+
+  .hero .resultTitle {
+    font-size: 52px;
+    letter-spacing: 2px;
+  }
+
+  .hero .resultDescription {
+    font-size: 13px;
+  }
+
+  .hero .difficultyBadge {
+    padding: 8px 14px;
+    font-size: 12px;
+  }
+}
+/* 2. 개인 전적 */
+
+.recordGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.statCard {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 24px 12px;
+  border: 1px solid #e1e9f5;
+  border-radius: 14px;
+  background: #f5f8fd;
+  text-align: center;
+}
+
+.statCard small {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.statCard strong {
+  color: #315f94;
+  font-size: clamp(18px, 3vw, 28px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.statCard .winText {
+  color: #238258;
+}
+
+.statCard .lossText {
+  color: #c55252;
+}
+
+.recordSummary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.recordBar {
+  display: flex;
+  width: 100%;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #eef2f7;
+}
+
+.winBar {
+  background: #65a98a;
+}
+
+.lossBar {
+  background: #d98282;
+}
+
+.drawBar {
+  background: #cbd5e1;
+}
+
+.legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.legend > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+/* 3. 이번 대결 결과 */
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.statsGrid .statCard strong {
+  font-size: 20px;
+}
+
+.reason {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e1e9f5;
+  border-radius: 10px;
+  background: #f8faff;
+  font-size: 14px;
+}
+
+.reason span {
+  color: #64748b;
+}
+
+.reason strong {
+  color: #315f94;
+}
+
+/* 4. 코드 비교 */
+
+.codeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.codePanel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #dbe7fa;
+  border-radius: 14px;
+  background: #202938;
+}
+
+.ownCodeHeader,
+.opponentCodeHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px;
+}
+
+.ownCodeHeader {
+  background: #eaf1fc;
+  color: #315f94;
+}
+
+.opponentCodeHeader {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.codePanel header strong {
+  font-size: 14px;
+}
+
+.codePanel header small {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.codePanel pre {
+  flex: 1;
+  box-sizing: border-box;
+  min-height: 260px;
+  max-height: 420px;
+  margin: 0;
+  padding: 20px;
+  overflow: auto;
+  background: #202938;
+  color: #e2e8f0;
+  font-family: Consolas, Monaco, monospace;
+  font-size: 13px;
+  line-height: 1.8;
+  tab-size: 4;
+  white-space: pre;
+}
+
+.codePanel code {
+  font: inherit;
+}
+
+/* 5. 문제 해설 */
+
+.review {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 30px 20px;
+  border: 1px dashed #dbe7fa;
+  border-radius: 12px;
+  background: #f8faff;
+  text-align: center;
+}
+
+.review > span {
+  font-size: 36px;
+}
+
+.review strong {
+  color: #315f94;
+}
+
+.review p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* 6. 버튼 */
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.root .primaryButton,
+.root .secondaryButton {
+  min-height: 52px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.root .primaryButton {
+  border: 1px solid #5072b6;
+  background: #5072b6;
+  color: #fff;
+}
+
+.root .primaryButton:hover {
+  background: #4565a5;
+}
+
+.root .secondaryButton {
+  border: 1px solid #dbe7fa;
+  background: #fff;
+  color: #5072b6;
+}
+
+.root .secondaryButton:hover {
+  background: #eef4ff;
+}
+
+.root button:focus-visible {
+  outline: 2px solid #5072b6;
+  outline-offset: 3px;
+}
+
+/* 반응형 */
+
+@media (max-width: 900px) {
+  .codeGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .statsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .panel {
+    padding: 16px;
+  }
+
+  .hero {
+    padding: 30px 16px;
+  }
+
+  .heroIcon {
+    width: 76px;
+    height: 76px;
+    font-size: 36px;
+  }
+
+  .recordGrid {
+    gap: 8px;
+  }
+
+  .statCard {
+    padding: 18px 6px;
+  }
+
+  .statCard small {
+    font-size: 11px;
+  }
+
+  .statCard strong {
+    font-size: 20px;
+  }
+
+  .codePanel pre {
+    min-height: 200px;
+    padding: 14px;
+    font-size: 12px;
+  }
+
+  .actions {
+    gap: 8px;
+  }
+
+  .root .primaryButton,
+  .root .secondaryButton {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primaryButton,
+  .secondaryButton {
+    transition: none;
+  }
+}

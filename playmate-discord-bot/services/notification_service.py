@@ -29,10 +29,10 @@ from config import (
 from repositories.meeting_repository import call
 from repositories.notification_repository import NotificationRepository, PendingNotification
 from services.notification_policy import (  # noqa: F401  (기존 import 경로 유지: 다시 내보낸다)
-    DM_MESSAGES, LINK_LABEL, build_dm_message, dm_allowed, skip_reason as _policy_skip_reason,
+    ANONYMOUS_MESSAGE, DM_MESSAGES, LINK_LABEL, build_dm_message, dm_allowed, skip_reason as _policy_skip_reason,
     to_discord_id as _to_int,
 )
-from services.web_links import notification_post_url
+from services.web_links import conversation_url, notification_post_url
 
 
 class MemberNotLinked(Exception):
@@ -108,12 +108,17 @@ class NotificationService:
             self._report_once("no_base_url", "[알림] PLAYMATE_WEB_BASE_URL이 없거나 사용할 수 없어 DM에 원본 링크를 붙이지 않습니다.")
             return None
         try:
-            url = notification_post_url(self.base_url, notification)
+            # 익명 쪽지는 대화방(/messages/{id}), 그 밖의 종류는 기존 게시글 링크 규칙 그대로 (#250)
+            if notification.get("notification_type") == ANONYMOUS_MESSAGE:
+                url = conversation_url(self.base_url, notification.get("anon_conversation_id"))
+            else:
+                url = notification_post_url(self.base_url, notification)
         except Exception as error:  # 링크 생성 오류가 알림 전송을 막으면 안 된다
             print(f"[알림] 링크 생성 실패 notification_id={notification.get('notification_id')}: {type(error).__name__}")
             return None
         if url is None:
-            print(f"[알림] 게시글 종류를 확인할 수 없어 링크 없이 보냅니다 notification_id={notification.get('notification_id')}")
+            target = "대화방" if notification.get("notification_type") == ANONYMOUS_MESSAGE else "게시글 종류"
+            print(f"[알림] {target}을 확인할 수 없어 링크 없이 보냅니다 notification_id={notification.get('notification_id')}")
         return url
 
     @staticmethod

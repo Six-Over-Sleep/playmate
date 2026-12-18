@@ -7,6 +7,13 @@ import pytest
 from backend.app.core import schema_check
 from backend.app.core.schema_check import REQUIRED_LIMITS, check_schema, required_award_types
 
+
+@pytest.fixture(autouse=True)
+def isolate_anonymous_message_dm_flag(monkeypatch):
+    """외부 프로세스의 #250 플래그가 기존 검사에 섞이지 않게 한다(079 ON/OFF는 test_anonymous_message_dm_250에서 검증)."""
+    monkeypatch.delenv("PLAYMATE_ANONYMOUS_MESSAGE_DM_ENABLED", raising=False)
+
+
 OVERALL = [(1, 0), (2, 100), (3, 500), (4, 1500)]
 SKILL = [(1, 0), (2, 50), (3, 150), (4, 300), (5, 500)]
 

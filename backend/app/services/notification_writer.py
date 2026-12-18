@@ -112,3 +112,37 @@ def save_comment_notification(
             },
         )
         return cursor.rowcount
+
+
+# 익명 쪽지 알림 후보(#250). 받는 사람·보낸 사람은 전달값이 아니라 저장된 쪽지 행에서 읽고, 본문은 읽지 않는다.
+# 같은 쪽지의 중복은 079의 부분 UNIQUE 인덱스(uq_notifications_anonymous_message)가 막는다.
+# 충돌 대상을 명시하므로 다른 제약 위반(CHECK·FK 등)은 감추지 않고 예외로 올라간다.
+ANONYMOUS_MESSAGE_NOTIFICATION_SQL = """
+    INSERT INTO public.notifications (
+        receiver_member_id,
+        actor_member_id,
+        notification_type,
+        message_id
+    )
+    SELECT
+        am.receiver_member_id,
+        am.sender_member_id,
+        'ANONYMOUS_MESSAGE',
+        am.message_id
+    FROM public.anonymous_messages AS am
+    WHERE am.message_id = %s
+        AND am.hidden_for_receiver IS FALSE
+    ON CONFLICT (message_id) WHERE message_id IS NOT NULL DO NOTHING
+"""
+
+
+def save_anonymous_message_notification(cursor, message_id: int) -> bool:
+    """방금 저장한 익명 쪽지 한 건의 DM 알림 후보를 등록한다. 새로 등록했으면 True.
+
+    호출자의 커서(쪽지 저장 트랜잭션)를 그대로 쓰며 연결을 새로 열거나 커밋·롤백하지 않는다.
+    False인 경우: 쪽지가 없음, 받는 사람에게 숨긴 쪽지(차단 관계), 이미 등록된 쪽지.
+    수신 설정·읽음 여부·회원 상태·사후 차단은 발송 단계(3단계 스케줄러)가 다시 확인한다.
+    status는 DB 기본값 PENDING, post_id·comment_id는 NULL이다.
+    """
+    cursor.execute(ANONYMOUS_MESSAGE_NOTIFICATION_SQL, (message_id,))
+    return cursor.rowcount == 1

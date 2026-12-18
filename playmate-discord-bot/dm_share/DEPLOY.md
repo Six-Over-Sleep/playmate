@@ -91,6 +91,7 @@ embed 카드 1개. 제목 `💬 내 게시글에 새 댓글이 달렸어요.` / 
 `[🔗 PlayMate에서 보기](링크)`, footer **`ref:dm-{notification_id}`**(사용자에게 작은 회색 글씨로 보인다. 중복 확인 마커).
 작성자·댓글 본문은 넣지 않는다 (기존 텍스트 DM과 같은 정보). 링크를 만들 수 없으면 링크 없이 보낸다 (기존과 같음).
 Gateway는 기존 텍스트 형식을 유지하므로 **전환 기간에는 같은 사용자가 두 형식을 받을 수 있다.**
+익명 쪽지 알림(ANONYMOUS_MESSAGE)의 형식·선점 조건은 10절.
 
 ## 5. 환경변수와 전환·롤백
 
@@ -98,6 +99,7 @@ DM DB Lambda: `DB_*`, `DM_SHARE_SEND_QUEUE_URL`(필수, **FIFO 큐 `.fifo`여야
 **`PLAYMATE_ENVIRONMENT`(배포 시 반드시 설정: `prod` 또는 `test`)**, `PLAYMATE_WEB_BASE_URL`(선택),
 선택: `DM_SHARE_RELAY_LIMIT`(20) `_JOB_TTL_SECONDS`(50, `_RETRY_SECONDS`보다 짧아야 시작) `_CLAIM_STALE_MINUTES`(10) `_RETRY_SECONDS`(60) `_MAX_ATTEMPTS`(3)
 `_VERIFY_INTERVAL_MINUTES`(10) `_VERIFY_SETTLE_MINUTES`(30) `_ABSENT_REQUIRED`(2) `_MAX_VERIFIES`(6).
+`PLAYMATE_ANONYMOUS_MESSAGE_DM_SEND_ENABLED`(선택, 기본 OFF, 잘못된 값은 OFF + 경고): 익명 쪽지 DM 발송 선점. Gateway·EC2 Runner도 같은 키를 쓴다 (10.2절).
 DM Worker: `DISCORD_BOT_TOKEN`, `DM_SHARE_RESULT_QUEUE_URL`. 채널은 작업의 받는 사람 DM 채널이다 (채널 ID 환경변수 없음).
 Gateway: `PLAYMATE_DM_POLL_ENABLED` (없거나 비면 true, false/0/no/off면 DM 폴링만 끈다, true/false/1/0/yes/no/on/off 외의 값이면 Gateway가 시작하지 않는다. `/알림설정`은 계속 Gateway가 처리).
 AWS 요구사항(VPC 엔드포인트, Worker 예약 동시성 1·배치 크기 1·ReportBatchItemFailures, DLQ, IAM 분리)은 #163 문서 4절과 같다.
@@ -215,3 +217,112 @@ DLQ로 가지 않는다. DLQ에는 형식 오류와 반복된 일시 오류(조�
 - Discord가 잘못된 토큰에 401을 주는지와 응답 본문, 401 이후 rate limit/IP 차단 동작 (차단기는 401을 전제로 한다)
 - Worker Lambda 실행 시간 설정이 15분 상한 안에 있는지 (16분 교차 인수 제한의 전제)
 - Discord가 클라이언트 타임아웃 뒤 메시지를 얼마나 늦게 저장할 수 있는지 (아래 남은 위험)
+
+## 10. 익명 쪽지 알림 (ANONYMOUS_MESSAGE, Issue #250)
+
+**이 절의 명령은 문서 기준이며 실행하지 않았다. 운영 AWS·DB·서비스의 현재 상태(Gateway DM Polling ON/OFF, EC2 Runner `DM_MODE`,
+DB 계정 분리 여부, PostgreSQL 버전)는 별도로 확인해야 한다.** 새 AWS 리소스·Lambda·큐는 없다. Worker·결과 처리·SQS 계약은 바꾸지 않았다.
+
+### 10.1 동작
+- backend(079, 플래그 `PLAYMATE_ANONYMOUS_MESSAGE_DM_ENABLED`, 기본 OFF)가 정상 쪽지마다 `notifications` 행 1건을 만든다
+  (`notification_type='ANONYMOUS_MESSAGE'`, `message_id`, post_id·comment_id NULL). 쿨다운·묶음·미읽음 제한은 없다.
+- 선점(공동 선점 SQL, Gateway·Lambda 공통)이 `message_id`로 `anonymous_messages`를 붙여 **선점 시점의** 상태를 다시 확인한다.
+  아래 중 하나면 기존처럼 `SKIPPED`(사유는 `error_message`)이고 선점 행을 만들지 않는다.
+
+| 사유 | 조건 |
+|---|---|
+| `본인 알림` / `DM 알림 꺼짐` / `Discord 계정 없음` | 기존 규칙 그대로 (external_dm_opt_in: false만 끔, NULL·true는 보냄) |
+| `쪽지 없음` | message_id의 쪽지 행이 없음 (정상 DB에서는 FK CASCADE로 알림도 지워진다) |
+| `쪽지 정보 불일치` | 실제 쪽지의 수신자·발신자가 알림의 receiver·actor와 다름, 또는 conversation_id가 1~15자리 양수가 아님 |
+| `숨김 쪽지` / `이미 읽은 쪽지` | hidden_for_receiver = true / read_at IS NOT NULL |
+| `받는 회원 비활성` / `보낸 회원 비활성` | members.member_status <> 'ACTIVE' |
+| `차단 관계` | member_blocks에 두 회원 사이 차단이 어느 방향이든 있음 |
+
+- 차단은 `member_blocks`(회원 쌍)만 본다. backend는 대화방 차단 때 `anonymous_conversation_blocks`와 `member_blocks`를 함께 쓰고,
+  해제 때는 같은 상대를 차단한 다른 대화방이 없을 때만 `member_blocks`를 지운다 (backend `message_repository`). 발송 제한의 기준이 같다.
+- DM 문구는 고정이다: 제목 `📩 새로운 익명 쪽지가 도착했습니다.`, 본문 `PlayMate에서 쪽지를 확인해 주세요.`,
+  링크 `[🔗 쪽지 확인하기]({PLAYMATE_WEB_BASE_URL}/messages/{conversation_id})`, footer `ref:dm-{notification_id}`(기존 마커).
+  Gateway 텍스트 DM도 같은 문구다. 쪽지 본문·발신자 닉네임·Discord ID·회원 ID·원문 제목은 SQS 작업·DM·로그에 넣지 않는다
+  (선점 SQL이 쪽지 본문 컬럼을 읽지 않는다). `PLAYMATE_WEB_BASE_URL`이 없으면 기존 댓글 DM처럼 링크 없이 보낸다.
+- 053이 없는 레거시 Gateway 경로(잠금·공동 선점 없음)는 쪽지 알림을 **고르지 않는다** (PENDING 유지, SKIPPED 아님).
+- 기존 COMMENT/REPLY/REACTION 처리, batch 크기(20)·TTL(50초)·재시도(60초, 3회)·401 차단기·429/5xx·UNKNOWN 확인은 그대로다.
+  재시도 때 새 발송 작업은 항상 같은 선점 정책을 다시 거친다 (그 사이 읽으면 `이미 읽은 쪽지`로 SKIPPED). UNKNOWN 확인 작업은 재발송이 아니다.
+- **선점 뒤 SQS에 들어간 작업은 그 뒤의 읽음·차단·탈퇴·삭제·수신 설정 변경으로 취소되지 않는다** (Worker는 DB를 보지 않는다. 6절과 같은 한계).
+- 로그인하지 않은 사용자가 링크를 열면 OAuth 로그인 뒤 원래 대화방으로 돌아오지 않는다 (인증 흐름은 이번 범위가 아님).
+
+### 10.2 발송 플래그와 발송 준비 상태
+- **두 플래그는 별개이며 기본값은 모두 OFF다.**
+  | 플래그 | 위치 | 하는 일 |
+  |---|---|---|
+  | `PLAYMATE_ANONYMOUS_MESSAGE_DM_ENABLED` | backend | 쪽지 저장 때 알림 후보(notifications 행) 생성 |
+  | `PLAYMATE_ANONYMOUS_MESSAGE_DM_SEND_ENABLED` | Bot: Gateway(`/etc/playmate/discord-gateway.conf`, 실행기가 그대로 넘김), EC2 Runner(`/etc/playmate/discord-db-runner.env`), DM DB Lambda(함수 환경변수) | ANONYMOUS_MESSAGE의 **새 발송 선점**만 켜고 끈다 |
+- Bot 발송 플래그 값: 없음·빈 값·false/0/no/off → OFF, true/1/yes/on → ON(대소문자·앞뒤 공백 무시).
+  **그 밖의 값은 OFF + 경고**이며 Gateway·Runner·Lambda 기동을 막지 않는다. 환경변수라 **프로세스 시작 때 한 번 읽는다**: 바꾸면 재시작해야 반영된다
+  (Gateway·Runner 재시작, DM DB Lambda는 환경변수 변경 후 새 실행 환경부터).
+- 선점 SQL은 두 개다. 기존 SQL은 쪽지 알림을 고르지 않는다(079 전 DB에서도 그대로 동작). 쪽지 포함 SQL은 **발송 플래그 ON이고 준비됨**일 때만 쓴다.
+  발송 플래그 OFF면 준비 확인(catalog 조회)도 하지 않는다. 쪽지 알림은 PENDING 그대로(retry_count·error_message 불변)이고 기존 댓글 DM은 계속 처리된다.
+- 준비됨 = 아래 컬럼이 있고(형식 포함) 현재 DB 계정이 SELECT할 수 있음 (`has_column_privilege`, catalog 읽기 전용).
+- 준비 안 됨이면 쪽지 알림은 **PENDING으로 보류**되고 기존 댓글 DM은 계속 처리된다. 경고 로그
+  `익명 쪽지 알림 발송 준비 안 됨`이 상태가 바뀔 때 한 번 남는다.
+- 캐시는 **프로세스(저장소 인스턴스)별**이다. 준비됨은 계속 기억하고, 준비 안 됨은 5분마다 다시 확인한다.
+  079 적용·GRANT 뒤 최대 5분 안에 반영되며, 바로 반영하려면 Gateway·EC2 Runner를 재시작한다. 그 밖의 운영 중 변경은 자동 감지하지 않는다.
+- 준비됨 뒤에 구조·권한이 사라지면(42P01/42703/42501) 그 선점 트랜잭션은 rollback되고, **새 트랜잭션**에서 기존 알림만 선점한다.
+  이후 5분마다 다시 확인한다. 연결 오류 등 다른 오류는 캐시하지 않고 기존처럼 그 주기만 실패한다.
+- 발송 플래그는 **새 send 작업의 선점만** 막는다. 결과 큐 소비·`apply_result`·claim_token 검증·UNKNOWN 확인(verify) 작업·만료 마감·
+  댓글 DM 재시도는 OFF에서도 그대로 동작한다. UNKNOWN 확인 결과 "전송 안 됨"으로 재시도 대상(FAILED)이 된 쪽지 알림도 OFF면 다시 선점하지 않는다.
+- 확인: `{"action":"dm_summary"}`(또는 Runner의 같은 서비스) 결과
+  | 값 | 뜻 |
+  |---|---|
+  | `anonymous_send_enabled` | 이 프로세스의 Bot 발송 플래그 |
+  | `anonymous_ready` | 발송 준비 판단 (플래그 OFF면 `null`: 확인하지 않음) |
+  | `anonymous_send_state` | `DISABLED`(플래그 OFF) / `NOT_READY`(079·권한 부족) / `READY`(쪽지 알림도 선점) |
+  | `anonymous_pending` | PENDING 쪽지 알림 수 (보류 포함) |
+  Gateway는 dm_summary가 없다: 시작 로그의 `발송 플래그 OFF` 안내(INFO) 또는 준비 상태 로그로 확인한다.
+
+### 10.3 최소 DB 권한 (Gateway 계정과 DM DB 계층 계정 모두, 053 주석의 기존 권한에 추가)
+코드상 Gateway(`config.DB_*`)와 EC2 Runner·DM DB Lambda(`DB_*` 환경변수, `connect_for_lambda`)는 각자의 DB 계정 설정을 쓴다.
+운영에서 계정이 실제로 분리돼 있는지는 확인하지 않았다. 아래는 제안 초안이며 실행하지 않았다 (`<bot_role>`은 실제 계정으로 바꾼다).
+
+```sql
+GRANT SELECT (message_id, conversation_id, sender_member_id, receiver_member_id, hidden_for_receiver, read_at)
+    ON public.anonymous_messages TO <bot_role>;
+GRANT SELECT (blocker_member_id, blocked_member_id) ON public.member_blocks TO <bot_role>;
+-- notifications(message_id 포함)·members(member_status 포함)는 기존 SELECT 권한이 테이블 단위면 추가 불필요.
+-- 컬럼 단위로 줬다면: GRANT SELECT (message_id) ON public.notifications ...; GRANT SELECT (member_status) ON public.members ...;
+```
+쪽지 본문(`anonymous_messages.body`) 권한은 필요 없다. 권한이 없으면 쪽지 알림만 보류되고 기존 댓글 DM은 계속 동작한다.
+
+### 10.4 배포 순서 (승인 후, 운영 명령은 별도 승인. 이번 작업에서는 실행하지 않았다)
+1. backend 생성 플래그 `PLAYMATE_ANONYMOUS_MESSAGE_DM_ENABLED`가 OFF(없음·false)인지 확인한다.
+2. Bot 발송 플래그 `PLAYMATE_ANONYMOUS_MESSAGE_DM_SEND_ENABLED`가 Gateway·EC2 Runner·DM DB Lambda 모두 OFF(없음·false)인지 확인한다.
+3. 079 적용 및 검증 (DB 담당자).
+4. 10.3 권한을 확인한다 (필요하면 DB 담당자 승인 후 부여).
+5. 신규 backend, Bot(Gateway), EC2 Runner, 사용 중이면 DM DB Lambda 코드를 배포한다 (플래그는 계속 OFF).
+6. 기존 댓글·대댓글 DM이 정상인지 확인한다 (`LAMBDA:SENT` 증가, 경보 없음, `anonymous_send_state=DISABLED`).
+7. Bot 발송 플래그를 ON으로 바꾸고 해당 프로세스를 재시작한다 (Gateway·Runner 재시작, Lambda는 환경변수 변경).
+8. 발송 경로 준비를 확인한다: `anonymous_send_state=READY` (`NOT_READY`면 3·4단계를 다시 확인한다. 이때 쪽지 알림은 PENDING 보류).
+9. 승인 후 backend 생성 플래그 ON → backend 재시작.
+10. 승인된 테스트 계정으로 실제 Discord 수신을 확인한다 (별도 운영 승인 후에만).
+- `/알림설정` 안내 문구는 이 배포부터 익명 쪽지를 포함한다. 9단계 전에는 문구와 실제 동작이 다를 수 있다 (쪽지 알림이 아직 생기지 않음).
+- **구버전 Bot이 남아 있는 상태에서 backend 생성 플래그를 켜지 않는다**: 구버전은 이 유형을 `지원하지 않는 알림 종류`로 **영구 SKIPPED** 처리한다.
+- 여러 발송 경로 중 일부만 ON이면 ON인 경로만 쪽지 알림을 선점한다 (공동 선점이라 중복 발송은 없다). 운영에서는 모든 경로의 값을 같게 둔다.
+
+### 10.5 긴급 중단과 롤백
+**쪽지 알림만 긴급 중단 (댓글·대댓글 DM 유지)**
+1. backend 생성 플래그 OFF → backend 재시작: 새 알림 후보 생성 중단.
+2. Bot 발송 플래그 OFF → Gateway·EC2 Runner 재시작, DM DB Lambda 환경변수 변경: 새 쪽지 발송 선점 중단.
+3. `dm_summary`의 `anonymous_send_state=DISABLED`, `anonymous_pending`으로 확인한다.
+- 기존 댓글·대댓글 DM과 결과 처리(결과 큐·`apply_result`·UNKNOWN 확인)는 계속 동작한다.
+- **이미 SQS에 들어간 작업과 진행 중인 Discord 요청은 완료될 수 있다** (취소하지 않는다. TTL 50초 안에 Worker가 시작한 작업).
+- 남은 PENDING 쪽지 알림은 자동으로 지우거나 SKIPPED로 바꾸지 않는다. 다시 켜면 선점 시점 정책(읽음·숨김·차단·탈퇴·수신 설정)을 다시 거쳐 처리된다.
+- `PLAYMATE_DM_POLL_ENABLED`(Gateway)와 `DB_RUNNER_DM_MODE`(EC2 Runner)는 유형과 무관하게 **모든 DM**을 멈추므로 쪽지 알림만 멈추는 용도로 쓰지 않는다.
+- DB 권한 REVOKE는 기능 중단 수단이 아니다. 테이블 단위·PUBLIC·상속 권한이 있으면 효과가 없고, 같은 계정을 쓰는 다른 기능을 깨뜨릴 수 있다.
+
+**남은 PENDING 정리**: 일괄 UPDATE 예시를 두지 않는다. 남은 쪽지 알림을 발송하지 않기로 결정했다면, 운영 승인 후 DB 담당자가
+알림 상태·선점 행(`notification_dm_deliveries`의 진행 중 PENDING/UNKNOWN)·발송 결과(SENT 여부)·실행 중인 Gateway/Runner/Lambda와의
+경쟁(선점 잠금, claim_token)을 확인하고 모든 발송 경로를 멈춘 상태에서 대상을 확정해 처리한다. 진행 중인 건은 5절처럼 결과·확인이 끝날 때까지 기다린다.
+
+**롤백**
+- **구버전 Bot으로 되돌리면 남은 쪽지 알림 PENDING이 모두 영구 SKIPPED된다.** 되돌리기 전에 위 정리 여부를 먼저 결정한다.
+- 079 스키마 rollback은 보통 필요 없다 (두 플래그 OFF로 충분). 꼭 해야 하면 rollback SQL의 사전 조건(쪽지 알림 행·의존 객체)을 먼저 확인하고,
+  쪽지 알림 행 정리 → 079 rollback → **backend와 Gateway·Runner(또는 DM DB Lambda) 재시작** 순서로 한다 (두 쪽 모두 준비 상태를 프로세스별로 기억한다).

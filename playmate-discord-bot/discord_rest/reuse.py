@@ -6,7 +6,7 @@ REST 클라이언트 자체(discord_rest.client)는 이 모듈과 무관하게 c
 
 기존 코드를 고치지 않고 그대로 호출하는 것들:
     DM 문구/건너뜀 판정     services.notification_service.build_dm_message, NotificationService.skip_reason
-    게시글 링크            services.web_links.notification_post_url
+    게시글·대화방 링크     services.web_links.notification_url (게시글은 notification_post_url 규칙)
     HOT / 취업 공지 메시지   services.hot_content_service.build_hot_embed, services.career_notice_service.build_notice_embed
     모임 권한 판정          services.db_sync._joined_ok, _revoked_ok  (REST overwrite를 discord.py 값 객체로 바꿔서 입력)
     모임 채널 주제 표지      services.meeting_space.channel_topic
@@ -25,7 +25,7 @@ from services.db_sync import _joined_ok, _revoked_ok
 from services.hot_content_service import build_hot_embed
 from services.meeting_space import channel_topic
 from services.notification_service import NotificationService, build_dm_message
-from services.web_links import notification_post_url
+from services.web_links import notification_url
 
 DmPlan = namedtuple("DmPlan", "skip_reason discord_id text")
 
@@ -43,7 +43,7 @@ def plan_dm(notification: dict, base_url: str | None = config.WEB_BASE_URL) -> D
     url = None
     if base_url:
         try:
-            url = notification_post_url(base_url, notification)
+            url = notification_url(base_url, notification)   # 익명 쪽지는 대화방 링크 (#250)
         except Exception:
             url = None
     return DmPlan(None, int(str(notification["receiver_discord_id"]).strip()), build_dm_message(notification, url))

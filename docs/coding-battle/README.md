@@ -1,9 +1,9 @@
 # PLAYMATE 실시간 1:1 코딩 스피드 배틀
 
 - 상위 이슈: [#268](https://github.com/Six-Over-Sleep/playmate/issues/268)
--현재 이슈: #270(https://github.com/Six-Over-Sleep/playmate/issues/269)
-- 기준 브랜치: feature/270-battle-python-runtime
-- 문서 버전: v0.2(설계 초안 및 UI 구현 기록)
+- 현재 이슈: #278
+- 기준 브랜치: feature/278-battle-qa
+- 문서 버전: v0.9 (최종 개발 QA)
 - 작성 기준: #267 병합 기준 저장소 구조, #269 로컬 구현 대화 및 사용자가 제공한 빌드 로그
 
 ## 문서 목차
@@ -29,10 +29,10 @@
 | #269 | 설계 및 메인 UI |
 | #270 | Monaco Editor, Pyodide, Worker |
 | #271 | DB 설계, 문제 데이터 |
-| #272 | Judge0 격리 실행 및 연동 |
+| #272 | Pyodide 공식 채점 및 서버 결과 검증 |
 | #273 | Redis/WebSocket 자동 매칭 |
 | #274 | 대결 및 제출 관리 |
-| #275 | 결과 및 전적 |
+| #275 | 승패 판정 및 경기 결과 |
 | #276 | 재접속, 장애 처리 |
 | #277 | AWS 인프라 및 배포 |
 | #278 | 통합·보안·부하 검증 |
@@ -45,3 +45,51 @@ Python Runner, 공개 테스트 케이스 및 사용자 정의 입력 실행,
 
 자동화 테스트 192개 통과 및 DOMPurify 보안 패치를 검증했다.
 실제 사용자 매칭 및 서버 채점은 후속 이슈에서 구현한다.
+## 공식 채점 환경
+
+- [10_BROWSER_JUDGE.md](10_BROWSER_JUDGE.md): 구현 및 검증 결과
+
+## 실시간 자동 매칭
+
+- [11_REALTIME_MATCHMAKING.md](11_REALTIME_MATCHMAKING.md)
+
+#273의 실제 REST API 및 WebSocket 구현 명세는
+11번 문서를 우선 기준으로 사용한다.
+04~05번 문서에는 후속 이슈의 설계 초안이 포함되어 있다.
+
+## 실시간 대결 및 제출 관리
+
+- [12_LIVE_GAMEPLAY.md](12_LIVE_GAMEPLAY.md)
+
+#274의 실제 제출 및 결과 보고 API는
+12번 문서를 우선 기준으로 사용한다.
+
+## 승패 판정 및 게임 결과
+
+- [13_BATTLE_RESULT.md](13_BATTLE_RESULT.md)
+
+개인 전적 화면은 전체 게임 공통 통합 작업으로 분리한다.
+
+## 재접속 및 장애 복구
+
+- [14_RECOVERY_AND_RESILIENCE.md](14_RECOVERY_AND_RESILIENCE.md)
+
+#276에서 구현된 복구 정책과 운영 설정을 정리한다.
+
+
+## 인프라 및 배포 준비
+
+- [15_DEPLOYMENT_GUIDE.md](15_DEPLOYMENT_GUIDE.md)
+
+운영 배포는 보류하며 develop 통합까지만 진행한다.
+
+
+## 최종 통합 QA 및 사용자 가이드
+
+- [16_FINAL_QA_REPORT.md](16_FINAL_QA_REPORT.md)
+- [17_USER_GUIDE.md](17_USER_GUIDE.md)
+
+최종 자동화 테스트 2649개 통과, 실패 0개.
+백엔드 테스트 689개는 건너뛰었다.
+
+실제 운영 배포 및 운영 환경 검증은 보류한다.

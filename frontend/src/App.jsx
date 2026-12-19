@@ -21,6 +21,7 @@ import MessagesPage from './pages/message/MessagesPage'
 import RestaurantPage from './pages/restaurant/RestaurantPage'
 import { RestaurantSession } from './components/restaurant/RestaurantSession'
 
+import { clearDraftsOnLogout } from './components/game/coding-battle/runtime/liveBattleDraft'
 import { apiRequest } from './services/apiClient'
 import { getAuthUrl } from './config/api'
 
@@ -279,6 +280,7 @@ function AppContent() {
         cache: 'no-store',
       })
 
+      clearDraftsOnLogout()
       sessionStorage.removeItem(SECTION_STORAGE_KEY)
       window.location.replace('/')
     } catch (error) {
@@ -302,6 +304,7 @@ function AppContent() {
         cache: 'no-store',
       })
 
+      clearDraftsOnLogout()
       sessionStorage.removeItem(SECTION_STORAGE_KEY)
 
       alert('회원 탈퇴가 완료되었습니다.')

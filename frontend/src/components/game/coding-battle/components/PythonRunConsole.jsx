@@ -7,10 +7,34 @@ import {
 
 import styles from '../battleArena.module.css'
 
-const RUNNER_ORIGIN = 'http://127.0.0.1:4174'
+import { runBrowserJudge } from '../runtime/browserJudge'
+
+import { battleApi } from '../runtime/liveBattleApi'
+
+import {
+  loadSavedSubmission,
+  saveSubmissionJob,
+  removeSavedSubmission,
+  restoreSubmissionJob,
+} from '../runtime/liveSubmissionRecovery'
+
+import {
+  createSubmissionJob,
+  advanceLiveSubmission,
+} from '../runtime/liveSubmission'
+
+import {
+  canSubmitLive,
+  getLiveSubmitLabel,
+  isDefiniteRejection,
+  getSubmissionError,
+} from '../runtime/liveSubmissionUi'
+
+import { RUNNER_ORIGIN } from '../runtime/runnerOrigin.js'
 const CHANNEL = 'playmate-python-v1'
 
 const STATUS_LABELS = {
+  syntax_error: '문법 오류',
   ok: '실행 성공',
   runtime_error: '실행 오류',
   invalid_input: '입력 오류',
@@ -23,6 +47,16 @@ const STATUS_LABELS = {
 }
 
 // 줄바꿈 형식 및 마지막 공백 정규화
+const JUDGE_LABELS = {
+  SYNTAX_ERROR: '문법 오류',
+  ACCEPTED: '정답입니다!',
+  WRONG_ANSWER: '오답입니다.',
+  RUNTIME_ERROR: '실행 오류',
+  TIME_LIMIT: '시간 초과',
+  OUTPUT_LIMIT: '출력 제한 초과',
+  SYSTEM_ERROR: '채점 환경 오류',
+}
+
 function normalizeOutput(value) {
   return String(value ?? '')
     .replace(/\r\n?/g, '\n')
@@ -52,12 +86,45 @@ function sanitizeResult(value) {
 export default function PythonRunConsole({
   code,
   examples,
+  difficulty,
   expired,
   endsAt,
+  attempts,
+  onAttemptUsed,
+  onAccepted,
+  allowDemoSubmit = true,
+  liveMatchId = null,
+  liveMemberId = null,
+  playerProgress = null,
+  onSubmissionState,
 }) {
   const iframeRef = useRef(null)
   const pendingRef = useRef(null)
   const timerRef = useRef(null)
+  const judgeAbortRef = useRef(null)
+  const [initialJob] = useState(() =>
+    liveMatchId && liveMemberId
+      ? loadSavedSubmission(liveMemberId, liveMatchId)
+      : null,
+  )
+
+  const liveJobRef = useRef(initialJob)
+
+  const [retryLive, setRetryLive] = useState(
+    Boolean(initialJob),
+  )
+
+  const pendingSubmissionId =
+    playerProgress?.pending_submission_id || null
+
+  const recovering = retryLive ||
+    Boolean(pendingSubmissionId)
+  const [liveAccepted, setLiveAccepted] = useState(false)
+
+  const live = liveMatchId !== null
+
+  const [judging, setJudging] = useState(false)
+  const [demoPassed, setDemoPassed] = useState(false)
 
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -74,7 +141,7 @@ export default function PythonRunConsole({
   const post = useCallback((type, payload = {}) => {
     const target = iframeRef.current?.contentWindow
 
-    if (!target) return false
+    if (!target || !RUNNER_ORIGIN) return false
 
     target.postMessage(
       {
@@ -270,8 +337,343 @@ export default function PythonRunConsole({
     }
   }, [expired, stopExecution])
 
+  // 컴포넌트 종료 시 공식 채점 정리
+  useEffect(() => {
+    return () => {
+      const controller = judgeAbortRef.current
+
+      judgeAbortRef.current = null
+      controller?.abort()
+    }
+  }, [])
+
+  // 개발용 데모만 경기 마감 시 즉시 중단한다.
+  useEffect(() => {
+    if (expired && !live) {
+      judgeAbortRef.current?.abort()
+    }
+  }, [expired, live])
+
+  // 개발용 공식 정답 제출
+  async function handleLiveSubmit() {
+    if (
+      !import.meta.env.DEV ||
+      judgeAbortRef.current ||
+      pendingRef.current
+    ) {
+      return
+    }
+
+    const existing = liveJobRef.current
+
+    if (!ready) {
+      setMessage('Python 실행 환경을 준비하는 중입니다.')
+      return
+    }
+
+    if (!canSubmitLive({
+      player: playerProgress,
+      ready,
+      busy,
+      expired: expired || Date.now() >= endsAt,
+      retry: Boolean(existing || pendingSubmissionId),
+      accepted: liveAccepted,
+    })) {
+      return
+    }
+
+    let job = existing
+
+    const controller = new AbortController()
+
+    judgeAbortRef.current = controller
+
+    setBusy(true)
+    setJudging(true)
+    setRetryLive(false)
+
+    setMessage(
+      existing || pendingSubmissionId
+        ? '기존 제출 상태를 확인하는 중...'
+        : '서버에 정답 제출 중...',
+    )
+
+    const active = () =>
+      !controller.signal.aborted &&
+      judgeAbortRef.current === controller
+
+    try {
+      // 서버가 알려준 현재 예약이 로컬 기록보다 우선한다.
+      if (
+        pendingSubmissionId &&
+        job?.submissionId !== pendingSubmissionId
+      ) {
+        job = await restoreSubmissionJob({
+          api: battleApi,
+          matchId: liveMatchId,
+          submissionId: pendingSubmissionId,
+          signal: controller.signal,
+        })
+
+      } else if (job?.restored && job.submissionId) {
+        job = await restoreSubmissionJob({
+          api: battleApi,
+          matchId: liveMatchId,
+          submissionId: job.submissionId,
+          signal: controller.signal,
+        })
+      }
+
+      if (!active()) return
+
+      if (!job) {
+        try {
+          job = createSubmissionJob({
+            matchId: liveMatchId,
+            code,
+          })
+        } catch {
+          setMessage('Python 코드를 확인해 주세요.')
+          return
+        }
+      }
+
+      liveJobRef.current = job
+
+      // 네트워크 요청 전에 UUID와 원본 코드를 보존한다.
+      saveSubmissionJob(liveMemberId, job)
+
+      const result = await advanceLiveSubmission({
+        api: battleApi,
+        job,
+        runnerWindow: iframeRef.current?.contentWindow,
+        signal: controller.signal,
+
+        onState: () => {
+          if (active()) {
+            saveSubmissionJob(liveMemberId, job)
+            onSubmissionState?.()
+          }
+        },
+
+        onProgress: ({ completed, total }) => {
+          if (active()) {
+            setMessage(
+              `공식 채점 중... (${completed}/${total})`,
+            )
+          }
+        },
+      })
+
+      if (!active()) return
+
+      liveJobRef.current = null
+
+      removeSavedSubmission(
+        liveMemberId,
+        liveMatchId,
+      )
+
+      setRetryLive(false)
+
+      const status = result.judge_status
+
+      if (status === 'ACCEPTED') {
+        setLiveAccepted(true)
+
+        // 서버 정답 판정과 경기 승패 판정은 별개다.
+        setMessage(
+          '정답 제출 완료! 서버의 경기 결과를 기다려 주세요.',
+        )
+      } else if (
+        status === 'SYSTEM_ERROR' ||
+        status === 'CANCELLED'
+      ) {
+        setMessage(
+          '채점이 종료되었습니다. 제출 기회는 차감되지 않았습니다.',
+        )
+      } else {
+        const label =
+          JUDGE_LABELS[status] || '채점 완료'
+
+        const count =
+          Number.isInteger(result.passed_count) &&
+          Number.isInteger(result.total_count)
+            ? ` (${result.passed_count}/${result.total_count} 통과)`
+            : ''
+
+        setMessage(label + count)
+      }
+
+      onSubmissionState?.()
+
+    } catch (error) {
+      if (!active()) return
+
+      if (
+        isDefiniteRejection(error, job) ||
+        error?.status === 404
+      ) {
+        liveJobRef.current = null
+
+        removeSavedSubmission(
+          liveMemberId,
+          liveMatchId,
+        )
+
+        setRetryLive(false)
+        setMessage(getSubmissionError(error))
+      } else {
+        // 결과를 모르는 상태에서 신규 UUID를 만들지 않는다.
+        setRetryLive(true)
+
+        setMessage(
+          getSubmissionError(error) +
+          ' 기존 제출 결과를 다시 확인해 주세요.',
+        )
+      }
+
+      onSubmissionState?.()
+
+    } finally {
+      if (judgeAbortRef.current === controller) {
+        judgeAbortRef.current = null
+
+        setBusy(false)
+        setJudging(false)
+      }
+    }
+  }
+
+  async function handleSubmit() {
+    if (live) {
+      return handleLiveSubmit()
+    }
+    if (
+      !allowDemoSubmit ||
+      !import.meta.env.DEV ||
+      !ready ||
+      busy ||
+      expired ||
+      demoPassed ||
+      attempts <= 0 ||
+      Date.now() >= endsAt ||
+      pendingRef.current ||
+      judgeAbortRef.current
+    ) {
+      return
+    }
+
+    if (!code.trim()) {
+      setMessage('Python 코드를 입력해 주세요.')
+      return
+    }
+
+    const controller = new AbortController()
+
+    judgeAbortRef.current = controller
+
+    setBusy(true)
+    setJudging(true)
+    setMessage('전체 테스트 케이스 채점 중...')
+
+    try {
+      const {
+        buildDemoCases,
+        evaluateDemoReport,
+      } = await import('../runtime/demoJudge')
+
+      if (
+        controller.signal.aborted ||
+        judgeAbortRef.current !== controller
+      ) {
+        return
+      }
+
+      const cases = buildDemoCases(
+        difficulty,
+        examples,
+      )
+
+      const report = await runBrowserJudge({
+        runnerWindow: iframeRef.current?.contentWindow,
+        requestId: crypto.randomUUID(),
+        code,
+        cases,
+        signal: controller.signal,
+
+        onProgress: ({ completed, total }) => {
+          if (
+            !controller.signal.aborted &&
+            judgeAbortRef.current === controller
+          ) {
+            setMessage(
+              `전체 테스트 케이스 채점 중... (${completed}/${total})`,
+            )
+          }
+        },
+
+        timeoutMs: Math.min(
+          180000,
+          Math.max(1, endsAt - Date.now()),
+        ),
+      })
+
+      if (
+        controller.signal.aborted ||
+        judgeAbortRef.current !== controller ||
+        Date.now() >= endsAt
+      ) {
+        return
+      }
+
+      const verdict = evaluateDemoReport(
+        cases,
+        report,
+      )
+
+      if (verdict.charge_attempt) {
+        onAttemptUsed?.()
+      }
+
+      if (verdict.judge_status === 'ACCEPTED') {
+        setDemoPassed(true)
+
+        // 전체 테스트 통과 즉시 경기 종료
+        onAccepted?.({
+          code,
+          usedAttempts: 3 - attempts + 1,
+        })
+
+        return
+      }
+
+      setMessage(
+        `${JUDGE_LABELS[verdict.judge_status]} ` +
+        `(${verdict.passed_count}/${verdict.total_count} 통과)`,
+      )
+    } catch {
+      if (
+        !controller.signal.aborted &&
+        judgeAbortRef.current === controller
+      ) {
+        setMessage(
+          '채점 환경 오류입니다. 제출 기회는 차감되지 않습니다.',
+        )
+      }
+    } finally {
+      if (judgeAbortRef.current === controller) {
+        judgeAbortRef.current = null
+
+        setBusy(false)
+        setJudging(false)
+      }
+    }
+  }
+
   function handleRun() {
     if (
+      judgeAbortRef.current ||
       !ready ||
       busy ||
       expired ||
@@ -530,7 +932,7 @@ export default function PythonRunConsole({
         className={styles.output}
         role="status"
       >
-        {expired
+        {expired && !live
           ? '제한 시간이 종료되었습니다.'
           : message}
       </div>
@@ -540,9 +942,10 @@ export default function PythonRunConsole({
           <button
             type="button"
             className={styles.stopButton}
+            disabled={judging}
             onClick={() => stopExecution()}
           >
-            ■ 실행 중지
+            {judging ? '채점 진행 중...' : '■ 실행 중지'}
           </button>
         ) : (
           <button
@@ -562,9 +965,41 @@ export default function PythonRunConsole({
         <button
           type="button"
           className={styles.submitButton}
-          disabled
+          disabled={
+            live
+              ? !import.meta.env.DEV || !ready || !canSubmitLive({
+                  player: playerProgress,
+                  ready,
+                  busy,
+                  expired,
+                  retry: recovering,
+                  accepted: liveAccepted,
+                })
+              : !allowDemoSubmit ||
+                !import.meta.env.DEV ||
+                !ready ||
+                busy ||
+                expired ||
+                demoPassed ||
+                attempts <= 0
+          }
+          onClick={handleSubmit}
         >
-          정답 제출
+          {live
+            ? getLiveSubmitLabel({
+                player: playerProgress,
+                busy: judging,
+                retry: recovering,
+                expired,
+                accepted: liveAccepted,
+              })
+            : !allowDemoSubmit
+              ? '공식 제출 연동 예정'
+            : judging
+              ? '채점 중...'
+            : demoPassed
+              ? '정답 제출 완료'
+              : `정답 제출 (${attempts}/3)`}
         </button>
       </div>
 

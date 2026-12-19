@@ -3,6 +3,12 @@ import { getDifficulty, MAX_SUBMISSIONS } from '../utils/battleRules'
 import styles from '../battleResult.module.css'
 
 const RESULTS = Object.freeze({
+  cancelled: {
+    emoji: '🚫',
+    label: '취소',
+    title: '대결 취소',
+    description: '경기가 취소되었습니다.',
+  },
   win: {
     emoji: '🏆',
     label: '승리',
@@ -26,7 +32,22 @@ const RESULTS = Object.freeze({
   },
 })
 
+const JUDGE_LABELS = {
+  ACCEPTED: '정답',
+  WRONG_ANSWER: '오답',
+  SYNTAX_ERROR: '문법 오류',
+  RUNTIME_ERROR: '실행 오류',
+  TIME_LIMIT: '시간 초과',
+  MEMORY_LIMIT: '메모리 초과',
+  OUTPUT_LIMIT: '출력 초과',
+  SYSTEM_ERROR: '시스템 오류',
+  CANCELLED: '채점 취소',
+}
+
 const REASONS = Object.freeze({
+  cancelled: '경기 취소',
+  void: '무효 경기',
+  disconnect: '연결 종료',
   accepted: '정답 제출',
   opponent_accepted: '상대방 정답 제출',
   timeout: '제한 시간 종료',
@@ -35,6 +56,7 @@ const REASONS = Object.freeze({
 })
 
 function formatTime(seconds = 0) {
+  if (seconds === null) return '—'
   const value = Math.max(0, Math.floor(seconds))
 
   return [
@@ -92,6 +114,8 @@ export default function BattleResult({
   difficulty,
   result,
   stats,
+  live = false,
+  busy = false,
   onRematch,
   onHome,
 }) {
@@ -127,7 +151,7 @@ export default function BattleResult({
     >
       {/* 1. 승패 결과 */}
       <header
-        className={`${styles.hero} ${styles[result.outcome]}`}
+        className={`${styles.hero} ${styles[result.outcome === 'cancelled' ? 'draw' : result.outcome]}`}
       >
         <div
           className={styles.heroIcon}
@@ -141,7 +165,17 @@ export default function BattleResult({
         </h1>
 
         <p className={styles.resultDescription}>
-          {outcome.description}
+          {live && result.reason === 'forfeit'
+            ? result.outcome === 'win'
+              ? '상대방이 대결을 포기했습니다.'
+              : '대결을 포기했습니다.'
+            : live && result.reason === 'disconnect'
+              ? result.outcome === 'win'
+                ? '상대방의 재접속 유예시간이 초과되었습니다.'
+                : '재접속 유예시간 초과로 패배했습니다.'
+              : live && result.reason === 'void'
+                ? '양쪽 참가자의 연결 종료로 무효 처리되었습니다.'
+                : outcome.description}
         </p>
 
         <span className={styles.difficultyBadge}>
@@ -151,81 +185,83 @@ export default function BattleResult({
       </header>
 
       {/* 2. 누적 개인 전적 */}
-      <section className={styles.panel}>
-        <h2>나의 코딩 배틀 전적</h2>
+      {!live && (
+        <section className={styles.panel}>
+          <h2>나의 코딩 배틀 전적</h2>
 
-        <div className={styles.recordGrid}>
-          <StatCard
-            label="승리 횟수"
-            value={`${wins}회`}
-            color="winText"
-          />
+          <div className={styles.recordGrid}>
+            <StatCard
+              label="승리 횟수"
+              value={`${wins}회`}
+              color="winText"
+            />
 
-          <StatCard
-            label="패배 횟수"
-            value={`${losses}회`}
-            color="lossText"
-          />
+            <StatCard
+              label="패배 횟수"
+              value={`${losses}회`}
+              color="lossText"
+            />
 
-          <StatCard
-            label="승률"
-            value={`${winRate}%`}
-          />
-        </div>
+            <StatCard
+              label="승률"
+              value={`${winRate}%`}
+            />
+          </div>
 
-        <div className={styles.recordSummary}>
-          <span>전체 {total}경기</span>
-          <span>무승부 {draws}회</span>
-        </div>
-
-        <div
-          className={styles.recordBar}
-          role="img"
-          aria-label={`승리 ${wins}회, 패배 ${losses}회, 무승부 ${draws}회`}
-        >
-          <div
-            className={styles.winBar}
-            style={{
-              width: `${total ? wins / total * 100 : 0}%`,
-            }}
-          />
+          <div className={styles.recordSummary}>
+            <span>전체 {total}경기</span>
+            <span>무승부 {draws}회</span>
+          </div>
 
           <div
-            className={styles.lossBar}
-            style={{
-              width: `${total ? losses / total * 100 : 0}%`,
-            }}
-          />
+            className={styles.recordBar}
+            role="img"
+            aria-label={`승리 ${wins}회, 패배 ${losses}회, 무승부 ${draws}회`}
+          >
+            <div
+              className={styles.winBar}
+              style={{
+                width: `${total ? wins / total * 100 : 0}%`,
+              }}
+            />
 
-          <div
-            className={styles.drawBar}
-            style={{
-              width: `${total ? draws / total * 100 : 0}%`,
-            }}
-          />
-        </div>
+            <div
+              className={styles.lossBar}
+              style={{
+                width: `${total ? losses / total * 100 : 0}%`,
+              }}
+            />
 
-        <div className={styles.legend}>
-          <span>
-            <i className={styles.winBar} />
-            승리
-          </span>
+            <div
+              className={styles.drawBar}
+              style={{
+                width: `${total ? draws / total * 100 : 0}%`,
+              }}
+            />
+          </div>
 
-          <span>
-            <i className={styles.lossBar} />
-            패배
-          </span>
+          <div className={styles.legend}>
+            <span>
+              <i className={styles.winBar} />
+              승리
+            </span>
 
-          <span>
-            <i className={styles.drawBar} />
-            무승부
-          </span>
-        </div>
+            <span>
+              <i className={styles.lossBar} />
+              패배
+            </span>
 
-        <small className={styles.notice}>
-          현재 화면에서 진행한 임시 대결의 기록입니다.
-        </small>
-      </section>
+            <span>
+              <i className={styles.drawBar} />
+              무승부
+            </span>
+          </div>
+
+          <small className={styles.notice}>
+            현재 화면에서 진행한 임시 대결의 기록입니다.
+          </small>
+        </section>
+      )}
 
       {/* 3. 이번 대결 결과 */}
       <section className={styles.panel}>
@@ -245,7 +281,7 @@ export default function BattleResult({
           />
 
           <StatCard
-            label="소요 시간"
+            label="경기 소요 시간"
             value={formatTime(result.elapsedSeconds)}
           />
 
@@ -258,6 +294,24 @@ export default function BattleResult({
             label="난이도"
             value={selected?.name ?? '—'}
           />
+
+          {live && result.outcome !== 'cancelled' && (
+            <>
+              <StatCard
+                label="정답 제출까지 걸린 시간"
+                value={formatTime(result.solveElapsedSeconds)}
+              />
+              <StatCard
+                label="테스트 통과"
+                value={
+                  result.passedCount !== null &&
+                  result.totalCount !== null
+                    ? `${result.passedCount} / ${result.totalCount}`
+                    : '—'
+                }
+              />
+            </>
+          )}
         </div>
 
         <div className={styles.reason}>
@@ -270,55 +324,102 @@ export default function BattleResult({
       </section>
 
       {/* 4. 양쪽 코드 비교 */}
-      <section className={styles.panel}>
-        <h2>대결 코드 비교</h2>
+      {result.outcome !== 'cancelled' && (
+        <section className={styles.panel}>
+          <h2>대결 코드 비교</h2>
 
-        <p className={styles.description}>
-          서로의 코드와 문제 해결 방식을 비교해 보세요.
-        </p>
-
-        <div className={styles.codeGrid}>
-          <CodeCard
-            title="내가 작성한 코드"
-            code={result.code}
-            own
-          />
-
-          <CodeCard
-            title="상대방이 제출한 코드"
-            code={result.opponentCode}
-          />
-        </div>
-
-        <small className={styles.notice}>
-          상대방 코드는 대결 종료 후 마지막 제출 코드만
-          확인할 수 있습니다.
-        </small>
-      </section>
-
-      {/* 5. 문제 해설 */}
-      <section className={styles.panel}>
-        <h2>문제 해설 및 모범 답안</h2>
-
-        <div className={styles.review}>
-          <span aria-hidden="true">📖</span>
-
-          <strong>
-            대결 후 문제를 복습해 보세요.
-          </strong>
-
-          <p>
-            문제 해설과 모범 답안은
-            문제 데이터 연동 후 제공됩니다.
+          <p className={styles.description}>
+            서로의 코드와 문제 해결 방식을 비교해 보세요.
           </p>
-        </div>
-      </section>
+
+          <div className={styles.codeGrid}>
+            <CodeCard
+              title={live ? '내 마지막 제출 코드' : '내가 작성한 코드'}
+              code={result.code}
+              own
+            />
+
+            <CodeCard
+              title="상대방이 제출한 코드"
+              code={result.opponentCode}
+            />
+          </div>
+
+          <small className={styles.notice}>
+            상대방 코드는 대결 종료 후 마지막 제출 코드만
+            확인할 수 있습니다.
+          </small>
+        </section>
+      )}
+
+
+      {live && result.outcome !== 'cancelled' && (
+        <section className={styles.panel}>
+          <h2>이번 대결 제출 이력</h2>
+
+          {result.submissions.length === 0 && (
+            <p className={styles.notice}>
+              제출한 코드가 없습니다.
+            </p>
+          )}
+
+          {result.submissions.map(item => (
+            <details key={item.id} className={styles.codePanel}>
+              <summary>
+                {item.attemptNo}차 제출 · {JUDGE_LABELS[item.status] || item.status}
+                {item.totalCount !== null &&
+                 item.passedCount !== null
+                  ? ` · ${item.passedCount}/${item.totalCount} 통과`
+                  : ''}
+                {!item.charged && ' · 미차감'}
+              </summary>
+
+              <pre><code>{item.code || '제출 코드 없음'}</code></pre>
+            </details>
+          ))}
+        </section>
+      )}
+
+      {result.outcome !== 'cancelled' && (
+        <section className={styles.panel}>
+          <h2>문제 해설 및 모범 답안</h2>
+
+          {live ? (
+            <>
+              {result.problemTitle && (
+                <h3>{result.problemTitle}</h3>
+              )}
+
+              <CodeCard
+                title="모범 답안"
+                code={result.solutionCode}
+                own
+              />
+
+              <p style={{
+                whiteSpace: 'pre-wrap',
+                overflowWrap: 'anywhere',
+                marginTop: 16,
+              }}>
+                {result.explanation || '등록된 해설이 없습니다.'}
+              </p>
+            </>
+          ) : (
+            <div className={styles.review}>
+              <span aria-hidden="true">📖</span>
+              <strong>대결 후 문제를 복습해 보세요.</strong>
+              <p>실제 경기 종료 후 해설을 제공합니다.</p>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* 6. 다시 대결 */}
       <div className={styles.actions}>
         <button
           type="button"
           className={styles.secondaryButton}
+          disabled={busy}
           onClick={onHome}
         >
           메인 화면으로
@@ -327,6 +428,7 @@ export default function BattleResult({
         <button
           type="button"
           className={styles.primaryButton}
+          disabled={busy}
           onClick={onRematch}
         >
           ⚔️ 다시 대결하기

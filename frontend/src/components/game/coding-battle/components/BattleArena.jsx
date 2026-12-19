@@ -5,8 +5,20 @@ import {
   MAX_SUBMISSIONS,
 } from '../utils/battleRules'
 import PythonEditor from './PythonEditor'
+import {
+  DRAFT_SAVE_DELAY_MS,
+  loadDraft,
+  saveDraft,
+  connectionLabel,
+} from '../runtime/liveBattleDraft'
 import styles from '../battleArena.module.css'
 import PythonRunConsole from './PythonRunConsole'
+
+import {
+  getRemainingAttempts,
+  getLivePlayerStatus,
+} from '../runtime/liveSubmissionUi'
+
 // UI 확인용 예시 문제
 // 실제 게임에서는 서버로부터 전달받도록 변경
 const SAMPLE_PROBLEM = Object.freeze({
@@ -47,6 +59,7 @@ function PlayerStatus({
   nickname,
   attempts = MAX_SUBMISSIONS,
   status,
+  connectionState,
 }) {
   return (
     <div className={styles.player}>
@@ -71,6 +84,12 @@ function PlayerStatus({
       <span className={styles.playerStatus}>
         {status}
       </span>
+
+      {connectionState && (
+        <small role="status">
+          {connectionLabel(connectionState)}
+        </small>
+      )}
     </div>
   )
 }
@@ -79,13 +98,75 @@ export default function BattleArena({
   difficulty,
   endsAt,
   onFinish,
+  serverProblem = null,
+  playerName = '나',
+  opponentName = '테스트 상대방',
+  forceExpired = false,
+  liveMatchId = null,
+  liveMemberId = null,
+  playerProgress = null,
+  opponentProgress = null,
+  onSubmissionState,
+  onForfeit,
+  forfeitBusy = false,
 }) {
   const selected = getDifficulty(difficulty)
   const leaveDialogRef = useRef(null)
+  const live = serverProblem !== null
+  const problem = serverProblem || SAMPLE_PROBLEM
+
+  const draftEnabled = live && !!liveMemberId && !!liveMatchId
+
+  const [draft] = useState(() =>
+    draftEnabled
+      ? loadDraft(liveMemberId, liveMatchId)
+      : { code: null, available: true },
+  )
 
   const [code, setCode] = useState(
-    SAMPLE_PROBLEM.starterCode,
+    draft.code ?? problem.starterCode,
   )
+
+  const [saveFailed, setSaveFailed] = useState(!draft.available)
+  const latestCode = useRef(code)
+
+  function updateCode(nextCode) {
+    latestCode.current = nextCode
+    setCode(nextCode)
+  }
+
+  // 마지막 수정 후 500ms에 저장한다.
+  useEffect(() => {
+    if (!draftEnabled) return
+
+    const timer = window.setTimeout(() => {
+      setSaveFailed(!saveDraft(
+        liveMemberId, liveMatchId, code,
+      ))
+    }, DRAFT_SAVE_DELAY_MS)
+
+    return () => window.clearTimeout(timer)
+  }, [code, draftEnabled, liveMemberId, liveMatchId])
+
+  // 새로고침 직전 및 화면 이탈 시 마지막 코드를 보존한다.
+  useEffect(() => {
+    if (!draftEnabled) return
+
+    const flush = () => {
+      saveDraft(
+        liveMemberId,
+        liveMatchId,
+        latestCode.current,
+      )
+    }
+
+    window.addEventListener('pagehide', flush)
+
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      flush()
+    }
+  }, [draftEnabled, liveMemberId, liveMatchId])
 
   const [seconds, setSeconds] = useState(() =>
     Math.max(
@@ -94,7 +175,26 @@ export default function BattleArena({
     ),
   )
 
-  const expired = seconds === 0
+  const [localAttempts, setAttempts] = useState(MAX_SUBMISSIONS)
+
+  const attempts = live
+    ? getRemainingAttempts(playerProgress)
+    : localAttempts
+
+  const opponentAttempts = live
+    ? getRemainingAttempts(opponentProgress)
+    : MAX_SUBMISSIONS
+
+  const examples = live
+    ? problem.examples
+    : difficulty === 'easy'
+    ? problem.examples
+    : [
+        ...problem.examples,
+        { input: '12 15', output: '27' },
+      ]
+
+  const expired = forceExpired || seconds === 0
 
   const progress = selected
     ? Math.max(
@@ -122,10 +222,14 @@ export default function BattleArena({
 
   // 제한 시간 종료 시 결과 화면으로 이동
   useEffect(() => {
-    if (!expired) return
+    if (live || !expired) return
 
-    onFinish({ reason: 'timeout', code })
-  }, [expired, code, onFinish])
+    onFinish({
+      reason: 'timeout',
+      code,
+      usedAttempts: MAX_SUBMISSIONS - attempts,
+    })
+  }, [live, expired, code, attempts, onFinish])
 
   // 코드 초기화
   function handleResetCode() {
@@ -137,15 +241,23 @@ export default function BattleArena({
       )
     ) {
       if (Date.now() < endsAt) {
-        setCode(SAMPLE_PROBLEM.starterCode)
+        updateCode(problem.starterCode)
       }
     }
   }
 
   // 대결 포기 확인 모달 열기
   function handleLeave() {
+    if (live && (
+      expired || forfeitBusy || Date.now() >= endsAt
+    )) return
+
     if (Date.now() >= endsAt) {
-      onFinish({ reason: 'timeout', code })
+      onFinish({
+        reason: 'timeout',
+        code,
+        usedAttempts: MAX_SUBMISSIONS - attempts,
+      })
       return
     }
 
@@ -165,9 +277,18 @@ export default function BattleArena({
   function confirmLeave() {
     closeLeaveDialog()
 
+    if (live) {
+      if (!expired && !forfeitBusy &&
+          Date.now() < endsAt) {
+        onForfeit?.()
+      }
+      return
+    }
+
     onFinish({
       reason: Date.now() >= endsAt ? 'timeout' : 'forfeit',
       code,
+      usedAttempts: MAX_SUBMISSIONS - attempts,
     })
   }
 
@@ -181,9 +302,15 @@ export default function BattleArena({
         <div className={styles.scoreboard}>
           <PlayerStatus
             number="01"
-            nickname="나"
+            nickname={playerName}
+            attempts={attempts}
+            connectionState={
+              live ? playerProgress?.connection_state : null
+            }
             status={
-              expired ? '대결 종료' : '코드 작성 중'
+              live
+                ? getLivePlayerStatus(playerProgress, expired)
+                : expired ? '대결 종료' : '코드 작성 중'
             }
           />
 
@@ -210,9 +337,15 @@ export default function BattleArena({
 
           <PlayerStatus
             number="02"
-            nickname="테스트 상대방"
+            nickname={opponentName}
+            attempts={opponentAttempts}
+            connectionState={
+              live ? opponentProgress?.connection_state : null
+            }
             status={
-              expired ? '대결 종료' : '대기 중'
+              live
+                ? getLivePlayerStatus(opponentProgress, expired)
+                : expired ? '대결 종료' : '대기 중'
             }
           />
         </div>
@@ -234,38 +367,38 @@ export default function BattleArena({
               PROBLEM 01
             </span>
 
-            <h2>{SAMPLE_PROBLEM.title}</h2>
+            <h2>{problem.title}</h2>
 
             <span className={styles.sampleBadge}>
-              화면 확인용 예시 문제
+              {live ? '실시간 대결 문제' : '화면 확인용 예시 문제'}
             </span>
           </header>
 
           <section className={styles.problemSection}>
             <h3>문제 설명</h3>
-            <p>{SAMPLE_PROBLEM.description}</p>
+            <p>{problem.description}</p>
           </section>
 
           <section className={styles.problemSection}>
             <h3>입력</h3>
-            <p>{SAMPLE_PROBLEM.input}</p>
+            <p>{problem.input}</p>
           </section>
 
           <section className={styles.problemSection}>
             <h3>출력</h3>
-            <p>{SAMPLE_PROBLEM.output}</p>
+            <p>{problem.output}</p>
           </section>
 
           <section className={styles.problemSection}>
             <h3>제한 조건</h3>
-            <p>{SAMPLE_PROBLEM.constraints}</p>
+            <p>{problem.constraints}</p>
           </section>
 
           <section className={styles.problemSection}>
             <h3>입출력 예시</h3>
 
             <div className={styles.exampleList}>
-              {SAMPLE_PROBLEM.examples.map(
+              {examples.map(
                 (example, index) => (
                   <div
                     key={index}
@@ -314,7 +447,7 @@ export default function BattleArena({
               value={code}
               onChange={nextCode => {
                 if (Date.now() < endsAt) {
-                  setCode(nextCode)
+                  updateCode(nextCode)
                 }
               }}
               readOnly={expired}
@@ -322,16 +455,44 @@ export default function BattleArena({
 
             <footer className={styles.editorFooter}>
               <span>Python</span>
-              <span>{code.length.toLocaleString()}자</span>
+              <span>
+                {draftEnabled && (
+                  saveFailed
+                    ? '임시 저장 실패 · '
+                    : '자동 저장 사용 중 · '
+                )}
+                {code.length.toLocaleString()}자
+              </span>
             </footer>
           </section>
 
           {/* 공개 테스트 및 실행 결과 */}
           <PythonRunConsole
             code={code}
-            examples={SAMPLE_PROBLEM.examples}
+            examples={examples}
+            difficulty={difficulty}
             expired={expired}
             endsAt={endsAt}
+            attempts={attempts}
+            allowDemoSubmit={!live}
+            liveMatchId={liveMatchId}
+            liveMemberId={liveMemberId}
+            playerProgress={playerProgress}
+            onSubmissionState={onSubmissionState}
+            onAccepted={({ code, usedAttempts }) => {
+              onFinish({
+                reason: 'accepted',
+                code,
+                usedAttempts,
+              })
+            }}
+            onAttemptUsed={() => {
+              if (live) return
+
+              setAttempts(previous =>
+                Math.max(0, previous - 1),
+              )
+            }}
           />
         </div>
       </div>
@@ -341,17 +502,26 @@ export default function BattleArena({
         <p role="status">
           {expired
             ? '제한 시간이 종료되었습니다.'
-            : `남은 제출 기회: ${MAX_SUBMISSIONS}회`}
+            : `남은 제출 기회: ${attempts}회`}
         </p>
 
         <button
           type="button"
           className={styles.leaveButton}
+          disabled={live && (
+            expired || forfeitBusy || !onForfeit
+          )}
           onClick={handleLeave}
         >
-          {expired
-            ? '결과 화면 보기'
-            : '대결 포기'}
+          {live
+            ? forfeitBusy
+              ? '요청 처리 중...'
+              : expired
+                ? '최종 결과 대기 중'
+                : '대결 포기'
+            : expired
+              ? '결과 화면 보기'
+              : '대결 포기'}
         </button>
       </footer>
 

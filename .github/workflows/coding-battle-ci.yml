@@ -1,0 +1,183 @@
+﻿name: Coding Battle CI
+
+on:
+  push:
+    branches:
+      - feature/coding-battle
+      - "feature/277-*"
+      - "feature/278-*"
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "infra/coding-battle/**"
+      - "database/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/coding-battle-ci.yml"
+
+  pull_request:
+    branches:
+      - feature/coding-battle
+      - develop
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "infra/coding-battle/**"
+      - "database/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/coding-battle-ci.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coding-battle-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend and Redis Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 56379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      APP_ENV: test
+      PLAYMATE_BATTLE_ENABLED: "0"
+      PLAYMATE_SCHEMA_CHECK: "off"
+      PLAYMATE_BATTLE_REDIS_TEST: "1"
+      PLAYMATE_BATTLE_REDIS_URL: redis://127.0.0.1:56379/0
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install dependencies
+        run: |
+          uv sync --locked
+          uv pip install pytest==9.2.0
+
+      - name: Validate deployment configuration
+        run: |
+          uv run --no-sync python infra/coding-battle/scripts/preflight.py
+
+      - name: Compile backend
+        run: |
+          uv run --no-sync python -m compileall -q backend/app
+
+      - name: Coding battle tests
+        run: |
+          uv run --no-sync python -m pytest backend/tests/test_coding_battle*.py -q
+
+  frontend:
+    name: Frontend and Runner Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    env:
+      VITE_CODING_BATTLE_LIVE: "0"
+      VITE_CODING_BATTLE_RUNNER_ORIGIN: ""
+      VITE_BACKEND_ORIGIN: ""
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Frontend regression tests
+        run: |
+          find src -type f -name '*.test.js' -print0 |
+            xargs -0 node --test
+
+      - name: Runner export tests
+        run: node --test python_runner/export.test.mjs
+
+      - name: Runner HTTP and Bridge tests
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          node python_runner/serve.mjs > /tmp/runner.log 2>&1 &
+          RUNNER_PID=$!
+
+          trap 'kill "$RUNNER_PID" 2>/dev/null || true' EXIT
+
+          READY=0
+
+          for attempt in {1..30}; do
+            if curl --fail --silent --max-time 1 \
+                http://127.0.0.1:4174/bridge.html \
+                > /dev/null; then
+              READY=1
+              break
+            fi
+
+            sleep 1
+          done
+
+          if [[ "$READY" != "1" ]]; then
+            cat /tmp/runner.log
+            exit 1
+          fi
+
+          npm run test:runner
+
+      - name: Verify static runner package
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          OUTPUT=$(mktemp -d)
+          trap 'rm -rf -- "$OUTPUT"' EXIT
+
+          node python_runner/export.mjs \
+            --app-origin https://playmate.example.com \
+            --runner-origin https://runner.example.net \
+            --output "$OUTPUT/bundle"
+
+          test -f "$OUTPUT/bundle/assets/bridge.html"
+          test -f "$OUTPUT/bundle/response-headers.json"
+
+      - name: Production build
+        run: npm run build
+
+      - name: Production dependency audit
+        run: npm audit --omit=dev --audit-level=high

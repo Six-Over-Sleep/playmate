@@ -6,6 +6,8 @@ import {
 } from 'react'
 
 import BattleMain from './components/BattleMain'
+import LiveCodingBattle from './LiveCodingBattle'
+import { BATTLE_MODE } from './runtime/battleConfig.js'
 import MatchingRoom from './components/MatchingRoom'
 import WaitingRoom from './components/WaitingRoom'
 import BattleCountdown from './components/BattleCountdown'
@@ -43,7 +45,7 @@ const INITIAL_STATS = Object.freeze({
   draws: 0,
 })
 
-export default function CodingBattle() {
+function DemoCodingBattle() {
   const [difficulty, setDifficulty] = useState('easy')
   const [screen, setScreen] = useState(SCREENS.MAIN)
 
@@ -210,6 +212,7 @@ export default function CodingBattle() {
   const finishBattle = useCallback(({
     reason,
     code = '',
+    usedAttempts = 0,
   }) => {
     if (!IS_DEV) return
     if (screen !== SCREENS.PLAYING) return
@@ -217,7 +220,8 @@ export default function CodingBattle() {
 
     if (
       reason !== 'forfeit' &&
-      reason !== 'timeout'
+      reason !== 'timeout' &&
+      reason !== 'accepted'
     ) {
       return
     }
@@ -237,9 +241,11 @@ export default function CodingBattle() {
       ? 'timeout'
       : reason
 
-    const outcome = finalReason === 'forfeit'
-      ? 'loss'
-      : 'draw'
+    const outcome = finalReason === 'accepted'
+      ? 'win'
+      : finalReason === 'forfeit'
+        ? 'loss'
+        : 'draw'
 
     const startedAt =
       battleEndsAt - selected.durationSeconds * 1000
@@ -258,14 +264,18 @@ export default function CodingBattle() {
       outcome,
       reason: finalReason,
       elapsedSeconds,
-      usedAttempts: 0,
+      usedAttempts: Math.max(
+        0,
+        Math.min(3, usedAttempts),
+      ),
       code,
       opponentCode: null,
     })
 
     // 동일 경기 전적 중복 집계 방지
     setStats(previous => ({
-      wins: previous.wins,
+      wins:
+        previous.wins + (outcome === 'win' ? 1 : 0),
       losses:
         previous.losses + (outcome === 'loss' ? 1 : 0),
       draws:
@@ -355,4 +365,12 @@ export default function CodingBattle() {
         />
       )
   }
+}
+
+export default function CodingBattle() {
+  const liveEnabled = BATTLE_MODE === 'live'
+
+  return liveEnabled
+    ? <LiveCodingBattle />
+    : <DemoCodingBattle />
 }

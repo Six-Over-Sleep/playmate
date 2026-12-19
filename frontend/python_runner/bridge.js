@@ -9,8 +9,20 @@ const CODE_LIMIT = 30000
 const INPUT_LIMIT = 16000
 const MAX_CASES = 3
 
+// 공식 제출: 공개 TC + 비공개 TC
+const JUDGE_CASE_COUNTS = new Set([7, 10, 13])
+
+const SYSTEM_FAILURES = new Set([
+  'invalid_input',
+  'init_timeout',
+  'init_error',
+  'worker_error',
+  'cancelled',
+])
+
 const VALID_STATUSES = new Set([
   'ok',
+  'syntax_error',
   'runtime_error',
   'invalid_input',
   'output_limit',
@@ -45,6 +57,7 @@ function createResult(status, error = '') {
   }
 }
 
+// 개별 테스트 케이스 실행
 function executeCase(batch, code, stdin) {
   return new Promise(resolve => {
     let worker = null
@@ -181,6 +194,7 @@ function executeCase(batch, code, stdin) {
   })
 }
 
+// 실행 중인 전체 테스트 취소
 function cancelBatch() {
   if (!activeBatch) return
 
@@ -192,28 +206,39 @@ function cancelBatch() {
   batch.cancelCurrent?.()
 }
 
-// 공개 테스트 및 사용자 입력 순차 실행
-async function runBatch(data) {
+// 일반 실행 및 공식 채점 순차 실행
+async function runBatch(data, isJudge = false) {
   const {
     requestId,
     code,
     inputs,
   } = data
 
+  // 요청 ID 검증
   if (
     typeof requestId !== 'string' ||
+    !requestId.trim() ||
     requestId.length > 100
   ) {
     return
   }
 
+  // 일반 실행과 공식 채점의 TC 개수 구분
+  const validCaseCount =
+    Array.isArray(inputs) &&
+    (
+      isJudge
+        ? JUDGE_CASE_COUNTS.has(inputs.length)
+        : inputs.length >= 1 &&
+          inputs.length <= MAX_CASES
+    )
+
+  // 코드 및 입력값 검증
   if (
     typeof code !== 'string' ||
     !code.trim() ||
     code.length > CODE_LIMIT ||
-    !Array.isArray(inputs) ||
-    inputs.length === 0 ||
-    inputs.length > MAX_CASES ||
+    !validCaseCount ||
     inputs.some(input =>
       typeof input !== 'string' ||
       input.length > INPUT_LIMIT
@@ -227,6 +252,7 @@ async function runBatch(data) {
     return
   }
 
+  // 중복 실행 방지
   if (activeBatch) {
     send('rejected', {
       requestId,
@@ -247,7 +273,8 @@ async function runBatch(data) {
   const results = []
 
   try {
-    for (const stdin of inputs) {
+    for (let index = 0; index < inputs.length; index++) {
+      // 실행이 취소된 경우 이후 TC 실행 중단
       if (
         batch.cancelled ||
         activeBatch !== batch
@@ -258,7 +285,7 @@ async function runBatch(data) {
       const result = await executeCase(
         batch,
         code,
-        stdin,
+        inputs[index],
       )
 
       if (
@@ -268,13 +295,45 @@ async function runBatch(data) {
         return
       }
 
-      results.push(result)
+      // 실행 환경 장애 시 나머지 테스트 중단
+      if (isJudge && SYSTEM_FAILURES.has(result.status)) {
+        send('rejected', {
+          requestId,
+          error: '채점 환경 오류',
+        })
+
+        return
+      }
+
+      // 공식 채점은 백엔드 응답 스키마에 맞춰 반환
+      results.push(
+        isJudge
+          ? {
+              case_index: index,
+              status: result.status,
+              stdout: result.stdout,
+            }
+          : result,
+      )
+
+      // 요청한 경우 공식 채점 진행률 반환
+      if (isJudge && data.reportProgress === true) {
+        send('judge_progress', {
+          requestId,
+          completed: index + 1,
+          total: inputs.length,
+        })
+      }
     }
 
-    send('result', {
-      requestId,
-      results,
-    })
+    // 일반 실행 결과와 공식 채점 결과 구분
+    send(
+      isJudge ? 'judge_result' : 'result',
+      {
+        requestId,
+        results,
+      },
+    )
   } catch (error) {
     if (activeBatch === batch) {
       send('rejected', {
@@ -309,14 +368,22 @@ window.addEventListener('message', event => {
   }
 
   switch (data.type) {
+    // Runner 연결 상태 확인
     case 'ping':
       send('ready')
       break
 
+    // 일반 코드 실행
     case 'run':
       void runBatch(data)
       break
 
+    // 공식 정답 제출용 코드 실행
+    case 'run_judge':
+      void runBatch(data, true)
+      break
+
+    // 실행 취소
     case 'cancel':
       if (
         activeBatch?.requestId === data.requestId
@@ -330,6 +397,7 @@ window.addEventListener('message', event => {
   }
 })
 
+// 페이지 이탈 시 실행 중인 Worker 정리
 window.addEventListener(
   'pagehide',
   cancelBatch,

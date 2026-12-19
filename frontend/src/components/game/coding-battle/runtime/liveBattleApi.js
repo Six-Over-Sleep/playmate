@@ -44,6 +44,20 @@ function submissionSignal(signal) {
 }
 
 export const battleApi = {
+  result: (id, signal) =>
+    request(
+      matchPath(id) + '/result',
+      'GET',
+      submissionSignal(signal),
+    ),
+
+  forfeit: (id, signal) =>
+    request(
+      matchPath(id) + '/forfeit',
+      'POST',
+      submissionSignal(signal),
+    ),
+
   submitCode: (matchId, requestId, code, signal) =>
     request(
       submissionPath(matchId),

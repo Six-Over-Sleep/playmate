@@ -374,16 +374,10 @@ def verify_submissions(cursor, match_id, members):
     assert result["accepted_seq"] == "5"
     assert result["remaining_attempts"] == 2
 
-    finalize(cursor, result, "ACCEPTED")
 
-    expect_conflict(
-        lambda: submit(second),
-        "ALREADY_ACCEPTED",
-    )
+    # 마감 전 제출은 마감 후에도 결과 보고가 가능해야 한다.
+    cursor.execute("SAVEPOINT deadline_test")
 
-    print("PASS: PHYSICAL AND CHARGED COUNTS SEPARATED")
-
-    # 12. 제한 시간 종료 상황 검증
     cursor.execute(
         """
         UPDATE public.game_matches
@@ -397,6 +391,43 @@ def verify_submissions(cursor, match_id, members):
         lambda: submit(first),
         "DEADLINE_EXCEEDED",
     )
+
+    finalize(cursor, result, "ACCEPTED")
+
+    cursor.execute(
+        """
+        SELECT status, winner_member_id, finish_reason
+        FROM public.game_matches
+        WHERE match_id = %s
+        """,
+        (match_id,),
+    )
+
+    finished = cursor.fetchone()
+
+    assert finished["status"] == "FINISHED"
+    assert finished["winner_member_id"] == second
+    assert finished["finish_reason"] == "ACCEPTED"
+
+    print("PASS: PRE-DEADLINE SUBMISSION WINS AFTER DEADLINE")
+
+    cursor.execute(
+        "ROLLBACK TO SAVEPOINT deadline_test"
+    )
+
+    cursor.execute(
+        "RELEASE SAVEPOINT deadline_test"
+    )
+
+    finalize(cursor, result, "ACCEPTED")
+
+    expect_conflict(
+        lambda: submit(second),
+        "MATCH_NOT_RUNNING",
+    )
+
+    print("PASS: FINISHED MATCH BLOCKS NEW SUBMISSIONS")
+    print("PASS: PHYSICAL AND CHARGED COUNTS SEPARATED")
 
     # 13. 최종 DB 기록 검증
     cursor.execute(

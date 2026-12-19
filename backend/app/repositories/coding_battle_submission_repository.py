@@ -9,6 +9,10 @@ from psycopg2.extras import Json
 
 from app.core.db_connect import db_cursor
 
+from app.repositories.coding_battle_result_repository import (
+    settle_locked_match,
+)
+
 from app.repositories.coding_battle_lobby_repository import (
     load_match,
     load_players,
@@ -21,25 +25,18 @@ from app.services.coding_battle_judge import (
 )
 
 
-MAX_SUBMISSIONS = 3
-MAX_PHYSICAL_ATTEMPTS = 9
-MIN_SUBMISSION_INTERVAL = 2
-PENDING_TIMEOUT_SECONDS = 210
+from app.services.coding_battle_policy import (
+    MAX_SUBMISSIONS,
+    MAX_PHYSICAL_ATTEMPTS,
+    MIN_SUBMISSION_INTERVAL,
+    PENDING_TIMEOUT_SECONDS,
+    PENDING_STATUSES,
+    CHARGED_STATUSES,
+)
+
 
 MAX_CODE_LENGTH = 30000
 MAX_PAYLOAD_BYTES = 60000
-
-PENDING_STATUSES = {"QUEUED", "RUNNING"}
-
-CHARGED_STATUSES = {
-    "ACCEPTED",
-    "WRONG_ANSWER",
-    "SYNTAX_ERROR",
-    "RUNTIME_ERROR",
-    "TIME_LIMIT",
-    "MEMORY_LIMIT",
-    "OUTPUT_LIMIT",
-}
 
 
 class SubmissionConflict(RuntimeError):
@@ -302,7 +299,11 @@ def create_submission(
     snapshot = match["rules_snapshot"]
     now = get_server_now(cursor)
 
-    expire_pending(cursor, match_id, now)
+    match = settle_locked_match(
+        cursor,
+        match,
+        now=now,
+    )
 
     existing = find_request(
         cursor,
@@ -330,6 +331,9 @@ def create_submission(
             summary,
             snapshot,
         )
+
+    if match["status"] in {"FINISHED", "CANCELLED"}:
+        raise SubmissionConflict("MATCH_NOT_RUNNING")
 
     if player["player_status"] != "READY":
         raise SubmissionConflict("PLAYER_NOT_READY")
@@ -490,7 +494,11 @@ def load_submission_context(
 
     now = get_server_now(cursor)
 
-    expire_pending(cursor, match_id, now)
+    match = settle_locked_match(
+        cursor,
+        match,
+        now=now,
+    )
 
     attempt = find_submission(
         cursor,
@@ -605,6 +613,9 @@ def report_submission(
         raise RuntimeError(
             "Unexpected submission state"
         )
+
+    # 채점 결과와 승패 확정은 동일 트랜잭션으로 저장한다.
+    settle_locked_match(cursor, match)
 
     attempt = find_submission(
         cursor,

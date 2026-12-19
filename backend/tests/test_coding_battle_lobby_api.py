@@ -193,3 +193,76 @@ def test_invalid_match_id(environment):
     )
 
     assert response.status_code == 422
+
+
+def test_forfeit_match(environment, monkeypatch):
+    client, service, snapshot = environment
+
+    snapshot.update({
+        "state": "finished",
+        "winner_member_id": "20",
+        "finish_reason": "FORFEIT",
+    })
+
+    operation = Mock(return_value=snapshot)
+
+    monkeypatch.setattr(
+        api.result, "forfeit", operation
+    )
+
+    response = client.post(
+        BASE + "/forfeit",
+        headers=ORIGIN,
+    )
+
+    assert response.status_code == 200
+
+    assert response.json()["winner_member_id"] == "20"
+
+    operation.assert_called_once_with(500, 10)
+
+    service.notify_members.assert_awaited_once_with(
+        ["10", "20"]
+    )
+
+
+def test_forfeit_missing_origin(environment):
+    client, *_ = environment
+
+    assert client.post(
+        BASE + "/forfeit"
+    ).status_code == 403
+
+
+def test_forfeit_nonparticipant(environment, monkeypatch):
+    client, service, _ = environment
+
+    monkeypatch.setattr(
+        api.result,
+        "forfeit",
+        Mock(side_effect=api.lobby.LobbyNotFound()),
+    )
+
+    assert client.post(
+        BASE + "/forfeit",
+        headers=ORIGIN,
+    ).status_code == 404
+
+    service.notify_members.assert_not_awaited()
+
+
+def test_forfeit_invalid_state(environment, monkeypatch):
+    client, service, _ = environment
+
+    monkeypatch.setattr(
+        api.result,
+        "forfeit",
+        Mock(side_effect=api.lobby.LobbyConflict()),
+    )
+
+    assert client.post(
+        BASE + "/forfeit",
+        headers=ORIGIN,
+    ).status_code == 409
+
+    service.notify_members.assert_not_awaited()

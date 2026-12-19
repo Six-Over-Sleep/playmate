@@ -17,6 +17,7 @@ from app.routers.coding_battle import (
 
 from app.repositories import (
     coding_battle_lobby_repository as lobby,
+    coding_battle_result_repository as result,
 )
 
 
@@ -133,6 +134,24 @@ async def cancel(
 ):
     return await execute_lobby(
         lobby.cancel_lobby,
+        match_id,
+        member_id,
+        service,
+        notify=True,
+    )
+
+
+@router.post(
+    "/{match_id}/forfeit",
+    dependencies=[Depends(verify_origin)],
+)
+async def forfeit(
+    match_id: int = Path(gt=0, le=2**63 - 1),
+    member_id: int = Depends(get_current_member_id),
+    service=Depends(get_service),
+):
+    return await execute_lobby(
+        result.forfeit,
         match_id,
         member_id,
         service,

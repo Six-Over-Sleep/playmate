@@ -428,3 +428,71 @@ def test_ownership_after_redis_record_loss():
         ) == "lost"
 
     run_scenario(scenario)
+
+
+
+def test_confirmed_disconnect_is_recorded():
+    async def scenario(presence):
+        token = await presence.connect(1)
+
+        assert await presence.disconnect(
+            1, token, confirmed=True
+        )
+
+        state = await presence.status(1)
+
+        assert state["confirmed_disconnect"] is True
+
+        current = await presence.connect(1)
+
+        await presence.disconnect(1, current)
+
+        state = await presence.status(1)
+
+        assert state["confirmed_disconnect"] is False
+
+    run_scenario(scenario)
+
+
+def test_expired_lease_cannot_become_confirmed():
+    async def scenario(presence):
+        token = await presence.connect(1)
+
+        now = await redis_now(presence)
+
+        await presence.client.hset(
+            presence.key(1),
+            "lease_until",
+            now - 65000,
+        )
+
+        assert await presence.disconnect(
+            1, token, confirmed=True
+        )
+
+        state = await presence.status(1)
+
+        assert state["state"] == "expired"
+        assert state["confirmed_disconnect"] is False
+
+    run_scenario(scenario)
+
+
+def test_lease_expiry_without_close_is_uncertain():
+    async def scenario(presence):
+        await presence.connect(1)
+
+        now = await redis_now(presence)
+
+        await presence.client.hset(
+            presence.key(1),
+            "lease_until",
+            now - 65000,
+        )
+
+        state = await presence.status(1)
+
+        assert state["state"] == "expired"
+        assert state["confirmed_disconnect"] is False
+
+    run_scenario(scenario)

@@ -1,9 +1,9 @@
 # PLAYMATE 실시간 1:1 코딩 스피드 배틀
 
 - 상위 이슈: [#268](https://github.com/Six-Over-Sleep/playmate/issues/268)
-- 현재 이슈: #277
-- 기준 브랜치: feature/277-battle-deployment
-- 문서 버전: v0.8 (인프라 및 배포 준비)
+- 현재 이슈: #278
+- 기준 브랜치: feature/278-battle-qa
+- 문서 버전: v0.9 (최종 개발 QA)
 - 작성 기준: #267 병합 기준 저장소 구조, #269 로컬 구현 대화 및 사용자가 제공한 빌드 로그
 
 ## 문서 목차
@@ -82,3 +82,14 @@ Python Runner, 공개 테스트 케이스 및 사용자 정의 입력 실행,
 - [15_DEPLOYMENT_GUIDE.md](15_DEPLOYMENT_GUIDE.md)
 
 운영 배포는 보류하며 develop 통합까지만 진행한다.
+
+
+## 최종 통합 QA 및 사용자 가이드
+
+- [16_FINAL_QA_REPORT.md](16_FINAL_QA_REPORT.md)
+- [17_USER_GUIDE.md](17_USER_GUIDE.md)
+
+최종 자동화 테스트 2649개 통과, 실패 0개.
+백엔드 테스트 689개는 건너뛰었다.
+
+실제 운영 배포 및 운영 환경 검증은 보류한다.

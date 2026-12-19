@@ -578,8 +578,11 @@ def verify_disconnect_outcomes(members):
                     values[member_id] = {
                         "state": (
                             "expired"
-                            if state == "stale"
+                            if state in {"stale", "unconfirmed"}
                             else state
+                        ),
+                        "confirmed_disconnect": (
+                            state != "unconfirmed"
                         ),
                         "disconnected_at_ms": disconnected_at,
                         "grace_until_ms": (
@@ -616,6 +619,15 @@ def verify_disconnect_outcomes(members):
     assert current["status"] == "RUNNING"
 
     print("PASS: UNKNOWN AND STALE PRESENCE IGNORED")
+
+    current = settle(match_id, {
+        first: "unconfirmed",
+        second: "connected",
+    })
+
+    assert current["status"] == "RUNNING"
+
+    print("PASS: UNCERTAIN PRESENCE CANNOT AWARD WIN")
 
     # 2. 한쪽 유예시간 초과는 상대방 승리.
     final = settle(match_id, {
@@ -804,8 +816,15 @@ def verify_cleanup_worker(members):
                 ),
             )
 
-            async def expire(member):
-                await presence.connect(member)
+            async def expire(member, confirmed=True):
+                token = await presence.connect(member)
+
+                if confirmed:
+                    assert await presence.disconnect(
+                        member,
+                        token,
+                        confirmed=True,
+                    )
 
                 seconds, microseconds = await client.time()
 
@@ -838,8 +857,25 @@ def verify_cleanup_worker(members):
                     age_match, match_id
                 )
 
-                await expire(first)
+                # Redis 장애로 첫 참가자의 lease만 만료되고
+                # 상대가 먼저 재연결한 상황을 재현한다.
+                await expire(first, confirmed=False)
                 await presence.connect(second)
+
+                assert await clean(match_id) == []
+
+                current = await run_in_threadpool(
+                    read_match,
+                    match_id,
+                    first,
+                )
+
+                assert current["state"] == "playing"
+
+                print("PASS: REDIS LEASE EXPIRY DOES NOT AWARD WIN")
+
+                # 정상 종료가 확인된 이탈은 기존 정책 유지.
+                await expire(first, confirmed=True)
 
                 recipients = await clean(match_id)
 

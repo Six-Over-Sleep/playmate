@@ -79,7 +79,9 @@ def environment(monkeypatch):
     async def heartbeat(member_id, token):
         return owners.get(member_id) == token
 
-    async def disconnect(member_id, token):
+    async def disconnect(
+        member_id, token, *, confirmed=False
+    ):
         if owners.get(member_id) != token:
             return False
 
@@ -804,3 +806,130 @@ def test_connected_session_expiration(
             ws.receive_json()
 
         assert error.value.code == 4003
+
+
+
+@pytest.mark.parametrize(
+    "close_code,expected",
+    [
+        (1000, True),
+        (1001, True),
+        (1006, False),
+        (1012, False),
+    ],
+)
+def test_disconnect_confirmation(
+    environment,
+    close_code,
+    expected,
+):
+    client, *_ = environment
+
+    presence = ws_api.BattlePresence.return_value
+
+    import threading
+
+    disconnected = threading.Event()
+
+    original_disconnect = presence.disconnect.side_effect
+
+    async def tracked_disconnect(*args, **kwargs):
+        try:
+            return await original_disconnect(
+                *args, **kwargs
+            )
+        finally:
+            disconnected.set()
+
+    presence.disconnect.side_effect = tracked_disconnect
+
+    with client.websocket_connect(
+        WS_PATH,
+        headers=ORIGIN,
+    ) as ws:
+        ws.receive_json()
+        ws.close(code=close_code)
+
+        # 서버가 종료 메시지를 처리할 때까지
+        # 테스트 세션을 유지한다.
+        assert disconnected.wait(timeout=5), (
+            "Server disconnect cleanup timed out"
+        )
+
+    presence.disconnect.assert_awaited_once()
+
+    assert (
+        presence.disconnect.await_args.kwargs["confirmed"]
+        is expected
+    )
+
+
+@pytest.mark.parametrize(
+    "failed_event",
+    ["queue.snapshot", "pong"],
+)
+def test_disconnect_during_send_releases_slot(
+    environment,
+    monkeypatch,
+    failed_event,
+):
+    import threading
+
+    client, application, *_ = environment
+    presence = ws_api.BattlePresence.return_value
+
+    cleaned = threading.Event()
+
+    original_send = ws_api.send_event
+    original_disconnect = presence.disconnect.side_effect
+
+    async def interrupted_send(
+        websocket,
+        event_type,
+        *args,
+        **kwargs,
+    ):
+        if event_type == failed_event:
+            raise WebSocketDisconnect(code=1006)
+
+        return await original_send(
+            websocket,
+            event_type,
+            *args,
+            **kwargs,
+        )
+
+    async def tracked_disconnect(*args, **kwargs):
+        try:
+            return await original_disconnect(
+                *args, **kwargs
+            )
+        finally:
+            cleaned.set()
+
+    monkeypatch.setattr(
+        ws_api,
+        "send_event",
+        interrupted_send,
+    )
+
+    presence.disconnect.side_effect = tracked_disconnect
+
+    with client.websocket_connect(
+        WS_PATH,
+        headers=ORIGIN,
+    ) as ws:
+        if failed_event == "pong":
+            ws.receive_json()
+            ws.send_json({"type": "ping"})
+
+        assert cleaned.wait(timeout=5)
+
+    presence.disconnect.assert_awaited_once()
+
+    assert (
+        presence.disconnect.await_args.kwargs["confirmed"]
+        is False
+    )
+
+    assert application.state.battle_ws_slots._value == 12

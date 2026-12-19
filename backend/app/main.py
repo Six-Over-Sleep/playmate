@@ -21,7 +21,7 @@ import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -112,6 +112,8 @@ from backend.app.routers.coding_battle_lobby import router as coding_battle_lobb
 from backend.app.routers.coding_battle_submission import router as coding_battle_submission_router  # noqa: E402
 from backend.app.routers.coding_battle_result import router as coding_battle_result_router  # noqa: E402
 from app.core.coding_battle_redis import create_battle_redis  # noqa: E402
+from app.services.coding_battle_cleanup import run_cleanup_loop  # noqa: E402
+from app.services.coding_battle_rate_limit import enforce_battle_rate_limit  # noqa: E402
 
 
 # =========================================================
@@ -133,6 +135,9 @@ async def lifespan(application: FastAPI):
     application.state.battle_redis = None
     application.state.battle_ws_slots = asyncio.Semaphore(12)
 
+    cleanup_stop = asyncio.Event()
+    cleanup_task = None
+
     try:
         application.state.schema_check = await run_in_threadpool(startup_check)
 
@@ -140,11 +145,26 @@ async def lifespan(application: FastAPI):
         if IS_DEV_ENV and os.getenv("PLAYMATE_BATTLE_ENABLED") == "1":
             application.state.battle_redis = create_battle_redis()
 
+            cleanup_task = asyncio.create_task(
+                run_cleanup_loop(
+                    application.state.battle_redis,
+                    cleanup_stop,
+                ),
+                name="coding-battle-cleanup",
+            )
+
         yield
     finally:
         try:
-            if application.state.battle_redis is not None:
-                await application.state.battle_redis.aclose()
+            # 진행 중인 DB 트랜잭션을 강제로 중단하지 않는다.
+            cleanup_stop.set()
+
+            try:
+                if cleanup_task is not None:
+                    await cleanup_task
+            finally:
+                if application.state.battle_redis is not None:
+                    await application.state.battle_redis.aclose()
         finally:
             await run_in_threadpool(close_pool)
         from backend.app.core.database import engine
@@ -239,11 +259,23 @@ app.include_router(restaurant_router)
 
 # 학습실 API
 app.include_router(quiz_router)
-app.include_router(coding_battle_router)
+app.include_router(
+    coding_battle_router,
+    dependencies=[Depends(enforce_battle_rate_limit)],
+)
 app.include_router(coding_battle_ws_router)
-app.include_router(coding_battle_lobby_router)
-app.include_router(coding_battle_submission_router)
-app.include_router(coding_battle_result_router)
+app.include_router(
+    coding_battle_lobby_router,
+    dependencies=[Depends(enforce_battle_rate_limit)],
+)
+app.include_router(
+    coding_battle_submission_router,
+    dependencies=[Depends(enforce_battle_rate_limit)],
+)
+app.include_router(
+    coding_battle_result_router,
+    dependencies=[Depends(enforce_battle_rate_limit)],
+)
 
 # 마이페이지 API
 # 최종 주소: /api/mypage/...

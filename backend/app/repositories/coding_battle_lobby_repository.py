@@ -168,7 +168,7 @@ def get_lobby(cursor, match_id, member_id):
     }
 
     # 카운트다운이 끝나기 전에는 문제를 반환하지 않는다.
-    if phase == "playing":
+    if phase in {"playing", "finishing"}:
         result["problem"] = build_public_problem(
             snapshot
         ).model_dump()

@@ -6,6 +6,23 @@ import WaitingRoom from './components/WaitingRoom'
 import RuntimeReadiness from './components/RuntimeReadiness'
 import BattleCountdown from './components/BattleCountdown'
 import BattleArena from './components/BattleArena'
+import {
+  removeDraft,
+  clearDraftsOnLogout,
+} from './runtime/liveBattleDraft'
+
+import {
+  AUTH_EXPIRED_EVENT,
+  POLL_BACKOFF_MS,
+  isBattleRateLimited,
+} from './runtime/liveBattleSession'
+
+import {
+  rememberMatch,
+  forgetMatch,
+  recoverRememberedLobby,
+} from './runtime/liveBattleResume'
+import { removeSavedSubmission } from './runtime/liveSubmissionRecovery'
 import LiveBattleResult from './components/LiveBattleResult'
 
 import {
@@ -22,6 +39,12 @@ import {
   toLocalTime,
   mapLiveProblem,
 } from './runtime/liveBattleState'
+
+import {
+  HEARTBEAT_INTERVAL_MS,
+  reconnectDelay,
+  shouldReconnect,
+} from './runtime/liveBattleReconnect'
 
 const INITIAL_RUNTIME = {
   editor: 'loading',
@@ -46,6 +69,7 @@ export default function LiveCodingBattle() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [connected, setConnected] = useState(false)
+  const [connectionStopped, setConnectionStopped] = useState('')
 
   const actionRef = useRef(null)
   const refreshRef = useRef(null)
@@ -55,6 +79,9 @@ export default function LiveCodingBattle() {
     const { signal } = controller
 
     let disposed = false
+    let stopped = false
+    let reconnectAttempt = 0
+    let pollRetryAt = 0
     let socket = null
     let reconnectTimer = null
     let heartbeatTimer = null
@@ -63,8 +90,41 @@ export default function LiveCodingBattle() {
     let latest = INITIAL_STATE
 
     function publish(next) {
+      if (disposed || stopped) return
+
       latest = next
-      if (!disposed) setState(next)
+      setState(next)
+    }
+
+    function onAuthExpired() {
+      if (disposed) return
+
+      stopped = true
+
+      controller.abort()
+
+      window.clearInterval(heartbeatTimer)
+      window.clearTimeout(reconnectTimer)
+
+      socket?.close()
+
+      actionRef.current = null
+      refreshRef.current = null
+
+      // 이전 회원의 코드와 경기 복구 정보 정리.
+      // 언마운트 과정에서 다시 저장되는 것도 차단한다.
+      clearDraftsOnLogout()
+
+      latest = INITIAL_STATE
+
+      setState(INITIAL_STATE)
+      setBusy(false)
+      setConnected(false)
+      setError('')
+
+      setConnectionStopped(
+        '로그인 세션이 만료되었습니다. 다시 로그인해 주세요.',
+      )
     }
 
     async function refresh(reconcile = false) {
@@ -94,6 +154,20 @@ export default function LiveCodingBattle() {
           isTerminalLobby(previous)
             ? previous
             : await battleApi.lobby(matchId, signal)
+
+      } else if (queue.state === 'idle') {
+        // 활성 경기나 신규 매칭이 없는 경우에만
+        // 이전 경기 복구를 시도한다.
+        lobby = await recoverRememberedLobby({
+          api: battleApi,
+          signal,
+        })
+      }
+
+      if (disposed || stopped || signal.aborted) return
+
+      if (lobby) {
+        rememberMatch(lobby)
       }
 
       const sameMatch =
@@ -132,9 +206,12 @@ export default function LiveCodingBattle() {
 
     // 상태 변경 요청과 조회를 순차 처리해 오래된 응답의 덮어쓰기를 방지한다.
     function enqueue(task, interactive = false) {
-      if (disposed) return
+      if (disposed || stopped) return
 
-      if (!interactive && pending > 0) return
+      if (
+        !interactive &&
+        (pending > 0 || Date.now() < pollRetryAt)
+      ) return
 
       pending += 1
 
@@ -144,11 +221,24 @@ export default function LiveCodingBattle() {
       }
 
       chain = chain.then(async () => {
-        if (disposed) return
+        if (disposed || stopped) return
+
         await task()
       }).catch(err => {
-        if (!disposed && err.name !== 'AbortError') {
-          setError(err.message || '서버 연결에 실패했습니다.')
+        if (disposed || stopped || err.name === 'AbortError') {
+          return
+        }
+
+        if (isBattleRateLimited(err)) {
+          pollRetryAt = Date.now() + POLL_BACKOFF_MS
+
+          setError(
+            '요청이 많아 잠시 후 경기 상태를 다시 확인합니다.',
+          )
+        } else {
+          setError(
+            err.message || '서버 연결에 실패했습니다.',
+          )
         }
       }).finally(() => {
         pending -= 1
@@ -170,12 +260,14 @@ export default function LiveCodingBattle() {
 
               if (['waiting', 'reserved', 'matched']
                 .includes(result?.state)) {
+                forgetMatch()
                 publish(INITIAL_STATE)
               }
               break
 
             case 'home':
               if (isTerminalLobby(latest.lobby)) {
+                forgetMatch()
                 publish(INITIAL_STATE)
               }
               break
@@ -206,37 +298,39 @@ export default function LiveCodingBattle() {
       }, true)
 
     function connect() {
-      if (disposed) return
+      if (disposed || stopped || socket) return
 
-      socket = new WebSocket(getBattleSocketUrl())
+      const current = new WebSocket(getBattleSocketUrl())
+      socket = current
 
-      socket.onopen = () => {
-        if (disposed) return
+      current.onopen = () => {
+        if (disposed || stopped || socket !== current) return
 
         setConnected(true)
 
-        socket.send(JSON.stringify({
+        current.send(JSON.stringify({
           type: 'session.resume',
         }))
 
         heartbeatTimer = window.setInterval(() => {
-          if (socket.readyState === WebSocket.OPEN) {
-            socket.send(JSON.stringify({ type: 'ping' }))
+          if (current.readyState === WebSocket.OPEN) {
+            current.send(JSON.stringify({ type: 'ping' }))
           }
-        }, 15000)
+        }, HEARTBEAT_INTERVAL_MS)
 
         enqueue(() => refresh())
       }
 
-      socket.onmessage = event => {
-        if (disposed) return
+      current.onmessage = event => {
+        if (disposed || stopped || socket !== current) return
 
         try {
           const message = JSON.parse(event.data)
 
-          if (message.type !== 'pong') {
-            // WebSocket은 변경 신호로만 사용하고
-            // 최신 인증된 REST 상태를 다시 조회한다.
+          if (message.type === 'pong') {
+            // 연결이 안정적으로 유지됐을 때만 backoff 초기화.
+            reconnectAttempt = 0
+          } else {
             enqueue(() => refresh())
           }
         } catch {
@@ -244,21 +338,57 @@ export default function LiveCodingBattle() {
         }
       }
 
-      socket.onclose = () => {
+      current.onclose = event => {
+        if (socket !== current) return
+
+        socket = null
+
         window.clearInterval(heartbeatTimer)
 
-        if (disposed) return
+        if (disposed || stopped) return
 
         setConnected(false)
 
+        if (event.code === 4003) {
+          onAuthExpired()
+          return
+        }
+
+        if (!shouldReconnect(event.code)) {
+          stopped = true
+          controller.abort()
+
+          setConnectionStopped(
+            event.code === 4001
+              ? '다른 탭에서 코딩 배틀에 접속했습니다.'
+              : '인증 또는 연결 정책을 확인해 주세요.',
+          )
+
+          return
+        }
+
+        const delay = reconnectDelay(reconnectAttempt)
+
+        reconnectAttempt = Math.min(
+          reconnectAttempt + 1,
+          4,
+        )
+
         reconnectTimer = window.setTimeout(
           connect,
-          3000 + Math.random() * 1000,
+          delay,
         )
       }
 
-      socket.onerror = () => socket.close()
+      current.onerror = () => {
+        if (socket === current) current.close()
+      }
     }
+
+    window.addEventListener(
+      AUTH_EXPIRED_EVENT,
+      onAuthExpired,
+    )
 
     enqueue(() => refresh())
     connect()
@@ -270,6 +400,12 @@ export default function LiveCodingBattle() {
 
     return () => {
       disposed = true
+
+      window.removeEventListener(
+        AUTH_EXPIRED_EVENT,
+        onAuthExpired,
+      )
+
       actionRef.current = null
       refreshRef.current = null
 
@@ -291,6 +427,19 @@ export default function LiveCodingBattle() {
   const me = lobby?.players?.find(player => player.is_me)
   const opponent = lobby?.players?.find(player => !player.is_me)
 
+  const terminalMatchId = isTerminalLobby(lobby)
+    ? lobby.match_id
+    : null
+
+  const memberId = me?.member_id
+
+  useEffect(() => {
+    if (terminalMatchId && memberId) {
+      removeDraft(memberId, terminalMatchId)
+      removeSavedSubmission(memberId, terminalMatchId)
+    }
+  }, [terminalMatchId, memberId])
+
   const profile = player => ({
     nickname: player?.nickname,
     avatarUrl: player?.profile_image_url,
@@ -303,6 +452,21 @@ export default function LiveCodingBattle() {
 
   const act = (operation, value) =>
     actionRef.current?.(operation, value)
+
+  if (connectionStopped) {
+    return (
+      <section style={{ textAlign: 'center', padding: 24 }}>
+        <p role="alert">{connectionStopped}</p>
+        <p>계속하려면 로그인 상태를 확인하거나 새로고침해 주세요.</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+        >
+          다시 연결하기
+        </button>
+      </section>
+    )
+  }
 
   let content
 
@@ -367,6 +531,7 @@ export default function LiveCodingBattle() {
         endsAt={endsAt}
         serverProblem={problem}
         liveMatchId={lobby.match_id}
+        liveMemberId={me?.member_id}
         playerProgress={me}
         opponentProgress={opponent}
         onSubmissionState={() => refreshRef.current?.()}

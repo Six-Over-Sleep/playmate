@@ -12,6 +12,13 @@ import { runBrowserJudge } from '../runtime/browserJudge'
 import { battleApi } from '../runtime/liveBattleApi'
 
 import {
+  loadSavedSubmission,
+  saveSubmissionJob,
+  removeSavedSubmission,
+  restoreSubmissionJob,
+} from '../runtime/liveSubmissionRecovery'
+
+import {
   createSubmissionJob,
   advanceLiveSubmission,
 } from '../runtime/liveSubmission'
@@ -87,6 +94,7 @@ export default function PythonRunConsole({
   onAccepted,
   allowDemoSubmit = true,
   liveMatchId = null,
+  liveMemberId = null,
   playerProgress = null,
   onSubmissionState,
 }) {
@@ -94,9 +102,23 @@ export default function PythonRunConsole({
   const pendingRef = useRef(null)
   const timerRef = useRef(null)
   const judgeAbortRef = useRef(null)
-  const liveJobRef = useRef(null)
+  const [initialJob] = useState(() =>
+    liveMatchId && liveMemberId
+      ? loadSavedSubmission(liveMemberId, liveMatchId)
+      : null,
+  )
 
-  const [retryLive, setRetryLive] = useState(false)
+  const liveJobRef = useRef(initialJob)
+
+  const [retryLive, setRetryLive] = useState(
+    Boolean(initialJob),
+  )
+
+  const pendingSubmissionId =
+    playerProgress?.pending_submission_id || null
+
+  const recovering = retryLive ||
+    Boolean(pendingSubmissionId)
   const [liveAccepted, setLiveAccepted] = useState(false)
 
   const live = liveMatchId !== null
@@ -344,30 +366,23 @@ export default function PythonRunConsole({
 
     const existing = liveJobRef.current
 
+    if (!ready) {
+      setMessage('Python 실행 환경을 준비하는 중입니다.')
+      return
+    }
+
     if (!canSubmitLive({
       player: playerProgress,
       ready,
       busy,
       expired: expired || Date.now() >= endsAt,
-      retry: Boolean(existing),
+      retry: Boolean(existing || pendingSubmissionId),
       accepted: liveAccepted,
     })) {
       return
     }
 
-    let job
-
-    try {
-      job = existing || createSubmissionJob({
-        matchId: liveMatchId,
-        code,
-      })
-    } catch {
-      setMessage('Python 코드를 확인해 주세요.')
-      return
-    }
-
-    liveJobRef.current = job
+    let job = existing
 
     const controller = new AbortController()
 
@@ -378,7 +393,7 @@ export default function PythonRunConsole({
     setRetryLive(false)
 
     setMessage(
-      existing
+      existing || pendingSubmissionId
         ? '기존 제출 상태를 확인하는 중...'
         : '서버에 정답 제출 중...',
     )
@@ -388,6 +403,46 @@ export default function PythonRunConsole({
       judgeAbortRef.current === controller
 
     try {
+      // 서버가 알려준 현재 예약이 로컬 기록보다 우선한다.
+      if (
+        pendingSubmissionId &&
+        job?.submissionId !== pendingSubmissionId
+      ) {
+        job = await restoreSubmissionJob({
+          api: battleApi,
+          matchId: liveMatchId,
+          submissionId: pendingSubmissionId,
+          signal: controller.signal,
+        })
+
+      } else if (job?.restored && job.submissionId) {
+        job = await restoreSubmissionJob({
+          api: battleApi,
+          matchId: liveMatchId,
+          submissionId: job.submissionId,
+          signal: controller.signal,
+        })
+      }
+
+      if (!active()) return
+
+      if (!job) {
+        try {
+          job = createSubmissionJob({
+            matchId: liveMatchId,
+            code,
+          })
+        } catch {
+          setMessage('Python 코드를 확인해 주세요.')
+          return
+        }
+      }
+
+      liveJobRef.current = job
+
+      // 네트워크 요청 전에 UUID와 원본 코드를 보존한다.
+      saveSubmissionJob(liveMemberId, job)
+
       const result = await advanceLiveSubmission({
         api: battleApi,
         job,
@@ -395,7 +450,10 @@ export default function PythonRunConsole({
         signal: controller.signal,
 
         onState: () => {
-          if (active()) onSubmissionState?.()
+          if (active()) {
+            saveSubmissionJob(liveMemberId, job)
+            onSubmissionState?.()
+          }
         },
 
         onProgress: ({ completed, total }) => {
@@ -410,6 +468,11 @@ export default function PythonRunConsole({
       if (!active()) return
 
       liveJobRef.current = null
+
+      removeSavedSubmission(
+        liveMemberId,
+        liveMatchId,
+      )
 
       setRetryLive(false)
 
@@ -447,8 +510,17 @@ export default function PythonRunConsole({
     } catch (error) {
       if (!active()) return
 
-      if (isDefiniteRejection(error, job)) {
+      if (
+        isDefiniteRejection(error, job) ||
+        error?.status === 404
+      ) {
         liveJobRef.current = null
+
+        removeSavedSubmission(
+          liveMemberId,
+          liveMatchId,
+        )
+
         setRetryLive(false)
         setMessage(getSubmissionError(error))
       } else {
@@ -895,12 +967,12 @@ export default function PythonRunConsole({
           className={styles.submitButton}
           disabled={
             live
-              ? !import.meta.env.DEV || !canSubmitLive({
+              ? !import.meta.env.DEV || !ready || !canSubmitLive({
                   player: playerProgress,
                   ready,
                   busy,
                   expired,
-                  retry: retryLive,
+                  retry: recovering,
                   accepted: liveAccepted,
                 })
               : !allowDemoSubmit ||
@@ -917,7 +989,7 @@ export default function PythonRunConsole({
             ? getLiveSubmitLabel({
                 player: playerProgress,
                 busy: judging,
-                retry: retryLive,
+                retry: recovering,
                 expired,
                 accepted: liveAccepted,
               })

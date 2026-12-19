@@ -26,6 +26,19 @@ def environment(monkeypatch):
     service = Mock()
     service.notify_members = AsyncMock()
 
+    presence = Mock()
+    presence.snapshot = AsyncMock(return_value={
+        10: {"state": "connected"},
+        20: {
+            "state": "reconnecting",
+            "grace_until_ms": 200000,
+        },
+    })
+
+    monkeypatch.setattr(
+        api, "BattlePresence", Mock(return_value=presence)
+    )
+
     application.dependency_overrides[
         api.get_current_member_id
     ] = lambda: 10
@@ -266,3 +279,48 @@ def test_forfeit_invalid_state(environment, monkeypatch):
     ).status_code == 409
 
     service.notify_members.assert_not_awaited()
+
+
+def test_lobby_connection_states(environment, monkeypatch):
+    client, service, snapshot = environment
+
+    monkeypatch.setattr(
+        api.lobby,
+        "read_lobby",
+        Mock(return_value=snapshot),
+    )
+
+    response = client.get(BASE)
+
+    assert response.status_code == 200
+
+    players = response.json()["players"]
+
+    assert players[0]["connection_state"] == "connected"
+    assert players[1]["connection_state"] == "reconnecting"
+    assert players[1]["reconnect_until_ms"] == 200000
+
+    assert "connection_id" not in players[0]
+
+
+def test_lobby_presence_failure(environment, monkeypatch):
+    client, service, snapshot = environment
+
+    monkeypatch.setattr(
+        api.lobby,
+        "read_lobby",
+        Mock(return_value=snapshot),
+    )
+
+    api.BattlePresence.return_value.snapshot.side_effect = (
+        api.RedisError("Unavailable")
+    )
+
+    response = client.get(BASE)
+
+    assert response.status_code == 200
+
+    assert all(
+        p["connection_state"] == "unknown"
+        for p in response.json()["players"]
+    )

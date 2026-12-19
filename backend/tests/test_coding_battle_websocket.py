@@ -1,5 +1,8 @@
 import asyncio
 import threading
+from anyio import from_thread
+
+from uuid import uuid4
 
 from unittest.mock import AsyncMock, MagicMock, Mock
 
@@ -53,6 +56,56 @@ def environment(monkeypatch):
 
     redis = MagicMock()
     redis.pubsub.return_value.__aenter__.return_value = pubsub
+
+    owners = {}
+
+    async def connect(member_id):
+        token = str(uuid4())
+        owners[member_id] = token
+        return token
+
+    async def ownership(member_id, token):
+        current = owners.get(member_id)
+
+        if current is None:
+            return "lost"
+
+        return (
+            "owned"
+            if current == token
+            else "superseded"
+        )
+
+    async def heartbeat(member_id, token):
+        return owners.get(member_id) == token
+
+    async def disconnect(member_id, token):
+        if owners.get(member_id) != token:
+            return False
+
+        owners.pop(member_id)
+        return True
+
+    presence = Mock()
+    presence.connect = AsyncMock(side_effect=connect)
+    presence.ownership = AsyncMock(side_effect=ownership)
+    presence.heartbeat = AsyncMock(side_effect=heartbeat)
+    presence.disconnect = AsyncMock(side_effect=disconnect)
+
+    monkeypatch.setattr(
+        ws_api,
+        "BattlePresence",
+        Mock(return_value=presence),
+    )
+
+    monkeypatch.setattr(
+        ws_api,
+        "register_connection",
+        lambda instance, member_id: from_thread.run(
+            instance.connect,
+            member_id,
+        ),
+    )
 
     application.state.battle_redis = redis
     application.state.battle_ws_slots = asyncio.Semaphore(12)
@@ -631,3 +684,123 @@ def test_terminal_match_event(
         emit.assert_not_awaited()
 
     asyncio.run(scenario())
+
+
+def test_connection_presence_heartbeat(environment):
+    client, *_ = environment
+
+    presence = ws_api.BattlePresence.return_value
+
+    with client.websocket_connect(
+        WS_PATH,
+        headers=ORIGIN,
+    ) as ws:
+        ws.receive_json()
+
+        ws.send_json({"type": "ping"})
+
+        assert ws.receive_json()["type"] == "pong"
+
+        presence.connect.assert_awaited_once_with(1)
+
+        assert presence.heartbeat.await_count == 1
+
+
+def test_invalid_message_does_not_renew_presence(environment):
+    client, *_ = environment
+
+    presence = ws_api.BattlePresence.return_value
+
+    with client.websocket_connect(
+        WS_PATH,
+        headers=ORIGIN,
+    ) as ws:
+        ws.receive_json()
+
+        ws.send_json({"type": "invalid"})
+
+        assert ws.receive_json()["type"] == "error"
+
+        presence.heartbeat.assert_not_awaited()
+
+
+def test_new_connection_replaces_old(environment):
+    client, *_ = environment
+
+    with client.websocket_connect(
+        WS_PATH,
+        headers=ORIGIN,
+    ) as old:
+
+        old.receive_json()
+
+        with client.websocket_connect(
+            WS_PATH,
+            headers=ORIGIN,
+        ) as current:
+
+            current.receive_json()
+
+            old.send_json({"type": "ping"})
+
+            with pytest.raises(WebSocketDisconnect) as error:
+                old.receive_json()
+
+            assert error.value.code == 4001
+
+            current.send_json({"type": "ping"})
+
+            assert current.receive_json()["type"] == "pong"
+
+
+def test_lost_presence_closes_for_retry(environment):
+    client, *_ = environment
+
+    presence = ws_api.BattlePresence.return_value
+
+    with client.websocket_connect(
+        WS_PATH,
+        headers=ORIGIN,
+    ) as ws:
+
+        ws.receive_json()
+
+        presence.heartbeat.side_effect = None
+        presence.heartbeat.return_value = False
+
+        presence.ownership.side_effect = None
+        presence.ownership.return_value = "lost"
+
+        ws.send_json({"type": "ping"})
+
+        with pytest.raises(WebSocketDisconnect) as error:
+            ws.receive_json()
+
+        assert error.value.code == 1013
+
+
+def test_connected_session_expiration(
+    environment,
+    monkeypatch,
+):
+    client, _, auth, *_ = environment
+
+    monkeypatch.setattr(
+        ws_api, "AUTH_RECHECK_SECONDS", 0
+    )
+
+    auth.side_effect = [
+        1,
+        HTTPException(status_code=401),
+    ]
+
+    with client.websocket_connect(
+        WS_PATH,
+        headers=ORIGIN,
+    ) as ws:
+        ws.receive_json()
+
+        with pytest.raises(WebSocketDisconnect) as error:
+            ws.receive_json()
+
+        assert error.value.code == 4003

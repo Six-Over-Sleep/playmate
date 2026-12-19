@@ -59,6 +59,22 @@ local function read_state(id)
 
     local state = cjson.decode(raw)
 
+    -- 예약 원본이 유실된 고아 상태는 제거한다.
+    if state.state == "reserved"
+        or state.state == "matched" then
+
+        if not state.reservation_id
+            or redis.call(
+                "HEXISTS",
+                reservations,
+                state.reservation_id
+            ) == 0 then
+
+            redis.call("HDEL", states, id)
+            return nil
+        end
+    end
+
     if state.state == "waiting"
         and state.expires_at <= now then
         remove_waiting(id, state)
@@ -349,6 +365,43 @@ if action == "confirm" or action == "release" then
     return reply(reservation)
 end
 
+-- DB 검증을 완료한 내부 복구 Worker 전용 작업.
+if action == "retire_reservation" then
+    local raw = redis.call(
+        "HGET", reservations, identifier
+    )
+
+    if not raw then
+        return reply({state = "not_found"})
+    end
+
+    local reservation = cjson.decode(raw)
+
+    for _, player in ipairs(reservation.players) do
+        local current = read_state(player.member_id)
+
+        -- 새로운 매칭 상태는 삭제하지 않는다.
+        if current
+            and current.reservation_id == identifier
+            and (
+                current.state == "reserved"
+                or current.state == "matched"
+            ) then
+
+            redis.call(
+                "HDEL", states, player.member_id
+            )
+        end
+    end
+
+    redis.call("HDEL", reservations, identifier)
+
+    return reply({
+        state = "retired",
+        players = reservation.players
+    })
+end
+
 -- DB에서 종료된 경기임을 확인한 후 사용자 상태 정리
 if action == "clear_match" then
     local current = read_state(member)
@@ -551,6 +604,29 @@ class CodingBattleMatchmaking:
             raise RuntimeError("Invalid reservation")
 
         return result
+
+    async def scan_reservations(
+        self,
+        cursor=0,
+        count=20,
+    ):
+        # KEYS나 HGETALL 대신 점진적인 HSCAN을 사용한다.
+        next_cursor, records = await self.client.hscan(
+            self.keys[3],
+            cursor=cursor,
+            count=count,
+        )
+
+        return int(next_cursor), list(records)
+
+    async def retire_reservation(
+        self,
+        reservation_id,
+    ):
+        return await self._execute(
+            "retire_reservation",
+            identifier=self._uuid(reservation_id),
+        )
 
     async def clear_match(
         self,

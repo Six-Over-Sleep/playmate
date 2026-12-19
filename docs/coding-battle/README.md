@@ -1,9 +1,9 @@
 # PLAYMATE 실시간 1:1 코딩 스피드 배틀
 
 - 상위 이슈: [#268](https://github.com/Six-Over-Sleep/playmate/issues/268)
-- 현재 이슈: #275
-- 기준 브랜치: feature/275-battle-result
-- 문서 버전: v0.6 (승패 판정 및 게임 결과 MVP)
+- 현재 이슈: #276
+- 기준 브랜치: feature/276-battle-recovery
+- 문서 버전: v0.7 (재접속 및 장애 복구 MVP)
 - 작성 기준: #267 병합 기준 저장소 구조, #269 로컬 구현 대화 및 사용자가 제공한 빌드 로그
 
 ## 문서 목차
@@ -69,3 +69,9 @@ Python Runner, 공개 테스트 케이스 및 사용자 정의 입력 실행,
 - [13_BATTLE_RESULT.md](13_BATTLE_RESULT.md)
 
 개인 전적 화면은 전체 게임 공통 통합 작업으로 분리한다.
+
+## 재접속 및 장애 복구
+
+- [14_RECOVERY_AND_RESILIENCE.md](14_RECOVERY_AND_RESILIENCE.md)
+
+#276에서 구현된 복구 정책과 운영 설정을 정리한다.

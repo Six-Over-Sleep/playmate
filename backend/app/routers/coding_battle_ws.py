@@ -17,6 +17,16 @@ from redis.exceptions import RedisError
 
 from app.core.auth import get_current_member_id
 
+from app.repositories.coding_battle_disconnect_repository import (
+    register_connection,
+)
+
+from app.services.coding_battle_presence import (
+    BattlePresence,
+    LEASE_SECONDS,
+    SUPERSEDED_CLOSE_CODE,
+)
+
 from app.repositories.coding_battle_lobby_repository import (
     read_lobby,
     LobbyNotFound,
@@ -40,7 +50,8 @@ MAX_MESSAGE_BYTES = 2048
 MAX_MESSAGES_PER_WINDOW = 10
 MESSAGE_WINDOW_SECONDS = 5
 
-HEARTBEAT_TIMEOUT_SECONDS = 45
+HEARTBEAT_TIMEOUT_SECONDS = LEASE_SECONDS
+OWNERSHIP_CHECK_SECONDS = 2
 AUTH_RECHECK_SECONDS = 30
 STATE_REFRESH_SECONDS = 15
 COUNTDOWN_REFRESH_SECONDS = 0.5
@@ -198,6 +209,33 @@ def parse_message(message):
     return event_type
 
 
+async def verify_connection(
+    websocket,
+    presence,
+    member_id,
+    connection_id,
+):
+    state = await presence.ownership(
+        member_id,
+        connection_id,
+    )
+
+    if state == "owned":
+        return True
+
+    # 다른 연결이 소유권을 획득한 경우만
+    # 중복 연결 전용 종료 코드를 사용한다.
+    code = (
+        SUPERSEDED_CLOSE_CODE
+        if state == "superseded"
+        else 1013
+    )
+
+    await websocket.close(code=code)
+
+    return False
+
+
 @router.websocket("/ws/coding-battle")
 async def battle_websocket(websocket: WebSocket):
     # 세션의 회원 ID만 사용한다.
@@ -241,11 +279,20 @@ async def battle_websocket(websocket: WebSocket):
     await slots.acquire()
 
     receive_task = None
+    connection_id = None
+    presence = None
 
     try:
         service = CodingBattleMatchmaking(client)
+        presence = BattlePresence(client)
 
         await websocket.accept()
+
+        connection_id = await run_in_threadpool(
+            register_connection,
+            presence,
+            member_id,
+        )
 
         async with client.pubsub() as pubsub:
             await pubsub.subscribe(
@@ -261,6 +308,7 @@ async def battle_websocket(websocket: WebSocket):
             last_received = time.monotonic()
             last_auth = last_received
             last_refresh = last_received
+            last_ownership_check = last_received
 
             messages = deque()
 
@@ -270,6 +318,20 @@ async def battle_websocket(websocket: WebSocket):
 
             while True:
                 now = time.monotonic()
+
+                if (
+                    now - last_ownership_check
+                    >= OWNERSHIP_CHECK_SECONDS
+                ):
+                    if not await verify_connection(
+                        websocket,
+                        presence,
+                        member_id,
+                        connection_id,
+                    ):
+                        return
+
+                    last_ownership_check = now
 
                 if now - last_received >= HEARTBEAT_TIMEOUT_SECONDS:
                     await websocket.close(code=1001)
@@ -282,7 +344,7 @@ async def battle_websocket(websocket: WebSocket):
                     )
 
                     if verified_member != member_id:
-                        await websocket.close(code=1008)
+                        await websocket.close(code=4003)
                         return
 
                     last_auth = now
@@ -318,6 +380,23 @@ async def battle_websocket(websocket: WebSocket):
                         )
 
                     else:
+                        # 유효한 메시지만 접속 유효시간을 갱신한다.
+                        renewed = await presence.heartbeat(
+                            member_id,
+                            connection_id,
+                        )
+
+                        if not renewed:
+                            if await verify_connection(
+                                websocket,
+                                presence,
+                                member_id,
+                                connection_id,
+                            ):
+                                await websocket.close(code=1013)
+
+                            return
+
                         last_received = now
 
                         if event_type == "ping":
@@ -370,8 +449,10 @@ async def battle_websocket(websocket: WebSocket):
 
                     last_refresh = now
 
-    except HTTPException:
-        await websocket.close(code=1008)
+    except HTTPException as exc:
+        await websocket.close(
+            code=4003 if exc.status_code == 401 else 1008
+        )
 
     except (
         RedisError,
@@ -391,12 +472,27 @@ async def battle_websocket(websocket: WebSocket):
             pass
 
     finally:
-        if receive_task is not None:
-            receive_task.cancel()
+        try:
+            if receive_task is not None:
+                receive_task.cancel()
 
-            await asyncio.gather(
-                receive_task,
-                return_exceptions=True,
-            )
+                await asyncio.gather(
+                    receive_task,
+                    return_exceptions=True,
+                )
 
-        slots.release()
+            if presence is not None and connection_id is not None:
+                try:
+                    await presence.disconnect(
+                        member_id,
+                        connection_id,
+                    )
+
+                except (RedisError, RuntimeError):
+                    # Redis 장애 시 기존 lease 만료에 맡긴다.
+                    logger.warning(
+                        "Battle presence cleanup failed"
+                    )
+
+        finally:
+            slots.release()

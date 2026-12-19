@@ -524,3 +524,103 @@ def test_pubsub_member_isolation():
             )
 
     run_scenario(scenario)
+
+
+def test_missing_reservation_clears_orphan_members():
+    async def scenario(service):
+        await service.join(1, "easy")
+        await service.join(2, "easy")
+
+        identifier = str(uuid4())
+
+        await service.reserve("easy", identifier)
+
+        await service.client.hdel(
+            service.keys[3],
+            identifier,
+        )
+
+        assert (await service.status(1))["state"] == "idle"
+        assert (await service.status(2))["state"] == "idle"
+
+        ticket = await service.join(1, "hard")
+        assert ticket["state"] == "waiting"
+
+    run_scenario(scenario)
+
+
+def test_retire_reservation_preserves_new_ticket():
+    async def scenario(service):
+        await service.join(1, "easy")
+        await service.join(2, "easy")
+
+        identifier = str(uuid4())
+
+        await service.reserve("easy", identifier)
+        await service.confirm(identifier, 500)
+
+        await service.clear_match(1, 500)
+
+        new_ticket = await service.join(1, "hard")
+
+        result = await service.retire_reservation(
+            identifier
+        )
+
+        assert result["state"] == "retired"
+
+        assert await service.status(1) == new_ticket
+
+        assert (
+            await service.status(2)
+        )["state"] == "idle"
+
+        assert await service.get_reservation(
+            identifier
+        ) is None
+
+    run_scenario(scenario)
+
+
+def test_retire_reservation_is_idempotent():
+    async def scenario(service):
+        await service.join(1, "normal")
+        await service.join(2, "normal")
+
+        identifier = str(uuid4())
+
+        await service.reserve("normal", identifier)
+
+        assert (
+            await service.retire_reservation(identifier)
+        )["state"] == "retired"
+
+        assert (
+            await service.retire_reservation(identifier)
+        )["state"] == "not_found"
+
+        for member in (1, 2):
+            assert (
+                await service.status(member)
+            )["state"] == "idle"
+
+    run_scenario(scenario)
+
+
+def test_scan_reservations():
+    async def scenario(service):
+        await service.join(1, "easy")
+        await service.join(2, "easy")
+
+        identifier = str(uuid4())
+
+        await service.reserve("easy", identifier)
+
+        cursor, identifiers = (
+            await service.scan_reservations()
+        )
+
+        assert type(cursor) is int
+        assert identifier in identifiers
+
+    run_scenario(scenario)

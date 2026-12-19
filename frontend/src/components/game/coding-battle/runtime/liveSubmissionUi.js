@@ -120,6 +120,7 @@ export function isDefiniteRejection(error, job) {
 
 export function getSubmissionError(error) {
   const messages = {
+    BATTLE_RATE_LIMITED: '요청이 많습니다. 잠시 후 기존 제출을 다시 확인해 주세요.',
     INVALID_SOURCE_CODE: 'Python 코드를 확인해 주세요.',
     INVALID_PAYLOAD: '제출 형식이 올바르지 않습니다.',
     SUBMISSION_TOO_FREQUENT: '잠시 후 다시 제출해 주세요.',

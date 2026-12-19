@@ -453,6 +453,7 @@ def find_submission(
             accepted_seq,
             judge_status,
             submitted_at,
+            submission->>'source_code' AS source_code,
             submission->'verdict' AS verdict
         FROM public.game_attempts
         WHERE attempt_id = %s
@@ -529,11 +530,17 @@ def get_submission(
         member_id,
     )
 
-    return build_submission_response(
+    response = build_submission_response(
         attempt,
         summary,
         match["rules_snapshot"],
     )
+
+    # 본인 제출 조회 API에만 원본 코드를 포함한다.
+    # 상대방의 제출은 find_submission에서 접근을 차단한다.
+    response["source_code"] = attempt["source_code"]
+
+    return response
 
 
 def report_submission(

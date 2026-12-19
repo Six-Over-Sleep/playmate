@@ -1,17 +1,35 @@
 import { apiRequest } from '../../../../services/apiClient'
 import { getApiUrl } from '../../../../config/api'
 
+import {
+  AUTH_EXPIRED_EVENT,
+  isBattleAuthExpired,
+} from './liveBattleSession'
+
 const BASE = '/coding-battle'
 
-function request(path, method, signal, body) {
-  return apiRequest(BASE + path, {
-    method,
-    signal,
-    cache: 'no-store',
-    ...(body === undefined
-      ? {}
-      : { body: JSON.stringify(body) }),
-  })
+async function request(path, method, signal, body) {
+  try {
+    return await apiRequest(BASE + path, {
+      method,
+      signal: submissionSignal(signal),
+      cache: 'no-store',
+      ...(body === undefined
+        ? {}
+        : { body: JSON.stringify(body) }),
+    })
+  } catch (error) {
+    if (
+      isBattleAuthExpired(error) &&
+      typeof window !== 'undefined'
+    ) {
+      window.dispatchEvent(
+        new Event(AUTH_EXPIRED_EVENT),
+      )
+    }
+
+    throw error
+  }
 }
 
 function matchPath(id) {
@@ -48,21 +66,21 @@ export const battleApi = {
     request(
       matchPath(id) + '/result',
       'GET',
-      submissionSignal(signal),
+      signal,
     ),
 
   forfeit: (id, signal) =>
     request(
       matchPath(id) + '/forfeit',
       'POST',
-      submissionSignal(signal),
+      signal,
     ),
 
   submitCode: (matchId, requestId, code, signal) =>
     request(
       submissionPath(matchId),
       'POST',
-      submissionSignal(signal),
+      signal,
       {
         request_id: requestId,
         code,
@@ -73,14 +91,14 @@ export const battleApi = {
     request(
       submissionPath(matchId, submissionId),
       'GET',
-      submissionSignal(signal),
+      signal,
     ),
 
   reportSubmission: (matchId, submissionId, report, signal) =>
     request(
       submissionPath(matchId, submissionId) + '/report',
       'POST',
-      submissionSignal(signal),
+      signal,
       report,
     ),
 

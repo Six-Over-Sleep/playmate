@@ -1,0 +1,2 @@
+user default reset off
+user battle reset on #REPLACE_WITH_SHA256 ~playmate:battle:* &playmate:battle:* +ping +hello +client|setinfo +client|setname +time +get +set +incr +pttl +pexpire +hget +hset +hdel +hexists +hscan +zadd +zrem +zrange +zrangebyscore +zcard +eval +evalsha +script|load +script|exists +publish +subscribe +unsubscribe

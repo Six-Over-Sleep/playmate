@@ -7,6 +7,7 @@ import {
 
 import BattleMain from './components/BattleMain'
 import LiveCodingBattle from './LiveCodingBattle'
+import { BATTLE_MODE } from './runtime/battleConfig.js'
 import MatchingRoom from './components/MatchingRoom'
 import WaitingRoom from './components/WaitingRoom'
 import BattleCountdown from './components/BattleCountdown'
@@ -367,9 +368,7 @@ function DemoCodingBattle() {
 }
 
 export default function CodingBattle() {
-  const liveEnabled =
-    import.meta.env.DEV &&
-    import.meta.env.VITE_CODING_BATTLE_LIVE === '1'
+  const liveEnabled = BATTLE_MODE === 'live'
 
   return liveEnabled
     ? <LiveCodingBattle />

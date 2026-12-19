@@ -142,6 +142,7 @@
 .lineNumbers > div,
 .line,
 .character,
+.compactGlyph,
 .input,
 .count {
   font-family: Consolas, 'Courier New', monospace !important;
@@ -176,6 +177,7 @@
   position: relative;
   display: inline-block;
   width: 1ch;
+  min-height: 1.9em;
   text-align: center;
   vertical-align: top;
 }
@@ -198,9 +200,6 @@
 
 .current {
   background: #23434c;
-  color: #e5f9f5;
-  text-decoration: underline;
-  text-underline-offset: 0.24em;
 }
 
 .current::after {
@@ -214,6 +213,15 @@
 .wrong {
   background: #593041;
   color: #ffb5c5;
+}
+
+.compactGlyph {
+  display: block;
+  transform: scaleX(0.55);
+}
+
+.omitted {
+  text-decoration: line-through;
 }
 
 .input {

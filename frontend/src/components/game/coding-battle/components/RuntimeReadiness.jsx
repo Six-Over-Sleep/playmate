@@ -3,7 +3,7 @@ import { loader } from '@monaco-editor/react'
 
 import '../runtime/monacoSetup.js'
 
-const RUNNER_ORIGIN = 'http://127.0.0.1:4174'
+import { RUNNER_ORIGIN } from '../runtime/runnerOrigin.js'
 const CHANNEL = 'playmate-python-v1'
 
 const CONNECTION_TIMEOUT = 10000
@@ -35,6 +35,7 @@ export default function RuntimeReadiness({
     }
 
     function post(type, payload = {}) {
+      if (!RUNNER_ORIGIN) return
       frame?.contentWindow?.postMessage(
         {
           channel: CHANNEL,
@@ -219,7 +220,9 @@ export default function RuntimeReadiness({
   return (
     <iframe
       ref={iframeRef}
-      src={`${RUNNER_ORIGIN}/bridge.html`}
+      src={RUNNER_ORIGIN
+        ? `${RUNNER_ORIGIN}/bridge.html`
+        : undefined}
       title="Python 실행 환경 사전 검증"
       sandbox="allow-scripts allow-same-origin"
       referrerPolicy="no-referrer"

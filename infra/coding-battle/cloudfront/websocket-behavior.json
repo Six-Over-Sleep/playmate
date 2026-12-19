@@ -1,0 +1,16 @@
+{
+  "purpose": "Deployment reference only",
+  "path_pattern": "/ws/coding-battle",
+  "target_origin": "EXISTING_BACKEND_ORIGIN",
+  "viewer_protocol_policy": "redirect-to-https",
+  "allowed_methods": [
+    "GET",
+    "HEAD"
+  ],
+  "cache_policy": "CachingDisabled",
+  "origin_request_policy": "AllViewerExceptHostHeader",
+  "origin_protocol_policy": "https-only",
+  "forward_session_cookies": true,
+  "forward_origin_header": true,
+  "production_enabled": false
+}

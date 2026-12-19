@@ -112,6 +112,7 @@ from backend.app.routers.coding_battle_lobby import router as coding_battle_lobb
 from backend.app.routers.coding_battle_submission import router as coding_battle_submission_router  # noqa: E402
 from backend.app.routers.coding_battle_result import router as coding_battle_result_router  # noqa: E402
 from app.core.coding_battle_redis import create_battle_redis  # noqa: E402
+from app.core.coding_battle_config import is_battle_enabled  # noqa: E402
 from app.services.coding_battle_cleanup import run_cleanup_loop  # noqa: E402
 from app.services.coding_battle_rate_limit import enforce_battle_rate_limit  # noqa: E402
 
@@ -142,7 +143,10 @@ async def lifespan(application: FastAPI):
         application.state.schema_check = await run_in_threadpool(startup_check)
 
         # 개발 환경에서 명시적으로 활성화한 경우만 연결한다.
-        if IS_DEV_ENV and os.getenv("PLAYMATE_BATTLE_ENABLED") == "1":
+        if is_battle_enabled(
+            APP_ENV,
+            os.getenv("PLAYMATE_BATTLE_ENABLED"),
+        ):
             application.state.battle_redis = create_battle_redis()
 
             cleanup_task = asyncio.create_task(

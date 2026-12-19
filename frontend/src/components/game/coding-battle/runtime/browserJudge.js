@@ -1,4 +1,4 @@
-const RUNNER_ORIGIN = 'http://127.0.0.1:4174'
+import { RUNNER_ORIGIN } from './runnerOrigin.js'
 const CHANNEL = 'playmate-python-v1'
 
 const CASE_COUNTS = new Set([7, 10, 13])
@@ -116,6 +116,10 @@ export async function runBrowserJudge({
   eventTarget = window,
   timeoutMs = 180000,
 }) {
+  if (!RUNNER_ORIGIN) {
+    throw new Error('Python Runner is not configured')
+  }
+
   const request = buildJudgeRequest({
     requestId,
     code,

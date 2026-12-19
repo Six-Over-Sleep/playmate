@@ -30,7 +30,7 @@ import {
   getSubmissionError,
 } from '../runtime/liveSubmissionUi'
 
-const RUNNER_ORIGIN = 'http://127.0.0.1:4174'
+import { RUNNER_ORIGIN } from '../runtime/runnerOrigin.js'
 const CHANNEL = 'playmate-python-v1'
 
 const STATUS_LABELS = {
@@ -141,7 +141,7 @@ export default function PythonRunConsole({
   const post = useCallback((type, payload = {}) => {
     const target = iframeRef.current?.contentWindow
 
-    if (!target) return false
+    if (!target || !RUNNER_ORIGIN) return false
 
     target.postMessage(
       {

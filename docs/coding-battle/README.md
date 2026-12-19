@@ -1,9 +1,9 @@
 # PLAYMATE 실시간 1:1 코딩 스피드 배틀
 
 - 상위 이슈: [#268](https://github.com/Six-Over-Sleep/playmate/issues/268)
-- 현재 이슈: #276
-- 기준 브랜치: feature/276-battle-recovery
-- 문서 버전: v0.7 (재접속 및 장애 복구 MVP)
+- 현재 이슈: #277
+- 기준 브랜치: feature/277-battle-deployment
+- 문서 버전: v0.8 (인프라 및 배포 준비)
 - 작성 기준: #267 병합 기준 저장소 구조, #269 로컬 구현 대화 및 사용자가 제공한 빌드 로그
 
 ## 문서 목차
@@ -75,3 +75,10 @@ Python Runner, 공개 테스트 케이스 및 사용자 정의 입력 실행,
 - [14_RECOVERY_AND_RESILIENCE.md](14_RECOVERY_AND_RESILIENCE.md)
 
 #276에서 구현된 복구 정책과 운영 설정을 정리한다.
+
+
+## 인프라 및 배포 준비
+
+- [15_DEPLOYMENT_GUIDE.md](15_DEPLOYMENT_GUIDE.md)
+
+운영 배포는 보류하며 develop 통합까지만 진행한다.

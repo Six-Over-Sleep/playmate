@@ -26,6 +26,9 @@ const LABELS = {
   MEETUP_PROJECT_COMPLETE: '프로젝트 완료',
   MEETUP_REVIEW: '모임 후기',
   MEETUP_PROJECT_LEADER: '프로젝트 팀장 보상',
+  LINUX_QUEST_EASY: 'LINUX QUEST EASY 스테이지 최초 클리어',
+  LINUX_QUEST_NORMAL: 'LINUX QUEST NORMAL 스테이지 최초 클리어',
+  LINUX_QUEST_HARD: 'LINUX QUEST HARD 스테이지 최초 클리어',
 }
 
 // 연속 출석 보너스 기준일은 xp_award_policies의 STREAK_<일수> 행으로 늘어날 수 있다.

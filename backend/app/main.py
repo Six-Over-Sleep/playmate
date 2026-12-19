@@ -116,6 +116,9 @@ from app.core.coding_battle_config import is_battle_enabled  # noqa: E402
 from app.services.coding_battle_cleanup import run_cleanup_loop  # noqa: E402
 from app.services.coding_battle_rate_limit import enforce_battle_rate_limit  # noqa: E402
 
+# 게임존 LINUX QUEST 라우터 (가상 셸 엔진, 외부 인프라 불필요)
+from backend.app.routers.linux_quest import router as linux_quest_router  # noqa: E402
+
 
 # =========================================================
 # 4. FastAPI 애플리케이션 생성
@@ -280,6 +283,10 @@ app.include_router(
     coding_battle_result_router,
     dependencies=[Depends(enforce_battle_rate_limit)],
 )
+
+# 게임존 LINUX QUEST API
+# 최종 주소: /api/gamezone/linux-quest/...
+app.include_router(linux_quest_router)
 
 # 마이페이지 API
 # 최종 주소: /api/mypage/...

@@ -1,75 +1,289 @@
-# 03. 데이터베이스 설계 (초안)
+# 03. 코딩 배틀 데이터베이스 설계
 
-## 1. 기존 스키마 활용 원칙
+- 관련 이슈: #271
+- DBMS: PostgreSQL 18
+- 작성 기준일: 2026-12-19
+- 상태: 개발 및 로컬 검증 완료
+- 운영 DB 적용: 미적용
 
-PLAYMATE 게임 영역의 기존 PostgreSQL 테이블을 우선 활용한다. 기준 소스는 `database/sql/033_gamezone_schema.sql` 및 후속 게임 관련 마이그레이션(특히 055, 065, 067)이다. #271에서는 실제 개발 DB의 컬럼·제약·인덱스를 조회한 후 마이그레이션을 작성한다. 아래 추가 컬럼은 제안이며 적용된 스키마가 아니다. 과거 검증용 마이그레이션을 운영 DB에 무조건 재실행하지 않는다.
+## 1. 설계 목적
 
-| 기존 테이블 | 활용 목적 |
-|---|---|
-| games | 코딩 배틀 게임 등록 및 규칙 |
-| game_questions | 문제·공개 데이터·서버 전용 정답/채점 데이터 |
-| game_matches | 1:1 경기와 진행/종료 상태 |
-| game_match_players | 참가자·준비·최종 결과 |
-| game_attempts | 제출 원문·접수 순서·채점 결과 |
-| game_events / game_event_entries | 기존 이벤트 관련 테이블, 이번 1:1 범위에서 미사용 |
+1:1 실시간 코딩 배틀에 필요한 문제 출제, 경기 관리, 참가자 관리, 코드 제출 및 채점 결과 저장 구조를 구축한다.
+
+기존 GameZone 테이블을 최대한 재사용하여 데이터 중복과 스키마 확장을 최소화한다.
+
+## 2. 기존 테이블 활용
+
+| 테이블 | 활용 목적 | 변경 |
+|---|---|---|
+| games | 게임 정보 및 난이도별 규칙 | 기존 데이터 확장 |
+| game_questions | 문제, 정답, 테스트 케이스 | 기존 구조 유지 |
+| game_matches | 경기 상태, 출제 문제, 승패 | 컬럼 5개 추가 |
+| game_match_players | 경기 참가자 및 결과 | 기존 구조 유지 |
+| game_attempts | 코드 제출 및 채점 결과 | 컬럼 2개 추가 |
+| game_events | 기존 이벤트 관리 | 변경 없음 |
+| game_event_entries | 기존 이벤트 참가 관리 | 변경 없음 |
+
+신규 테이블은 생성하지 않으며 기존 7개 테이블을 유지한다.
+
+## 3. ERD
 
 ```mermaid
 erDiagram
-  games ||--o{ game_questions : contains
-  games ||--o{ game_matches : hosts
-  game_matches ||--|{ game_match_players : participants
-  game_match_players ||--o{ game_attempts : submits
-  game_questions ||--o{ game_attempts : evaluated_by
+    games ||--o{ game_questions : contains
+    games ||--o{ game_matches : hosts
+    game_questions ||--o{ game_matches : assigned_to
+    game_matches ||--o{ game_match_players : participants
+    game_match_players ||--o{ game_attempts : submits
+    game_questions ||--o{ game_attempts : evaluated_by
+    games ||--o{ game_events : organizes
+    game_events ||--o{ game_event_entries : entries
 ```
 
-## 2. 재사용 및 확장 후보
+## 4. 게임 설정
 
-| 테이블 | 기존 핵심 컬럼/제약 | 추가 또는 확정할 항목 |
+기존 code-challenge 게임을 재사용한다.
+
+| 항목 | 설정 |
+|---|---|
+| game_id | 7 (현재 검증 환경 기준) |
+| slug | code-challenge |
+| category_code | PYTHON |
+| game_type | CODE |
+| supported_modes | SOLO, DUEL |
+| status | DRAFT |
+| 최대 참가자 | 2명 |
+| 최대 유효 제출 | 3회 |
+| 카운트다운 | 3초 |
+
+코딩 배틀은 DUEL 모드만 사용하며 기존 SOLO 모드는 유지한다. 실제 조회에서는 환경별 game_id 차이를 고려해 slug를 사용한다.
+
+### 난이도별 규칙
+
+| 구분 | DB difficulty | 제한 시간 | 공개 TC | 비공개 TC |
+|---|---:|---:|---:|---:|
+| EASY | 1 | 180초 | 2 | 5 |
+| NORMAL | 3 | 300초 | 3 | 7 |
+| HARD | 5 | 600초 | 3 | 10 |
+
+원천 CSV의 MEDIUM은 서비스의 normal 및 DB difficulty 3에 대응한다.
+
+## 5. 신규 컬럼 정의
+
+### game_matches
+
+| 컬럼 | 타입 | 설명 |
 |---|---|---|
-| games | game_id, slug, game_type, status, rules, supported_modes | `coding-battle` slug, CODE 유형, DUEL 모드, 난이도 정책 |
-| game_questions | question_id, game_id, difficulty, prompt, public_payload, answer_key, judge_config | 공개 TC와 비공개 TC 스키마, 버전, 해설, 모범 답안 |
-| game_matches | match_id, game_id, mode, max_players, status, started_at, finished_at | question_id, problem_snapshot/version, countdown_at, deadline_at, next_accepted_seq, result_reason, winner_member_id, state_version |
-| game_match_players | match_id/member_id 복합키, cohort_id, player_status, finalized_at | outcome, charged_attempts, 예약 상태 또는 파생값, 연결 유예 상태 |
-| game_attempts | attempt_id, match_id, member_id, question_id, attempt_no, request_id, submission, submitted_at | accepted_seq, judge_status, judge_job_id, received_at, judged_at, charged, 공개 가능한 결과 요약 |
+| question_id | BIGINT | 경기 출제 문제 |
+| deadline_at | TIMESTAMPTZ | 제출 마감 시각 |
+| winner_member_id | BIGINT | 승리한 참가자 |
+| finish_reason | VARCHAR(30) | 경기 종료 사유 |
+| rules_snapshot | JSONB | 출제 문제 및 게임 규칙 스냅샷 |
 
-기존 `difficulty`는 1~5 범위의 smallint이므로 easy/normal/hard ↔ DB 값 매핑은 #271에서 확정한다(예: 1/3/5, 미확정). 기존 `game_matches.status` WAITING/RUNNING/FINISHED/CANCELLED/EXPIRED 및 시작·종료 시각 제약과 충돌하지 않도록 세부 단계는 별도 phase 또는 명시적 매핑을 정의한다. 경기 시작 전 취소 및 무효의 전적 제외를 보장한다.
+### game_attempts
 
-문제는 경기 시작 전에 하나를 확정하고 버전 또는 불변 스냅샷을 저장한다. 진행 중 문제 수정이 채점에 영향을 주면 안 된다. 공개 데이터 조회 경로에서 `answer_key`, `judge_config`, 비공개 스냅샷을 제외한다. 기존 `submission` JSONB 크기 제약(65,536바이트)과 서버 코드 입력 바이트 제한을 정합하게 관리한다.
+| 컬럼 | 타입 | 설명 |
+|---|---|---|
+| judge_status | VARCHAR(30) | 코드 채점 상태 |
+| accepted_seq | BIGINT | 경기 내 전체 제출 접수 순번 |
 
-## 3. 무결성 및 동시성
+기존 게임과의 호환성을 유지하기 위해 추가 컬럼은 NULL을 허용한다.
 
-- DUEL 경기는 최대 2명, 실제 시작 전 참가자 2명 검증. 동일 사용자 중복 참가 및 활성 경기 중복 진입 차단.
-- `(match_id, member_id, attempt_no)`, `(member_id, request_id)` 기존 유일성 재사용. 멱등 키 재사용 시 원래 경기 및 요청 payload 일치 여부 검증.
-- `attempt_no`는 물리 제출 레코드 순번, 차감 횟수와 별개. 시스템 오류가 발생해도 이미 사용한 순번 재사용 금지. `(match_id, accepted_seq)` 유일성으로 경기 전체 순서 보장.
-- 사용자별 채점 중 레코드 최대 1건(부분 유일 인덱스 등). 유효 제출 접수와 기회 예약을 같은 트랜잭션에서 처리한다.
-- 정답 후보 및 최종 결과는 경기 행 잠금 아래 계산한다. 종료 결과와 참가자 outcome을 한 트랜잭션으로 저장한다.
-- 결과 조회용 인덱스 후보: 참가자 `(member_id, finalized_at)` 및 경기/상태, 제출 `(match_id, accepted_seq)`. 기존 인덱스와 중복 여부 및 실행계획 확인 후 추가한다.
+## 6. 문제 데이터 구축
 
-## 4. 데이터 구조 예시 (개념)
+원천 데이터는 PLAYMATE_coding_problems_2000(1).csv를 사용한다.
 
-```json
-{
-  "public_payload": {
-    "title": "두 정수의 합",
-    "description": "두 정수의 합을 출력하세요.",
-    "input": "공백으로 구분된 두 정수",
-    "output": "합",
-    "constraints": "-1000 <= A, B <= 1000",
-    "public_tests": [{"stdin": "3 5\n", "expected_stdout": "8\n"}]
-  },
-  "judge_config": {
-    "hidden_tests": "서버 전용 참조 또는 데이터",
-    "runtime_profile": "서버 정책 식별자"
-  }
-}
-```
+| 난이도 | 문제 수 | 공개 TC | 비공개 TC |
+|---|---:|---:|---:|
+| EASY | 800 | 1,600 | 4,000 |
+| NORMAL | 800 | 2,400 | 5,600 |
+| HARD | 400 | 1,200 | 4,000 |
+| 합계 | 2,000 | 5,200 | 13,600 |
 
-예시는 스키마 형태만 제시하며 실제 문제는 난이도별 TC 개수를 충족해야 한다. 답안과 해설은 서버 권한으로 관리하며 종료된 경기 참가자에게만 허용된 범위에서 제공한다.
+전체 테스트 케이스는 18,800개다.
 
-## 5. 전적 집계
+문제는 80개 유형의 변형 문제로 구성되며 초기 상태는 DRAFT로 설정한다.
 
-완료된 유효 경기의 사용자별 outcome을 기준으로 승·패·무승부를 계산한다. 초기에는 별도 전적 테이블 없이 기존 경기 및 참가자 테이블을 집계한다. 성능 측정 후 필요한 경우 캐시 또는 집계 테이블을 고려한다. 취소/무효는 제외하고, 최종 결과가 변경되지 않도록 한다. 승률은 전체 유효 경기 중 승리 비율이다.
+### 공개 데이터
 
-## 6. #271 검증 항목
+public_payload에 저장한다.
 
-실제 스키마·외래키·enum·제약 확인, 기존 게임 호환성, 문제 데이터 품질 및 TC 개수, 문제 중복/정답 검증, 마이그레이션 롤백/백업, 공개 API 비공개 필드 누락 검증을 수행한다. 현재 로컬 #269에는 DB 변경이 없다.
+- problem_code
+- problem_family
+- title
+- category
+- input_description
+- output_description
+- constraints
+- sample_input
+- sample_output
+- starter_code
+- public_tests
+- version
+
+문제 본문은 prompt 컬럼에 저장한다.
+
+### 비공개 데이터
+
+answer_key에 저장한다.
+
+- solution_code
+- explanation
+- hidden_tests
+
+judge_config에 저장한다.
+
+- language
+- time_limit_ms
+- memory_limit_kb
+
+비공개 테스트 케이스와 전체 경기 스냅샷은 클라이언트에 전달하지 않는다.
+
+## 7. 경기 상태 관리
+
+| 상태 | 설명 |
+|---|---|
+| WAITING | 매칭 이후 경기 시작 대기 |
+| RUNNING | 카운트다운 및 경기 진행 |
+| FINISHED | 정상적인 승리, 패배 또는 무승부 확정 |
+| CANCELLED | 경기 시작 전 취소 또는 경기 무효 |
+
+카운트다운은 서버가 설정한 미래 started_at을 기준으로 계산한다.
+
+실제 코드 제출 가능 시간은 started_at 이상, deadline_at 미만으로 제한한다.
+
+시간 검증과 상태 전이의 상세 제어는 후속 백엔드 구현에서 보장한다.
+
+### 종료 사유
+
+| 값 | 설명 |
+|---|---|
+| ACCEPTED | 정답 제출로 승리 |
+| TIMEOUT | 제한 시간 종료에 따른 무승부 |
+| BOTH_EXHAUSTED | 양측 제출 기회 소진에 따른 무승부 |
+| FORFEIT | 상대방 기권 |
+| DISCONNECT | 상대방 연결 종료 및 유예 시간 만료 |
+| VOID | 무효 경기 |
+| CANCELLED | 시작 전 취소 |
+
+## 8. 채점 상태
+
+| 상태 | 제출 기회 차감 정책 |
+|---|---|
+| QUEUED | 차감 전 예약 |
+| RUNNING | 차감 전 예약 |
+| ACCEPTED | 차감 |
+| WRONG_ANSWER | 차감 |
+| SYNTAX_ERROR | 차감 |
+| RUNTIME_ERROR | 차감 |
+| TIME_LIMIT | 차감 |
+| MEMORY_LIMIT | 차감 |
+| OUTPUT_LIMIT | 차감 |
+| SYSTEM_ERROR | 미차감 |
+| CANCELLED | 미차감 |
+
+attempt_no는 물리적인 제출 기록 순번이며 실제 차감 횟수와 분리한다.
+
+채점 상태별 차감 및 예약 해제는 후속 서비스 트랜잭션에서 구현한다.
+
+## 9. 인덱스 및 무결성
+
+| 객체 | 목적 |
+|---|---|
+| uq_game_questions_game_question_271 | 게임과 문제의 복합 외래키 지원 |
+| uq_game_attempts_accepted_seq_271 | 경기 내 제출 접수 순서 중복 방지 |
+| uq_game_attempts_pending_271 | 동일 참가자의 동시 채점 방지 |
+| trg_validate_coding_battle_match_271 | 경기 구성 및 상태, 스냅샷 검증 |
+| trg_validate_coding_battle_attempt_271 | 출제 문제 일치 및 채점 결과 검증 |
+
+기존 외래키와 CHECK 제약조건은 유지한다.
+
+출제 문제의 스냅샷 및 확정된 채점 결과의 변경을 차단한다.
+
+승자는 해당 경기 참가자만 등록할 수 있다.
+
+## 10. 랜덤 문제 출제
+
+게임 및 문제 상태가 모두 PUBLISHED이고, 요청 난이도가 일치하는 문제 중 하나를 서버에서 선택한다.
+
+초기 2,000개 규모에서는 ORDER BY RANDOM() LIMIT 1을 사용한다.
+
+문제 조회와 경기 스냅샷 저장은 동일한 트랜잭션에서 수행한다.
+
+기존 문제 풀 인덱스를 활용하며 추가적인 성능 최적화는 실제 부하 측정 후 결정한다.
+
+## 11. 보안 정책
+
+- 모범 답안 및 비공개 TC는 서버 전용으로 관리한다.
+- 공개 응답은 PublicCodingProblem 스키마를 사용한다.
+- 허용된 공개 필드만 명시적으로 반환한다.
+- 원본 CSV는 Git 저장소 외부의 playmate_data 디렉터리에 보관한다.
+- 제출 원문 및 경기 결과는 인가된 참가자만 접근하도록 구현한다.
+- Judge0 실행 환경 격리는 #272에서 구현한다.
+- WebSocket 인증과 경기 참가자 인가 검증은 #273 이후 구현한다.
+
+## 12. 마이그레이션 및 롤백
+
+### 마이그레이션
+
+database/sql/080_coding_battle_expand.sql
+
+- 신규 컬럼 7개 추가
+- 신규 인덱스 3개 추가
+- 신규 트리거 2개 추가
+- 기존 게임 행 재사용
+- 신규 테이블 0개
+
+### 롤백
+
+database/sql/080_coding_battle_expand_rollback.sql
+
+명시적인 대상 DB 및 사용자 지정이 필요하다.
+
+코딩 배틀 관련 데이터가 존재하면 롤백을 중단한다.
+
+롤백은 기존 구조와 게임 설정을 복원하며 updated_at의 이전 시각까지 복원하지는 않는다.
+
+운영 적용은 DB 담당자 승인, 최신 스키마 대조, 백업 및 점검 시간 확보 후 별도로 진행한다.
+
+## 13. 테스트 환경
+
+| 용도 | 데이터베이스 |
+|---|---|
+| 기존 스키마 원본 | playmate_migration_176 |
+| 코딩 배틀 개발 및 데이터 검증 | playmate_battle_271 |
+| 마이그레이션 리허설 | playmate_battle_271_rehearsal |
+
+기존 PostgreSQL Docker 컨테이너를 재사용한다.
+
+## 14. 검증 결과
+
+| 검증 항목 | 결과 |
+|---|---|
+| 전체 백엔드 회귀 | 1,986 passed |
+| 백엔드 실행 제외 | 689 skipped |
+| 백엔드 경고 | 1 warning |
+| 코딩 배틀 단위 테스트 | 16/16 PASS |
+| 문제 데이터 무결성 | 13/13 PASS |
+| 경기 및 제출 무결성 | 17/17 PASS |
+| PostgreSQL 통합 테스트 | 8/8 PASS |
+| 랜덤 문제 출제 | 60/60 PASS |
+| 마이그레이션 리허설 | 3/3 PASS |
+| 데이터 존재 시 롤백 차단 | PASS |
+| 데이터 및 스키마 보존 | PASS |
+
+## 15. 후속 개발 및 제한 사항
+
+- #272: Judge0 채점 서버 및 실행 환경 격리
+- #273: Redis 매칭 및 WebSocket
+- #274: 경기 및 코드 제출 연동
+- #275: 제출 횟수 차감, 접수 순서 기반 승패 판정, 전적 관리
+- #276: 재접속 및 장애 복구
+- #277: AWS 배포 및 운영 DB 적용 준비
+- #278: 전체 통합 QA
+
+실제 참가 인원 제한, 제출 횟수 제한, 마감 시각, 경기 종료 결과의 불변성, 동시성 제어는 후속 구현 및 검증이 필요하다.
+
+현재 공개 응답 변환 테스트는 통과했으나 실제 HTTP 및 WebSocket 전송 경로의 비공개 데이터 유출 검증은 아직 수행하지 않았다.
+
+운영 DB에는 변경사항을 적용하지 않았으며 모든 게임 및 문제는 검증 환경에서 DRAFT 상태로 유지한다.

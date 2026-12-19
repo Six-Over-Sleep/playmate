@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  >
+
+  <title>PLAYMATE Python Runner</title>
+
+  <link
+    rel="stylesheet"
+    href="/runner.css"
+  >
+
+  <script
+    type="module"
+    src="/runner.js"
+  ></script>
+</head>
+
+<body>
+  <main>
+    <header>
+      <span class="eyebrow">
+        PLAYMATE · GAME ZONE
+      </span>
+
+      <h1>Python Runner</h1>
+
+      <p>
+        Python 실행 환경 테스트
+      </p>
+    </header>
+
+    <label for="code">
+      Python 코드
+    </label>
+
+    <textarea
+      id="code"
+      rows="9"
+      maxlength="30000"
+      spellcheck="false"
+    >a, b = map(int, input().split())
+print(a + b)</textarea>
+
+    <label for="stdin">
+      표준 입력 (stdin)
+    </label>
+
+    <textarea
+      id="stdin"
+      rows="3"
+      maxlength="16000"
+      spellcheck="false"
+    >3 5</textarea>
+
+    <div class="actions">
+      <button
+        type="button"
+        id="run"
+      >
+        ▶ 코드 실행
+      </button>
+
+      <button
+        type="button"
+        id="stop"
+        disabled
+      >
+        ■ 실행 중지
+      </button>
+    </div>
+
+    <section class="result">
+      <h2>실행 결과</h2>
+
+      <p
+        id="state"
+        role="status"
+      >
+        실행 대기
+      </p>
+
+      <pre
+        id="output"
+        aria-label="실행 결과"
+      ></pre>
+    </section>
+  </main>
+</body>
+</html>

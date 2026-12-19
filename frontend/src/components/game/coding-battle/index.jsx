@@ -11,7 +11,7 @@ import WaitingRoom from './components/WaitingRoom'
 import BattleCountdown from './components/BattleCountdown'
 import BattleArena from './components/BattleArena'
 import BattleResult from './components/BattleResult'
-
+import RuntimeReadiness from './components/RuntimeReadiness'
 import {
   getDifficulty,
   COUNTDOWN_SECONDS,
@@ -22,10 +22,10 @@ const IS_DEV = import.meta.env.DEV
 const MOCK_MATCH_DELAY = 2000
 const MOCK_READY_DELAY = 1000
 
-const MOCK_RUNTIME = Object.freeze({
-  editor: 'ready',
-  python: 'ready',
-  runner: 'ready',
+const INITIAL_RUNTIME = Object.freeze({
+  editor: 'loading',
+  python: 'loading',
+  runner: 'loading',
 })
 
 const SCREENS = Object.freeze({
@@ -56,6 +56,14 @@ export default function CodingBattle() {
   const [result, setResult] = useState(null)
   const [stats, setStats] = useState(INITIAL_STATS)
 
+  const [runtime, setRuntime] = useState(
+    INITIAL_RUNTIME,
+  )
+
+  const runtimeReady = Object.values(runtime).every(
+    status => status === 'ready',
+  )
+
   // 경기 결과 중복 확정 방지
   const finalizedRef = useRef(false)
 
@@ -73,9 +81,12 @@ export default function CodingBattle() {
   function clearBattleState() {
     setReady(false)
     setOpponentReady(false)
+
     setCountdownEndsAt(null)
     setBattleEndsAt(null)
+
     setResult(null)
+    setRuntime(INITIAL_RUNTIME)
 
     finalizedRef.current = false
   }
@@ -107,9 +118,10 @@ export default function CodingBattle() {
     if (typeof nextReady !== 'boolean') return
     if (ready && opponentReady) return
 
+    if (nextReady && !runtimeReady) return
+
     setReady(nextReady)
   }
-
   // 5. 개발용 자동 매칭
   useEffect(() => {
     if (!IS_DEV || screen !== SCREENS.MATCHING) {
@@ -127,11 +139,13 @@ export default function CodingBattle() {
     return () => window.clearTimeout(timer)
   }, [screen])
 
+
   // 6. 상대방 자동 준비 및 카운트다운
   useEffect(() => {
     if (
       !IS_DEV ||
       screen !== SCREENS.WAITING ||
+      !runtimeReady ||
       !ready ||
       opponentReady
     ) {
@@ -157,7 +171,13 @@ export default function CodingBattle() {
     }, MOCK_READY_DELAY)
 
     return () => window.clearTimeout(timer)
-  }, [screen, ready, opponentReady, difficulty])
+  }, [
+    screen,
+    ready,
+    opponentReady,
+    difficulty,
+    runtimeReady,
+  ])
 
   // 7. 카운트다운 종료
   useEffect(() => {
@@ -275,20 +295,26 @@ export default function CodingBattle() {
 
     case SCREENS.WAITING:
       return (
-        <WaitingRoom
-          difficulty={difficulty}
-          player={{
-            nickname: '나',
-            ready,
-          }}
-          opponent={{
-            nickname: '테스트 상대방',
-            ready: opponentReady,
-          }}
-          runtime={MOCK_RUNTIME}
-          onReady={handleReady}
-          onCancel={resetBattle}
-        />
+        <>
+          <RuntimeReadiness
+            onRuntimeChange={setRuntime}
+          />
+
+          <WaitingRoom
+            difficulty={difficulty}
+            player={{
+              nickname: '나',
+              ready,
+            }}
+            opponent={{
+              nickname: '테스트 상대방',
+              ready: opponentReady,
+            }}
+            runtime={runtime}
+            onReady={handleReady}
+            onCancel={resetBattle}
+          />
+        </>
       )
 
     case SCREENS.COUNTDOWN:

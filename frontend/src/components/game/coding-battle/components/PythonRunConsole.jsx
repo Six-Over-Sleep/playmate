@@ -1,0 +1,576 @@
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
+
+import styles from '../battleArena.module.css'
+
+const RUNNER_ORIGIN = 'http://127.0.0.1:4174'
+const CHANNEL = 'playmate-python-v1'
+
+const STATUS_LABELS = {
+  ok: '실행 성공',
+  runtime_error: '실행 오류',
+  invalid_input: '입력 오류',
+  output_limit: '출력 제한 초과',
+  timeout: '시간 초과',
+  init_timeout: '초기화 시간 초과',
+  init_error: 'Python 초기화 실패',
+  worker_error: '실행 환경 오류',
+  cancelled: '실행 중지',
+}
+
+// 줄바꿈 형식 및 마지막 공백 정규화
+function normalizeOutput(value) {
+  return String(value ?? '')
+    .replace(/\r\n?/g, '\n')
+    .trimEnd()
+}
+
+function safeText(value, limit) {
+  return typeof value === 'string'
+    ? value.slice(0, limit)
+    : ''
+}
+
+function sanitizeResult(value) {
+  return {
+    status:
+      typeof value?.status === 'string' &&
+      Object.hasOwn(STATUS_LABELS, value.status)
+        ? value.status
+        : 'worker_error',
+
+    stdout: safeText(value?.stdout, 32768),
+    stderr: safeText(value?.stderr, 32768),
+    error: safeText(value?.error, 8192),
+  }
+}
+
+export default function PythonRunConsole({
+  code,
+  examples,
+  expired,
+  endsAt,
+}) {
+  const iframeRef = useRef(null)
+  const pendingRef = useRef(null)
+  const timerRef = useRef(null)
+
+  const [ready, setReady] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  const [mode, setMode] = useState('public')
+  const [stdin, setStdin] = useState('')
+
+  const [results, setResults] = useState([])
+  const [customResult, setCustomResult] = useState(null)
+  const [message, setMessage] = useState(
+    'Python 실행 서버 연결 중...',
+  )
+
+  const post = useCallback((type, payload = {}) => {
+    const target = iframeRef.current?.contentWindow
+
+    if (!target) return false
+
+    target.postMessage(
+      {
+        channel: CHANNEL,
+        type,
+        ...payload,
+      },
+      RUNNER_ORIGIN,
+    )
+
+    return true
+  }, [])
+
+  // 실행 종료 및 타이머 정리
+  const clearPending = useCallback(() => {
+    window.clearTimeout(timerRef.current)
+
+    timerRef.current = null
+    pendingRef.current = null
+  }, [])
+
+  const stopExecution = useCallback((
+    reason = '실행을 중지했습니다.',
+  ) => {
+    const pending = pendingRef.current
+
+    if (!pending) return
+
+    post('cancel', {
+      requestId: pending.id,
+    })
+
+    clearPending()
+
+    setBusy(false)
+    setMessage(reason)
+  }, [post, clearPending])
+
+  // Python Runner 연결 및 메시지 수신
+  useEffect(() => {
+    function handleMessage(event) {
+      if (
+        event.origin !== RUNNER_ORIGIN ||
+        event.source !== iframeRef.current?.contentWindow
+      ) {
+        return
+      }
+
+      const data = event.data
+
+      if (
+        !data ||
+        typeof data !== 'object' ||
+        data.channel !== CHANNEL
+      ) {
+        return
+      }
+
+      if (data.type === 'ready') {
+        setReady(true)
+
+        setMessage(previous =>
+          previous === 'Python 실행 서버 연결 중...' ||
+          previous === 'Python 실행 서버에 연결하지 못했습니다.'
+            ? '코드를 실행해 주세요.'
+            : previous,
+        )
+
+        return
+      }
+
+      const pending = pendingRef.current
+
+      if (
+        !pending ||
+        data.requestId !== pending.id
+      ) {
+        return
+      }
+
+      if (
+        data.type !== 'result' &&
+        data.type !== 'rejected'
+      ) {
+        return
+      }
+
+      clearPending()
+      setBusy(false)
+
+      if (data.type === 'rejected') {
+        setMessage(
+          safeText(data.error, 8192) ||
+          '실행 요청이 실패했습니다.',
+        )
+
+        return
+      }
+
+      if (
+        !Array.isArray(data.results) ||
+        data.results.length !== pending.count
+      ) {
+        setMessage('잘못된 실행 결과입니다.')
+        return
+      }
+
+      const received = data.results.map(
+        sanitizeResult,
+      )
+
+      if (pending.mode === 'public') {
+        const checked = received.map(
+          (result, index) => ({
+            ...result,
+
+            expected: pending.expected[index],
+
+            passed:
+              result.status === 'ok' &&
+              normalizeOutput(result.stdout) ===
+              normalizeOutput(
+                pending.expected[index],
+              ),
+          }),
+        )
+
+        setResults(checked)
+
+        const passed = checked.filter(
+          result => result.passed,
+        ).length
+
+        setMessage(
+          `${passed}/${checked.length}개 테스트 통과`,
+        )
+      } else {
+        setCustomResult(received[0])
+
+        setMessage(
+          STATUS_LABELS[received[0].status],
+        )
+      }
+    }
+
+    window.addEventListener(
+      'message',
+      handleMessage,
+    )
+
+    // iframe 로딩 시점에 따른 메시지 유실 방지
+    post('ping')
+
+    const pingTimer = window.setInterval(() => {
+      post('ping')
+    }, 500)
+
+    const connectTimer = window.setTimeout(() => {
+      window.clearInterval(pingTimer)
+
+      setMessage(previous =>
+        previous === 'Python 실행 서버 연결 중...'
+          ? 'Python 실행 서버에 연결하지 못했습니다.'
+          : previous,
+      )
+    }, 10000)
+
+    return () => {
+      window.removeEventListener(
+        'message',
+        handleMessage,
+      )
+
+      window.clearInterval(pingTimer)
+      window.clearTimeout(connectTimer)
+
+      if (pendingRef.current) {
+        post('cancel', {
+          requestId: pendingRef.current.id,
+        })
+      }
+
+      clearPending()
+    }
+  }, [post, clearPending])
+
+  // 대결 제한 시간 종료 시 Python 실행 중단
+  useEffect(() => {
+    if (expired) {
+      stopExecution(
+        '대결 제한 시간이 종료되었습니다.',
+      )
+    }
+  }, [expired, stopExecution])
+
+  function handleRun() {
+    if (
+      !ready ||
+      busy ||
+      expired ||
+      Date.now() >= endsAt ||
+      pendingRef.current
+    ) {
+      return
+    }
+
+    if (!code.trim()) {
+      setMessage('Python 코드를 입력해 주세요.')
+      return
+    }
+
+    const inputs = mode === 'public'
+      ? examples.map(example => example.input)
+      : [stdin]
+
+    const requestId = crypto.randomUUID()
+
+    pendingRef.current = {
+      id: requestId,
+      mode,
+      count: inputs.length,
+
+      expected: examples.map(
+        example => example.output,
+      ),
+    }
+
+    setBusy(true)
+
+    if (mode === 'public') {
+      setResults([])
+    } else {
+      setCustomResult(null)
+    }
+
+    setMessage('Python 코드 실행 중...')
+
+    const sent = post('run', {
+      requestId,
+      code,
+      inputs,
+    })
+
+    if (!sent) {
+      clearPending()
+
+      setBusy(false)
+      setMessage('실행 서버에 연결하지 못했습니다.')
+
+      return
+    }
+
+    // iframe 무응답 및 게임 종료에 대비한 시간 제한
+    timerRef.current = window.setTimeout(() => {
+      stopExecution('실행 대기 시간이 초과되었습니다.')
+    }, Math.min(
+      200000,
+      Math.max(1, endsAt - Date.now()),
+    ))
+  }
+
+  const passedCount = results.filter(
+    result => result.passed,
+  ).length
+
+  return (
+    <section className={styles.consolePanel}>
+      <iframe
+        ref={iframeRef}
+        src={
+          import.meta.env.DEV
+            ? `${RUNNER_ORIGIN}/bridge.html`
+            : undefined
+        }
+        title="Python 실행 환경"
+        sandbox="allow-scripts allow-same-origin"
+        referrerPolicy="no-referrer"
+        hidden
+        tabIndex={-1}
+        onLoad={() => post('ping')}
+      />
+
+      <header className={styles.consoleHeader}>
+        <h2>실행 결과</h2>
+
+        <span
+          className={
+            ready
+              ? styles.runtimeConnected
+              : styles.runtimeDisconnected
+          }
+        >
+          {ready ? '● 서버 연결 완료' : '● 연결 대기'}
+        </span>
+      </header>
+
+      <div
+        className={styles.runTabs}
+        role="group"
+        aria-label="실행 방식"
+      >
+        <button
+          type="button"
+          aria-pressed={mode === 'public'}
+          className={
+            mode === 'public'
+              ? styles.runTabActive
+              : styles.runTab
+          }
+          disabled={busy}
+          onClick={() => setMode('public')}
+        >
+          공개 테스트 케이스
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={mode === 'custom'}
+          className={
+            mode === 'custom'
+              ? styles.runTabActive
+              : styles.runTab
+          }
+          disabled={busy}
+          onClick={() => setMode('custom')}
+        >
+          사용자 정의 입력
+        </button>
+      </div>
+
+      {mode === 'public' && (
+        <>
+          <div className={styles.testCases}>
+            {examples.map((example, index) => {
+              const result = results[index]
+
+              return (
+                <details
+                  key={index}
+                  className={styles.testCaseDetail}
+                >
+                  <summary>
+                    <span>
+                      테스트 케이스 {index + 1}
+                    </span>
+
+                    <strong
+                      className={
+                        !result
+                          ? styles.testPending
+                          : result.passed
+                            ? styles.testPassed
+                            : styles.testFailed
+                      }
+                    >
+                      {!result
+                        ? busy
+                          ? '실행 중'
+                          : '실행 대기'
+                        : result.passed
+                          ? '✓ 통과'
+                          : result.status === 'ok'
+                            ? '✕ 실패'
+                            : STATUS_LABELS[result.status]}
+                    </strong>
+                  </summary>
+
+                  <div className={styles.caseContent}>
+                    <small>입력값</small>
+                    <pre>{example.input}</pre>
+
+                    <small>기대 출력값</small>
+                    <pre>{example.output}</pre>
+
+                    <small>실제 출력값</small>
+                    <pre>
+                      {result
+                        ? result.stdout || '(출력 없음)'
+                        : '실행 대기'}
+                    </pre>
+
+                    {result?.stderr && (
+                      <pre>{result.stderr}</pre>
+                    )}
+
+                    {result?.error && (
+                      <pre>{result.error}</pre>
+                    )}
+                  </div>
+                </details>
+              )
+            })}
+          </div>
+
+          {results.length > 0 && (
+            <strong
+              className={
+                passedCount === examples.length
+                  ? styles.testPassed
+                  : styles.testFailed
+              }
+            >
+              {passedCount} / {examples.length} 통과
+            </strong>
+          )}
+        </>
+      )}
+
+      {mode === 'custom' && (
+        <div className={styles.customInputPanel}>
+          <label htmlFor="battle-custom-stdin">
+            표준 입력 (stdin)
+          </label>
+
+          <textarea
+            id="battle-custom-stdin"
+            className={styles.customInput}
+            value={stdin}
+            onChange={event =>
+              setStdin(event.target.value)
+            }
+            placeholder="예: 3 5"
+            maxLength={16000}
+            disabled={busy || expired}
+            rows={4}
+            spellCheck={false}
+          />
+
+          {customResult && (
+            <div className={styles.caseContent}>
+              <small>표준 출력 (stdout)</small>
+
+              <pre>
+                {customResult.stdout || '(출력 없음)'}
+              </pre>
+
+              {customResult.stderr && (
+                <>
+                  <small>표준 오류 (stderr)</small>
+                  <pre>{customResult.stderr}</pre>
+                </>
+              )}
+
+              {customResult.error && (
+                <pre>{customResult.error}</pre>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      <div
+        className={styles.output}
+        role="status"
+      >
+        {expired
+          ? '제한 시간이 종료되었습니다.'
+          : message}
+      </div>
+
+      <div className={styles.actions}>
+        {busy ? (
+          <button
+            type="button"
+            className={styles.stopButton}
+            onClick={() => stopExecution()}
+          >
+            ■ 실행 중지
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={styles.runButton}
+            disabled={
+              !ready ||
+              expired ||
+              !import.meta.env.DEV
+            }
+            onClick={handleRun}
+          >
+            ▶ 코드 실행
+          </button>
+        )}
+
+        <button
+          type="button"
+          className={styles.submitButton}
+          disabled
+        >
+          정답 제출
+        </button>
+      </div>
+
+      <small className={styles.actionNotice}>
+        일반 실행은 제출 기회를 차감하지 않습니다.
+      </small>
+    </section>
+  )
+}

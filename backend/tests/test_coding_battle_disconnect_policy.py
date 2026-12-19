@@ -28,6 +28,7 @@ def disconnected(seconds_ago=65, state="expired"):
 
     return {
         "state": state,
+        "confirmed_disconnect": True,
         "disconnected_at_ms": at,
         "grace_until_ms": at + 60000,
     }
@@ -184,3 +185,31 @@ def test_missing_redis_records_are_safe():
         deadline_at=DEADLINE,
         now=NOW,
     ) is None
+
+
+
+@pytest.mark.parametrize(
+    "confirmation",
+    [False, None, 0, 1, "true"],
+)
+def test_uncertain_disconnect_never_awards_win(
+    confirmation,
+):
+    state = disconnected()
+    state["confirmed_disconnect"] = confirmation
+
+    assert decide(state, CONNECTED) is None
+
+
+def test_legacy_presence_without_confirmation():
+    state = disconnected()
+    state.pop("confirmed_disconnect")
+
+    assert decide(state, CONNECTED) is None
+
+
+def test_both_uncertain_expirations_do_not_void_match():
+    state = disconnected()
+    state["confirmed_disconnect"] = False
+
+    assert decide(state, state) is None

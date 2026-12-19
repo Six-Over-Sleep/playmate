@@ -40,6 +40,11 @@ def classify_presence(
     if state not in {"reconnecting", "expired"}:
         return "unknown"
 
+    # Lease 만료만으로 서버 장애와 사용자 이탈을
+    # 구분할 수 없으므로 승패 확정을 보류한다.
+    if presence.get("confirmed_disconnect") is not True:
+        return "unknown"
+
     disconnected_at = presence.get(
         "disconnected_at_ms"
     )

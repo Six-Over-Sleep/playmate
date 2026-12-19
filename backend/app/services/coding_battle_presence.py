@@ -21,6 +21,7 @@ local token = ARGV[2]
 local lease_ms = tonumber(ARGV[3])
 local grace_ms = tonumber(ARGV[4])
 local retention_ms = tonumber(ARGV[5])
+local confirmed = ARGV[6] == "1"
 
 local server_time = redis.call("TIME")
 local now = tonumber(server_time[1]) * 1000
@@ -37,6 +38,7 @@ if action == "connect" then
         "lease_until", now + lease_ms
     )
 
+    redis.call("HDEL", key, "confirmed_disconnect")
     redis.call("PEXPIRE", key, retention_ms)
 
     return 1
@@ -108,7 +110,9 @@ if action == "disconnect" then
     -- 이미 만료된 연결의 유예기간을 연장하지 않는다.
     redis.call(
         "HSET", key,
-        "lease_until", math.min(now, deadline)
+        "lease_until", math.min(now, deadline),
+        "confirmed_disconnect",
+        confirmed and deadline > now and "1" or "0"
     )
 
     redis.call("HDEL", key, "connection_id")
@@ -161,6 +165,13 @@ if action == "snapshot" then
 
             results[i] = {
                 state = state,
+                confirmed_disconnect = (
+                    redis.call(
+                        "HGET",
+                        presence_key,
+                        "confirmed_disconnect"
+                    ) == "1"
+                ),
                 disconnected_at_ms = deadline,
                 grace_until_ms = grace_until,
                 remaining_ms = math.max(
@@ -215,6 +226,8 @@ class BattlePresence:
         action,
         keys,
         connection_id="",
+        *,
+        confirmed=False,
     ):
         return await self.client.eval(
             PRESENCE_SCRIPT,
@@ -225,6 +238,7 @@ class BattlePresence:
             LEASE_SECONDS * 1000,
             RECONNECT_GRACE_SECONDS * 1000,
             RETENTION_SECONDS * 1000,
+            "1" if confirmed else "0",
         )
 
     async def connect(self, member_id):
@@ -282,6 +296,8 @@ class BattlePresence:
         self,
         member_id,
         connection_id,
+        *,
+        confirmed=False,
     ):
         result = await self._execute(
             "disconnect",
@@ -289,6 +305,7 @@ class BattlePresence:
             self.validate_connection_id(
                 connection_id
             ),
+            confirmed=confirmed is True,
         )
 
         return result == 1

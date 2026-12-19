@@ -11,7 +11,12 @@ from uuid import uuid4
 
 import psycopg2
 
-from fastapi import APIRouter, HTTPException, WebSocket
+from fastapi import (
+    APIRouter,
+    HTTPException,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from fastapi.concurrency import run_in_threadpool
 from redis.exceptions import RedisError
 
@@ -281,6 +286,7 @@ async def battle_websocket(websocket: WebSocket):
     receive_task = None
     connection_id = None
     presence = None
+    confirmed_disconnect = False
 
     try:
         service = CodingBattleMatchmaking(client)
@@ -353,6 +359,11 @@ async def battle_websocket(websocket: WebSocket):
                     incoming = receive_task.result()
 
                     if incoming["type"] == "websocket.disconnect":
+                        # 정상 종료 또는 브라우저 이탈 프레임만
+                        # 확인된 연결 종료로 분류한다.
+                        confirmed_disconnect = (
+                            incoming.get("code") in {1000, 1001}
+                        )
                         return
 
                     while (
@@ -449,10 +460,18 @@ async def battle_websocket(websocket: WebSocket):
 
                     last_refresh = now
 
+    except WebSocketDisconnect:
+        # 상태 전송 도중 클라이언트가 종료된 경우.
+        # 확인되지 않은 종료는 자동 패배 근거로 사용하지 않는다.
+        return
+
     except HTTPException as exc:
-        await websocket.close(
-            code=4003 if exc.status_code == 401 else 1008
-        )
+        try:
+            await websocket.close(
+                code=4003 if exc.status_code == 401 else 1008
+            )
+        except (RuntimeError, WebSocketDisconnect):
+            pass
 
     except (
         RedisError,
@@ -468,7 +487,7 @@ async def battle_websocket(websocket: WebSocket):
         try:
             await websocket.close(code=1013)
 
-        except RuntimeError:
+        except (RuntimeError, WebSocketDisconnect):
             pass
 
     finally:
@@ -486,6 +505,7 @@ async def battle_websocket(websocket: WebSocket):
                     await presence.disconnect(
                         member_id,
                         connection_id,
+                        confirmed=confirmed_disconnect,
                     )
 
                 except (RedisError, RuntimeError):

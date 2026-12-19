@@ -7,9 +7,8 @@
 
 .header h2,
 .header p,
-.round h3,
-.editor h4,
-.feedback {
+.editorHeader h3,
+.result h3 {
   margin: 0;
 }
 
@@ -31,14 +30,10 @@
   font-weight: 700;
 }
 
-.options,
-.editors {
-  display: grid;
-  gap: 0.75rem;
-}
-
 .options {
+  display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
 }
 
 .option {
@@ -69,80 +64,255 @@
   color: #264f80;
 }
 
-.option:focus-visible,
-.input:focus-visible {
+.option:focus-visible {
   outline: 2px solid #365f99;
   outline-offset: 2px;
 }
 
-.editors {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 .editor {
-  display: flex;
   min-width: 0;
-  flex-direction: column;
-  gap: 0.4rem;
+  border: 1px solid #314057;
+  border-radius: 0.8rem;
+  background: #131d2d;
+  color: #edf3fc;
 }
 
-.editor h4,
-.editor label {
-  font-size: 0.9375rem;
-  font-weight: 700;
+.editor:focus-within {
+  outline: 2px solid #4a92b3;
+  outline-offset: 2px;
 }
 
-.code,
-.input {
-  box-sizing: border-box;
-  flex: 1;
-  width: 100%;
-  margin: 0;
-  padding: 0.75rem;
-  overflow: auto;
-  border: 1px solid var(--pm-border, #dbe9fa);
-  border-radius: 0.65rem;
-  color: #172231;
-  font: 1rem/1.55 ui-monospace, Consolas, monospace;
-  tab-size: 4;
-}
-
-.code {
-  background: #f5f8fc;
-}
-
-.code code {
-  font: inherit;
-}
-
-.input {
-  background: #fff;
-  resize: vertical;
-}
-
-.matched {
-  color: #17613d;
-}
-
-.wrong {
-  background: #f9d4d9;
-  color: #8b2332;
-}
-
-.errorText {
-  color: #8b2332;
-}
-
-.footer {
+.editorHeader,
+.keys {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  background: #1b283c;
 }
 
-@media (max-width: 640px) {
-  .editors {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.editorHeader {
+  justify-content: space-between;
+  border-bottom: 1px solid #314057;
+  border-radius: 0.75rem 0.75rem 0 0;
+}
+
+.editorHeader h3 {
+  font-size: 0.95rem;
+}
+
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.8rem;
+}
+
+.problemNumber {
+  color: #c0ccdc;
+  font-size: 0.82rem;
+}
+
+.count {
+  color: #a7dcd5;
+  font: 600 0.85rem ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.viewport {
+  overflow: auto;
+  color-scheme: dark;
+}
+
+.canvas {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.8rem;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 100%;
+  padding: 1rem;
+  font: 0.95rem/1.9 ui-monospace, Consolas, monospace;
+  font-variant-ligatures: none;
+}
+
+/* The global font rule also targets nested glyphs and form controls. */
+.canvas,
+.lineNumbers > div,
+.line,
+.character,
+.input,
+.count {
+  font-family: Consolas, 'Courier New', monospace !important;
+}
+
+.lineNumbers {
+  min-width: 2ch;
+  padding-right: 0.65rem;
+  border-right: 1px solid #314057;
+  color: #8798ae;
+  text-align: right;
+  user-select: none;
+}
+
+.codePane {
+  position: relative;
+  min-height: 5.7em;
+}
+
+.preview {
+  padding-right: 1ch;
+  color: #a1aec1;
+  white-space: pre;
+  user-select: none;
+}
+
+.line {
+  min-height: 1.9em;
+}
+
+.character {
+  position: relative;
+  display: inline-block;
+  width: 1ch;
+  text-align: center;
+  vertical-align: top;
+}
+
+.whitespace {
+  color: #7f93ae;
+}
+
+.indentGuide::before {
+  position: absolute;
+  inset: -0.32em auto -0.32em -1px;
+  width: 1px;
+  background: #526780;
+  content: '';
+}
+
+.typed {
+  color: #8ce4d3;
+}
+
+.current {
+  background: #23434c;
+  color: #e5f9f5;
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+
+.current::after {
+  position: absolute;
+  inset: 0.35em auto 0.35em 0;
+  width: 1px;
+  background: #92f2dd;
+  content: '';
+}
+
+.wrong {
+  background: #593041;
+  color: #ffb5c5;
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font: inherit;
+  font-variant-ligatures: inherit;
+  resize: none;
+  white-space: pre;
+}
+
+.input::selection {
+  background: rgb(120 204 235 / 28%);
+  color: transparent;
+}
+
+.input:focus-visible {
+  outline: none;
+}
+
+.screenReaderOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.keys {
+  margin: 0;
+  border-top: 1px solid #314057;
+  border-radius: 0 0 0.75rem 0.75rem;
+  color: #c0ccdc;
+  font-size: 0.82rem;
+}
+
+.keys kbd {
+  padding: 0.1rem 0.25rem;
+  border: 1px solid #526780;
+  border-radius: 0.25rem;
+  color: #edf3fc;
+}
+
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid #a9d5cb;
+  border-radius: 0.8rem;
+  background: #edf8f5;
+}
+
+.result h3 {
+  width: fit-content;
+}
+
+.result h3:focus {
+  outline: 2px solid #40867b;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin: 0.55rem 0 0;
+  font-size: 1rem;
+}
+
+.scores dt {
+  color: #48635f;
+}
+
+.scores dd {
+  margin: 0.2rem 0 0;
+  color: #183b34;
+  font-weight: 750;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }

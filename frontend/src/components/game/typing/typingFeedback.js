@@ -1,16 +1,15 @@
 export function getTypingFeedback(code, input) {
-  let matched = 0
-  while (matched < input.length && code[matched] === input[matched]) {
-    matched += 1
+  const expected = [...code]
+  const total = expected.length
+  const typed = [...input].slice(0, total)
+  const correct = typed.filter((character, index) => character === expected[index]).length
+
+  return {
+    typed,
+    total,
+    correct,
+    mistakes: typed.length - correct,
+    accuracy: total ? Math.round((correct / total) * 1000) / 10 : 0,
+    complete: total > 0 && typed.length === total,
   }
-
-  if (matched === input.length) {
-    return { matched, mistake: null, complete: matched === code.length }
-  }
-
-  const matchedCode = code.slice(0, matched)
-  const line = matchedCode.split('\n').length
-  const column = matched - matchedCode.lastIndexOf('\n')
-
-  return { matched, mistake: { line, column }, complete: false }
 }

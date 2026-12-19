@@ -4,9 +4,9 @@ import {
   getDifficulty,
   MAX_SUBMISSIONS,
 } from '../utils/battleRules'
-
+import PythonEditor from './PythonEditor'
 import styles from '../battleArena.module.css'
-
+import PythonRunConsole from './PythonRunConsole'
 // UI 확인용 예시 문제
 // 실제 게임에서는 서버로부터 전달받도록 변경
 const SAMPLE_PROBLEM = Object.freeze({
@@ -310,21 +310,14 @@ export default function BattleArena({
               </button>
             </header>
 
-            <textarea
-              className={styles.editor}
+            <PythonEditor
               value={code}
-              onChange={event => {
+              onChange={nextCode => {
                 if (Date.now() < endsAt) {
-                  setCode(event.target.value)
+                  setCode(nextCode)
                 }
               }}
-              aria-label="Python 코드 작성"
-              placeholder="# Python 코드를 작성하세요."
-              spellCheck={false}
-              autoCapitalize="off"
-              autoComplete="off"
               readOnly={expired}
-              maxLength={30000}
             />
 
             <footer className={styles.editorFooter}>
@@ -334,57 +327,12 @@ export default function BattleArena({
           </section>
 
           {/* 공개 테스트 및 실행 결과 */}
-          <section className={styles.consolePanel}>
-            <h2>실행 결과</h2>
-
-            <div className={styles.testCases}>
-              {SAMPLE_PROBLEM.examples.map(
-                (_, index) => (
-                  <div
-                    key={index}
-                    className={styles.testCase}
-                  >
-                    <span>
-                      공개 테스트 케이스 {index + 1}
-                    </span>
-
-                    <small>실행 대기</small>
-                  </div>
-                ),
-              )}
-            </div>
-
-            <div
-              className={styles.output}
-              role="status"
-            >
-              {expired
-                ? '제한 시간이 종료되었습니다.'
-                : 'Python 실행 환경 연동 후 실행 결과가 표시됩니다.'}
-            </div>
-
-            <div className={styles.actions}>
-              <button
-                type="button"
-                className={styles.runButton}
-                disabled
-              >
-                ▶ 코드 실행
-              </button>
-
-              <button
-                type="button"
-                className={styles.submitButton}
-                disabled
-              >
-                정답 제출
-              </button>
-            </div>
-
-            <small className={styles.actionNotice}>
-              일반 실행은 제출 기회를 차감하지 않습니다.
-            </small>
-          </section>
+          <PythonRunConsole
+            code={code}
+            examples={SAMPLE_PROBLEM.examples}
+            expired={expired}
+            endsAt={endsAt}
+          />
         </div>
       </div>
 

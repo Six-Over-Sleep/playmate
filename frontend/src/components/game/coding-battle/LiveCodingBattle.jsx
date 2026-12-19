@@ -6,6 +6,12 @@ import WaitingRoom from './components/WaitingRoom'
 import RuntimeReadiness from './components/RuntimeReadiness'
 import BattleCountdown from './components/BattleCountdown'
 import BattleArena from './components/BattleArena'
+import LiveBattleResult from './components/LiveBattleResult'
+
+import {
+  isTerminalLobby,
+  selectMatchId,
+} from './runtime/liveBattleResult'
 
 import {
   battleApi,
@@ -77,19 +83,17 @@ export default function LiveCodingBattle() {
 
       const previous = latest.lobby
 
-      const matchId =
-        queue.match_id ||
-        (
-          ['waiting', 'countdown', 'playing', 'finishing']
-            .includes(previous?.state)
-            ? previous.match_id
-            : null
-        )
+      const matchId = selectMatchId(queue, previous)
 
       let lobby = null
 
       if (matchId) {
-        lobby = await battleApi.lobby(matchId, signal)
+        // 확정 결과는 불변이므로 반복 조회하지 않는다.
+        lobby =
+          previous?.match_id === matchId &&
+          isTerminalLobby(previous)
+            ? previous
+            : await battleApi.lobby(matchId, signal)
       }
 
       const sameMatch =
@@ -163,6 +167,21 @@ export default function LiveCodingBattle() {
           switch (operation) {
             case 'join':
               result = await battleApi.join(value, signal)
+
+              if (['waiting', 'reserved', 'matched']
+                .includes(result?.state)) {
+                publish(INITIAL_STATE)
+              }
+              break
+
+            case 'home':
+              if (isTerminalLobby(latest.lobby)) {
+                publish(INITIAL_STATE)
+              }
+              break
+
+            case 'forfeit':
+              result = await battleApi.forfeit(value, signal)
               break
             case 'ready':
               result = await battleApi.ready(value, signal)
@@ -287,7 +306,25 @@ export default function LiveCodingBattle() {
 
   let content
 
-  if (lobby?.state === 'waiting') {
+  if (isTerminalLobby(lobby)) {
+    content = (
+      <LiveBattleResult
+        key={lobby.match_id}
+        matchId={lobby.match_id}
+        busy={busy}
+        onHome={() => {
+          if (!busy) act('home')
+        }}
+        onRematch={() => {
+          if (busy) return
+
+          setDifficulty(selected)
+          setRuntime(INITIAL_RUNTIME)
+          act('join', selected)
+        }}
+      />
+    )
+  } else if (lobby?.state === 'waiting') {
     content = (
       <>
         <RuntimeReadiness
@@ -336,11 +373,15 @@ export default function LiveCodingBattle() {
         playerName={me?.nickname || '나'}
         opponentName={opponent?.nickname || '상대방'}
         onFinish={noop}
+        forfeitBusy={busy}
+        onForfeit={() => {
+          if (!busy) act('forfeit', lobby.match_id)
+        }}
         forceExpired={lobby.state === 'finishing'}
       />
     ) : (
       <p role="status">
-        경기 종료 처리 기능은 다음 개발 단계에서 연동됩니다.
+        서버의 최종 경기 결과를 기다리는 중입니다.
       </p>
     )
   } else if (

@@ -541,3 +541,93 @@ def test_submission_progress_snapshot(monkeypatch):
         assert "pending_submission_id" not in opponent
 
     asyncio.run(scenario())
+
+@pytest.mark.parametrize(
+    "state,event_type",
+    [
+        ("finished", "battle.finished"),
+        ("cancelled", "battle.cancelled"),
+    ],
+)
+def test_terminal_match_event(
+    monkeypatch,
+    state,
+    event_type,
+):
+    async def scenario():
+        monkeypatch.setattr(
+            ws_api,
+            "get_queue_state",
+            AsyncMock(return_value={"state": "idle"}),
+        )
+
+        terminal = {
+            "match_id": "500",
+            "state": state,
+            "problem": None,
+            "winner_member_id": (
+                "1" if state == "finished" else None
+            ),
+            "finish_reason": (
+                "ACCEPTED"
+                if state == "finished"
+                else "CANCELLED"
+            ),
+        }
+
+        monkeypatch.setattr(
+            ws_api,
+            "read_lobby",
+            Mock(return_value=terminal),
+        )
+
+        emit = AsyncMock()
+
+        monkeypatch.setattr(
+            ws_api,
+            "send_event",
+            emit,
+        )
+
+        previous = {
+            "queue": {
+                "state": "matched",
+                "match_id": "500",
+            },
+            "lobby": {
+                "state": "playing",
+            },
+        }
+
+        next_state = await ws_api.send_snapshot(
+            Mock(),
+            Mock(),
+            1,
+            previous,
+        )
+
+        events = [
+            call.args[1]
+            for call in emit.await_args_list
+        ]
+
+        assert events == [
+            "queue.snapshot",
+            event_type,
+        ]
+
+        assert emit.await_args_list[-1].args[2] == terminal
+
+        # 종료 상태가 바뀌지 않으면 중복 전송하지 않는다.
+        emit.reset_mock()
+
+        await ws_api.send_snapshot(
+            Mock(),
+            Mock(),
+            1,
+            next_state,
+        )
+
+        emit.assert_not_awaited()
+
+    asyncio.run(scenario())

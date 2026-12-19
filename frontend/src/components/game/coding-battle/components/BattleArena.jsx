@@ -93,6 +93,8 @@ export default function BattleArena({
   playerProgress = null,
   opponentProgress = null,
   onSubmissionState,
+  onForfeit,
+  forfeitBusy = false,
 }) {
   const selected = getDifficulty(difficulty)
   const leaveDialogRef = useRef(null)
@@ -183,6 +185,10 @@ export default function BattleArena({
 
   // 대결 포기 확인 모달 열기
   function handleLeave() {
+    if (live && (
+      expired || forfeitBusy || Date.now() >= endsAt
+    )) return
+
     if (Date.now() >= endsAt) {
       onFinish({
         reason: 'timeout',
@@ -207,6 +213,14 @@ export default function BattleArena({
   // 대결 종료 및 결과 화면 이동
   function confirmLeave() {
     closeLeaveDialog()
+
+    if (live) {
+      if (!expired && !forfeitBusy &&
+          Date.now() < endsAt) {
+        onForfeit?.()
+      }
+      return
+    }
 
     onFinish({
       reason: Date.now() >= endsAt ? 'timeout' : 'forfeit',
@@ -417,11 +431,17 @@ export default function BattleArena({
         <button
           type="button"
           className={styles.leaveButton}
-          disabled={live}
+          disabled={live && (
+            expired || forfeitBusy || !onForfeit
+          )}
           onClick={handleLeave}
         >
           {live
-            ? '경기 종료 기능 연동 예정'
+            ? forfeitBusy
+              ? '요청 처리 중...'
+              : expired
+                ? '최종 결과 대기 중'
+                : '대결 포기'
             : expired
               ? '결과 화면 보기'
               : '대결 포기'}

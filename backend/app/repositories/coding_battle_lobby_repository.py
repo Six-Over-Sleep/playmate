@@ -28,6 +28,9 @@ def load_match(cursor, match_id, member_id, *, write=False):
             m.status,
             m.started_at,
             m.deadline_at,
+            m.finished_at,
+            m.winner_member_id,
+            m.finish_reason,
             m.rules_snapshot
         FROM public.game_matches AS m
         JOIN public.games AS g
@@ -124,6 +127,17 @@ def get_lobby(cursor, match_id, member_id):
     result = {
         "match_id": str(match_id),
         "state": phase,
+        "winner_member_id": (
+            str(match["winner_member_id"])
+            if match["winner_member_id"] is not None
+            else None
+        ),
+        "finish_reason": match["finish_reason"],
+        "finished_at": (
+            match["finished_at"].isoformat()
+            if match["finished_at"]
+            else None
+        ),
         "difficulty": difficulty,
         "duration_seconds": duration,
         "server_now": now.isoformat(),
@@ -290,11 +304,11 @@ def cancel_waiting_match(cursor, match_id, member_id):
     )
 
 
+
 def read_lobby(match_id, member_id):
-    from app.repositories.coding_battle_submission_repository import (
-        has_expired_pending,
-        expire_pending,
-        get_server_now,
+    from app.repositories.coding_battle_result_repository import (
+        needs_settlement,
+        settle_locked_match,
     )
 
     with db_cursor(commit=True) as cursor:
@@ -306,22 +320,18 @@ def read_lobby(match_id, member_id):
             "SET LOCAL statement_timeout = '10s'"
         )
 
-        # 만료된 예약이 존재할 때만 경기 쓰기 잠금을 획득한다.
-        if has_expired_pending(
+        # 쓰기 잠금이 필요한 경우에만 경기 종료를 시도한다.
+        if needs_settlement(
             cursor, match_id, member_id
         ):
-            load_match(
+            match = load_match(
                 cursor,
                 match_id,
                 member_id,
                 write=True,
             )
 
-            expire_pending(
-                cursor,
-                match_id,
-                get_server_now(cursor),
-            )
+            settle_locked_match(cursor, match)
 
         return get_lobby(
             cursor, match_id, member_id

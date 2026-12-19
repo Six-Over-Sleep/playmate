@@ -148,6 +148,8 @@ async def send_snapshot(
                 "countdown": "battle.countdown",
                 "playing": "battle.started",
                 "finishing": "battle.finishing",
+                "finished": "battle.finished",
+                "cancelled": "battle.cancelled",
             }.get(
                 phase,
                 "match.snapshot",

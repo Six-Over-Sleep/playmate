@@ -110,6 +110,7 @@ from backend.app.routers.coding_battle import router as coding_battle_router  # 
 from backend.app.routers.coding_battle_ws import router as coding_battle_ws_router  # noqa: E402
 from backend.app.routers.coding_battle_lobby import router as coding_battle_lobby_router  # noqa: E402
 from backend.app.routers.coding_battle_submission import router as coding_battle_submission_router  # noqa: E402
+from backend.app.routers.coding_battle_result import router as coding_battle_result_router  # noqa: E402
 from app.core.coding_battle_redis import create_battle_redis  # noqa: E402
 
 
@@ -242,6 +243,7 @@ app.include_router(coding_battle_router)
 app.include_router(coding_battle_ws_router)
 app.include_router(coding_battle_lobby_router)
 app.include_router(coding_battle_submission_router)
+app.include_router(coding_battle_result_router)
 
 # 마이페이지 API
 # 최종 주소: /api/mypage/...

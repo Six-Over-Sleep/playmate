@@ -57,6 +57,8 @@ export default function WaitingRoom({
   player,
   opponent,
   runtime = {},
+  readyLocked = false,
+  busy = false,
   onReady,
   onCancel,
 }) {
@@ -193,13 +195,16 @@ export default function WaitingRoom({
         <button
           type="button"
           className={styles.primaryButton}
-          disabled={!runtimeReady || bothReady}
+          disabled={
+            busy || !runtimeReady || bothReady ||
+            (readyLocked && player?.ready)
+          }
           onClick={() => onReady(!player?.ready)}
         >
           {bothReady
             ? '대결 시작 대기 중...'
             : player?.ready
-              ? '준비 취소'
+              ? (readyLocked ? '준비 완료' : '준비 취소')
               : runtimeReady
                 ? '준비 완료'
                 : '실행 환경 준비 중...'}
@@ -219,6 +224,7 @@ export default function WaitingRoom({
         <button
           type="button"
           className={styles.secondaryButton}
+          disabled={busy}
           onClick={onCancel}
         >
           대기실 나가기

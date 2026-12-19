@@ -114,6 +114,7 @@ export default function MatchingRoom({
         <button
           type="button"
           className={styles.secondaryButton}
+          disabled={!onCancel}
           onClick={onCancel}
         >
           매칭 취소

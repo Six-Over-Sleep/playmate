@@ -71,6 +71,7 @@ export default function PythonRunConsole({
   attempts,
   onAttemptUsed,
   onAccepted,
+  allowDemoSubmit = true,
 }) {
   const iframeRef = useRef(null)
   const pendingRef = useRef(null)
@@ -311,6 +312,7 @@ export default function PythonRunConsole({
   // 개발용 공식 정답 제출
   async function handleSubmit() {
     if (
+      !allowDemoSubmit ||
       !import.meta.env.DEV ||
       !ready ||
       busy ||
@@ -725,6 +727,7 @@ export default function PythonRunConsole({
           type="button"
           className={styles.submitButton}
           disabled={
+            !allowDemoSubmit ||
             !import.meta.env.DEV ||
             !ready ||
             busy ||
@@ -734,8 +737,10 @@ export default function PythonRunConsole({
           }
           onClick={handleSubmit}
         >
-          {judging
-            ? '채점 중...'
+          {!allowDemoSubmit
+            ? '공식 제출 연동 예정'
+            : judging
+              ? '채점 중...'
             : demoPassed
               ? '정답 제출 완료'
               : `정답 제출 (${attempts}/3)`}

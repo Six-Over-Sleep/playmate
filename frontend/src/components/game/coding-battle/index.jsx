@@ -6,6 +6,7 @@ import {
 } from 'react'
 
 import BattleMain from './components/BattleMain'
+import LiveCodingBattle from './LiveCodingBattle'
 import MatchingRoom from './components/MatchingRoom'
 import WaitingRoom from './components/WaitingRoom'
 import BattleCountdown from './components/BattleCountdown'
@@ -43,7 +44,7 @@ const INITIAL_STATS = Object.freeze({
   draws: 0,
 })
 
-export default function CodingBattle() {
+function DemoCodingBattle() {
   const [difficulty, setDifficulty] = useState('easy')
   const [screen, setScreen] = useState(SCREENS.MAIN)
 
@@ -363,4 +364,14 @@ export default function CodingBattle() {
         />
       )
   }
+}
+
+export default function CodingBattle() {
+  const liveEnabled =
+    import.meta.env.DEV &&
+    import.meta.env.VITE_CODING_BATTLE_LIVE === '1'
+
+  return liveEnabled
+    ? <LiveCodingBattle />
+    : <DemoCodingBattle />
 }

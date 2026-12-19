@@ -17,4 +17,5 @@ dependencies = [
     "uvicorn[standard]>=0.54.0",
     "beautifulsoup4>=4.12.0",
     "lxml>=5.0.0",
+    "redis>=6.4,<7",
 ]

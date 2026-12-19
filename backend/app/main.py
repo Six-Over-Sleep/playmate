@@ -14,6 +14,7 @@ PlayMate FastAPI 메인 서버
 8. 서버 및 DB 상태 확인
 """
 
+import asyncio
 import logging
 import os
 import sys
@@ -105,6 +106,10 @@ from backend.app.routers.restaurant import router as restaurant_router  # noqa: 
 
 # 학습실
 from backend.app.routers.quiz import router as quiz_router  # noqa: E402
+from backend.app.routers.coding_battle import router as coding_battle_router  # noqa: E402
+from backend.app.routers.coding_battle_ws import router as coding_battle_ws_router  # noqa: E402
+from backend.app.routers.coding_battle_lobby import router as coding_battle_lobby_router  # noqa: E402
+from app.core.coding_battle_redis import create_battle_redis  # noqa: E402
 
 
 # =========================================================
@@ -123,11 +128,23 @@ async def lifespan(application: FastAPI):
 
     운영 기본(strict)은 누락 시 기동을 중단한다. 요청마다 다시 검사하지 않는다.
     """
+    application.state.battle_redis = None
+    application.state.battle_ws_slots = asyncio.Semaphore(12)
+
     try:
         application.state.schema_check = await run_in_threadpool(startup_check)
+
+        # 개발 환경에서 명시적으로 활성화한 경우만 연결한다.
+        if IS_DEV_ENV and os.getenv("PLAYMATE_BATTLE_ENABLED") == "1":
+            application.state.battle_redis = create_battle_redis()
+
         yield
     finally:
-        await run_in_threadpool(close_pool)
+        try:
+            if application.state.battle_redis is not None:
+                await application.state.battle_redis.aclose()
+        finally:
+            await run_in_threadpool(close_pool)
         from backend.app.core.database import engine
         await run_in_threadpool(engine.dispose)
 
@@ -220,6 +237,9 @@ app.include_router(restaurant_router)
 
 # 학습실 API
 app.include_router(quiz_router)
+app.include_router(coding_battle_router)
+app.include_router(coding_battle_ws_router)
+app.include_router(coding_battle_lobby_router)
 
 # 마이페이지 API
 # 최종 주소: /api/mypage/...

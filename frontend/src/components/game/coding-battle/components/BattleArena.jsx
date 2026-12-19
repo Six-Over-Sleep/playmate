@@ -80,12 +80,18 @@ export default function BattleArena({
   difficulty,
   endsAt,
   onFinish,
+  serverProblem = null,
+  playerName = '나',
+  opponentName = '테스트 상대방',
+  forceExpired = false,
 }) {
   const selected = getDifficulty(difficulty)
   const leaveDialogRef = useRef(null)
+  const live = serverProblem !== null
+  const problem = serverProblem || SAMPLE_PROBLEM
 
   const [code, setCode] = useState(
-    SAMPLE_PROBLEM.starterCode,
+    problem.starterCode,
   )
 
   const [seconds, setSeconds] = useState(() =>
@@ -97,14 +103,16 @@ export default function BattleArena({
 
   const [attempts, setAttempts] = useState(MAX_SUBMISSIONS)
 
-  const examples = difficulty === 'easy'
-    ? SAMPLE_PROBLEM.examples
+  const examples = live
+    ? problem.examples
+    : difficulty === 'easy'
+    ? problem.examples
     : [
-        ...SAMPLE_PROBLEM.examples,
+        ...problem.examples,
         { input: '12 15', output: '27' },
       ]
 
-  const expired = seconds === 0
+  const expired = forceExpired || seconds === 0
 
   const progress = selected
     ? Math.max(
@@ -132,14 +140,14 @@ export default function BattleArena({
 
   // 제한 시간 종료 시 결과 화면으로 이동
   useEffect(() => {
-    if (!expired) return
+    if (live || !expired) return
 
     onFinish({
       reason: 'timeout',
       code,
       usedAttempts: MAX_SUBMISSIONS - attempts,
     })
-  }, [expired, code, attempts, onFinish])
+  }, [live, expired, code, attempts, onFinish])
 
   // 코드 초기화
   function handleResetCode() {
@@ -151,7 +159,7 @@ export default function BattleArena({
       )
     ) {
       if (Date.now() < endsAt) {
-        setCode(SAMPLE_PROBLEM.starterCode)
+        setCode(problem.starterCode)
       }
     }
   }
@@ -200,7 +208,7 @@ export default function BattleArena({
         <div className={styles.scoreboard}>
           <PlayerStatus
             number="01"
-            nickname="나"
+            nickname={playerName}
             attempts={attempts}
             status={
               expired ? '대결 종료' : '코드 작성 중'
@@ -230,7 +238,7 @@ export default function BattleArena({
 
           <PlayerStatus
             number="02"
-            nickname="테스트 상대방"
+            nickname={opponentName}
             status={
               expired ? '대결 종료' : '대기 중'
             }
@@ -254,31 +262,31 @@ export default function BattleArena({
               PROBLEM 01
             </span>
 
-            <h2>{SAMPLE_PROBLEM.title}</h2>
+            <h2>{problem.title}</h2>
 
             <span className={styles.sampleBadge}>
-              화면 확인용 예시 문제
+              {live ? '실시간 대결 문제' : '화면 확인용 예시 문제'}
             </span>
           </header>
 
           <section className={styles.problemSection}>
             <h3>문제 설명</h3>
-            <p>{SAMPLE_PROBLEM.description}</p>
+            <p>{problem.description}</p>
           </section>
 
           <section className={styles.problemSection}>
             <h3>입력</h3>
-            <p>{SAMPLE_PROBLEM.input}</p>
+            <p>{problem.input}</p>
           </section>
 
           <section className={styles.problemSection}>
             <h3>출력</h3>
-            <p>{SAMPLE_PROBLEM.output}</p>
+            <p>{problem.output}</p>
           </section>
 
           <section className={styles.problemSection}>
             <h3>제한 조건</h3>
-            <p>{SAMPLE_PROBLEM.constraints}</p>
+            <p>{problem.constraints}</p>
           </section>
 
           <section className={styles.problemSection}>
@@ -354,6 +362,7 @@ export default function BattleArena({
             expired={expired}
             endsAt={endsAt}
             attempts={attempts}
+            allowDemoSubmit={!live}
             onAccepted={({ code, usedAttempts }) => {
               onFinish({
                 reason: 'accepted',
@@ -381,11 +390,14 @@ export default function BattleArena({
         <button
           type="button"
           className={styles.leaveButton}
+          disabled={live}
           onClick={handleLeave}
         >
-          {expired
-            ? '결과 화면 보기'
-            : '대결 포기'}
+          {live
+            ? '경기 종료 기능 연동 예정'
+            : expired
+              ? '결과 화면 보기'
+              : '대결 포기'}
         </button>
       </footer>
 

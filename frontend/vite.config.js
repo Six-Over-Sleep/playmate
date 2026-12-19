@@ -27,6 +27,23 @@ export default defineConfig(({ mode, command }) => {
 
   const proxyTarget = target || previewTarget
 
+  const liveBattle =
+    command === 'serve' &&
+    env.VITE_CODING_BATTLE_LIVE === '1'
+
+  if (liveBattle) {
+    const localTarget = new URL(proxyTarget)
+
+    if (
+      !['localhost', '127.0.0.1'].includes(localTarget.hostname) ||
+      (env.VITE_BACKEND_ORIGIN || '').trim()
+    ) {
+      throw new Error(
+        '실제 매칭 개발 모드는 로컬 백엔드 프록시만 사용해야 합니다.',
+      )
+    }
+  }
+
   // 개발 환경의 백엔드 주소 검증
   if (command === 'serve' && !proxyTarget) {
     throw new Error(
@@ -61,6 +78,16 @@ export default defineConfig(({ mode, command }) => {
               target: proxyTarget,
               changeOrigin: true,
             },
+
+            ...(liveBattle
+              ? {
+                  '/ws/coding-battle': {
+                    target: proxyTarget,
+                    changeOrigin: true,
+                    ws: true,
+                  },
+                }
+              : {}),
 
             '/auth': {
               target: proxyTarget,

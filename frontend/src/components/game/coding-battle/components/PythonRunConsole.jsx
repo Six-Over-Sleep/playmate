@@ -9,6 +9,20 @@ import styles from '../battleArena.module.css'
 
 import { runBrowserJudge } from '../runtime/browserJudge'
 
+import { battleApi } from '../runtime/liveBattleApi'
+
+import {
+  createSubmissionJob,
+  advanceLiveSubmission,
+} from '../runtime/liveSubmission'
+
+import {
+  canSubmitLive,
+  getLiveSubmitLabel,
+  isDefiniteRejection,
+  getSubmissionError,
+} from '../runtime/liveSubmissionUi'
+
 const RUNNER_ORIGIN = 'http://127.0.0.1:4174'
 const CHANNEL = 'playmate-python-v1'
 
@@ -72,11 +86,20 @@ export default function PythonRunConsole({
   onAttemptUsed,
   onAccepted,
   allowDemoSubmit = true,
+  liveMatchId = null,
+  playerProgress = null,
+  onSubmissionState,
 }) {
   const iframeRef = useRef(null)
   const pendingRef = useRef(null)
   const timerRef = useRef(null)
   const judgeAbortRef = useRef(null)
+  const liveJobRef = useRef(null)
+
+  const [retryLive, setRetryLive] = useState(false)
+  const [liveAccepted, setLiveAccepted] = useState(false)
+
+  const live = liveMatchId !== null
 
   const [judging, setJudging] = useState(false)
   const [demoPassed, setDemoPassed] = useState(false)
@@ -302,15 +325,158 @@ export default function PythonRunConsole({
     }
   }, [])
 
-  // 경기 종료 시 공식 채점 중단
+  // 개발용 데모만 경기 마감 시 즉시 중단한다.
   useEffect(() => {
-    if (expired) {
+    if (expired && !live) {
       judgeAbortRef.current?.abort()
     }
-  }, [expired])
+  }, [expired, live])
 
   // 개발용 공식 정답 제출
+  async function handleLiveSubmit() {
+    if (
+      !import.meta.env.DEV ||
+      judgeAbortRef.current ||
+      pendingRef.current
+    ) {
+      return
+    }
+
+    const existing = liveJobRef.current
+
+    if (!canSubmitLive({
+      player: playerProgress,
+      ready,
+      busy,
+      expired: expired || Date.now() >= endsAt,
+      retry: Boolean(existing),
+      accepted: liveAccepted,
+    })) {
+      return
+    }
+
+    let job
+
+    try {
+      job = existing || createSubmissionJob({
+        matchId: liveMatchId,
+        code,
+      })
+    } catch {
+      setMessage('Python 코드를 확인해 주세요.')
+      return
+    }
+
+    liveJobRef.current = job
+
+    const controller = new AbortController()
+
+    judgeAbortRef.current = controller
+
+    setBusy(true)
+    setJudging(true)
+    setRetryLive(false)
+
+    setMessage(
+      existing
+        ? '기존 제출 상태를 확인하는 중...'
+        : '서버에 정답 제출 중...',
+    )
+
+    const active = () =>
+      !controller.signal.aborted &&
+      judgeAbortRef.current === controller
+
+    try {
+      const result = await advanceLiveSubmission({
+        api: battleApi,
+        job,
+        runnerWindow: iframeRef.current?.contentWindow,
+        signal: controller.signal,
+
+        onState: () => {
+          if (active()) onSubmissionState?.()
+        },
+
+        onProgress: ({ completed, total }) => {
+          if (active()) {
+            setMessage(
+              `공식 채점 중... (${completed}/${total})`,
+            )
+          }
+        },
+      })
+
+      if (!active()) return
+
+      liveJobRef.current = null
+
+      setRetryLive(false)
+
+      const status = result.judge_status
+
+      if (status === 'ACCEPTED') {
+        setLiveAccepted(true)
+
+        // 서버 정답 판정과 경기 승패 판정은 별개다.
+        setMessage(
+          '정답 제출 완료! 서버의 경기 결과를 기다려 주세요.',
+        )
+      } else if (
+        status === 'SYSTEM_ERROR' ||
+        status === 'CANCELLED'
+      ) {
+        setMessage(
+          '채점이 종료되었습니다. 제출 기회는 차감되지 않았습니다.',
+        )
+      } else {
+        const label =
+          JUDGE_LABELS[status] || '채점 완료'
+
+        const count =
+          Number.isInteger(result.passed_count) &&
+          Number.isInteger(result.total_count)
+            ? ` (${result.passed_count}/${result.total_count} 통과)`
+            : ''
+
+        setMessage(label + count)
+      }
+
+      onSubmissionState?.()
+
+    } catch (error) {
+      if (!active()) return
+
+      if (isDefiniteRejection(error, job)) {
+        liveJobRef.current = null
+        setRetryLive(false)
+        setMessage(getSubmissionError(error))
+      } else {
+        // 결과를 모르는 상태에서 신규 UUID를 만들지 않는다.
+        setRetryLive(true)
+
+        setMessage(
+          getSubmissionError(error) +
+          ' 기존 제출 결과를 다시 확인해 주세요.',
+        )
+      }
+
+      onSubmissionState?.()
+
+    } finally {
+      if (judgeAbortRef.current === controller) {
+        judgeAbortRef.current = null
+
+        setBusy(false)
+        setJudging(false)
+      }
+    }
+  }
+
   async function handleSubmit() {
+    if (live) {
+      return handleLiveSubmit()
+    }
     if (
       !allowDemoSubmit ||
       !import.meta.env.DEV ||
@@ -435,6 +601,7 @@ export default function PythonRunConsole({
 
   function handleRun() {
     if (
+      judgeAbortRef.current ||
       !ready ||
       busy ||
       expired ||
@@ -693,7 +860,7 @@ export default function PythonRunConsole({
         className={styles.output}
         role="status"
       >
-        {expired
+        {expired && !live
           ? '제한 시간이 종료되었습니다.'
           : message}
       </div>
@@ -727,18 +894,35 @@ export default function PythonRunConsole({
           type="button"
           className={styles.submitButton}
           disabled={
-            !allowDemoSubmit ||
-            !import.meta.env.DEV ||
-            !ready ||
-            busy ||
-            expired ||
-            demoPassed ||
-            attempts <= 0
+            live
+              ? !import.meta.env.DEV || !canSubmitLive({
+                  player: playerProgress,
+                  ready,
+                  busy,
+                  expired,
+                  retry: retryLive,
+                  accepted: liveAccepted,
+                })
+              : !allowDemoSubmit ||
+                !import.meta.env.DEV ||
+                !ready ||
+                busy ||
+                expired ||
+                demoPassed ||
+                attempts <= 0
           }
           onClick={handleSubmit}
         >
-          {!allowDemoSubmit
-            ? '공식 제출 연동 예정'
+          {live
+            ? getLiveSubmitLabel({
+                player: playerProgress,
+                busy: judging,
+                retry: retryLive,
+                expired,
+                accepted: liveAccepted,
+              })
+            : !allowDemoSubmit
+              ? '공식 제출 연동 예정'
             : judging
               ? '채점 중...'
             : demoPassed

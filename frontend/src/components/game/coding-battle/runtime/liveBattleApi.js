@@ -21,7 +21,55 @@ function matchPath(id) {
   return `/matches/${id}`
 }
 
+function submissionPath(matchId, submissionId) {
+  const base = matchPath(matchId) + '/submissions'
+
+  if (submissionId === undefined) {
+    return base
+  }
+
+  if (!/^[1-9]\d{0,18}$/.test(String(submissionId))) {
+    throw new Error('잘못된 제출 ID입니다.')
+  }
+
+  return `${base}/${submissionId}`
+}
+
+function submissionSignal(signal) {
+  const timeout = AbortSignal.timeout(15000)
+
+  return signal
+    ? AbortSignal.any([signal, timeout])
+    : timeout
+}
+
 export const battleApi = {
+  submitCode: (matchId, requestId, code, signal) =>
+    request(
+      submissionPath(matchId),
+      'POST',
+      submissionSignal(signal),
+      {
+        request_id: requestId,
+        code,
+      },
+    ),
+
+  submissionStatus: (matchId, submissionId, signal) =>
+    request(
+      submissionPath(matchId, submissionId),
+      'GET',
+      submissionSignal(signal),
+    ),
+
+  reportSubmission: (matchId, submissionId, report, signal) =>
+    request(
+      submissionPath(matchId, submissionId) + '/report',
+      'POST',
+      submissionSignal(signal),
+      report,
+    ),
+
   status: signal =>
     request('/queue', 'GET', signal),
 

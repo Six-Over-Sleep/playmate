@@ -8,6 +8,11 @@ import PythonEditor from './PythonEditor'
 import styles from '../battleArena.module.css'
 import PythonRunConsole from './PythonRunConsole'
 
+import {
+  getRemainingAttempts,
+  getLivePlayerStatus,
+} from '../runtime/liveSubmissionUi'
+
 // UI 확인용 예시 문제
 // 실제 게임에서는 서버로부터 전달받도록 변경
 const SAMPLE_PROBLEM = Object.freeze({
@@ -84,6 +89,10 @@ export default function BattleArena({
   playerName = '나',
   opponentName = '테스트 상대방',
   forceExpired = false,
+  liveMatchId = null,
+  playerProgress = null,
+  opponentProgress = null,
+  onSubmissionState,
 }) {
   const selected = getDifficulty(difficulty)
   const leaveDialogRef = useRef(null)
@@ -101,7 +110,15 @@ export default function BattleArena({
     ),
   )
 
-  const [attempts, setAttempts] = useState(MAX_SUBMISSIONS)
+  const [localAttempts, setAttempts] = useState(MAX_SUBMISSIONS)
+
+  const attempts = live
+    ? getRemainingAttempts(playerProgress)
+    : localAttempts
+
+  const opponentAttempts = live
+    ? getRemainingAttempts(opponentProgress)
+    : MAX_SUBMISSIONS
 
   const examples = live
     ? problem.examples
@@ -211,7 +228,9 @@ export default function BattleArena({
             nickname={playerName}
             attempts={attempts}
             status={
-              expired ? '대결 종료' : '코드 작성 중'
+              live
+                ? getLivePlayerStatus(playerProgress, expired)
+                : expired ? '대결 종료' : '코드 작성 중'
             }
           />
 
@@ -239,8 +258,11 @@ export default function BattleArena({
           <PlayerStatus
             number="02"
             nickname={opponentName}
+            attempts={opponentAttempts}
             status={
-              expired ? '대결 종료' : '대기 중'
+              live
+                ? getLivePlayerStatus(opponentProgress, expired)
+                : expired ? '대결 종료' : '대기 중'
             }
           />
         </div>
@@ -363,6 +385,9 @@ export default function BattleArena({
             endsAt={endsAt}
             attempts={attempts}
             allowDemoSubmit={!live}
+            liveMatchId={liveMatchId}
+            playerProgress={playerProgress}
+            onSubmissionState={onSubmissionState}
             onAccepted={({ code, usedAttempts }) => {
               onFinish({
                 reason: 'accepted',
@@ -371,6 +396,8 @@ export default function BattleArena({
               })
             }}
             onAttemptUsed={() => {
+              if (live) return
+
               setAttempts(previous =>
                 Math.max(0, previous - 1),
               )

@@ -5,6 +5,12 @@ import {
   MAX_SUBMISSIONS,
 } from '../utils/battleRules'
 import PythonEditor from './PythonEditor'
+import {
+  DRAFT_SAVE_DELAY_MS,
+  loadDraft,
+  saveDraft,
+  connectionLabel,
+} from '../runtime/liveBattleDraft'
 import styles from '../battleArena.module.css'
 import PythonRunConsole from './PythonRunConsole'
 
@@ -53,6 +59,7 @@ function PlayerStatus({
   nickname,
   attempts = MAX_SUBMISSIONS,
   status,
+  connectionState,
 }) {
   return (
     <div className={styles.player}>
@@ -77,6 +84,12 @@ function PlayerStatus({
       <span className={styles.playerStatus}>
         {status}
       </span>
+
+      {connectionState && (
+        <small role="status">
+          {connectionLabel(connectionState)}
+        </small>
+      )}
     </div>
   )
 }
@@ -90,6 +103,7 @@ export default function BattleArena({
   opponentName = '테스트 상대방',
   forceExpired = false,
   liveMatchId = null,
+  liveMemberId = null,
   playerProgress = null,
   opponentProgress = null,
   onSubmissionState,
@@ -101,9 +115,58 @@ export default function BattleArena({
   const live = serverProblem !== null
   const problem = serverProblem || SAMPLE_PROBLEM
 
-  const [code, setCode] = useState(
-    problem.starterCode,
+  const draftEnabled = live && !!liveMemberId && !!liveMatchId
+
+  const [draft] = useState(() =>
+    draftEnabled
+      ? loadDraft(liveMemberId, liveMatchId)
+      : { code: null, available: true },
   )
+
+  const [code, setCode] = useState(
+    draft.code ?? problem.starterCode,
+  )
+
+  const [saveFailed, setSaveFailed] = useState(!draft.available)
+  const latestCode = useRef(code)
+
+  function updateCode(nextCode) {
+    latestCode.current = nextCode
+    setCode(nextCode)
+  }
+
+  // 마지막 수정 후 500ms에 저장한다.
+  useEffect(() => {
+    if (!draftEnabled) return
+
+    const timer = window.setTimeout(() => {
+      setSaveFailed(!saveDraft(
+        liveMemberId, liveMatchId, code,
+      ))
+    }, DRAFT_SAVE_DELAY_MS)
+
+    return () => window.clearTimeout(timer)
+  }, [code, draftEnabled, liveMemberId, liveMatchId])
+
+  // 새로고침 직전 및 화면 이탈 시 마지막 코드를 보존한다.
+  useEffect(() => {
+    if (!draftEnabled) return
+
+    const flush = () => {
+      saveDraft(
+        liveMemberId,
+        liveMatchId,
+        latestCode.current,
+      )
+    }
+
+    window.addEventListener('pagehide', flush)
+
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      flush()
+    }
+  }, [draftEnabled, liveMemberId, liveMatchId])
 
   const [seconds, setSeconds] = useState(() =>
     Math.max(
@@ -178,7 +241,7 @@ export default function BattleArena({
       )
     ) {
       if (Date.now() < endsAt) {
-        setCode(problem.starterCode)
+        updateCode(problem.starterCode)
       }
     }
   }
@@ -241,6 +304,9 @@ export default function BattleArena({
             number="01"
             nickname={playerName}
             attempts={attempts}
+            connectionState={
+              live ? playerProgress?.connection_state : null
+            }
             status={
               live
                 ? getLivePlayerStatus(playerProgress, expired)
@@ -273,6 +339,9 @@ export default function BattleArena({
             number="02"
             nickname={opponentName}
             attempts={opponentAttempts}
+            connectionState={
+              live ? opponentProgress?.connection_state : null
+            }
             status={
               live
                 ? getLivePlayerStatus(opponentProgress, expired)
@@ -378,7 +447,7 @@ export default function BattleArena({
               value={code}
               onChange={nextCode => {
                 if (Date.now() < endsAt) {
-                  setCode(nextCode)
+                  updateCode(nextCode)
                 }
               }}
               readOnly={expired}
@@ -386,7 +455,14 @@ export default function BattleArena({
 
             <footer className={styles.editorFooter}>
               <span>Python</span>
-              <span>{code.length.toLocaleString()}자</span>
+              <span>
+                {draftEnabled && (
+                  saveFailed
+                    ? '임시 저장 실패 · '
+                    : '자동 저장 사용 중 · '
+                )}
+                {code.length.toLocaleString()}자
+              </span>
             </footer>
           </section>
 
@@ -400,6 +476,7 @@ export default function BattleArena({
             attempts={attempts}
             allowDemoSubmit={!live}
             liveMatchId={liveMatchId}
+            liveMemberId={liveMemberId}
             playerProgress={playerProgress}
             onSubmissionState={onSubmissionState}
             onAccepted={({ code, usedAttempts }) => {

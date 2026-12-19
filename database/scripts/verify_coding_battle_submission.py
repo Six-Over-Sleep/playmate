@@ -198,6 +198,35 @@ def verify_submissions(cursor, match_id, members):
     print("PASS: ATTEMPT RESERVED")
     print("PASS: JUDGE INPUTS ONLY")
 
+    restored = repo.get_submission(
+        cursor,
+        match_id,
+        first,
+        int(result["submission_id"]),
+    )
+
+    assert restored["source_code"] == code
+    assert restored["request_id"] == request_id
+    assert restored["submission_id"] == result["submission_id"]
+    assert restored["remaining_attempts"] == 2
+
+    try:
+        repo.get_submission(
+            cursor,
+            match_id,
+            second,
+            int(result["submission_id"]),
+        )
+    except repo.SubmissionNotFound:
+        pass
+    else:
+        raise AssertionError(
+            "Opponent accessed original source code"
+        )
+
+    print("PASS: ORIGINAL SUBMISSION CODE RECOVERY")
+    print("PASS: OPPONENT SOURCE CODE ACCESS BLOCKED")
+
     snapshot = get_lobby(
         cursor, match_id, first
     )

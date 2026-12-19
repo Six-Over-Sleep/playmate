@@ -46,6 +46,18 @@ def finish_locked_match(
 
     match_id = match["match_id"]
 
+    final_status = (
+        "CANCELLED"
+        if finish_reason == "VOID"
+        else "FINISHED"
+    )
+
+    if finish_reason == "VOID" and (
+        winner_member_id is not None
+        or forfeiter_id is not None
+    ):
+        raise ValueError("Invalid void match outcome")
+
     if now < match["started_at"]:
         raise LobbyConflict("Match not started")
 
@@ -66,7 +78,7 @@ def finish_locked_match(
         """
         UPDATE public.game_matches
         SET
-            status = 'FINISHED',
+            status = %s,
             winner_member_id = %s,
             finish_reason = %s,
             finished_at = %s
@@ -74,6 +86,7 @@ def finish_locked_match(
           AND status = 'RUNNING'
         """,
         (
+            final_status,
             winner_member_id,
             finish_reason,
             now,
@@ -88,12 +101,17 @@ def finish_locked_match(
         """
         UPDATE public.game_match_players
         SET player_status = CASE
+            WHEN %s THEN 'LEFT'
             WHEN member_id = %s THEN 'LEFT'
             ELSE 'FINISHED'
         END
         WHERE match_id = %s
         """,
-        (forfeiter_id, match_id),
+        (
+            finish_reason == "VOID",
+            forfeiter_id,
+            match_id,
+        ),
     )
 
     if cursor.rowcount != 2:
@@ -101,7 +119,7 @@ def finish_locked_match(
 
     return {
         **match,
-        "status": "FINISHED",
+        "status": final_status,
         "winner_member_id": winner_member_id,
         "finish_reason": finish_reason,
         "finished_at": now,

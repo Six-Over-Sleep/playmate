@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, StrictBool
 from redis.exceptions import RedisError
 
 from app.core.auth import get_current_member_id
+from app.services.coding_battle_presence import BattlePresence
 
 from app.routers.coding_battle import (
     get_service,
@@ -90,12 +91,43 @@ async def get_match(
     member_id: int = Depends(get_current_member_id),
     service=Depends(get_service),
 ):
-    return await execute_lobby(
+    snapshot = await execute_lobby(
         lobby.read_lobby,
         match_id,
         member_id,
         service,
     )
+
+    if snapshot["state"] in {"finished", "cancelled"}:
+        return snapshot
+
+    players = snapshot["players"]
+    member_ids = [int(p["member_id"]) for p in players]
+
+    try:
+        states = await BattlePresence(
+            service.client
+        ).snapshot(member_ids)
+
+    except RedisError:
+        # 접속 정보를 확인할 수 없어도 DB 경기 상태는 반환한다.
+        states = {}
+
+    return {
+        **snapshot,
+        "players": [
+            {
+                **player,
+                "connection_state": states.get(
+                    int(player["member_id"]), {}
+                ).get("state", "unknown"),
+                "reconnect_until_ms": states.get(
+                    int(player["member_id"]), {}
+                ).get("grace_until_ms"),
+            }
+            for player in players
+        ],
+    }
 
 
 @router.post(

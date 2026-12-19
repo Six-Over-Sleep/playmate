@@ -169,7 +169,13 @@ export default function BattleResult({
             ? result.outcome === 'win'
               ? '상대방이 대결을 포기했습니다.'
               : '대결을 포기했습니다.'
-            : outcome.description}
+            : live && result.reason === 'disconnect'
+              ? result.outcome === 'win'
+                ? '상대방의 재접속 유예시간이 초과되었습니다.'
+                : '재접속 유예시간 초과로 패배했습니다.'
+              : live && result.reason === 'void'
+                ? '양쪽 참가자의 연결 종료로 무효 처리되었습니다.'
+                : outcome.description}
         </p>
 
         <span className={styles.difficultyBadge}>

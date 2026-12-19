@@ -518,6 +518,674 @@ def verify_outcomes(match_id, members, snapshot):
     print("PASS: FINAL OUTCOME REMAINS IMMUTABLE")
 
 
+
+
+def verify_disconnect_outcomes(members):
+    from app.repositories import (
+        coding_battle_disconnect_repository as disconnect,
+        coding_battle_history_repository as history,
+    )
+
+    first, second = members
+
+    def age_match(match_id):
+        with harness.test_cursor(commit=True) as cursor:
+
+            cursor.execute(
+                """
+                UPDATE public.game_matches
+                SET
+                    started_at = clock_timestamp()
+                        - interval '90 seconds',
+                    deadline_at = clock_timestamp()
+                        + interval '90 seconds'
+                WHERE match_id = %s
+                """,
+                (match_id,),
+            )
+
+    def settle(match_id, states):
+        with harness.test_cursor(commit=True) as cursor:
+
+            now = submission.get_server_now(cursor)
+
+            now_ms = int(now.timestamp() * 1000)
+
+            def presence(member_ids):
+                values = {}
+
+                for member_id in member_ids:
+                    state = states.get(
+                        member_id, "unknown"
+                    )
+
+                    if state in {"connected", "unknown"}:
+                        values[member_id] = {
+                            "state": state
+                        }
+                        continue
+
+                    elapsed_ms = (
+                        120000 if state == "stale"
+                        else 10000 if state == "reconnecting"
+                        else 65000
+                    )
+
+                    disconnected_at = (
+                        now_ms - elapsed_ms
+                    )
+
+                    values[member_id] = {
+                        "state": (
+                            "expired"
+                            if state == "stale"
+                            else state
+                        ),
+                        "disconnected_at_ms": disconnected_at,
+                        "grace_until_ms": (
+                            disconnected_at + 60000
+                        ),
+                    }
+
+                return values
+
+            return disconnect.settle_disconnected_match(
+                cursor,
+                match_id,
+                first,
+                presence,
+            )
+
+    # 1. 기록 유실 및 이전 경기 접속 정보는 무시한다.
+    match_id, snapshot = new_match(members)
+
+    age_match(match_id)
+
+    current = settle(match_id, {
+        first: "unknown",
+        second: "connected",
+    })
+
+    assert current["status"] == "RUNNING"
+
+    current = settle(match_id, {
+        first: "stale",
+        second: "connected",
+    })
+
+    assert current["status"] == "RUNNING"
+
+    print("PASS: UNKNOWN AND STALE PRESENCE IGNORED")
+
+    # 2. 한쪽 유예시간 초과는 상대방 승리.
+    final = settle(match_id, {
+        first: "expired",
+        second: "connected",
+    })
+
+    assert final["status"] == "FINISHED"
+    assert final["finish_reason"] == "DISCONNECT"
+    assert final["winner_member_id"] == second
+
+    initial = assert_finished(
+        match_id,
+        first,
+        second,
+        "DISCONNECT",
+    )
+
+    repeated = settle(match_id, {
+        first: "connected",
+        second: "expired",
+    })
+
+    assert repeated["winner_member_id"] == second
+    assert repeated["finished_at"].isoformat() == (
+        initial["finished_at"]
+    )
+
+    print("PASS: DISCONNECT AWARDS OPPONENT WIN")
+    print("PASS: RECONNECT CANNOT CHANGE FINAL RESULT")
+
+    # 3. 양쪽 이탈은 무효 경기로 처리한다.
+    match_id, snapshot = new_match(members)
+
+    age_match(match_id)
+
+    current = settle(match_id, {
+        first: "expired",
+        second: "reconnecting",
+    })
+
+    assert current["status"] == "RUNNING"
+
+    final = settle(match_id, {
+        first: "expired",
+        second: "expired",
+    })
+
+    assert final["status"] == "CANCELLED"
+    assert final["finish_reason"] == "VOID"
+    assert final["winner_member_id"] is None
+
+    with harness.test_cursor() as cursor:
+
+        players = lobby.load_players(
+            cursor, match_id
+        )
+
+        assert all(
+            p["player_status"] == "LEFT"
+            for p in players
+        )
+
+        review = history.get_match_result(
+            cursor, match_id, first
+        )
+
+        assert review["outcome"] == "cancelled"
+        assert review["finish_reason"] == "VOID"
+        assert review["solution_code"] is None
+        assert review["opponent_code"] is None
+
+    assert_no_pending(match_id)
+
+    print("PASS: BOTH DISCONNECTED MATCH IS VOID")
+    print("PASS: VOID MATCH DOES NOT EXPOSE ANSWER")
+
+    # 4. 공식 채점이 진행 중인 경우 이탈 판정을 보류한다.
+    match_id, snapshot = new_match(members)
+
+    age_match(match_id)
+
+    attempt = submit(
+        match_id, first
+    )
+
+    current = settle(match_id, {
+        first: "expired",
+        second: "connected",
+    })
+
+    assert current["status"] == "RUNNING"
+
+    print("PASS: PENDING JUDGE HAS PRIORITY")
+
+    report(
+        match_id,
+        first,
+        attempt,
+        snapshot,
+        "correct",
+    )
+
+    final = settle(match_id, {
+        first: "expired",
+        second: "connected",
+    })
+
+    assert final["finish_reason"] == "ACCEPTED"
+    assert final["winner_member_id"] == first
+
+    print("PASS: ACCEPTED RESULT HAS PRIORITY")
+
+
+
+
+def verify_cleanup_worker(members):
+    import asyncio
+
+    from fastapi.concurrency import run_in_threadpool
+
+    from app.core.coding_battle_redis import open_battle_redis
+
+    from app.services import (
+        coding_battle_cleanup as cleanup,
+    )
+
+    from app.services.coding_battle_presence import (
+        BattlePresence,
+    )
+
+    from app.repositories import (
+        coding_battle_disconnect_repository as disconnect,
+    )
+
+    first, second = members
+
+    def age_match(match_id):
+        with harness.test_cursor(commit=True) as cursor:
+            cursor.execute(
+                """
+                UPDATE public.game_matches
+                SET
+                    started_at = clock_timestamp()
+                        - interval '90 seconds',
+                    deadline_at = clock_timestamp()
+                        + interval '90 seconds'
+                WHERE match_id = %s
+                """,
+                (match_id,),
+            )
+
+    def create_waiting():
+        with harness.test_cursor(commit=True) as cursor:
+            created = harness.create_reserved_match(
+                cursor,
+                harness.make_reservation(
+                    members, "easy"
+                ),
+            )
+
+            match_id = int(created["match_id"])
+
+            cursor.execute(
+                """
+                UPDATE public.game_matches
+                SET created_at = clock_timestamp()
+                    - interval '121 seconds'
+                WHERE match_id = %s
+                """,
+                (match_id,),
+            )
+
+            return match_id
+
+    async def scenario():
+        async with open_battle_redis(
+            "redis://127.0.0.1:56379/0"
+        ) as client:
+
+            presence = BattlePresence(
+                client,
+                prefix=(
+                    "playmate:battle:cleanup:test:"
+                    + uuid4().hex
+                ),
+            )
+
+            async def expire(member):
+                await presence.connect(member)
+
+                seconds, microseconds = await client.time()
+
+                now_ms = (
+                    seconds * 1000
+                    + microseconds // 1000
+                )
+
+                await client.hset(
+                    presence.key(member),
+                    "lease_until",
+                    now_ms - 65000,
+                )
+
+            async def clean(match_id):
+                return await run_in_threadpool(
+                    cleanup.cleanup_match,
+                    presence,
+                    match_id,
+                    first,
+                )
+
+            try:
+                # 1. 실제 Redis 이탈 상태로 자동 패배.
+                match_id, _ = await run_in_threadpool(
+                    new_match, members
+                )
+
+                await run_in_threadpool(
+                    age_match, match_id
+                )
+
+                await expire(first)
+                await presence.connect(second)
+
+                recipients = await clean(match_id)
+
+                assert set(recipients) == set(members)
+
+                await run_in_threadpool(
+                    assert_finished,
+                    match_id,
+                    first,
+                    second,
+                    "DISCONNECT",
+                )
+
+                assert await clean(match_id) == []
+
+                print("PASS: REAL REDIS DISCONNECT CLEANUP")
+                print("PASS: REPEATED CLEANUP IS IDEMPOTENT")
+
+                # 2. 재접속 완료 상태에서는 패배시키지 않는다.
+                match_id, _ = await run_in_threadpool(
+                    new_match, members
+                )
+
+                await run_in_threadpool(
+                    age_match, match_id
+                )
+
+                await expire(first)
+                await presence.connect(second)
+
+                await run_in_threadpool(
+                    disconnect.register_connection,
+                    presence,
+                    first,
+                )
+
+                assert await clean(match_id) == []
+
+                current = await run_in_threadpool(
+                    read_match,
+                    match_id,
+                    first,
+                )
+
+                assert current["state"] == "playing"
+
+                print("PASS: RECONNECTED PLAYER PRESERVED")
+
+                # 3. 두 참가자 모두 이탈한 경우 무효 처리.
+                await expire(first)
+                await expire(second)
+
+                assert set(
+                    await clean(match_id)
+                ) == set(members)
+
+                current = await run_in_threadpool(
+                    read_match,
+                    match_id,
+                    first,
+                )
+
+                assert current["state"] == "cancelled"
+                assert current["finish_reason"] == "VOID"
+
+                print("PASS: REAL REDIS BOTH DISCONNECTED VOID")
+
+                # 4. 방치된 대기실 정리.
+                match_id = await run_in_threadpool(
+                    create_waiting
+                )
+
+                candidates = await run_in_threadpool(
+                    cleanup.list_candidates, 0
+                )
+
+                assert match_id in {
+                    row["match_id"]
+                    for row in candidates
+                }
+
+                assert set(
+                    await clean(match_id)
+                ) == set(members)
+
+                current = await run_in_threadpool(
+                    read_match,
+                    match_id,
+                    first,
+                )
+
+                assert current["state"] == "cancelled"
+                assert current["finish_reason"] == "CANCELLED"
+
+                print("PASS: ABANDONED WAITING ROOM CLEANUP")
+
+            finally:
+                await client.delete(
+                    presence.key(first),
+                    presence.key(second),
+                )
+
+                assert not await client.exists(
+                    presence.key(first),
+                    presence.key(second),
+                )
+
+                print("PASS: TEST REDIS KEYS REMOVED")
+
+    with (
+        patch.object(
+            cleanup,
+            "db_cursor",
+            harness.test_cursor,
+        ),
+        patch.object(
+            disconnect,
+            "db_cursor",
+            harness.test_cursor,
+        ),
+    ):
+        asyncio.run(scenario())
+
+
+
+
+def verify_reservation_recovery(members):
+    import asyncio
+    import json
+
+    from fastapi.concurrency import run_in_threadpool
+
+    from app.core.coding_battle_redis import open_battle_redis
+
+    from app.services.coding_battle_matchmaking import (
+        CodingBattleMatchmaking,
+    )
+
+    from app.services import (
+        coding_battle_reservation_recovery as recovery,
+        coding_battle_queue_service as queue,
+    )
+
+    first, second = members
+
+    def cancel_match(match_id):
+        with harness.test_cursor(commit=True) as cursor:
+            return lobby.cancel_waiting_match(
+                cursor,
+                match_id,
+                first,
+            )
+
+    async def scenario():
+        async with open_battle_redis(
+            "redis://127.0.0.1:56379/0"
+        ) as client:
+
+            service = CodingBattleMatchmaking(
+                client,
+                prefix=(
+                    "playmate:battle:recovery:test:"
+                    + uuid4().hex
+                ),
+            )
+
+            async def reserve():
+                await service.join(first, "easy")
+                await service.join(second, "easy")
+
+                identifier = str(uuid4())
+
+                result = await service.reserve(
+                    "easy",
+                    identifier,
+                )
+
+                assert result["state"] == "reserved"
+
+                return identifier
+
+            async def recover(identifier):
+                return await run_in_threadpool(
+                    recovery.reconcile_reservation,
+                    service,
+                    identifier,
+                )
+
+            async def expire(identifier):
+                reservation = await service.get_reservation(
+                    identifier
+                )
+
+                reservation["created_at"] = 0
+
+                await client.hset(
+                    service.keys[3],
+                    identifier,
+                    json.dumps(reservation),
+                )
+
+            try:
+                # 1. DB 저장은 성공했지만 Redis confirm이
+                # 실행되지 않은 상황을 재현한다.
+                identifier = await reserve()
+
+                created = await run_in_threadpool(
+                    queue._persist_reservation,
+                    service,
+                    identifier,
+                )
+
+                match_id = int(created["match_id"])
+
+                assert (
+                    await service.status(first)
+                )["state"] == "reserved"
+
+                restored = await recover(identifier)
+
+                assert restored["state"] == "recovered"
+
+                assert restored["match_id"] == str(match_id)
+
+                for member in members:
+                    state = await service.status(member)
+
+                    assert state["state"] == "matched"
+
+                    assert state["match_id"] == str(match_id)
+
+                print("PASS: LOST REDIS CONFIRMATION RECOVERED")
+
+                # 같은 예약 ID는 기존 DB 경기만 반환한다.
+                retry = await run_in_threadpool(
+                    queue._persist_reservation,
+                    service,
+                    identifier,
+                )
+
+                assert retry["match_id"] == str(match_id)
+
+                assert (
+                    await recover(identifier)
+                )["state"] == "active"
+
+                print("PASS: RECOVERY DOES NOT DUPLICATE MATCH")
+
+                # 2. 종료된 경기의 Redis 예약 정리.
+                await run_in_threadpool(
+                    cancel_match,
+                    match_id,
+                )
+
+                result = await recover(identifier)
+
+                assert result["state"] == "retired"
+
+                assert await service.get_reservation(
+                    identifier
+                ) is None
+
+                for member in members:
+                    assert (
+                        await service.status(member)
+                    )["state"] == "idle"
+
+                print("PASS: TERMINAL RESERVATION REMOVED")
+
+                # 3. DB에 경기 없는 신규 예약은 보존.
+                identifier = await reserve()
+
+                assert (
+                    await recover(identifier)
+                )["state"] == "pending"
+
+                print("PASS: FRESH RESERVATION PRESERVED")
+
+                # 4. DB에 경기 없는 만료 예약만 정리.
+                await expire(identifier)
+
+                assert (
+                    await recover(identifier)
+                )["state"] == "retired"
+
+                for member in members:
+                    assert (
+                        await service.status(member)
+                    )["state"] == "idle"
+
+                print("PASS: EXPIRED UNCOMMITTED RESERVATION REMOVED")
+
+                # 5. DB 저장과 만료 정리가 동시에 발생.
+                identifier = await reserve()
+                await expire(identifier)
+
+                persisted, cleaned = await asyncio.gather(
+                    run_in_threadpool(
+                        queue._persist_reservation,
+                        service,
+                        identifier,
+                    ),
+                    recover(identifier),
+                )
+
+                if persisted["state"] == "matched":
+                    match_id = int(persisted["match_id"])
+
+                    assert cleaned["state"] == "recovered"
+
+                    await run_in_threadpool(
+                        cancel_match, match_id
+                    )
+
+                    await recover(identifier)
+
+                else:
+                    assert persisted["state"] == "not_found"
+                    assert cleaned["state"] == "retired"
+
+                print("PASS: DB PERSIST AND RESERVATION CLEANUP RACE")
+
+            finally:
+                await client.delete(*service.keys)
+
+                assert not await client.exists(
+                    *service.keys
+                )
+
+                print("PASS: RESERVATION TEST REDIS KEYS REMOVED")
+
+    with (
+        patch.object(
+            queue,
+            "db_cursor",
+            harness.test_cursor,
+        ),
+        patch.object(
+            recovery,
+            "db_cursor",
+            harness.test_cursor,
+        ),
+    ):
+        asyncio.run(scenario())
+
+
 def main():
     harness.verify_source()
 
@@ -576,6 +1244,12 @@ def main():
                 members,
                 snapshot,
             )
+
+            verify_disconnect_outcomes(members)
+
+            verify_cleanup_worker(members)
+
+            verify_reservation_recovery(members)
 
     finally:
         if created:

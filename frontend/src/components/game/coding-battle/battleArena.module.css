@@ -738,3 +738,223 @@
     transition: none;
   }
 }
+
+/* ========================================
+   Monaco Python Editor
+   ======================================== */
+
+.monacoEditor {
+  position: relative;
+  width: 100%;
+  height: 380px;
+  min-width: 0;
+  overflow: hidden;
+  background: #1e1e1e;
+}
+
+.editorLoading {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+  padding: 20px;
+  background: #1e1e1e;
+  color: #94a3b8;
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .monacoEditor {
+    height: 300px;
+  }
+}
+
+/* ========================================
+   Python Runner 실행 결과
+======================================== */
+
+.consoleHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.runtimeConnected,
+.runtimeDisconnected {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.runtimeConnected {
+  color: #16a34a;
+}
+
+.runtimeDisconnected {
+  color: #94a3b8;
+}
+
+.runTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 10px;
+  background: #f1f5f9;
+}
+
+.runTab,
+.runTabActive {
+  padding: 11px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.runTabActive {
+  background: #fff;
+  color: #5072b6;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 7%);
+}
+
+.runTab:disabled,
+.runTabActive:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.testCaseDetail {
+  min-width: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #f8fafc;
+  overflow: hidden;
+}
+
+.testCaseDetail summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 15px;
+  list-style: none;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.testCaseDetail summary::-webkit-details-marker {
+  display: none;
+}
+
+.testCaseDetail summary:hover {
+  background: #f1f5f9;
+}
+
+.testCaseDetail summary:focus-visible,
+.runTab:focus-visible,
+.runTabActive:focus-visible {
+  outline: 2px solid #5072b6;
+  outline-offset: -2px;
+}
+
+.testPending {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.testPassed {
+  color: #16a34a;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.testFailed {
+  color: #dc2626;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.caseContent {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+}
+
+.caseContent small {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.caseContent pre {
+  margin: 0;
+  padding: 12px;
+  max-height: 220px;
+  overflow: auto;
+  border-radius: 7px;
+  background: #1e293b;
+  color: #e2e8f0;
+  font-family: Consolas, Monaco, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.customInputPanel {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.customInputPanel label {
+  color: #475569;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.customInput {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 95px;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #1e293b;
+  color: #e2e8f0;
+  font-family: Consolas, Monaco, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.customInput:focus-visible {
+  outline: 2px solid #5072b6;
+  outline-offset: 2px;
+}
+
+.stopButton {
+  flex: 1;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #fecaca;
+  border-radius: 9px;
+  background: #fff1f2;
+  color: #b91c1c;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stopButton:hover {
+  background: #ffe4e6;
+}

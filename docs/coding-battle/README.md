@@ -1,9 +1,9 @@
 # PLAYMATE 실시간 1:1 코딩 스피드 배틀
 
 - 상위 이슈: [#268](https://github.com/Six-Over-Sleep/playmate/issues/268)
-- 현재 이슈: [#269](https://github.com/Six-Over-Sleep/playmate/issues/269)
-- 기준 브랜치: `feature/269-battle-main-ui` → `feature/coding-battle` → `develop`
-- 문서 버전: v0.1 (설계 초안 및 UI 구현 기록)
+- 현재 이슈: #272
+- 기준 브랜치: feature/272-battle-judge
+- 문서 버전: v0.3 (Pyodide 공식 채점 MVP)
 - 작성 기준: #267 병합 기준 저장소 구조, #269 로컬 구현 대화 및 사용자가 제공한 빌드 로그
 
 ## 문서 목차
@@ -18,6 +18,7 @@
 | [06_FRONTEND_STRUCTURE.md](06_FRONTEND_STRUCTURE.md) | 실제 UI 파일 구조 및 상태 전환 |
 | [07_SECURITY_POLICY.md](07_SECURITY_POLICY.md) | 격리, 인증, 데이터 접근 및 운영 보안 |
 | [08_TEST_PLAN.md](08_TEST_PLAN.md) | 현재 검증 결과 및 후속 테스트 계획 |
+| [09_PYTHON_RUNTIME.md](09_PYTHON_RUNTIME.md) | Monaco, Pyodide, 실행 환경 구축 및 검증 결과 |
 
 ## 구현 범위
 
@@ -28,7 +29,7 @@
 | #269 | 설계 및 메인 UI |
 | #270 | Monaco Editor, Pyodide, Worker |
 | #271 | DB 설계, 문제 데이터 |
-| #272 | Judge0 격리 실행 및 연동 |
+| #272 | Pyodide 공식 채점 및 서버 결과 검증 |
 | #273 | Redis/WebSocket 자동 매칭 |
 | #274 | 대결 및 제출 관리 |
 | #275 | 결과 및 전적 |
@@ -37,3 +38,13 @@
 | #278 | 통합·보안·부하 검증 |
 
 모든 하위 브랜치의 PR 대상은 `feature/coding-battle`이며, 작업 시작 전 최신 통합 브랜치를 반영한다. 전체 기능 검증 후 통합 브랜치를 `develop`으로 병합한다. API 경로·DB 신규 컬럼·운영 임계값은 제안이며, 구현 전 담당 이슈에서 확정한다.
+
+#270에서는 Monaco Editor, Pyodide, 별도 Origin 기반
+Python Runner, 공개 테스트 케이스 및 사용자 정의 입력 실행,
+실행 중지, 대기실 실행 환경 검증을 구현했다.
+
+자동화 테스트 192개 통과 및 DOMPurify 보안 패치를 검증했다.
+실제 사용자 매칭 및 서버 채점은 후속 이슈에서 구현한다.
+## 공식 채점 환경
+
+- [10_BROWSER_JUDGE.md](10_BROWSER_JUDGE.md): 구현 및 검증 결과

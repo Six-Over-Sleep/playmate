@@ -1,9 +1,9 @@
 # PLAYMATE 실시간 1:1 코딩 스피드 배틀
 
 - 상위 이슈: [#268](https://github.com/Six-Over-Sleep/playmate/issues/268)
-- 현재 이슈: #273
-- 기준 브랜치: feature/273-battle-matchmaking
-- 문서 버전: v0.4 (Redis/WebSocket 자동 매칭 MVP)
+- 현재 이슈: #274
+- 기준 브랜치: feature/274-battle-gameplay
+- 문서 버전: v0.5 (실시간 대결 및 제출 관리 MVP)
 - 작성 기준: #267 병합 기준 저장소 구조, #269 로컬 구현 대화 및 사용자가 제공한 빌드 로그
 
 ## 문서 목차
@@ -56,3 +56,10 @@ Python Runner, 공개 테스트 케이스 및 사용자 정의 입력 실행,
 #273의 실제 REST API 및 WebSocket 구현 명세는
 11번 문서를 우선 기준으로 사용한다.
 04~05번 문서에는 후속 이슈의 설계 초안이 포함되어 있다.
+
+## 실시간 대결 및 제출 관리
+
+- [12_LIVE_GAMEPLAY.md](12_LIVE_GAMEPLAY.md)
+
+#274의 실제 제출 및 결과 보고 API는
+12번 문서를 우선 기준으로 사용한다.

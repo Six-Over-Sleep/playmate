@@ -454,3 +454,90 @@ def test_countdown_auto_refresh(environment, monkeypatch):
 
         assert started["type"] == "battle.started"
         assert started["payload"]["problem"] is not None
+
+def test_submission_progress_snapshot(monkeypatch):
+    async def scenario():
+        monkeypatch.setattr(
+            ws_api,
+            "get_queue_state",
+            AsyncMock(return_value={
+                "state": "matched",
+                "match_id": "500",
+                "difficulty": "easy",
+            }),
+        )
+
+        base = {
+            "match_id": "500",
+            "state": "playing",
+            "problem": {"title": "Public problem"},
+            "server_now": "time1",
+            "players": [
+                {
+                    "member_id": "1",
+                    "remaining_attempts": 3,
+                    "submission_pending": False,
+                },
+                {
+                    "member_id": "2",
+                    "remaining_attempts": 3,
+                    "submission_pending": False,
+                },
+            ],
+        }
+
+        changed = {
+            **base,
+            "server_now": "time2",
+            "players": [
+                base["players"][0],
+                {
+                    **base["players"][1],
+                    "remaining_attempts": 2,
+                    "submission_pending": True,
+                    "submission_status": "QUEUED",
+                },
+            ],
+        }
+
+        monkeypatch.setattr(
+            ws_api,
+            "read_lobby",
+            Mock(side_effect=[
+                base,
+                changed,
+                {**changed, "server_now": "time3"},
+            ]),
+        )
+
+        emit = AsyncMock()
+
+        monkeypatch.setattr(
+            ws_api,
+            "send_event",
+            emit,
+        )
+
+        previous = None
+
+        for _ in range(3):
+            previous = await ws_api.send_snapshot(
+                Mock(),
+                Mock(),
+                1,
+                previous,
+            )
+
+        assert emit.await_count == 3
+
+        last = emit.await_args_list[-1].args
+
+        assert last[1] == "match.snapshot"
+
+        opponent = last[2]["players"][1]
+
+        assert opponent["remaining_attempts"] == 2
+        assert opponent["submission_pending"] is True
+        assert "pending_submission_id" not in opponent
+
+    asyncio.run(scenario())

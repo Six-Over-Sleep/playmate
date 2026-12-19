@@ -80,6 +80,12 @@ def load_players(cursor, match_id):
 
 
 def get_lobby(cursor, match_id, member_id):
+    # 함수 내부 import로 Repository 순환 참조를 방지한다.
+    from app.repositories.coding_battle_submission_repository import (
+        get_player_progress,
+        public_player_progress,
+    )
+
     match = load_match(
         cursor,
         match_id,
@@ -113,6 +119,8 @@ def get_lobby(cursor, match_id, member_id):
         else:
             phase = "playing"
 
+    progress = get_player_progress(cursor, match_id)
+
     result = {
         "match_id": str(match_id),
         "state": phase,
@@ -134,6 +142,11 @@ def get_lobby(cursor, match_id, member_id):
                 "profile_image_url": player["profile_image_url"],
                 "ready": player["player_status"] == "READY",
                 "is_me": player["member_id"] == member_id,
+                **public_player_progress(
+                    progress.get(player["member_id"]),
+                    is_me=player["member_id"] == member_id,
+                    phase=phase,
+                ),
             }
             for player in players
         ],
@@ -278,7 +291,38 @@ def cancel_waiting_match(cursor, match_id, member_id):
 
 
 def read_lobby(match_id, member_id):
-    with db_cursor() as cursor:
+    from app.repositories.coding_battle_submission_repository import (
+        has_expired_pending,
+        expire_pending,
+        get_server_now,
+    )
+
+    with db_cursor(commit=True) as cursor:
+        cursor.execute(
+            "SET LOCAL lock_timeout = '3s'"
+        )
+
+        cursor.execute(
+            "SET LOCAL statement_timeout = '10s'"
+        )
+
+        # 만료된 예약이 존재할 때만 경기 쓰기 잠금을 획득한다.
+        if has_expired_pending(
+            cursor, match_id, member_id
+        ):
+            load_match(
+                cursor,
+                match_id,
+                member_id,
+                write=True,
+            )
+
+            expire_pending(
+                cursor,
+                match_id,
+                get_server_now(cursor),
+            )
+
         return get_lobby(
             cursor, match_id, member_id
         )

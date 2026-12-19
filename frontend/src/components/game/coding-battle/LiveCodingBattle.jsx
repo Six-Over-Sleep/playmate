@@ -42,6 +42,7 @@ export default function LiveCodingBattle() {
   const [connected, setConnected] = useState(false)
 
   const actionRef = useRef(null)
+  const refreshRef = useRef(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -151,6 +152,9 @@ export default function LiveCodingBattle() {
       })
     }
 
+    refreshRef.current = () =>
+      enqueue(() => refresh())
+
     actionRef.current = (operation, value) =>
       enqueue(async () => {
         let result
@@ -248,6 +252,7 @@ export default function LiveCodingBattle() {
     return () => {
       disposed = true
       actionRef.current = null
+      refreshRef.current = null
 
       controller.abort()
 
@@ -324,6 +329,10 @@ export default function LiveCodingBattle() {
         difficulty={selected}
         endsAt={endsAt}
         serverProblem={problem}
+        liveMatchId={lobby.match_id}
+        playerProgress={me}
+        opponentProgress={opponent}
+        onSubmissionState={() => refreshRef.current?.()}
         playerName={me?.nickname || '나'}
         opponentName={opponent?.nickname || '상대방'}
         onFinish={noop}

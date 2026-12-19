@@ -7,10 +7,13 @@ import {
 
 import styles from '../battleArena.module.css'
 
+import { runBrowserJudge } from '../runtime/browserJudge'
+
 const RUNNER_ORIGIN = 'http://127.0.0.1:4174'
 const CHANNEL = 'playmate-python-v1'
 
 const STATUS_LABELS = {
+  syntax_error: '문법 오류',
   ok: '실행 성공',
   runtime_error: '실행 오류',
   invalid_input: '입력 오류',
@@ -23,6 +26,16 @@ const STATUS_LABELS = {
 }
 
 // 줄바꿈 형식 및 마지막 공백 정규화
+const JUDGE_LABELS = {
+  SYNTAX_ERROR: '문법 오류',
+  ACCEPTED: '정답입니다!',
+  WRONG_ANSWER: '오답입니다.',
+  RUNTIME_ERROR: '실행 오류',
+  TIME_LIMIT: '시간 초과',
+  OUTPUT_LIMIT: '출력 제한 초과',
+  SYSTEM_ERROR: '채점 환경 오류',
+}
+
 function normalizeOutput(value) {
   return String(value ?? '')
     .replace(/\r\n?/g, '\n')
@@ -52,12 +65,20 @@ function sanitizeResult(value) {
 export default function PythonRunConsole({
   code,
   examples,
+  difficulty,
   expired,
   endsAt,
+  attempts,
+  onAttemptUsed,
+  onAccepted,
 }) {
   const iframeRef = useRef(null)
   const pendingRef = useRef(null)
   const timerRef = useRef(null)
+  const judgeAbortRef = useRef(null)
+
+  const [judging, setJudging] = useState(false)
+  const [demoPassed, setDemoPassed] = useState(false)
 
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -269,6 +290,146 @@ export default function PythonRunConsole({
       )
     }
   }, [expired, stopExecution])
+
+  // 컴포넌트 종료 시 공식 채점 정리
+  useEffect(() => {
+    return () => {
+      const controller = judgeAbortRef.current
+
+      judgeAbortRef.current = null
+      controller?.abort()
+    }
+  }, [])
+
+  // 경기 종료 시 공식 채점 중단
+  useEffect(() => {
+    if (expired) {
+      judgeAbortRef.current?.abort()
+    }
+  }, [expired])
+
+  // 개발용 공식 정답 제출
+  async function handleSubmit() {
+    if (
+      !import.meta.env.DEV ||
+      !ready ||
+      busy ||
+      expired ||
+      demoPassed ||
+      attempts <= 0 ||
+      Date.now() >= endsAt ||
+      pendingRef.current ||
+      judgeAbortRef.current
+    ) {
+      return
+    }
+
+    if (!code.trim()) {
+      setMessage('Python 코드를 입력해 주세요.')
+      return
+    }
+
+    const controller = new AbortController()
+
+    judgeAbortRef.current = controller
+
+    setBusy(true)
+    setJudging(true)
+    setMessage('전체 테스트 케이스 채점 중...')
+
+    try {
+      const {
+        buildDemoCases,
+        evaluateDemoReport,
+      } = await import('../runtime/demoJudge')
+
+      if (
+        controller.signal.aborted ||
+        judgeAbortRef.current !== controller
+      ) {
+        return
+      }
+
+      const cases = buildDemoCases(
+        difficulty,
+        examples,
+      )
+
+      const report = await runBrowserJudge({
+        runnerWindow: iframeRef.current?.contentWindow,
+        requestId: crypto.randomUUID(),
+        code,
+        cases,
+        signal: controller.signal,
+
+        onProgress: ({ completed, total }) => {
+          if (
+            !controller.signal.aborted &&
+            judgeAbortRef.current === controller
+          ) {
+            setMessage(
+              `전체 테스트 케이스 채점 중... (${completed}/${total})`,
+            )
+          }
+        },
+
+        timeoutMs: Math.min(
+          180000,
+          Math.max(1, endsAt - Date.now()),
+        ),
+      })
+
+      if (
+        controller.signal.aborted ||
+        judgeAbortRef.current !== controller ||
+        Date.now() >= endsAt
+      ) {
+        return
+      }
+
+      const verdict = evaluateDemoReport(
+        cases,
+        report,
+      )
+
+      if (verdict.charge_attempt) {
+        onAttemptUsed?.()
+      }
+
+      if (verdict.judge_status === 'ACCEPTED') {
+        setDemoPassed(true)
+
+        // 전체 테스트 통과 즉시 경기 종료
+        onAccepted?.({
+          code,
+          usedAttempts: 3 - attempts + 1,
+        })
+
+        return
+      }
+
+      setMessage(
+        `${JUDGE_LABELS[verdict.judge_status]} ` +
+        `(${verdict.passed_count}/${verdict.total_count} 통과)`,
+      )
+    } catch {
+      if (
+        !controller.signal.aborted &&
+        judgeAbortRef.current === controller
+      ) {
+        setMessage(
+          '채점 환경 오류입니다. 제출 기회는 차감되지 않습니다.',
+        )
+      }
+    } finally {
+      if (judgeAbortRef.current === controller) {
+        judgeAbortRef.current = null
+
+        setBusy(false)
+        setJudging(false)
+      }
+    }
+  }
 
   function handleRun() {
     if (
@@ -540,9 +701,10 @@ export default function PythonRunConsole({
           <button
             type="button"
             className={styles.stopButton}
+            disabled={judging}
             onClick={() => stopExecution()}
           >
-            ■ 실행 중지
+            {judging ? '채점 진행 중...' : '■ 실행 중지'}
           </button>
         ) : (
           <button
@@ -562,9 +724,21 @@ export default function PythonRunConsole({
         <button
           type="button"
           className={styles.submitButton}
-          disabled
+          disabled={
+            !import.meta.env.DEV ||
+            !ready ||
+            busy ||
+            expired ||
+            demoPassed ||
+            attempts <= 0
+          }
+          onClick={handleSubmit}
         >
-          정답 제출
+          {judging
+            ? '채점 중...'
+            : demoPassed
+              ? '정답 제출 완료'
+              : `정답 제출 (${attempts}/3)`}
         </button>
       </div>
 

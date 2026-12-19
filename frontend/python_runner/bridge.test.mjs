@@ -423,3 +423,228 @@ test('페이지 이탈 시 실행 중인 Worker를 정리한다', async () => {
   assert.equal(env.timers.size, 0)
   assert.equal(env.messages.length, 0)
 })
+
+// 공식 채점 실행 검증
+for (const count of [7, 10, 13]) {
+  test(`공식 채점 ${count}개 TC를 순차 실행한다`, async () => {
+    const env = setup()
+
+    env.run({
+      type: 'run_judge',
+      inputs: Array.from(
+        { length: count },
+        (_, index) => String(index),
+      ),
+    })
+
+    for (let index = 0; index < count; index++) {
+      assert.equal(
+        env.workers.length,
+        index + 1,
+      )
+
+      completeWorker(
+        env.workers[index],
+        `${index}\n`,
+      )
+
+      await flush()
+
+      assert.equal(
+        env.workers[index].terminated,
+        true,
+      )
+    }
+
+    const result = env.messages[0].data
+
+    assert.equal(result.type, 'judge_result')
+    assert.equal(result.requestId, 'request-1')
+    assert.equal(result.results.length, count)
+
+    result.results.forEach((item, index) => {
+      assert.equal(item.case_index, index)
+      assert.equal(item.status, 'ok')
+      assert.equal(item.stdout, `${index}\n`)
+
+      assert.deepEqual(
+        Object.keys(item).sort(),
+        ['case_index', 'status', 'stdout'],
+      )
+    })
+  })
+}
+
+
+for (const count of [0, 6, 8, 14]) {
+  test(`잘못된 공식 채점 TC 개수 ${count}개를 차단한다`, () => {
+    const env = setup()
+
+    env.run({
+      type: 'run_judge',
+      inputs: Array(count).fill('1'),
+    })
+
+    assert.equal(env.workers.length, 0)
+
+    assert.equal(
+      env.messages[0].data.type,
+      'rejected',
+    )
+  })
+}
+
+
+test('일반 실행 중 공식 채점 요청을 차단한다', () => {
+  const env = setup()
+
+  env.run()
+
+  env.run({
+    type: 'run_judge',
+    requestId: 'judge-2',
+    inputs: Array(7).fill('1'),
+  })
+
+  assert.equal(env.workers.length, 1)
+
+  assert.equal(
+    env.messages[0].data.type,
+    'rejected',
+  )
+})
+
+
+test('공식 채점 중 일반 실행 요청을 차단한다', () => {
+  const env = setup()
+
+  env.run({
+    type: 'run_judge',
+    inputs: Array(7).fill('1'),
+  })
+
+  env.run({
+    requestId: 'run-2',
+  })
+
+  assert.equal(env.workers.length, 1)
+
+  assert.equal(
+    env.messages[0].data.type,
+    'rejected',
+  )
+})
+
+
+test('공식 채점 취소 시 나머지 TC를 실행하지 않는다', async () => {
+  const env = setup()
+
+  env.run({
+    type: 'run_judge',
+    inputs: Array(13).fill('1'),
+  })
+
+  const worker = env.workers[0]
+
+  env.send({
+    type: 'cancel',
+    requestId: 'request-1',
+  })
+
+  completeWorker(worker)
+
+  await flush()
+
+  assert.equal(worker.terminated, true)
+  assert.equal(env.workers.length, 1)
+  assert.equal(env.messages.length, 0)
+  assert.equal(env.timers.size, 0)
+})
+
+
+test('공식 채점에서 시간 초과 결과를 반환한다', async () => {
+  const env = setup()
+
+  env.run({
+    type: 'run_judge',
+    inputs: Array(7).fill('1'),
+  })
+
+  env.workers[0].emit({
+    type: 'ready',
+  })
+
+  env.fireTimeout(3000)
+
+  await flush()
+
+  for (let index = 1; index < 7; index++) {
+    completeWorker(env.workers[index])
+
+    await flush()
+  }
+
+  const result = env.messages[0].data
+
+  assert.equal(result.type, 'judge_result')
+  assert.equal(result.results.length, 7)
+  assert.equal(result.results[0].status, 'timeout')
+})
+
+test('공식 채점 진행률을 순차적으로 전달한다', async () => {
+  const env = setup()
+
+  env.run({
+    type: 'run_judge',
+    reportProgress: true,
+    inputs: Array(7).fill('1'),
+  })
+
+  for (let index = 0; index < 7; index++) {
+    completeWorker(env.workers[index])
+
+    await flush()
+  }
+
+  const progress = env.messages
+    .map(message => message.data)
+    .filter(data => data.type === 'judge_progress')
+
+  assert.equal(progress.length, 7)
+
+  progress.forEach((item, index) => {
+    assert.equal(item.completed, index + 1)
+    assert.equal(item.total, 7)
+  })
+
+  assert.equal(
+    env.messages.at(-1).data.type,
+    'judge_result',
+  )
+})
+
+
+test('시스템 오류 시 나머지 공식 테스트를 중단한다', async () => {
+  const env = setup()
+
+  env.run({
+    type: 'run_judge',
+    inputs: Array(13).fill('1'),
+  })
+
+  env.workers[0].emit({
+    type: 'init_error',
+    error: 'Initialization failed',
+  })
+
+  await flush()
+
+  assert.equal(env.workers.length, 1)
+  assert.equal(env.workers[0].terminated, true)
+  assert.equal(env.timers.size, 0)
+
+  assert.equal(
+    env.messages.at(-1).data.type,
+    'rejected',
+  )
+})

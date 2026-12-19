@@ -131,9 +131,29 @@ try {
           code,
         )
 
-        pyodide.runPython(
-          'exec(compile(__playmate_source, "<submission>", "exec"), {"__name__": "__main__"})',
-        )
+        // 코드 컴파일 단계에서 문법 오류 분리
+        const syntaxError = pyodide.runPython(`
+try:
+    __playmate_compiled = compile(
+        __playmate_source,
+        "<submission>",
+        "exec"
+    )
+    __playmate_syntax_error = ""
+except SyntaxError as exc:
+    __playmate_syntax_error = f"{type(exc).__name__}: {exc}"
+
+__playmate_syntax_error
+`)
+
+        if (syntaxError) {
+          status = 'syntax_error'
+          error = String(syntaxError).slice(0, 8192)
+        } else {
+          pyodide.runPython(
+            'exec(__playmate_compiled, {"__name__": "__main__"})',
+          )
+        }
       } catch (exception) {
         status = 'runtime_error'
 

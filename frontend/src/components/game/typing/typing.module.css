@@ -1,0 +1,148 @@
+.game,
+.round {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.header h2,
+.header p,
+.round h3,
+.editor h4,
+.feedback {
+  margin: 0;
+}
+
+.header p {
+  margin-top: 0.35rem;
+  color: #51647b;
+}
+
+.difficulties {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.difficulties legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 700;
+}
+
+.options,
+.editors {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.option {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border: 1px solid var(--pm-border, #dbe9fa);
+  border-radius: 0.65rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.option span {
+  color: #51647b;
+  font-size: 0.875rem;
+}
+
+.option:hover,
+.option[aria-pressed='true'] {
+  border-color: #477fbd;
+  background: #eaf2fb;
+}
+
+.option[aria-pressed='true'] strong {
+  color: #264f80;
+}
+
+.option:focus-visible,
+.input:focus-visible {
+  outline: 2px solid #365f99;
+  outline-offset: 2px;
+}
+
+.editors {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.editor {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.editor h4,
+.editor label {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.code,
+.input {
+  box-sizing: border-box;
+  flex: 1;
+  width: 100%;
+  margin: 0;
+  padding: 0.75rem;
+  overflow: auto;
+  border: 1px solid var(--pm-border, #dbe9fa);
+  border-radius: 0.65rem;
+  color: #172231;
+  font: 1rem/1.55 ui-monospace, Consolas, monospace;
+  tab-size: 4;
+}
+
+.code {
+  background: #f5f8fc;
+}
+
+.code code {
+  font: inherit;
+}
+
+.input {
+  background: #fff;
+  resize: vertical;
+}
+
+.matched {
+  color: #17613d;
+}
+
+.wrong {
+  background: #f9d4d9;
+  color: #8b2332;
+}
+
+.errorText {
+  color: #8b2332;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .editors {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

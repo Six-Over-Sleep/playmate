@@ -5,9 +5,9 @@ const GAME_ITEMS = [
   {
     id: 'typing',
     emoji: '⌨️',
-    title: '타자치기',
-    description: '정해진 문장을 빠르고 정확하게 입력하는 타자 연습 게임입니다.',
-    tags: ['속도', '정확도', '기록 경쟁'],
+    title: '파이썬 타자 게임',
+    description: '예제 파이썬 코드를 줄바꿈과 들여쓰기까지 그대로 입력하는 게임입니다.',
+    tags: ['Python', '타자 연습'],
     status: '준비 중',
   },
   {

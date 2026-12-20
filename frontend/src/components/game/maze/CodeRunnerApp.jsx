@@ -12,8 +12,19 @@ import styles from './code-runner.module.css'
 const LEVELS = Object.fromEntries(DIFFICULTIES.map(key => [key, { ...bank.levels[key], ...parseLevel(bank.levels[key]) }]))
 const IDLE_MESSAGE = '빈칸을 채우고 실행을 누르면 캐릭터가 코드대로 움직여요.'
 
+// 연출 시간(ms)은 여기 한 곳에서만 정한다. move·bump는 CSS 변수로도 넘겨 캐릭터 이동·흔들림 애니메이션과 같은 값을 쓴다.
+const TIMING = {
+  move: 190, // 한 칸 이동 (CSS --cr-move)
+  bump: 380, // 벽 충돌 흔들림 (CSS --cr-bump)
+  missed: 450, // 목표 미도달·정수 아님 안내 후 대기
+  heartReset: 300, // 하트 감소 후 구간 시작 칸으로 되돌리기 전
+  nextProblem: 650, // 정답 후 다음 문제로 넘어가기 전
+  reducedMax: 40, // 움직임 줄이기 설정일 때 최대 대기
+}
+const MOTION_VARS = { '--cr-move': `${TIMING.move}ms`, '--cr-bump': `${TIMING.bump}ms` }
+
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-const wait = ms => new Promise(resolve => setTimeout(resolve, reducedMotion() ? Math.min(ms, 40) : ms))
+const wait = ms => new Promise(resolve => setTimeout(resolve, reducedMotion() ? Math.min(ms, TIMING.reducedMax) : ms))
 const segmentStart = (level, index) => (index === 0 ? level.start : level.targets[index - 1])
 
 function newGame(difficulty) {
@@ -111,7 +122,7 @@ export default function CodeRunnerApp({ onUnauthorized }) {
       setDialog({ kind: 'fail' })
       return
     }
-    await wait(300)
+    await wait(TIMING.heartReset)
     if (!alive.current) return
     setBump(false)
     setGame(g => ({ ...g, pos: segmentStart(LEVELS[g.difficulty], g.index), trail: [] }))
@@ -143,13 +154,13 @@ export default function CodeRunnerApp({ onUnauthorized }) {
       setOutput([{ text: result.log }, { text: `→ ${DIRECTIONS[direction].label} ${formatSteps(result.steps, result.integer)}칸 이동` }])
       for (const next of sim.path) {
         setGame(g => ({ ...g, pos: next, trail: [...g.trail, g.pos] }))
-        await wait(190)
+        await wait(TIMING.move)
         if (!alive.current) return
       }
       const verdict = judge(sim, result.integer, from, level.targets[game.index])
       if (verdict === 'bump') {
         setBump(true)
-        await wait(380)
+        await wait(TIMING.bump)
         setOutput([{ text: result.log }, { text: '쾅! 벽에 부딪혔어요. 하트 1개를 잃어요.', tone: 'bad' }])
         await loseHeart(game)
         return
@@ -159,7 +170,7 @@ export default function CodeRunnerApp({ onUnauthorized }) {
           ? 'steps가 정수가 아니라 움직일 수 없어요. 하트 1개를 잃어요.'
           : '목표 칸에 도착하지 못했어요. 하트 1개를 잃어요.'
         setOutput([{ text: result.log }, { text: reason, tone: 'bad' }])
-        await wait(450)
+        await wait(TIMING.missed)
         await loseHeart(game)
         return
       }
@@ -170,7 +181,7 @@ export default function CodeRunnerApp({ onUnauthorized }) {
         return
       }
       setOutput([{ text: result.log }, { text: '정답! 다음 문제로 넘어가요.', tone: 'good' }])
-      await wait(650)
+      await wait(TIMING.nextProblem)
       if (!alive.current) return
       setGame(g => ({ ...g, index: g.index + 1, solved }))
       setInput('')
@@ -192,7 +203,7 @@ export default function CodeRunnerApp({ onUnauthorized }) {
   }, { earned: 0, max: 0 }), [progress])
 
   return (
-    <div className={styles.root}>
+    <div className={styles.root} style={MOTION_VARS}>
       <header className={styles.header}>
         <h1>CODE <b>RUNNER</b></h1>
         <p>Python 코드 빈칸을 채워 캐릭터를 움직이고 미로를 탈출하세요.</p>

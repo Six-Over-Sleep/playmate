@@ -269,7 +269,7 @@
 .hero {
   position: absolute;
   box-sizing: border-box;
-  transition: left .17s linear, top .17s linear;
+  transition: left var(--cr-move) linear, top var(--cr-move) linear;
   z-index: 2;
   padding: 4px;
 }
@@ -281,7 +281,7 @@
 }
 
 .bump {
-  animation: cr-bump .35s;
+  animation: cr-bump var(--cr-bump);
 }
 
 @keyframes cr-bump {

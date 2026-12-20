@@ -13,9 +13,9 @@ const GAME_ITEMS = [
   {
     id: 'maze',
     emoji: '🧩',
-    title: 'CODE RUNNER',
-    description: 'Python 코드 빈칸을 채워 캐릭터를 움직이고 미로를 탈출하는 게임입니다.',
-    tags: ['Python', '미로 탈출', '코드 빈칸'],
+    title: '미로찾기',
+    description: '캐릭터를 움직여 출구까지 도착하는 두뇌형 미로 탐험 게임입니다.',
+    tags: ['두뇌 플레이', '길찾기', '집중력'],
     status: '준비 중',
   },
   {

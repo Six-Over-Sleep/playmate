@@ -26,6 +26,7 @@ from app.core import maze_bank as bank
 from app.core import db_connect
 from app.core.db_connect import db_cursor
 from app.services import maze_service as service
+from app.routers.mypage import get_my_skills
 from app.services.quiz_xp_service import category_xp_progress
 
 from backend.tests.local_test_db import require_local_test_db_url, skip_unless_tables
@@ -189,14 +190,16 @@ def test_skill_total_and_xp_history_label_include_maze(env):
     url = env
     member = new_member(url)
     with db_cursor(read_only=True) as cursor:
-        before = {row["category_code"]: row["total_xp"] for row in category_xp_progress(cursor, member)}
+        quiz_before = category_xp_progress(cursor, member)
+    before = {row["category_code"]: row["total_xp"] for row in get_my_skills(member_id=member)}
     earned = service.clear(member, "INTERMEDIATE", correct_run("INTERMEDIATE"))["earned_xp"]
-    with db_cursor(read_only=True) as cursor:
-        rows = category_xp_progress(cursor, member)
-    after = {row["category_code"]: row["total_xp"] for row in rows}
+    skills = get_my_skills(member_id=member)
+    after = {row["category_code"]: row["total_xp"] for row in skills}
     assert after[bank.SKILL_CATEGORY] == before[bank.SKILL_CATEGORY] + earned
     assert all(after[code] == before[code] for code in after if code != bank.SKILL_CATEGORY)
-    assert all(row["today_xp"] == 0 for row in rows), "미로찾기 XP는 학습실 일일 XP에 넣지 않는다"
+    assert all(row["today_xp"] == 0 for row in skills), "미로찾기 XP는 학습실 일일 XP에 넣지 않는다"
+    with db_cursor(read_only=True) as cursor:
+        assert category_xp_progress(cursor, member) == quiz_before, "학습실 퀴즈 XP 계산은 그대로"
 
     history = bank.with_activity_labels(query(
         url, "SELECT activity_type, NULL::text AS activity_label FROM member_xp_history WHERE member_id = %s", (member,)))

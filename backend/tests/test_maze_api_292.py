@@ -8,7 +8,7 @@ import pytest
 
 from app.core import maze_bank as bank
 from app.services import maze_service as service
-from app.services import quiz_xp_service
+from app.services import maze_xp_service
 
 POLICY = {"MAZE_BEGINNER": 5, "MAZE_INTERMEDIATE": 5, "MAZE_ADVANCED": 10}
 LEVELS = [(1, 0), (2, 100), (3, 300)]
@@ -184,24 +184,34 @@ def test_progress_reads_policy_and_clears_in_one_query(client, ledger):
 
 
 # ---------------------------------------------------------------- Python 스킬 XP 합산
-def test_skill_progress_adds_maze_xp_in_the_same_query(monkeypatch):
-    class Cursor:
-        def __init__(self):
-            self.calls = []
+class SkillCursor:
+    def __init__(self, xp):
+        self.xp, self.calls = xp, []
 
-        def execute(self, sql, params=()):
-            self.calls.append((" ".join(sql.split()), params))
+    def execute(self, sql, params=()):
+        self.calls.append((" ".join(sql.split()), params))
 
-        def fetchall(self):
-            return []
+    def fetchone(self):
+        return {"xp": self.xp}
 
-    monkeypatch.setattr(quiz_xp_service, "get_quiz_policy", lambda cursor: (1, 20))
-    cursor = Cursor()
-    quiz_xp_service.category_xp_progress(cursor, 7)
+
+def test_skill_xp_adds_maze_xp_only_to_skill_total_with_one_query():
+    rows = [{"category_code": bank.SKILL_CATEGORY, "total_xp": 30, "today_xp": 10},
+            {"category_code": "sql", "total_xp": 40, "today_xp": 0}]
+    cursor = SkillCursor(xp=15)
+    result = maze_xp_service.add_skill_xp(cursor, 7, rows)
+    assert result == [{"category_code": bank.SKILL_CATEGORY, "total_xp": 45, "today_xp": 10},
+                      {"category_code": "sql", "total_xp": 40, "today_xp": 0}]
     assert len(cursor.calls) == 1
     sql, params = cursor.calls[0]
-    assert "h.event_key = ANY(%s)" in sql
-    assert params == (bank.SKILL_CATEGORY, 7, bank.EVENT_KEYS, 7)
+    assert "event_key = ANY(%s)" in sql and params == (7, bank.EVENT_KEYS)
+
+
+def test_skill_xp_skips_query_without_skill_row():
+    cursor = SkillCursor(xp=15)
+    rows = [{"category_code": "sql", "total_xp": 40, "today_xp": 0}]
+    assert maze_xp_service.add_skill_xp(cursor, 7, rows) == rows
+    assert cursor.calls == []
 
 
 def test_xp_history_rows_get_maze_labels_from_bank_names():

@@ -1,7 +1,6 @@
 """Category-capped XP, in the caller's grading transaction."""
 from fastapi import HTTPException
 from backend.app.services.xp_service import calculate_level, read_xp_amount, read_xp_limit
-from backend.app.core.maze_bank import EVENT_KEYS as MAZE_EVENT_KEYS, SKILL_CATEGORY as MAZE_SKILL
 
 AWARD_TYPE = "QUIZ_COMPLETE"
 LIMIT_KEY = "QUIZ_CATEGORY_DAILY_XP"
@@ -66,16 +65,10 @@ def award_quiz_xp(cursor, member_id: int, session_id: int) -> int:
 
 
 def category_xp_progress(cursor, member_id: int):
-    """Canonical quiz skill XP = actual earned quiz-session XP, not a second ledger.
-
-    미로찾기 최초 클리어 XP(#292)는 같은 쿼리에서 해당 스킬 총 XP에만 더한다(오늘 XP·일일 한도와 무관).
-    member_xp_history UNIQUE(member_id, event_key) 인덱스로 찾고, 상관없는 서브쿼리라 한 번만 계산된다.
-    """
+    """Canonical quiz skill XP = actual earned quiz-session XP, not a second ledger."""
     rate, limit = get_quiz_policy(cursor)
     cursor.execute("""SELECT c.category_code, c.category_name,
-        (COALESCE(SUM(s.xp_earned), 0) + CASE WHEN c.category_code = %s THEN (
-            SELECT COALESCE(SUM(h.xp_change), 0) FROM public.member_xp_history h
-            WHERE h.member_id = %s AND h.event_key = ANY(%s)) ELSE 0 END)::bigint AS total_xp,
+        COALESCE(SUM(s.xp_earned), 0)::bigint AS total_xp,
         COALESCE(SUM(s.xp_earned) FILTER (WHERE
             (s.submitted_at AT TIME ZONE 'Asia/Seoul')::date =
             (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul')::date), 0)::bigint AS today_xp
@@ -84,7 +77,6 @@ def category_xp_progress(cursor, member_id: int):
             AND s.member_id = %s AND s.status = 'completed' AND s.xp_earned > 0
         WHERE c.is_active = TRUE
         GROUP BY c.category_code, c.category_name, c.display_order
-        ORDER BY c.display_order, c.category_code""",
-        (MAZE_SKILL, member_id, MAZE_EVENT_KEYS, member_id))
+        ORDER BY c.display_order, c.category_code""", (member_id,))
     return [dict(row, daily_limit=limit, xp_per_correct=rate,
                  daily_remaining_xp=max(0, limit-row['today_xp'])) for row in cursor.fetchall()]

@@ -28,6 +28,7 @@ from backend.app.schemas.mypage import MyAttendanceResponse
 from backend.app.schemas.mypage import MySkillResponse, MyQuizSkillResponse
 from app.services.quiz_xp_service import category_xp_progress
 from app.core.maze_bank import with_activity_labels
+from app.services.maze_xp_service import add_skill_xp as add_maze_skill_xp
 from backend.app.schemas.mypage import MySkillTopicResponse
 from backend.app.schemas.mypage import MySkillAccuracyResponse
 from backend.app.schemas.mypage import MyScrapPageResponse
@@ -347,7 +348,8 @@ def get_my_attendance(
 @router.get("/skills", response_model=list[MyQuizSkillResponse])
 def get_my_skills(member_id: int = Depends(get_current_member_id)):
     with db_cursor(read_only=True) as cursor:
-        rows = category_xp_progress(cursor, member_id)
+        # 학습실 퀴즈 XP + 미로찾기 XP(Python 총 XP에만, #292)
+        rows = add_maze_skill_xp(cursor, member_id, category_xp_progress(cursor, member_id))
         thresholds = read_level_thresholds(cursor, "SKILL")
     return [dict(row, skill_code=row["category_code"].upper(),
                  skill_name=row["category_name"],

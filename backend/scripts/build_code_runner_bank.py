@@ -109,7 +109,7 @@ INTERMEDIATE = [
     ("M24", "range 간격", "int", ["steps = 0", "for i in range(1, 10, ▢):", "    steps += 1"], "3", "1부터 k씩 건너뛰며 10보다 작은 수만 세요."),
     # 5칸 6문제
     ("M25", "if / elif / else", "cmp", ["hp = 40", "if hp ▢ 80:", "    steps = 1", "elif hp >= 30:", "    steps = 5", "else:", "    steps = 3"], ">=", "첫 조건이 거짓이어야 elif로 넘어가요."),
-    ("M26", "for range", "int", ["steps = 0", "for i in range(▢):", "    steps += 1"], "5", "range(n)은 n번 반복해요."),
+    ("M26", "while 두 배", "int", ["n = 1", "steps = 0", "while n < ▢:", "    n *= 2", "    steps += 1"], "32", "n은 1, 2, 4, 8, 16처럼 두 배씩 커져요. 5번 반복하고 멈추려면?"),
     ("M27", "range 거꾸로", "int", ["steps = 0", "for i in range(10, 0, -▢):", "    steps += 1"], "2", "10부터 k씩 줄어들며 0보다 큰 수만 세요."),
     ("M28", "for + if", "int", ["count = 0", "for i in range(1, 11):", "    if i % ▢ == 0:", "        count += 1", "steps = count"], "2", "1부터 10까지 중 나누어떨어지는 수가 5개가 되려면?"),
     ("M29", "누적 합", "int", ["total = 0", "for i in range(1, ▢):", "    total += i", "steps = total - 5"], "5", "1 + 2 + 3 + 4 = 10이에요."),

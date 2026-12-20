@@ -25,6 +25,16 @@ def test_levels_have_30_problems_each():
         assert len(BANK["levels"][key]["problems"]) == 30
 
 
+def test_every_problem_has_unique_code():
+    """칸 수만 바꾼 같은 코드가 중복 출제되지 않도록, 빈칸이 있는 코드 전체가 문제마다 달라야 한다."""
+    seen = {}
+    for key in LEVEL_KEYS:
+        for problem in BANK["levels"][key]["problems"]:
+            code = "\n".join(line.strip() for line in problem["lines"])
+            assert code not in seen, f"{problem['id']} 코드가 {seen.get(code)}와 같다"
+            seen[code] = problem["id"]
+
+
 @pytest.mark.parametrize("key", LEVEL_KEYS)
 def test_json_matches_fresh_build(key):
     """문제를 고치고 빌드를 다시 돌리지 않으면 실패한다."""

@@ -237,8 +237,8 @@ function LevelSelect({ progress, onStart }) {
         {DIFFICULTIES.map(key => {
           const level = LEVELS[key]
           const item = progress.items[key]
-          const reward = progress.status === 'loading' ? '불러오는 중'
-            : item?.xp ? `최초 클리어 +${item.xp} XP` : 'XP 준비 중'
+          const reward = { loading: '불러오는 중', error: '보상 정보를 불러오지 못했어요' }[progress.status]
+            ?? (item?.xp ? `최초 클리어 +${item.xp} XP` : 'XP 준비 중')
           return (
             <button key={key} type="button" className={styles.levelCard} onClick={() => onStart(key)}>
               <span className={`${styles.badge} ${item?.cleared ? '' : styles.badgeOff}`}>

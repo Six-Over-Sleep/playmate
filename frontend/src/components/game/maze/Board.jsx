@@ -8,18 +8,38 @@ export function Heart({ on }) {
   )
 }
 
+const FOX = { fur: '#ff8a3c', shade: '#d8641c', cream: '#fff6ea', ink: '#14212e' }
+const line = { stroke: FOX.ink, strokeWidth: 2.2, strokeLinejoin: 'round', strokeLinecap: 'round' }
+
+/** 미로를 달리는 여우 캐릭터. 칸 크기에 맞춰 늘어나도록 viewBox만 쓴다. */
 function Hero() {
   return (
-    <svg viewBox="0 0 40 40" role="img" aria-label="캐릭터">
-      <ellipse cx="20" cy="36.5" rx="11" ry="2.6" fill="rgba(0,0,0,.25)" />
-      <rect x="18.6" y="2" width="2.8" height="6" rx="1.4" fill="#14212e" />
-      <circle cx="20" cy="2.6" r="2.4" fill="#ff5a3c" />
-      <rect x="6" y="7" width="28" height="27" rx="9" fill="#ffd43b" />
-      <path d="M6 22h28v3a9 9 0 0 1-9 9H15a9 9 0 0 1-9-9z" fill="#f0b800" />
-      <rect x="10" y="12" width="20" height="10" rx="5" fill="#14212e" />
-      <circle cx="15.5" cy="17" r="2.3" fill="#7fe3ff" />
-      <circle cx="24.5" cy="17" r="2.3" fill="#7fe3ff" />
-      <rect x="11" y="8.5" width="8" height="2" rx="1" fill="#fff6c2" />
+    <svg viewBox="0 0 64 64" role="img" aria-label="여우 캐릭터">
+      <ellipse cx="32" cy="60" rx="17" ry="3" fill="rgba(0,0,0,.2)" />
+      <ellipse cx="51" cy="44" rx="8" ry="13" fill={FOX.fur} {...line} transform="rotate(40 51 44)" />
+      <ellipse cx="57" cy="37" rx="4" ry="5" fill="#fff" transform="rotate(40 57 37)" />
+      <ellipse cx="24" cy="56" rx="6" ry="4" fill={FOX.shade} {...line} />
+      <ellipse cx="40" cy="56" rx="6" ry="4" fill={FOX.shade} {...line} />
+      <ellipse cx="32" cy="47" rx="14" ry="11" fill={FOX.fur} {...line} />
+      <ellipse cx="32" cy="50" rx="8" ry="6.5" fill={FOX.cream} />
+      <ellipse cx="19" cy="46" rx="4" ry="5" fill={FOX.fur} {...line} transform="rotate(25 19 46)" />
+      <ellipse cx="45" cy="46" rx="4" ry="5" fill={FOX.fur} {...line} transform="rotate(-25 45 46)" />
+      <path d="M11 22L12 1 29 12z" fill={FOX.fur} {...line} />
+      <path d="M53 22L52 1 35 12z" fill={FOX.fur} {...line} />
+      <path d="M15 17l1-10 8 6z" fill={FOX.cream} />
+      <path d="M49 17l-1-10-8 6z" fill={FOX.cream} />
+      <ellipse cx="32" cy="27" rx="20" ry="17" fill={FOX.fur} {...line} />
+      <path d="M14 31q18 14 36 0q-2 9-18 11q-16-2-18-11z" fill={FOX.shade} opacity=".35" />
+      <ellipse cx="23.5" cy="28" rx="3.2" ry="4" fill={FOX.ink} />
+      <ellipse cx="40.5" cy="28" rx="3.2" ry="4" fill={FOX.ink} />
+      <circle cx="24.6" cy="26.4" r="1.3" fill="#fff" />
+      <circle cx="41.6" cy="26.4" r="1.3" fill="#fff" />
+      <ellipse cx="32" cy="35" rx="8.5" ry="6" fill={FOX.cream} />
+      <path d="M30 32.5h4l-2 2.2z" fill={FOX.ink} stroke={FOX.ink} strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M28.5 36q1.8 2 3.5 0q1.7 2 3.5 0" fill="none" {...line} strokeWidth="1.6" />
+      <ellipse cx="17.5" cy="34" rx="3.2" ry="2" fill="#ff8a8a" opacity=".55" />
+      <ellipse cx="46.5" cy="34" rx="3.2" ry="2" fill="#ff8a8a" opacity=".55" />
+      <ellipse cx="22" cy="16" rx="6" ry="2.6" fill="#fff" opacity=".45" transform="rotate(-15 22 16)" />
     </svg>
   )
 }

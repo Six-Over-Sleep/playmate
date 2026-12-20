@@ -1,7 +1,11 @@
 import { forwardRef } from 'react'
 
+import bank from './bank'
 import { DIRECTIONS, tokenize } from './codeRunner'
 import styles from './code-runner.module.css'
+
+// 빈칸 폭은 가장 긴 후보 답 길이에 맞춘다(커서 자리 1칸 포함).
+const BLANK_WIDTH = `${Math.max(...Object.values(bank.candidates).flat().map(c => c.length)) + 1}ch`
 
 const TOKEN_CLASS = {
   keyword: styles.tKeyword,
@@ -22,6 +26,7 @@ const CodePanel = forwardRef(function CodePanel({ problem, direction, value, onC
               key={j}
               ref={inputRef}
               className={styles.blank}
+              style={{ width: BLANK_WIDTH }}
               aria-label="빈칸"
               autoComplete="off"
               autoCapitalize="off"

@@ -42,7 +42,11 @@ export default function CodeRunnerApp({ onUnauthorized }) {
   const dialogRef = useRef(null)
   const alive = useRef(true)
 
-  useEffect(() => () => { alive.current = false }, [])
+  // StrictMode(개발)는 마운트→해제→재마운트하므로 마운트 때마다 다시 true로 둔다.
+  useEffect(() => {
+    alive.current = true
+    return () => { alive.current = false }
+  }, [])
 
   // 진행 현황은 화면에 들어올 때 한 번만 읽고, 이후에는 클리어 응답으로 갱신한다.
   useEffect(() => {

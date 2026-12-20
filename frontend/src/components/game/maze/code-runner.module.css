@@ -368,13 +368,19 @@
 
 .blank {
   font: 700 16px ui-monospace, Consolas, monospace;
-  width: 4.2em;
   background: var(--cr-yellow);
   color: #14212e;
   border: 0;
   border-radius: 6px;
+  margin: 0 3px;
   padding: 2px 6px;
   text-align: center;
+}
+
+/* 포커스 테두리가 옆 글자(: ] 등)를 덮지 않도록 바깥 여백(margin) 안에서만 그린다. */
+.root .blank:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
 }
 
 .actions {

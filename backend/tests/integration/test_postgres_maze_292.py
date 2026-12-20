@@ -1,4 +1,4 @@
-"""CODE RUNNER(#292) 실제 PostgreSQL 통합 테스트.
+"""미로찾기(#292) 실제 PostgreSQL 통합 테스트.
 
 PLAYMATE_LOCAL_TEST_DB_URL에 000~081이 적용된 로컬 일회용 테스트 DB(127.0.0.1/localhost, DB 이름에 test 포함)를
 줄 때만 실행한다. 공용 .env DB 설정은 사용하지 않는다.
@@ -22,17 +22,17 @@ import psycopg2
 import pytest
 from psycopg2.extras import RealDictCursor
 
-from app.core import code_runner_bank as bank
+from app.core import maze_bank as bank
 from app.core import db_connect
 from app.core.db_connect import db_cursor
-from app.services import code_runner_service as service
+from app.services import maze_service as service
 from app.services.quiz_xp_service import category_xp_progress
 
 from backend.tests.local_test_db import require_local_test_db_url, skip_unless_tables
 
 SQL_DIR = Path(__file__).resolve().parents[3] / "database" / "sql"
-FORWARD = SQL_DIR / "082_code_runner_xp_policy.sql"
-ROLLBACK = SQL_DIR / "082_code_runner_xp_policy_rollback.sql"
+FORWARD = SQL_DIR / "082_maze_xp_policy.sql"
+ROLLBACK = SQL_DIR / "082_maze_xp_policy_rollback.sql"
 
 
 def set_db_env(monkeypatch, url):
@@ -185,7 +185,7 @@ def test_concurrent_clears_by_same_member_award_once(env):
     assert len(ledger(url, member)) == 1
 
 
-def test_skill_total_and_xp_history_label_include_code_runner(env):
+def test_skill_total_and_xp_history_label_include_maze(env):
     url = env
     member = new_member(url)
     with db_cursor(read_only=True) as cursor:
@@ -196,9 +196,9 @@ def test_skill_total_and_xp_history_label_include_code_runner(env):
     after = {row["category_code"]: row["total_xp"] for row in rows}
     assert after[bank.SKILL_CATEGORY] == before[bank.SKILL_CATEGORY] + earned
     assert all(after[code] == before[code] for code in after if code != bank.SKILL_CATEGORY)
-    assert all(row["today_xp"] == 0 for row in rows), "CODE RUNNER XP는 학습실 일일 XP에 넣지 않는다"
+    assert all(row["today_xp"] == 0 for row in rows), "미로찾기 XP는 학습실 일일 XP에 넣지 않는다"
 
     history = bank.with_activity_labels(query(
         url, "SELECT activity_type, NULL::text AS activity_label FROM member_xp_history WHERE member_id = %s", (member,)))
     name = bank.BANK["difficultyNames"]["INTERMEDIATE"]
-    assert history == [{"activity_type": bank.policy_key("INTERMEDIATE"), "activity_label": f"CODE RUNNER {name} 최초 클리어"}]
+    assert history == [{"activity_type": bank.policy_key("INTERMEDIATE"), "activity_label": f"{bank.TITLE} {name} 최초 클리어"}]

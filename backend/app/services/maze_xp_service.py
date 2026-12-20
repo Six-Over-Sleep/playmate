@@ -1,7 +1,7 @@
-"""CODE RUNNER XP(이슈 #292): 난이도 최초 클리어 1회만, 기존 XP 원장(member_xp_history)과 레벨 정책을 재사용한다.
+"""미로찾기 XP(이슈 #292): 난이도 최초 클리어 1회만, 기존 XP 원장(member_xp_history)과 레벨 정책을 재사용한다.
 
-- 지급량: xp_award_policies 의 CODE_RUNNER_<난이도> (082). 읽기는 호출자(code_runner_service)가 한다.
-- 중복 방지: member_xp_history UNIQUE(member_id, event_key), event_key = CODE_RUNNER:<난이도>
+- 지급량: xp_award_policies 의 MAZE_<난이도> (082). 읽기는 호출자(maze_service)가 한다.
+- 중복 방지: member_xp_history UNIQUE(member_id, event_key), event_key = MAZE:<난이도>
 - 공통 XP 파일(xp_service)은 바꾸지 않고 calculate_level 만 가져다 쓴다(LINUX QUEST 전용 XP 파일과 같은 구조).
 """
 from datetime import datetime

@@ -1,4 +1,4 @@
-"""CODE RUNNER 문제은행(이슈 #292). 프론트와 공유하는 shared/codeRunnerBank.json 을 서버 시작 시 한 번만 읽는다.
+"""미로찾기 문제은행(이슈 #292). 프론트와 공유하는 shared/mazeBank.json 을 서버 시작 시 한 번만 읽는다.
 
 문제·맵·구간·정답 결과표는 모두 JSON에 있고, 서버는 결과표에서 찾기만 한다(런타임 Python 실행 없음).
 XP 지급량은 여기 없고 xp_award_policies 의 '<SOURCE_TYPE>_<난이도>' 행에서 읽는다(082).
@@ -8,11 +8,11 @@ import sys
 from pathlib import Path
 
 # app.* / backend.app.* 어느 경로로 import해도 같은 모듈을 써서 JSON을 한 번만 읽는다(anonymous_message_dm과 같은 방식).
-sys.modules["backend.app.core.code_runner_bank"] = sys.modules[__name__]
-sys.modules["app.core.code_runner_bank"] = sys.modules[__name__]
+sys.modules["backend.app.core.maze_bank"] = sys.modules[__name__]
+sys.modules["app.core.maze_bank"] = sys.modules[__name__]
 
 BANK = json.loads(
-    (Path(__file__).resolve().parents[3] / "shared" / "codeRunnerBank.json").read_text(encoding="utf-8")
+    (Path(__file__).resolve().parents[3] / "shared" / "mazeBank.json").read_text(encoding="utf-8")
 )
 SOURCE_TYPE = BANK["sourceType"]
 SKILL_CATEGORY = BANK["skillCategory"]
@@ -42,11 +42,12 @@ def event_key(difficulty: str) -> str:
 
 EVENT_KEYS = [event_key(d) for d in DIFFICULTIES]
 # 마이페이지 XP 내역 라벨(activity_label). 프론트가 서버 라벨을 먼저 쓰므로 문제은행을 번들에 넣지 않아도 된다.
-ACTIVITY_LABELS = {policy_key(key): f"CODE RUNNER {name} 최초 클리어" for key, name in BANK["difficultyNames"].items()}
+TITLE = BANK["title"]
+ACTIVITY_LABELS = {policy_key(key): f"{TITLE} {name} 최초 클리어" for key, name in BANK["difficultyNames"].items()}
 
 
 def with_activity_labels(rows):
-    """XP 내역 행 중 CODE RUNNER 행에 라벨을 채운다(이미 라벨이 있으면 그대로)."""
+    """XP 내역 행 중 미로찾기 행에 라벨을 채운다(이미 라벨이 있으면 그대로)."""
     for row in rows:
         if not row.get("activity_label") and row.get("activity_type") in ACTIVITY_LABELS:
             row["activity_label"] = ACTIVITY_LABELS[row["activity_type"]]

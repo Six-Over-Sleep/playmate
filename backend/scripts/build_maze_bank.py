@@ -1,20 +1,22 @@
-"""CODE RUNNER 문제은행 빌드 (이슈 #292).
+"""미로찾기 문제은행 빌드 (이슈 #292).
 
 각 문제를 실제 Python으로 실행해 '빈칸 입력값 -> steps 결과' 결과표(outcomes)를 만들고,
-미로 맵·구간과 함께 shared/codeRunnerBank.json 한 파일로 저장한다.
+미로 맵·구간과 함께 shared/mazeBank.json 한 파일로 저장한다.
 프론트(이동 연출)와 백엔드(서버 채점)가 같은 결과표를 쓰므로 런타임에는 Python을 실행하지 않는다.
 
-실행: python -I backend/scripts/build_code_runner_bank.py
+실행: python -I backend/scripts/build_maze_bank.py
 """
 import json
 import sys
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parents[2] / "shared" / "codeRunnerBank.json"
+OUT = Path(__file__).resolve().parents[2] / "shared" / "mazeBank.json"
 # 클리어 XP를 더할 학습 스킬(quiz_categories.category_code). 마이페이지 Python 스킬 XP에 합산된다.
 SKILL_CATEGORY = "python"
 # XP 원장 구분자: member_xp_history.source_type, 정책 키 '<SOURCE_TYPE>_<난이도>', event_key '<SOURCE_TYPE>:<난이도>'
-SOURCE_TYPE = "CODE_RUNNER"
+SOURCE_TYPE = "MAZE"
+# 화면·XP 내역에 보이는 게임 이름. 게임 목록 카드(GamePage.jsx) 제목과 같게 둔다.
+TITLE = "미로찾기"
 HEARTS = 3  # 한 판의 하트 수. 모두 잃으면 같은 난이도를 처음부터 다시 한다.
 
 # 빈칸 종류별 후보 입력. 결과표에는 후보 전부의 실행 결과가 들어간다.
@@ -176,7 +178,7 @@ def run(lines, answer):
 
     sys.settrace(tracer)
     try:
-        exec(compile(src, "<code-runner>", "exec"), env)
+        exec(compile(src, "<maze>", "exec"), env)
     except TooLong:
         return {"err": "TooLong"}
     except Exception as exc:  # noqa: BLE001 - 오답이 낸 런타임 오류도 결과표에 그대로 담는다.
@@ -239,7 +241,7 @@ def build_problems(key, bank, level):
 
 def main():
     data = {
-        "version": 1, "sourceType": SOURCE_TYPE, "skillCategory": SKILL_CATEGORY, "hearts": HEARTS,
+        "version": 1, "title": TITLE, "sourceType": SOURCE_TYPE, "skillCategory": SKILL_CATEGORY, "hearts": HEARTS,
         # 마이페이지 XP 내역 라벨용 작은 표. 프론트가 이 키만 import해 문제은행 전체를 번들에 넣지 않는다.
         "difficultyNames": {key: level["name"] for key, level in LEVELS.items()},
         "candidates": CANDIDATES, "levels": {},

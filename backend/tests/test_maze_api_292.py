@@ -1,4 +1,4 @@
-"""CODE RUNNER API(이슈 #292): 서버 재채점, 최초 클리어 1회 XP, 진행 현황, Python 스킬 XP 합산.
+"""미로찾기 API(이슈 #292): 서버 재채점, 최초 클리어 1회 XP, 진행 현황, Python 스킬 XP 합산.
 
 DB 없이 XP 원장(member_levels·member_xp_history·xp_award_policies·level_policies)을 메모리로 흉내 낸다.
 """
@@ -6,11 +6,11 @@ from contextlib import contextmanager
 
 import pytest
 
-from app.core import code_runner_bank as bank
-from app.services import code_runner_service as service
+from app.core import maze_bank as bank
+from app.services import maze_service as service
 from app.services import quiz_xp_service
 
-POLICY = {"CODE_RUNNER_BEGINNER": 5, "CODE_RUNNER_INTERMEDIATE": 5, "CODE_RUNNER_ADVANCED": 10}
+POLICY = {"MAZE_BEGINNER": 5, "MAZE_INTERMEDIATE": 5, "MAZE_ADVANCED": 10}
 LEVELS = [(1, 0), (2, 100), (3, 300)]
 
 
@@ -128,13 +128,13 @@ def test_grade_accepts_any_answer_with_the_same_result():
 # ---------------------------------------------------------------- 클리어 API
 def test_first_clear_awards_policy_xp_once_and_returns_updated_level(client, ledger):
     body = {"difficulty": "ADVANCED", "answers": correct_run("ADVANCED")}
-    first = client.post("/api/gamezone/code-runner/clear", json=body)
+    first = client.post("/api/gamezone/maze/clear", json=body)
     assert first.status_code == 200
     assert first.json() == {"difficulty": "ADVANCED", "status": "AWARDED", "earned_xp": 10,
                             "total_xp": 105, "level": 2}
-    assert ledger.history[(1, "CODE_RUNNER:ADVANCED")] == ("CODE_RUNNER_ADVANCED", "CODE_RUNNER", 10)
+    assert ledger.history[(1, "MAZE:ADVANCED")] == ("MAZE_ADVANCED", "MAZE", 10)
 
-    again = client.post("/api/gamezone/code-runner/clear", json=body)
+    again = client.post("/api/gamezone/maze/clear", json=body)
     assert again.json() == {"difficulty": "ADVANCED", "status": "ALREADY", "earned_xp": 0,
                             "total_xp": 105, "level": 2}
     assert len(ledger.history) == 1 and ledger.commits == 2
@@ -144,7 +144,7 @@ def test_wrong_answer_is_rejected_before_touching_the_database(client, ledger):
     answers = correct_run("BEGINNER")
     problem = next(p for p in bank.BANK["levels"]["BEGINNER"]["problems"] if p["id"] == answers[0]["problem_id"])
     answers[0]["answer"] = wrong_answer(problem)
-    response = client.post("/api/gamezone/code-runner/clear", json={"difficulty": "BEGINNER", "answers": answers})
+    response = client.post("/api/gamezone/maze/clear", json={"difficulty": "BEGINNER", "answers": answers})
     assert response.status_code == 422
     assert response.json()["detail"] == "정답이 아닌 답이 있습니다."
     assert ledger.queries == 0
@@ -157,23 +157,23 @@ def test_wrong_answer_is_rejected_before_touching_the_database(client, ledger):
     {"difficulty": "BEGINNER", "answers": correct_run("BEGINNER"), "xp": 999},
 ])
 def test_request_schema_rejects_oversized_or_extra_fields(client, ledger, body):
-    assert client.post("/api/gamezone/code-runner/clear", json=body).status_code == 422
+    assert client.post("/api/gamezone/maze/clear", json=body).status_code == 422
     assert ledger.queries == 0
 
 
 def test_missing_policy_still_accepts_clear_without_xp(client, ledger):
-    ledger.policy.pop("CODE_RUNNER_BEGINNER")
+    ledger.policy.pop("MAZE_BEGINNER")
     body = {"difficulty": "BEGINNER", "answers": correct_run("BEGINNER")}
-    response = client.post("/api/gamezone/code-runner/clear", json=body)
+    response = client.post("/api/gamezone/maze/clear", json=body)
     assert response.json()["status"] == "UNAVAILABLE"
     assert ledger.history == {} and ledger.levels[1]["total_xp"] == 95
 
 
 # ---------------------------------------------------------------- 진행 현황
 def test_progress_reads_policy_and_clears_in_one_query(client, ledger):
-    client.post("/api/gamezone/code-runner/clear", json={"difficulty": "BEGINNER", "answers": correct_run("BEGINNER")})
+    client.post("/api/gamezone/maze/clear", json={"difficulty": "BEGINNER", "answers": correct_run("BEGINNER")})
     ledger.queries = 0
-    response = client.get("/api/gamezone/code-runner/progress")
+    response = client.get("/api/gamezone/maze/progress")
     assert response.status_code == 200
     assert ledger.queries == 1
     assert response.json() == {"difficulties": [
@@ -184,7 +184,7 @@ def test_progress_reads_policy_and_clears_in_one_query(client, ledger):
 
 
 # ---------------------------------------------------------------- Python 스킬 XP 합산
-def test_skill_progress_adds_code_runner_xp_in_the_same_query(monkeypatch):
+def test_skill_progress_adds_maze_xp_in_the_same_query(monkeypatch):
     class Cursor:
         def __init__(self):
             self.calls = []
@@ -204,7 +204,7 @@ def test_skill_progress_adds_code_runner_xp_in_the_same_query(monkeypatch):
     assert params == (bank.SKILL_CATEGORY, 7, bank.EVENT_KEYS, 7)
 
 
-def test_xp_history_rows_get_code_runner_labels_from_bank_names():
+def test_xp_history_rows_get_maze_labels_from_bank_names():
     rows = [
         {"activity_type": bank.policy_key("ADVANCED"), "activity_label": None},
         {"activity_type": "QUIZ_COMPLETE", "activity_label": "학습실 문제 풀이 완료"},
@@ -212,4 +212,4 @@ def test_xp_history_rows_get_code_runner_labels_from_bank_names():
     ]
     labeled = bank.with_activity_labels(rows)
     name = bank.BANK["difficultyNames"]["ADVANCED"]
-    assert [r["activity_label"] for r in labeled] == [f"CODE RUNNER {name} 최초 클리어", "학습실 문제 풀이 완료", None]
+    assert [r["activity_label"] for r in labeled] == [f"{bank.TITLE} {name} 최초 클리어", "학습실 문제 풀이 완료", None]

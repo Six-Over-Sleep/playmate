@@ -1,4 +1,4 @@
-import styles from './code-runner.module.css'
+import styles from './maze.module.css'
 
 export function Heart({ on }) {
   return (

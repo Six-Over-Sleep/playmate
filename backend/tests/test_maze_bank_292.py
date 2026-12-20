@@ -1,4 +1,4 @@
-"""CODE RUNNER 문제은행(shared/codeRunnerBank.json) 검증 (이슈 #292).
+"""미로찾기 문제은행(shared/mazeBank.json) 검증 (이슈 #292).
 
 결과표는 프론트 이동 연출과 서버 채점이 같이 쓰므로, 빌드 스크립트로 다시 실행한 결과와 한 글자도 다르면 안 된다.
 """
@@ -9,9 +9,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-BANK = json.loads((ROOT / "shared" / "codeRunnerBank.json").read_text(encoding="utf-8"))
+BANK = json.loads((ROOT / "shared" / "mazeBank.json").read_text(encoding="utf-8"))
 SPEC = importlib.util.spec_from_file_location(
-    "build_code_runner_bank", ROOT / "backend" / "scripts" / "build_code_runner_bank.py"
+    "build_maze_bank", ROOT / "backend" / "scripts" / "build_maze_bank.py"
 )
 builder = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(builder)
@@ -42,6 +42,7 @@ def test_json_matches_fresh_build(key):
     problems, _ = builder.build_problems(key, builder.BANKS[key], level)
     assert BANK["levels"][key] == {**level, "problems": problems}
     assert BANK["candidates"] == builder.CANDIDATES
+    assert BANK["title"] == builder.TITLE
 
 
 @pytest.mark.parametrize("key", LEVEL_KEYS)

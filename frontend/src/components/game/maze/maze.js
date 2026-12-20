@@ -1,6 +1,6 @@
 /**
- * CODE RUNNER(이슈 #292) 게임 규칙. React·번들러와 무관한 순수 함수라 node --test 로 검증한다.
- * 문제·맵·구간·정답 결과표는 shared/codeRunnerBank.json 에 있고, 여기서는 결과표를 찾기만 한다(Python 실행 없음).
+ * 미로찾기(이슈 #292) 게임 규칙. React·번들러와 무관한 순수 함수라 node --test 로 검증한다.
+ * 문제·맵·구간·정답 결과표는 shared/mazeBank.json 에 있고, 여기서는 결과표를 찾기만 한다(Python 실행 없음).
  */
 
 export const DIRECTIONS = {

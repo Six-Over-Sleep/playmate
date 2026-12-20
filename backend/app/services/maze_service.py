@@ -1,15 +1,15 @@
-"""CODE RUNNER(이슈 #292): 난이도별 최초 클리어 XP. 새 테이블 없이 기존 XP 원장·정책·레벨을 쓴다.
+"""미로찾기(이슈 #292): 난이도별 최초 클리어 XP. 새 테이블 없이 기존 XP 원장·정책·레벨을 쓴다.
 
 - 플레이 중에는 API를 부르지 않는다. 프론트가 같은 문제은행 결과표로 이동·오답을 처리한다.
 - 진행 현황: 쿼리 1개로 난이도별 지급량(xp_award_policies)과 클리어 여부(member_xp_history)를 같이 읽는다.
-- 클리어: 문제은행으로 서버 재채점 → 정책 지급량 → code_runner_xp_service.award_once (event_key UNIQUE 로 1회).
+- 클리어: 문제은행으로 서버 재채점 → 정책 지급량 → maze_xp_service.award_once (event_key UNIQUE 로 1회).
 - 퀴즈 일일 XP 상한과는 별개다(최초 1회 보상).
 """
 from fastapi import HTTPException
 
-from app.core import code_runner_bank as bank
+from app.core import maze_bank as bank
 from app.core.db_connect import db_cursor
-from app.services.code_runner_xp_service import award_once
+from app.services.maze_xp_service import award_once
 from app.services.xp_service import read_xp_amount
 
 

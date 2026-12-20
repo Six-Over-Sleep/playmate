@@ -4,9 +4,9 @@ import { test } from 'node:test'
 
 import {
   clearPayload, evaluate, judge, normalizeAnswer, parseLevel, pickProblems, simulate, tokenize,
-} from './codeRunner.js'
+} from './maze.js'
 
-const bank = JSON.parse(readFileSync(new URL('../../../../../shared/codeRunnerBank.json', import.meta.url), 'utf8'))
+const bank = JSON.parse(readFileSync(new URL('../../../../../shared/mazeBank.json', import.meta.url), 'utf8'))
 const levels = Object.entries(bank.levels)
 
 /** 정답만 넣어 처음부터 끝까지 플레이한다. */

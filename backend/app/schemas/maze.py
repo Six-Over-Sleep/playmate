@@ -1,7 +1,7 @@
-"""CODE RUNNER 요청 스키마(이슈 #292). 길이 상한은 문제은행에서 정한다."""
+"""미로찾기 요청 스키마(이슈 #292). 길이 상한은 문제은행에서 정한다."""
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.core.code_runner_bank import DIFFICULTIES, MAX_ANSWER_LENGTH, MAX_PROBLEM_ID_LENGTH, MAX_SEGMENTS
+from app.core.maze_bank import DIFFICULTIES, MAX_ANSWER_LENGTH, MAX_PROBLEM_ID_LENGTH, MAX_SEGMENTS
 
 
 class ClearAnswer(BaseModel):

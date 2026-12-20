@@ -5,23 +5,23 @@ import Board, { Heart, MiniMap } from './Board'
 import CodePanel from './CodePanel'
 import {
   DIRECTIONS, clearPayload, evaluate, formatSteps, judge, parseLevel, pickProblems, simulate,
-} from './codeRunner'
-import { codeRunnerApi } from './codeRunnerApi'
-import styles from './code-runner.module.css'
+} from './maze'
+import { mazeApi } from './mazeApi'
+import styles from './maze.module.css'
 
 const LEVELS = Object.fromEntries(DIFFICULTIES.map(key => [key, { ...bank.levels[key], ...parseLevel(bank.levels[key]) }]))
 const IDLE_MESSAGE = '빈칸을 채우고 실행을 누르면 캐릭터가 코드대로 움직여요.'
 
 // 연출 시간(ms)은 여기 한 곳에서만 정한다. move·bump는 CSS 변수로도 넘겨 캐릭터 이동·흔들림 애니메이션과 같은 값을 쓴다.
 const TIMING = {
-  move: 190, // 한 칸 이동 (CSS --cr-move)
-  bump: 380, // 벽 충돌 흔들림 (CSS --cr-bump)
+  move: 190, // 한 칸 이동 (CSS --maze-move)
+  bump: 380, // 벽 충돌 흔들림 (CSS --maze-bump)
   missed: 450, // 목표 미도달·정수 아님 안내 후 대기
   heartReset: 300, // 하트 감소 후 구간 시작 칸으로 되돌리기 전
   nextProblem: 650, // 정답 후 다음 문제로 넘어가기 전
   reducedMax: 40, // 움직임 줄이기 설정일 때 최대 대기
 }
-const MOTION_VARS = { '--cr-move': `${TIMING.move}ms`, '--cr-bump': `${TIMING.bump}ms` }
+const MOTION_VARS = { '--maze-move': `${TIMING.move}ms`, '--maze-bump': `${TIMING.bump}ms` }
 
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 const wait = ms => new Promise(resolve => setTimeout(resolve, reducedMotion() ? Math.min(ms, TIMING.reducedMax) : ms))
@@ -40,7 +40,7 @@ function newGame(difficulty) {
   }
 }
 
-export default function CodeRunnerApp({ onUnauthorized }) {
+export default function MazeApp({ onUnauthorized }) {
   const [progress, setProgress] = useState({ status: 'loading', items: {} })
   const [game, setGame] = useState(null)
   const [input, setInput] = useState('')
@@ -62,7 +62,7 @@ export default function CodeRunnerApp({ onUnauthorized }) {
   // 진행 현황은 화면에 들어올 때 한 번만 읽고, 이후에는 클리어 응답으로 갱신한다.
   useEffect(() => {
     const controller = new AbortController()
-    codeRunnerApi.progress(controller.signal)
+    mazeApi.progress(controller.signal)
       .then(data => setProgress({
         status: 'ready',
         items: Object.fromEntries(data.difficulties.map(d => [d.difficulty, d])),
@@ -99,7 +99,7 @@ export default function CodeRunnerApp({ onUnauthorized }) {
   const sendClear = useCallback(async (difficulty, solved) => {
     setDialog({ kind: 'clear', state: 'sending', difficulty, solved })
     try {
-      const result = await codeRunnerApi.clear(clearPayload(difficulty, solved))
+      const result = await mazeApi.clear(clearPayload(difficulty, solved))
       if (!alive.current) return
       setDialog({ kind: 'clear', state: 'done', difficulty, solved, result })
       if (result.status !== 'UNAVAILABLE') {
@@ -205,10 +205,10 @@ export default function CodeRunnerApp({ onUnauthorized }) {
   return (
     <div className={styles.root} style={MOTION_VARS}>
       <header className={styles.header}>
-        <h1>CODE <b>RUNNER</b></h1>
+        <h1>{bank.title}</h1>
         <p>Python 코드 빈칸을 채워 캐릭터를 움직이고 미로를 탈출하세요.</p>
         {progress.status === 'ready' && totals.max > 0 && (
-          <div className={styles.xpBox}>CODE RUNNER XP <span>{totals.earned}</span> / {totals.max}</div>
+          <div className={styles.xpBox}>{bank.title} XP <span>{totals.earned}</span> / {totals.max}</div>
         )}
       </header>
 
@@ -232,7 +232,7 @@ export default function CodeRunnerApp({ onUnauthorized }) {
 
       {dialog && (
         <div className={styles.overlay}>
-          <div className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="code-runner-dialog-title" ref={dialogRef}>
+          <div className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="maze-dialog-title" ref={dialogRef}>
             <ResultDialog dialog={dialog} hearts={game?.hearts} onRetry={() => startLevel(game.difficulty)}
               onSelect={toSelect} onResend={() => sendClear(dialog.difficulty, dialog.solved)} />
           </div>
@@ -327,7 +327,7 @@ function ResultDialog({ dialog, hearts, onRetry, onSelect, onResend }) {
   if (dialog.kind === 'fail') {
     return (
       <>
-        <h2 id="code-runner-dialog-title">탈출 실패</h2>
+        <h2 id="maze-dialog-title">탈출 실패</h2>
         <p>하트를 모두 잃었어요.<br />미로를 처음부터 다시 도전해요.</p>
         <button type="button" className={styles.primaryButton} onClick={onRetry}>다시 도전</button>
         <button type="button" className={styles.ghostButton} onClick={onSelect}>난이도 선택</button>
@@ -338,7 +338,7 @@ function ResultDialog({ dialog, hearts, onRetry, onSelect, onResend }) {
   if (dialog.state === 'sending') {
     return (
       <>
-        <h2 id="code-runner-dialog-title">탈출 성공!</h2>
+        <h2 id="maze-dialog-title">탈출 성공!</h2>
         <p role="status">결과를 확인하는 중이에요...</p>
       </>
     )
@@ -346,7 +346,7 @@ function ResultDialog({ dialog, hearts, onRetry, onSelect, onResend }) {
   if (dialog.state === 'error') {
     return (
       <>
-        <h2 id="code-runner-dialog-title">탈출 성공!</h2>
+        <h2 id="maze-dialog-title">탈출 성공!</h2>
         <p role="alert">결과를 저장하지 못했어요. {dialog.message}</p>
         <button type="button" className={styles.primaryButton} onClick={onResend}>다시 전송</button>
         <button type="button" className={styles.ghostButton} onClick={onSelect}>난이도 선택</button>
@@ -361,7 +361,7 @@ function ResultDialog({ dialog, hearts, onRetry, onSelect, onResend }) {
   }[status]
   return (
     <>
-      <h2 id="code-runner-dialog-title">탈출 성공!</h2>
+      <h2 id="maze-dialog-title">탈출 성공!</h2>
       <div className={styles.big}>{status === 'AWARDED' ? `+${earned} XP` : '클리어'}</div>
       <p>{message}<br />남은 하트 {hearts}개</p>
       <button type="button" className={styles.primaryButton} onClick={onSelect}>난이도 선택으로</button>

@@ -1,0 +1,309 @@
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { shuffleTypingProblems, typingLevels } from './problems'
+import { getTypingFeedback } from './typingFeedback'
+import styles from './typing.module.css'
+
+const INDENT_WIDTH = 4
+
+function formatElapsedTime(milliseconds) {
+  const tenths = Math.floor(milliseconds / 100)
+  const minutes = String(Math.floor(tenths / 600)).padStart(2, '0')
+  const seconds = String(Math.floor(tenths / 10) % 60).padStart(2, '0')
+  return `${minutes}:${seconds}.${tenths % 10}`
+}
+
+function RoundTimer({ startedAt, duration }) {
+  const [now, setNow] = useState(0)
+
+  useEffect(() => {
+    if (startedAt === null || duration !== null) return
+
+    const interval = window.setInterval(() => setNow(performance.now()), 100)
+    return () => window.clearInterval(interval)
+  }, [startedAt, duration])
+
+  const elapsed = duration ?? (startedAt === null ? 0 : Math.max(0, now - startedAt))
+
+  return <span role="timer" aria-label="경과 시간" className={styles.count}>{formatElapsedTime(elapsed)}</span>
+}
+
+function displayCharacter(character) {
+  if (character === ' ') return '·'
+  if (character === '\n') return '↵'
+  if (character === '\t') return '⇥'
+  return character
+}
+
+function CodePreview({ lines, characters, feedback, cursor, targetRef }) {
+  const trailingSlots = Math.max(1, characters.length - feedback.total + 1)
+  let offset = 0
+
+  return lines.map((line, lineIndex) => {
+    const indent = line.length - line.trimStart().length
+    const ending = lineIndex < lines.length - 1 ? ['\n'] : Array(trailingSlots).fill('')
+
+    return (
+      <div key={lineIndex} className={styles.line}>
+        {[...line, ...ending].map((character, column) => {
+          const index = offset++
+          const entered = characters[index]
+          const missing = entered === undefined && feedback.slots[index]?.missing
+          const indentSpace = column < indent
+          const marker = indentSpace || character === '\n' || character === '\t'
+          const current = index === cursor
+          // Each visible slot compares its own characters, regardless of the final score alignment.
+          const match = entered === character
+          const wrong = entered !== undefined && !match
+          const shown = entered ?? character
+          const glyph = wrong || marker ? displayCharacter(shown) : shown
+
+          return (
+            <span
+              key={column}
+              ref={current ? targetRef : undefined}
+              className={[
+                styles.character,
+                marker && styles.whitespace,
+                indentSpace && column % INDENT_WIDTH === 0 && styles.indentGuide,
+                match && styles.typed,
+                current && styles.current,
+                (wrong || missing) && styles.wrong,
+                missing && styles.omitted,
+              ].filter(Boolean).join(' ')}
+            >
+              {entered?.codePointAt(0) > 0xff ? <span className={styles.compactGlyph}>{glyph}</span> : glyph}
+            </span>
+          )
+        })}
+      </div>
+    )
+  })
+}
+
+export default function TypingGame() {
+  const [level, setLevel] = useState(null)
+  const [problemOrder, setProblemOrder] = useState([])
+  const [problemIndex, setProblemIndex] = useState(0)
+  const [input, setInput] = useState('')
+  const [cursor, setCursor] = useState(0)
+  const [composing, setComposing] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+  const [startedAt, setStartedAt] = useState(null)
+  const [duration, setDuration] = useState(null)
+  const inputRef = useRef(null)
+  const viewportRef = useRef(null)
+  const targetRef = useRef(null)
+  const resultRef = useRef(null)
+  const restartRef = useRef(null)
+  const id = useId()
+  const problem = problemOrder[problemIndex]
+  const code = problem?.code ?? ''
+  const lines = code.split('\n')
+  const characters = [...input]
+  const feedback = useMemo(() => getTypingFeedback(code, input, submitted), [code, input, submitted])
+  const complete = submitted && !composing
+  const lastProblem = problemIndex === problemOrder.length - 1
+  const speed = duration > 0 ? Math.round((feedback.correct * 60_000) / duration) : null
+
+  useEffect(() => {
+    if (complete) resultRef.current?.focus()
+    else if (problem) inputRef.current?.focus()
+  }, [complete, problem])
+
+  useEffect(() => {
+    const viewport = viewportRef.current
+    const target = targetRef.current
+    if (!viewport || !target) return
+
+    const targetBounds = target.getBoundingClientRect()
+    const viewportBounds = viewport.getBoundingClientRect()
+    const padding = 16
+    if (targetBounds.right > viewportBounds.right - padding) {
+      viewport.scrollLeft += targetBounds.right - viewportBounds.right + padding
+    } else if (targetBounds.left < viewportBounds.left + padding) {
+      viewport.scrollLeft += targetBounds.left - viewportBounds.left - padding
+    }
+  }, [problem, cursor, feedback])
+
+  function restart() {
+    setInput('')
+    setCursor(0)
+    setComposing(false)
+    setSubmitted(false)
+    setStartedAt(null)
+    setDuration(null)
+    inputRef.current?.focus()
+  }
+
+  function selectDifficulty(nextLevel) {
+    if (nextLevel === level) return
+    setLevel(nextLevel)
+    setProblemOrder(shuffleTypingProblems(nextLevel.problems))
+    setProblemIndex(0)
+    restart()
+  }
+
+  function nextProblem() {
+    if (lastProblem) setProblemOrder(shuffleTypingProblems(level.problems, problem))
+    setProblemIndex(lastProblem ? 0 : problemIndex + 1)
+    restart()
+  }
+
+  function updateInput(element, inComposition = false) {
+    const limit = feedback.total * 2
+    const value = [...element.value.slice(0, limit * 2)].slice(0, limit).join('')
+    const position = [...value.slice(0, element.selectionEnd)].length
+    setInput(value)
+    setCursor(position)
+
+    if (inComposition || !value) return
+
+    const now = performance.now()
+    if (startedAt === null) setStartedAt(now)
+    if (getTypingFeedback(code, value).complete) {
+      setSubmitted(true)
+      setDuration(now - (startedAt ?? now))
+    }
+  }
+
+  function finishRound() {
+    setSubmitted(true)
+    setDuration(startedAt === null ? 0 : performance.now() - startedAt)
+  }
+
+  function handleEditorKeyDown(event) {
+    if (complete || composing || event.nativeEvent.isComposing) return
+
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      restartRef.current?.focus()
+      return
+    }
+
+    if (event.key !== 'Tab' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return
+
+    event.preventDefault()
+    const editor = event.currentTarget
+    editor.setRangeText(' '.repeat(INDENT_WIDTH), editor.selectionStart, editor.selectionEnd, 'end')
+    updateInput(editor)
+  }
+
+  return (
+    <section className={`pq-card ${styles.game}`} aria-labelledby={`${id}-title`}>
+      <header className={styles.header}>
+        <h2 id={`${id}-title`}>파이썬 타자 게임</h2>
+        <p>코드를 끝까지 입력하고 내 정확도와 타자 기록을 확인해 보세요.</p>
+      </header>
+
+      <fieldset className={styles.difficulties}>
+        <legend>난이도 선택</legend>
+        <div className={styles.options}>
+          {typingLevels.map(option => (
+            <button
+              key={option.difficulty}
+              type="button"
+              aria-pressed={level === option}
+              className={styles.option}
+              onClick={() => selectDifficulty(option)}
+            >
+              <strong>{option.difficulty}</strong>
+              <span>{option.description}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      {problem && (
+        <div className={styles.round}>
+          <div className={styles.editor}>
+            <div className={styles.editorHeader}>
+              <h3 id={`${id}-problem`}>{problem.title}</h3>
+              <div className={styles.progress}>
+                <span className={styles.problemNumber}>예제 {problemIndex + 1} / {problemOrder.length}</span>
+                <RoundTimer startedAt={startedAt} duration={duration} />
+                <span className={styles.count}>{Math.min(characters.length, feedback.total)} / {feedback.total}자</span>
+              </div>
+            </div>
+            <div ref={viewportRef} className={styles.viewport}>
+              <div className={styles.canvas}>
+                <div className={styles.lineNumbers} aria-hidden="true">
+                  {lines.map((_, index) => <div key={index}>{index + 1}</div>)}
+                </div>
+                <div className={styles.codePane}>
+                  <div aria-hidden="true" className={styles.preview}>
+                    <CodePreview
+                      lines={lines}
+                      characters={characters}
+                      feedback={feedback}
+                      cursor={complete ? -1 : cursor}
+                      targetRef={targetRef}
+                    />
+                  </div>
+                  <pre className={styles.screenReaderOnly} aria-label="예제 코드">{code}</pre>
+                  <textarea
+                    ref={inputRef}
+                    aria-label="코드 입력"
+                    aria-describedby={`${id}-problem ${id}-keys`}
+                    className={styles.input}
+                    wrap="off"
+                    value={input}
+                    onKeyDown={handleEditorKeyDown}
+                    onChange={event => updateInput(event.currentTarget, composing || event.nativeEvent.isComposing)}
+                    onSelect={event => {
+                      const { value, selectionEnd } = event.currentTarget
+                      setCursor([...value.slice(0, selectionEnd)].length)
+                    }}
+                    onCompositionStart={() => setComposing(true)}
+                    onCompositionEnd={event => {
+                      setComposing(false)
+                      updateInput(event.currentTarget)
+                    }}
+                    readOnly={complete}
+                    spellCheck={false}
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    autoComplete="off"
+                  />
+                </div>
+              </div>
+            </div>
+            <p id={`${id}-keys`} className={styles.keys}>
+              <span><kbd>Tab</kbd> 또는 <kbd>Space</kbd> {INDENT_WIDTH}번으로 들여쓰기</span>
+              <span><kbd>Enter</kbd>로 줄바꿈</span>
+              <span><kbd>Esc</kbd>로 입력칸 나가기</span>
+            </p>
+          </div>
+
+          {complete ? (
+            <section className={styles.result} aria-labelledby={`${id}-result`}>
+              <div>
+                <h3 id={`${id}-result`} ref={resultRef} tabIndex={-1}>예제 완료</h3>
+                <dl className={styles.scores}>
+                  <div><dt>정확도</dt><dd>{feedback.accuracy}%</dd></div>
+                  <div><dt>완료 시간</dt><dd>{formatElapsedTime(duration ?? 0)}</dd></div>
+                  <div><dt>분당 타수</dt><dd>{speed === null ? '—' : `${speed}타`}</dd></div>
+                  <div><dt>맞힌 글자</dt><dd>{feedback.correct} / {feedback.total}자</dd></div>
+                  <div><dt>오타</dt><dd>{feedback.mistakes}자</dd></div>
+                  <div><dt>빠뜨린 글자</dt><dd>{feedback.missing}자</dd></div>
+                </dl>
+              </div>
+              <div className={styles.actions}>
+                <button type="button" onClick={restart}>같은 예제 다시 하기</button>
+                <button type="button" className="pq-primary" onClick={nextProblem}>
+                  {lastProblem ? '새 순서로 시작' : '다음 예제'}
+                </button>
+              </div>
+            </section>
+          ) : (
+            <div className={styles.actions}>
+              <button ref={restartRef} type="button" onClick={restart}>다시 시작</button>
+              <button type="button" className="pq-primary" disabled={!input || composing} onClick={finishRound}>
+                결과 보기
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}

@@ -43,7 +43,7 @@ def event_key(difficulty: str) -> str:
 EVENT_KEYS = [event_key(d) for d in DIFFICULTIES]
 # 마이페이지 XP 내역 라벨(activity_label). 프론트가 서버 라벨을 먼저 쓰므로 문제은행을 번들에 넣지 않아도 된다.
 TITLE = BANK["title"]
-ACTIVITY_LABELS = {policy_key(key): f"{TITLE} {name} 최초 클리어" for key, name in BANK["difficultyNames"].items()}
+ACTIVITY_LABELS = {policy_key(key): f"{TITLE} {level['name']} 최초 클리어" for key, level in BANK["levels"].items()}
 
 
 def with_activity_labels(rows):

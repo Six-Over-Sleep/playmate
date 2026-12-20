@@ -200,5 +200,5 @@ def test_skill_total_and_xp_history_label_include_maze(env):
 
     history = bank.with_activity_labels(query(
         url, "SELECT activity_type, NULL::text AS activity_label FROM member_xp_history WHERE member_id = %s", (member,)))
-    name = bank.BANK["difficultyNames"]["INTERMEDIATE"]
+    name = bank.BANK["levels"]["INTERMEDIATE"]["name"]
     assert history == [{"activity_type": bank.policy_key("INTERMEDIATE"), "activity_label": f"{bank.TITLE} {name} 최초 클리어"}]

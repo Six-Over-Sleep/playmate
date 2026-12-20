@@ -211,5 +211,5 @@ def test_xp_history_rows_get_maze_labels_from_bank_names():
         {"activity_type": "POST", "activity_label": None},
     ]
     labeled = bank.with_activity_labels(rows)
-    name = bank.BANK["difficultyNames"]["ADVANCED"]
+    name = bank.BANK["levels"]["ADVANCED"]["name"]
     assert [r["activity_label"] for r in labeled] == [f"{bank.TITLE} {name} 최초 클리어", "학습실 문제 풀이 완료", None]

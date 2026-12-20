@@ -242,8 +242,6 @@ def build_problems(key, bank, level):
 def main():
     data = {
         "version": 1, "title": TITLE, "sourceType": SOURCE_TYPE, "skillCategory": SKILL_CATEGORY, "hearts": HEARTS,
-        # 마이페이지 XP 내역 라벨용 작은 표. 프론트가 이 키만 import해 문제은행 전체를 번들에 넣지 않는다.
-        "difficultyNames": {key: level["name"] for key, level in LEVELS.items()},
         "candidates": CANDIDATES, "levels": {},
     }
     for key, level in LEVELS.items():

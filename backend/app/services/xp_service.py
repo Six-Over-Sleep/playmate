@@ -102,46 +102,6 @@ def read_xp_limit(cursor, limit_key: str) -> int:
     return row["limit_value"] if isinstance(row, dict) else row[0]
 
 
-def award_once(cursor, member_id: int, *, activity_type: str, source_type: str, event_key: str, xp: int) -> dict:
-    """event_key 당 한 번만 XP를 지급하고 종합 레벨을 갱신한다(호출자 트랜잭션 안에서 실행).
-
-    회원 레벨 행을 잠가 동시 지급을 직렬화하고, member_xp_history UNIQUE(member_id, event_key)로 중복을 막는다.
-    이미 지급된 event_key면 awarded=False와 현재 XP·레벨을 돌려준다.
-    """
-    if xp <= 0:
-        raise ValueError("지급 XP는 양수여야 합니다.")
-    cursor.execute(
-        "INSERT INTO member_levels (member_id) VALUES (%s) ON CONFLICT (member_id) DO NOTHING",
-        (member_id,),
-    )
-    cursor.execute(
-        "SELECT total_xp, level FROM member_levels WHERE member_id = %s FOR UPDATE",
-        (member_id,),
-    )
-    row = cursor.fetchone()
-    total_xp, level = (row["total_xp"], row["level"]) if isinstance(row, dict) else row
-    cursor.execute(
-        """
-        INSERT INTO member_xp_history
-            (member_id, activity_type, source_type, event_key, xp_change, activity_date)
-        VALUES (%s, %s, %s, %s, %s, %s)
-        ON CONFLICT (member_id, event_key) DO NOTHING
-        RETURNING history_id
-        """,
-        (member_id, activity_type, source_type, event_key, xp,
-         datetime.now(ZoneInfo("Asia/Seoul")).date()),
-    )
-    if cursor.fetchone() is None:
-        return {"awarded": False, "earned_xp": 0, "total_xp": total_xp, "level": level}
-    new_xp = total_xp + xp
-    new_level = calculate_level(cursor, new_xp)
-    cursor.execute(
-        "UPDATE member_levels SET total_xp = %s, level = %s, updated_at = CURRENT_TIMESTAMP WHERE member_id = %s",
-        (new_xp, new_level, member_id),
-    )
-    return {"awarded": True, "earned_xp": xp, "total_xp": new_xp, "level": new_level}
-
-
 STREAK_PATTERN = re.compile(r"^STREAK_([1-9][0-9]*)$")
 
 

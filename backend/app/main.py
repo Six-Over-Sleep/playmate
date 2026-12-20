@@ -118,6 +118,8 @@ from app.services.coding_battle_rate_limit import enforce_battle_rate_limit  # n
 
 # 게임존 LINUX QUEST 라우터 (가상 셸 엔진, 외부 인프라 불필요)
 from backend.app.routers.linux_quest import router as linux_quest_router  # noqa: E402
+# 게임존 CODE RUNNER 라우터 (파이썬 미로 탈출, 문제은행 shared/codeRunnerBank.json)
+from backend.app.routers.code_runner import router as code_runner_router  # noqa: E402
 
 
 # =========================================================
@@ -287,6 +289,10 @@ app.include_router(
 # 게임존 LINUX QUEST API
 # 최종 주소: /api/gamezone/linux-quest/...
 app.include_router(linux_quest_router)
+
+# 게임존 CODE RUNNER API
+# 최종 주소: /api/gamezone/code-runner/...
+app.include_router(code_runner_router)
 
 # 마이페이지 API
 # 최종 주소: /api/mypage/...

@@ -14,7 +14,7 @@ sys.modules["app.core.code_runner_bank"] = sys.modules[__name__]
 BANK = json.loads(
     (Path(__file__).resolve().parents[3] / "shared" / "codeRunnerBank.json").read_text(encoding="utf-8")
 )
-SOURCE_TYPE = "CODE_RUNNER"
+SOURCE_TYPE = BANK["sourceType"]
 SKILL_CATEGORY = BANK["skillCategory"]
 DIFFICULTIES = tuple(BANK["levels"])
 
@@ -41,6 +41,16 @@ def event_key(difficulty: str) -> str:
 
 
 EVENT_KEYS = [event_key(d) for d in DIFFICULTIES]
+# 마이페이지 XP 내역 라벨(activity_label). 프론트가 서버 라벨을 먼저 쓰므로 문제은행을 번들에 넣지 않아도 된다.
+ACTIVITY_LABELS = {policy_key(key): f"CODE RUNNER {name} 최초 클리어" for key, name in BANK["difficultyNames"].items()}
+
+
+def with_activity_labels(rows):
+    """XP 내역 행 중 CODE RUNNER 행에 라벨을 채운다(이미 라벨이 있으면 그대로)."""
+    for row in rows:
+        if not row.get("activity_label") and row.get("activity_type") in ACTIVITY_LABELS:
+            row["activity_label"] = ACTIVITY_LABELS[row["activity_type"]]
+    return rows
 
 
 class GradeError(ValueError):

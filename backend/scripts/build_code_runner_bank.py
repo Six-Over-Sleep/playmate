@@ -13,6 +13,9 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parents[2] / "shared" / "codeRunnerBank.json"
 # 클리어 XP를 더할 학습 스킬(quiz_categories.category_code). 마이페이지 Python 스킬 XP에 합산된다.
 SKILL_CATEGORY = "python"
+# XP 원장 구분자: member_xp_history.source_type, 정책 키 '<SOURCE_TYPE>_<난이도>', event_key '<SOURCE_TYPE>:<난이도>'
+SOURCE_TYPE = "CODE_RUNNER"
+HEARTS = 3  # 한 판의 하트 수. 모두 잃으면 같은 난이도를 처음부터 다시 한다.
 
 # 빈칸 종류별 후보 입력. 결과표에는 후보 전부의 실행 결과가 들어간다.
 CANDIDATES = {
@@ -235,7 +238,12 @@ def build_problems(key, bank, level):
 
 
 def main():
-    data = {"version": 1, "skillCategory": SKILL_CATEGORY, "candidates": CANDIDATES, "levels": {}}
+    data = {
+        "version": 1, "sourceType": SOURCE_TYPE, "skillCategory": SKILL_CATEGORY, "hearts": HEARTS,
+        # 마이페이지 XP 내역 라벨용 작은 표. 프론트가 이 키만 import해 문제은행 전체를 번들에 넣지 않는다.
+        "difficultyNames": {key: level["name"] for key, level in LEVELS.items()},
+        "candidates": CANDIDATES, "levels": {},
+    }
     for key, level in LEVELS.items():
         walk(level)
         problems, have = build_problems(key, BANKS[key], level)

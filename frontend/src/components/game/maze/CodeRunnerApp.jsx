@@ -1,0 +1,356 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+
+import bank, { DIFFICULTIES } from './bank'
+import Board, { Heart, MiniMap } from './Board'
+import CodePanel from './CodePanel'
+import {
+  DIRECTIONS, clearPayload, evaluate, formatSteps, judge, parseLevel, pickProblems, simulate,
+} from './codeRunner'
+import { codeRunnerApi } from './codeRunnerApi'
+import styles from './code-runner.module.css'
+
+const LEVELS = Object.fromEntries(DIFFICULTIES.map(key => [key, { ...bank.levels[key], ...parseLevel(bank.levels[key]) }]))
+const IDLE_MESSAGE = '빈칸을 채우고 실행을 누르면 캐릭터가 코드대로 움직여요.'
+
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const wait = ms => new Promise(resolve => setTimeout(resolve, reducedMotion() ? Math.min(ms, 40) : ms))
+const segmentStart = (level, index) => (index === 0 ? level.start : level.targets[index - 1])
+
+function newGame(difficulty) {
+  const level = LEVELS[difficulty]
+  return {
+    difficulty,
+    problems: pickProblems(level),
+    index: 0,
+    hearts: bank.hearts,
+    pos: level.start,
+    trail: [],
+    solved: [],
+  }
+}
+
+export default function CodeRunnerApp({ onUnauthorized }) {
+  const [progress, setProgress] = useState({ status: 'loading', items: {} })
+  const [game, setGame] = useState(null)
+  const [input, setInput] = useState('')
+  const [output, setOutput] = useState([{ text: IDLE_MESSAGE }])
+  const [hint, setHint] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [bump, setBump] = useState(false)
+  const [dialog, setDialog] = useState(null)
+  const inputRef = useRef(null)
+  const dialogRef = useRef(null)
+  const alive = useRef(true)
+
+  useEffect(() => () => { alive.current = false }, [])
+
+  // 진행 현황은 화면에 들어올 때 한 번만 읽고, 이후에는 클리어 응답으로 갱신한다.
+  useEffect(() => {
+    const controller = new AbortController()
+    codeRunnerApi.progress(controller.signal)
+      .then(data => setProgress({
+        status: 'ready',
+        items: Object.fromEntries(data.difficulties.map(d => [d.difficulty, d])),
+      }))
+      .catch(error => {
+        if (error.name === 'AbortError') return
+        if (error.status === 401) onUnauthorized?.()
+        setProgress({ status: 'error', items: {}, message: error.message })
+      })
+    return () => controller.abort()
+  }, [onUnauthorized])
+
+  useEffect(() => {
+    if (dialog && !(dialog.kind === 'clear' && dialog.state === 'sending')) {
+      dialogRef.current?.querySelector('button')?.focus()
+    }
+  }, [dialog])
+
+  const startLevel = useCallback(difficulty => {
+    setGame(newGame(difficulty))
+    setInput('')
+    setHint(false)
+    setBump(false)
+    setDialog(null)
+    setOutput([{ text: IDLE_MESSAGE }])
+    requestAnimationFrame(() => inputRef.current?.focus())
+  }, [])
+
+  const toSelect = useCallback(() => {
+    setGame(null)
+    setDialog(null)
+  }, [])
+
+  const sendClear = useCallback(async (difficulty, solved) => {
+    setDialog({ kind: 'clear', state: 'sending', difficulty, solved })
+    try {
+      const result = await codeRunnerApi.clear(clearPayload(difficulty, solved))
+      if (!alive.current) return
+      setDialog({ kind: 'clear', state: 'done', difficulty, solved, result })
+      if (result.status !== 'UNAVAILABLE') {
+        setProgress(prev => ({
+          ...prev,
+          items: { ...prev.items, [difficulty]: { ...prev.items[difficulty], difficulty, cleared: true } },
+        }))
+      }
+    } catch (error) {
+      if (!alive.current) return
+      if (error.status === 401) onUnauthorized?.()
+      setDialog({ kind: 'clear', state: 'error', difficulty, solved, message: error.message })
+    }
+  }, [onUnauthorized])
+
+  const loseHeart = useCallback(async (current) => {
+    const hearts = current.hearts - 1
+    setGame(g => ({ ...g, hearts }))
+    if (hearts <= 0) {
+      setDialog({ kind: 'fail' })
+      return
+    }
+    await wait(300)
+    if (!alive.current) return
+    setBump(false)
+    setGame(g => ({ ...g, pos: segmentStart(LEVELS[g.difficulty], g.index), trail: [] }))
+    requestAnimationFrame(() => inputRef.current?.select())
+  }, [])
+
+  const run = useCallback(async () => {
+    if (busy || !game || dialog) return
+    const level = LEVELS[game.difficulty]
+    const problem = game.problems[game.index]
+    const [direction] = level.segments[game.index]
+    const result = evaluate(problem, input, bank.candidates)
+    if (result.type === 'syntax') {
+      setOutput([
+        { text: result.message, tone: 'bad' },
+        ...(input.trim() ? [{ text: '문법 오류는 하트가 줄지 않아요. 다시 입력해 보세요.' }] : []),
+      ])
+      return
+    }
+    setBusy(true)
+    try {
+      if (result.type === 'runtime') {
+        setOutput([{ text: result.message, tone: 'bad' }, { text: '실행 중 오류가 나서 하트 1개를 잃었어요.', tone: 'bad' }])
+        await loseHeart(game)
+        return
+      }
+      const from = game.pos
+      const sim = simulate(level, from, direction, result.steps, result.integer)
+      setOutput([{ text: result.log }, { text: `→ ${DIRECTIONS[direction].label} ${formatSteps(result.steps, result.integer)}칸 이동` }])
+      for (const next of sim.path) {
+        setGame(g => ({ ...g, pos: next, trail: [...g.trail, g.pos] }))
+        await wait(190)
+        if (!alive.current) return
+      }
+      const verdict = judge(sim, result.integer, from, level.targets[game.index])
+      if (verdict === 'bump') {
+        setBump(true)
+        await wait(380)
+        setOutput([{ text: result.log }, { text: '쾅! 벽에 부딪혔어요. 하트 1개를 잃어요.', tone: 'bad' }])
+        await loseHeart(game)
+        return
+      }
+      if (verdict !== 'correct') {
+        const reason = verdict === 'not-integer'
+          ? 'steps가 정수가 아니라 움직일 수 없어요. 하트 1개를 잃어요.'
+          : '목표 칸에 도착하지 못했어요. 하트 1개를 잃어요.'
+        setOutput([{ text: result.log }, { text: reason, tone: 'bad' }])
+        await wait(450)
+        await loseHeart(game)
+        return
+      }
+      const solved = [...game.solved, { id: problem.id, answer: result.answer }]
+      if (game.index === level.segments.length - 1) {
+        setGame(g => ({ ...g, solved, trail: [...g.trail, g.pos] }))
+        await sendClear(game.difficulty, solved)
+        return
+      }
+      setOutput([{ text: result.log }, { text: '정답! 다음 문제로 넘어가요.', tone: 'good' }])
+      await wait(650)
+      if (!alive.current) return
+      setGame(g => ({ ...g, index: g.index + 1, solved }))
+      setInput('')
+      setHint(false)
+      setOutput([{ text: IDLE_MESSAGE }])
+      requestAnimationFrame(() => inputRef.current?.focus())
+    } finally {
+      if (alive.current) setBusy(false)
+    }
+  }, [busy, game, dialog, input, loseHeart, sendClear])
+
+  const totals = useMemo(() => DIFFICULTIES.reduce((acc, key) => {
+    const item = progress.items[key]
+    if (item?.xp) {
+      acc.max += item.xp
+      if (item.cleared) acc.earned += item.xp
+    }
+    return acc
+  }, { earned: 0, max: 0 }), [progress])
+
+  return (
+    <div className={styles.root}>
+      <header className={styles.header}>
+        <h1>CODE <b>RUNNER</b></h1>
+        <p>Python 코드 빈칸을 채워 캐릭터를 움직이고 미로를 탈출하세요.</p>
+        {progress.status === 'ready' && totals.max > 0 && (
+          <div className={styles.xpBox}>CODE RUNNER XP <span>{totals.earned}</span> / {totals.max}</div>
+        )}
+      </header>
+
+      {game ? (
+        <PlayScreen
+          game={game}
+          input={input}
+          setInput={setInput}
+          output={output}
+          hint={hint}
+          setHint={setHint}
+          busy={busy || Boolean(dialog)}
+          bump={bump}
+          onRun={run}
+          onBack={toSelect}
+          inputRef={inputRef}
+        />
+      ) : (
+        <LevelSelect progress={progress} onStart={startLevel} />
+      )}
+
+      {dialog && (
+        <div className={styles.overlay}>
+          <div className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="code-runner-dialog-title" ref={dialogRef}>
+            <ResultDialog dialog={dialog} hearts={game?.hearts} onRetry={() => startLevel(game.difficulty)}
+              onSelect={toSelect} onResend={() => sendClear(dialog.difficulty, dialog.solved)} />
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function LevelSelect({ progress, onStart }) {
+  return (
+    <section aria-label="난이도 선택">
+      {progress.status === 'error' && (
+        <p className={styles.notice} role="status">클리어 기록을 불러오지 못했어요. 게임은 할 수 있어요. ({progress.message})</p>
+      )}
+      <div className={styles.levels}>
+        {DIFFICULTIES.map(key => {
+          const level = LEVELS[key]
+          const item = progress.items[key]
+          const reward = progress.status === 'loading' ? '불러오는 중'
+            : item?.xp ? `최초 클리어 +${item.xp} XP` : 'XP 준비 중'
+          return (
+            <button key={key} type="button" className={styles.levelCard} onClick={() => onStart(key)}>
+              <span className={`${styles.badge} ${item?.cleared ? '' : styles.badgeOff}`}>
+                {item?.cleared ? '클리어' : '미클리어'}
+              </span>
+              <h2>{level.name}<small>{level.tag}</small></h2>
+              <MiniMap level={level} />
+              <dl>
+                <dt>학습</dt><dd>{level.topic}</dd>
+                <dt>미로</dt><dd>{level.n}×{level.n} · {level.problems.length}문제 중 {level.segments.length}문제 랜덤</dd>
+                <dt>보상</dt><dd>{reward}</dd>
+              </dl>
+            </button>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+function PlayScreen({ game, input, setInput, output, hint, setHint, busy, bump, onRun, onBack, inputRef }) {
+  const level = LEVELS[game.difficulty]
+  const problem = game.problems[game.index]
+  const [direction, steps] = level.segments[game.index]
+  const last = game.index === level.segments.length - 1
+
+  return (
+    <section className={styles.play} aria-label={`${level.name} 미로`}>
+      <div className={styles.housing}>
+        <div className={styles.hud}>
+          <h2>{level.name}<small>{level.topic}</small></h2>
+          <div className={styles.hearts} role="img" aria-label={`남은 하트 ${game.hearts}개`}>
+            {Array.from({ length: bank.hearts }, (_, i) => <Heart key={i} on={i < game.hearts} />)}
+          </div>
+        </div>
+        <Board level={level} pos={game.pos} trail={game.trail} bump={bump}
+          target={last ? null : level.targets[game.index]} />
+      </div>
+
+      <div className={styles.panel}>
+        <div className={styles.questionHead}>
+          <h3>문제 {game.index + 1} / {level.segments.length} · {problem.concept}</h3>
+          <div className={styles.stepBar} aria-hidden="true">
+            {level.segments.map((_, i) => (
+              <i key={i} className={i < game.index ? styles.stepDone : i === game.index ? styles.stepNow : ''} />
+            ))}
+          </div>
+        </div>
+        <p className={styles.task}>{DIRECTIONS[direction].label} {steps}칸 가도록 빈칸을 채우세요.</p>
+        <CodePanel ref={inputRef} problem={problem} direction={direction} value={input}
+          onChange={setInput} onSubmit={onRun} disabled={busy} />
+        <div className={styles.actions}>
+          <button type="button" className={styles.runButton} onClick={onRun} disabled={busy}>실행 ▶</button>
+          <button type="button" className={styles.ghostButton} onClick={() => setHint(h => !h)} aria-expanded={hint}>힌트</button>
+          <button type="button" className={styles.ghostButton} onClick={onBack} disabled={busy}>난이도 선택</button>
+        </div>
+        {hint && <p className={styles.hint}>{problem.hint}</p>}
+        <div className={styles.output} role="status" aria-live="polite">
+          {output.map((line, i) => (
+            <span key={i} className={line.tone === 'bad' ? styles.bad : line.tone === 'good' ? styles.good : ''}>
+              {line.text}{i < output.length - 1 ? '\n' : ''}
+            </span>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function ResultDialog({ dialog, hearts, onRetry, onSelect, onResend }) {
+  if (dialog.kind === 'fail') {
+    return (
+      <>
+        <h2 id="code-runner-dialog-title">탈출 실패</h2>
+        <p>하트를 모두 잃었어요.<br />미로를 처음부터 다시 도전해요.</p>
+        <button type="button" className={styles.primaryButton} onClick={onRetry}>다시 도전</button>
+        <button type="button" className={styles.ghostButton} onClick={onSelect}>난이도 선택</button>
+      </>
+    )
+  }
+  const levelName = LEVELS[dialog.difficulty].name
+  if (dialog.state === 'sending') {
+    return (
+      <>
+        <h2 id="code-runner-dialog-title">탈출 성공!</h2>
+        <p role="status">결과를 확인하는 중이에요...</p>
+      </>
+    )
+  }
+  if (dialog.state === 'error') {
+    return (
+      <>
+        <h2 id="code-runner-dialog-title">탈출 성공!</h2>
+        <p role="alert">결과를 저장하지 못했어요. {dialog.message}</p>
+        <button type="button" className={styles.primaryButton} onClick={onResend}>다시 전송</button>
+        <button type="button" className={styles.ghostButton} onClick={onSelect}>난이도 선택</button>
+      </>
+    )
+  }
+  const { status, earned_xp: earned } = dialog.result
+  const message = {
+    AWARDED: `${levelName} 최초 클리어 보상이 Python 스킬 XP에 더해졌어요.`,
+    ALREADY: '이미 보상을 받은 난이도예요. 다시 깨도 XP는 지급되지 않아요.',
+    UNAVAILABLE: 'XP 지급 준비 중이라 이번 클리어에는 XP가 없어요.',
+  }[status]
+  return (
+    <>
+      <h2 id="code-runner-dialog-title">탈출 성공!</h2>
+      <div className={styles.big}>{status === 'AWARDED' ? `+${earned} XP` : '클리어'}</div>
+      <p>{message}<br />남은 하트 {hearts}개</p>
+      <button type="button" className={styles.primaryButton} onClick={onSelect}>난이도 선택으로</button>
+      <button type="button" className={styles.ghostButton} onClick={onRetry}>한 번 더 하기</button>
+    </>
+  )
+}

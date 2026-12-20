@@ -27,6 +27,7 @@ from zoneinfo import ZoneInfo
 from backend.app.schemas.mypage import MyAttendanceResponse
 from backend.app.schemas.mypage import MySkillResponse, MyQuizSkillResponse
 from app.services.quiz_xp_service import category_xp_progress
+from app.core.code_runner_bank import with_activity_labels
 from backend.app.schemas.mypage import MySkillTopicResponse
 from backend.app.schemas.mypage import MySkillAccuracyResponse
 from backend.app.schemas.mypage import MyScrapPageResponse
@@ -283,7 +284,7 @@ def get_my_xp_history(
             (member_id,)
         )
 
-        history = cursor.fetchall()
+        history = with_activity_labels(cursor.fetchall())
 
     return history
 
@@ -1151,5 +1152,5 @@ def get_my_xp_history_paged_v3(
             """,
             (member_id, page_size, offset),
         )
-        items = cursor.fetchall()
+        items = with_activity_labels(cursor.fetchall())
     return {"items": items, "total": total, "page": page, "page_size": page_size}

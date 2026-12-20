@@ -202,3 +202,14 @@ def test_skill_progress_adds_code_runner_xp_in_the_same_query(monkeypatch):
     sql, params = cursor.calls[0]
     assert "h.event_key = ANY(%s)" in sql
     assert params == (bank.SKILL_CATEGORY, 7, bank.EVENT_KEYS, 7)
+
+
+def test_xp_history_rows_get_code_runner_labels_from_bank_names():
+    rows = [
+        {"activity_type": bank.policy_key("ADVANCED"), "activity_label": None},
+        {"activity_type": "QUIZ_COMPLETE", "activity_label": "학습실 문제 풀이 완료"},
+        {"activity_type": "POST", "activity_label": None},
+    ]
+    labeled = bank.with_activity_labels(rows)
+    name = bank.BANK["difficultyNames"]["ADVANCED"]
+    assert [r["activity_label"] for r in labeled] == [f"CODE RUNNER {name} 최초 클리어", "학습실 문제 풀이 완료", None]

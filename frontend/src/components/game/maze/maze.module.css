@@ -8,6 +8,8 @@
   --maze-tile: #f3f6f9;
   --maze-line: #d6dee6;
   --maze-code: #0f2233;
+  --maze-dark: #14212e;
+  --maze-gap: 4px; /* 미로 칸 간격. Board.jsx 캐릭터 위치 계산도 이 값을 쓴다. */
   display: grid;
   gap: 20px;
   color: var(--maze-ink);
@@ -133,7 +135,7 @@
   top: 18px;
   right: 18px;
   background: var(--maze-yellow);
-  color: #14212e;
+  color: var(--maze-dark);
   border-radius: 99px;
   padding: 2px 12px;
   font-weight: 700;
@@ -226,11 +228,11 @@
 .board {
   position: relative;
   display: grid;
-  gap: 4px;
+  gap: var(--maze-gap);
   aspect-ratio: 1;
   background: var(--maze-deep);
   border-radius: 14px;
-  padding: 4px;
+  padding: var(--maze-gap);
 }
 
 .cell {
@@ -359,13 +361,13 @@
 
 .tKeyword { color: #ff9f6e; }
 .tString { color: #a5e07a; }
-.tNumber { color: #ffd43b; }
+.tNumber { color: var(--maze-yellow); }
 .tFunction { color: #79c0ff; }
 
 .blank {
   font: 700 16px ui-monospace, Consolas, monospace;
   background: var(--maze-yellow);
-  color: #14212e;
+  color: var(--maze-dark);
   border: 0;
   border-radius: 6px;
   margin: 0 3px;
@@ -388,7 +390,7 @@
 .root .runButton,
 .root .primaryButton {
   background: var(--maze-yellow);
-  color: #14212e;
+  color: var(--maze-dark);
   font-weight: 700;
 }
 

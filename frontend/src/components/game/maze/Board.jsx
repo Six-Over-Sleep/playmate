@@ -47,11 +47,11 @@ function Hero() {
 function ExitDoor() {
   return (
     <svg className={styles.exit} viewBox="0 0 40 40" role="img" aria-label="출구">
-      <rect x="6" y="6" width="28" height="30" rx="4" fill="#2b5b84" />
-      <rect x="10" y="10" width="20" height="26" rx="2" fill="#14212e" />
-      <path d="M10 36V10h20v26" fill="none" stroke="#ffd43b" strokeWidth="2" />
-      <circle cx="25" cy="24" r="1.8" fill="#ffd43b" />
-      <path d="M14 4h14l-3 3 3 3H14z" fill="#ff5a3c" />
+      <rect x="6" y="6" width="28" height="30" rx="4" style={{ fill: 'var(--maze-blue)' }} />
+      <rect x="10" y="10" width="20" height="26" rx="2" style={{ fill: 'var(--maze-dark)' }} />
+      <path d="M10 36V10h20v26" fill="none" strokeWidth="2" style={{ stroke: 'var(--maze-yellow)' }} />
+      <circle cx="25" cy="24" r="1.8" style={{ fill: 'var(--maze-yellow)' }} />
+      <path d="M14 4h14l-3 3 3 3H14z" style={{ fill: 'var(--maze-red)' }} />
     </svg>
   )
 }
@@ -61,9 +61,9 @@ export default function Board({ level, pos, trail, target, bump }) {
   const n = level.map.length
   const trailSet = new Set(trail.map(p => p.join()))
   const targetKey = target?.join()
-  // 칸 사이 간격(4px)을 빼고 칸 크기만큼 캐릭터를 옮긴다.
-  const place = v => `calc(4px + ${v} * (100% - 4px) / ${n})`
-  const size = `calc((100% - 4px) / ${n} - 4px)`
+  // 칸 사이 간격(CSS --maze-gap)을 빼고 칸 크기만큼 캐릭터를 옮긴다.
+  const place = v => `calc(var(--maze-gap) + ${v} * (100% - var(--maze-gap)) / ${n})`
+  const size = `calc((100% - var(--maze-gap)) / ${n} - var(--maze-gap))`
 
   return (
     <div className={styles.board} style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>

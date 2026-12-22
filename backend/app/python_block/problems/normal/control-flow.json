@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0011",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "짝수의 개수와 합계 함께 세기",
+      "description": "합계와 개수를 0으로 준비합니다. 1부터 10까지 반복하며 짝수일 때만 합계에 더하고 개수를 1 늘린 뒤, 개수와 합계를 한 줄에 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "total = 0"},
+        {"key": "b", "indent": 0, "code": "count = 0"},
+        {"key": "c", "indent": 0, "code": "for n in range(1, 11):"},
+        {"key": "d", "indent": 1, "code": "if n % 2 == 0:"},
+        {"key": "e", "indent": 2, "code": "total += n"},
+        {"key": "f", "indent": 2, "code": "count += 1"},
+        {"key": "g", "indent": 0, "code": "print(count, total)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["b", "a", "c", "d", "e", "f", "g"],
+        ["a", "b", "c", "d", "f", "e", "g"],
+        ["b", "a", "c", "d", "f", "e", "g"]
+      ],
+      "solution": "total = 0\ncount = 0\nfor n in range(1, 11):\n    if n % 2 == 0:\n        total += n\n        count += 1\nprint(count, total)",
+      "expected_output": "5 30",
+      "explanation": "두 누적 변수의 초기화, 그리고 if 안의 두 갱신은 서로 의존하지 않아 순서를 바꿔도 됩니다. 반대로 들여쓰기 단계는 바꿀 수 없어 if 아래 두 줄만 짝수일 때 실행됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0012",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "max 없이 최고 점수 찾기",
+      "description": "점수 리스트의 첫 값을 임시 최고 점수로 정합니다. 모든 점수를 확인하며 더 큰 값을 만나면 최고 점수를 바꾸고, 마지막에 최고 점수를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "scores = [72, 95, 88, 61]"},
+        {"key": "b", "indent": 0, "code": "best = scores[0]"},
+        {"key": "c", "indent": 0, "code": "for score in scores:"},
+        {"key": "d", "indent": 1, "code": "if score > best:"},
+        {"key": "e", "indent": 2, "code": "best = score"},
+        {"key": "f", "indent": 0, "code": "print(best)"}
+      ],
+      "answers": [["a", "b", "c", "d", "e", "f"]],
+      "solution": "scores = [72, 95, 88, 61]\nbest = scores[0]\nfor score in scores:\n    if score > best:\n        best = score\nprint(best)",
+      "expected_output": "95",
+      "explanation": "최고값 탐색은 후보를 하나 정해 두고 더 큰 값으로 교체하는 방식입니다. 첫 요소로 시작하면 음수만 있는 리스트에서도 올바르게 동작합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0015",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "숫자가 아닌 값은 건너뛰고 더하기",
+      "description": "문자열 \"10\", \"x\", \"5\"를 정수로 바꿔 더합니다. 바꿀 수 없는 값은 \"skip\"과 그 값을 출력하고 계속 진행하며, 끝나면 합계를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "values = [\"10\", \"x\", \"5\"]"},
+        {"key": "b", "indent": 0, "code": "total = 0"},
+        {"key": "c", "indent": 0, "code": "for v in values:"},
+        {"key": "d", "indent": 1, "code": "try:"},
+        {"key": "e", "indent": 2, "code": "total += int(v)"},
+        {"key": "f", "indent": 1, "code": "except ValueError:"},
+        {"key": "g", "indent": 2, "code": "print(\"skip\", v)"},
+        {"key": "h", "indent": 0, "code": "print(total)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["b", "a", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "values = [\"10\", \"x\", \"5\"]\ntotal = 0\nfor v in values:\n    try:\n        total += int(v)\n    except ValueError:\n        print(\"skip\", v)\nprint(total)",
+      "expected_output": "skip x\n15",
+      "explanation": "int(\"x\")는 ValueError를 일으킵니다. try를 반복문 안에 두어야 실패한 값 하나만 건너뛰고 다음 값으로 계속 진행합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0016",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "콜라츠 추측 단계 세기",
+      "description": "n을 10, 단계 수를 0으로 시작합니다. n이 1이 될 때까지 짝수면 2로 나누고 홀수면 3을 곱해 1을 더하며, 한 번 바꿀 때마다 단계 수를 1 늘립니다. 마지막에 단계 수를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "n = 10"},
+        {"key": "b", "indent": 0, "code": "steps = 0"},
+        {"key": "c", "indent": 0, "code": "while n != 1:"},
+        {"key": "d", "indent": 1, "code": "if n % 2 == 0:"},
+        {"key": "e", "indent": 2, "code": "n //= 2"},
+        {"key": "f", "indent": 1, "code": "else:"},
+        {"key": "g", "indent": 2, "code": "n = 3 * n + 1"},
+        {"key": "h", "indent": 1, "code": "steps += 1"},
+        {"key": "i", "indent": 0, "code": "print(steps)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["b", "a", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "c", "h", "d", "e", "f", "g", "i"],
+        ["b", "a", "c", "h", "d", "e", "f", "g", "i"]
+      ],
+      "solution": "n = 10\nsteps = 0\nwhile n != 1:\n    if n % 2 == 0:\n        n //= 2\n    else:\n        n = 3 * n + 1\n    steps += 1\nprint(steps)",
+      "expected_output": "6",
+      "explanation": "10 → 5 → 16 → 8 → 4 → 2 → 1 로 6번 바뀝니다. 단계 수 증가는 if/else와 같은 들여쓰기 단계에 있어 반복마다 한 번 실행되며, if 앞이나 else 블록 뒤 어느 쪽에 두어도 횟수는 같습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0019",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "sorting",
+      "title": "나이순으로 정렬해 출력하기",
+      "description": "이름과 나이 튜플 목록을 나이 오름차순으로 정렬합니다. 정렬된 순서대로 이름과 나이를 출력한 뒤, 가장 어린 사람의 이름을 \"youngest:\"와 함께 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "people = [(\"Mina\", 31), (\"Jin\", 25), (\"Sora\", 28)]"},
+        {"key": "b", "indent": 0, "code": "people.sort(key=lambda p: p[1])"},
+        {"key": "c", "indent": 0, "code": "for name, age in people:"},
+        {"key": "d", "indent": 1, "code": "print(name, age)"},
+        {"key": "e", "indent": 0, "code": "youngest = people[0][0]"},
+        {"key": "f", "indent": 0, "code": "print(\"youngest:\", youngest)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f"],
+        ["a", "b", "e", "c", "d", "f"]
+      ],
+      "solution": "people = [(\"Mina\", 31), (\"Jin\", 25), (\"Sora\", 28)]\npeople.sort(key=lambda p: p[1])\nfor name, age in people:\n    print(name, age)\nyoungest = people[0][0]\nprint(\"youngest:\", youngest)",
+      "expected_output": "Jin 25\nSora 28\nMina 31\nyoungest: Jin",
+      "explanation": "key 함수는 각 요소에서 비교 기준(나이)을 뽑습니다. 가장 어린 사람은 정렬 뒤 첫 요소이므로 정렬 이후라면 반복문 앞이나 뒤 어디서 구해도 됩니다.",
+      "status": "active"
+    }
+  ]
+}

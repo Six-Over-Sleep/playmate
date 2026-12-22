@@ -1,0 +1,335 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0070",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "scope",
+      "title": "함수 안에서 전역 변수 바꾸기",
+      "description": "전역 변수 visits를 0으로 만들고, 호출할 때마다 1씩 늘린 뒤 \"방문 1\"처럼 출력하는 visit 함수를 정의합니다. 두 번 호출하고 마지막에 visits를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "visits = 0"},
+        {"key": "b", "indent": 0, "code": "def visit():"},
+        {"key": "c", "indent": 1, "code": "global visits"},
+        {"key": "d", "indent": 1, "code": "visits += 1"},
+        {"key": "e", "indent": 1, "code": "print(\"방문\", visits)"},
+        {"key": "f", "indent": 0, "code": "visit()"},
+        {"key": "g", "indent": 0, "code": "visit()"},
+        {"key": "h", "indent": 0, "code": "print(visits)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["b", "c", "d", "e", "a", "f", "g", "h"]
+      ],
+      "solution": "visits = 0\ndef visit():\n    global visits\n    visits += 1\n    print(\"방문\", visits)\nvisit()\nvisit()\nprint(visits)",
+      "expected_output": "방문 1\n방문 2\n2",
+      "explanation": "함수 안에서 값을 대입하는 이름은 기본적으로 지역 변수입니다. global visits를 먼저 선언해야 바깥의 visits를 바꿀 수 있고, 선언이 없으면 값이 없는 지역 변수를 읽으려다 오류가 납니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0676",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "scope",
+      "title": "전역 설정과 같은 이름의 지역 변수",
+      "description": "전역 변수 level이 1일 때, 함수 show는 지역 변수 level을 5로 만들어 출력하고, 함수 peek은 전역 level을 읽어 출력합니다. show, peek을 차례로 부르고 전역 level을 3으로 바꾼 뒤 peek을 다시 부르세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "level = 1"},
+        {"key": "b", "indent": 0, "code": "def show():"},
+        {"key": "c", "indent": 1, "code": "level = 5"},
+        {"key": "d", "indent": 1, "code": "print(\"지역\", level)"},
+        {"key": "e", "indent": 0, "code": "def peek():\n    print(\"전역\", level)"},
+        {"key": "f", "indent": 0, "code": "show()\npeek()"},
+        {"key": "g", "indent": 0, "code": "level = 3\npeek()"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "e", "b", "c", "d", "f", "g"],
+        ["b", "c", "d", "a", "e", "f", "g"],
+        ["b", "c", "d", "e", "a", "f", "g"],
+        ["e", "a", "b", "c", "d", "f", "g"],
+        ["e", "b", "c", "d", "a", "f", "g"]
+      ],
+      "solution": "level = 1\ndef show():\n    level = 5\n    print(\"지역\", level)\ndef peek():\n    print(\"전역\", level)\nshow()\npeek()\nlevel = 3\npeek()",
+      "expected_output": "지역 5\n전역 1\n전역 3",
+      "explanation": "함수 안에서 값을 넣은 이름은 그 함수만의 지역 변수가 되어 전역 level을 바꾸지 않습니다. 읽기만 하는 함수는 부를 때마다 전역의 현재 값을 찾습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0677",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "scope",
+      "title": "바깥 함수의 변수 바꾸기",
+      "description": "counter 함수 안의 count를 안쪽 함수 hit이 nonlocal로 바꿉니다. hit을 세 번 불러 매번 count를 출력하고, 바깥 함수가 마지막 count를 돌려주게 하세요. 전역 변수 count는 100 그대로인지도 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "count = 100"},
+        {"key": "b", "indent": 0, "code": "def counter():\n    count = 0"},
+        {"key": "c", "indent": 1, "code": "def hit():"},
+        {"key": "d", "indent": 2, "code": "nonlocal count\ncount += 1"},
+        {"key": "e", "indent": 1, "code": "for _ in range(3):"},
+        {"key": "f", "indent": 2, "code": "hit()\nprint(\"횟수\", count)"},
+        {"key": "g", "indent": 1, "code": "return count"},
+        {"key": "h", "indent": 0, "code": "print(\"결과\", counter(), \"전역\", count)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["b", "c", "d", "e", "f", "g", "a", "h"]
+      ],
+      "solution": "count = 100\ndef counter():\n    count = 0\n    def hit():\n        nonlocal count\n        count += 1\n    for _ in range(3):\n        hit()\n        print(\"횟수\", count)\n    return count\nprint(\"결과\", counter(), \"전역\", count)",
+      "expected_output": "횟수 1\n횟수 2\n횟수 3\n결과 3 전역 100",
+      "explanation": "nonlocal은 바로 바깥 함수의 변수를 가리키고, global은 맨 바깥의 변수를 가리킵니다. 이 선언이 없으면 count += 1은 값이 없는 지역 변수를 읽으려 해 오류가 납니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0678",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "scope",
+      "title": "함수가 끝나면 사라지는 목록",
+      "description": "collect(items)는 함수 안에서 bag을 새로 만들어 채운 뒤 돌려줍니다. [\"돌\", \"꽃\"]과 [\"잎\"]으로 두 번 부르고 결과를 출력하세요. 전역에도 있는 bag이 바뀌지 않았는지 마지막에 확인합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "bag = [\"지갑\"]"},
+        {"key": "b", "indent": 0, "code": "def collect(items):"},
+        {"key": "c", "indent": 1, "code": "bag = []"},
+        {"key": "d", "indent": 1, "code": "for item in items:"},
+        {"key": "e", "indent": 2, "code": "bag.append(item)"},
+        {"key": "f", "indent": 1, "code": "return bag"},
+        {"key": "g", "indent": 0, "code": "print(collect([\"돌\", \"꽃\"]))"},
+        {"key": "h", "indent": 0, "code": "print(collect([\"잎\"]))"},
+        {"key": "i", "indent": 0, "code": "print(\"전역\", bag)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["b", "c", "d", "e", "f", "a", "g", "h", "i"],
+        ["b", "c", "d", "e", "f", "g", "a", "h", "i"],
+        ["b", "c", "d", "e", "f", "g", "h", "a", "i"]
+      ],
+      "solution": "bag = [\"지갑\"]\ndef collect(items):\n    bag = []\n    for item in items:\n        bag.append(item)\n    return bag\nprint(collect([\"돌\", \"꽃\"]))\nprint(collect([\"잎\"]))\nprint(\"전역\", bag)",
+      "expected_output": "['돌', '꽃']\n['잎']\n전역 ['지갑']",
+      "explanation": "함수를 부를 때마다 지역 변수 bag이 새로 만들어지므로 앞의 호출에서 담은 것이 남지 않습니다. 함수 안에 bag = []가 없으면 전역 목록에 물건이 쌓입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0679",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "scope",
+      "title": "전역 목록은 고치고 새로 담지는 않기",
+      "description": "전역 리스트 names에 대해 append_name은 값을 추가하고, replace_name은 지역 변수 names에 새 리스트를 담아 안쪽 값만 출력합니다. 두 함수를 차례로 부르며 매번 전역 names를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "names = [\"가\"]\ndef append_name(name):"},
+        {"key": "b", "indent": 1, "code": "names.append(name)"},
+        {"key": "c", "indent": 0, "code": "def replace_name(name):"},
+        {"key": "d", "indent": 1, "code": "names = [name]"},
+        {"key": "e", "indent": 1, "code": "print(\"안쪽\", names)"},
+        {"key": "f", "indent": 0, "code": "append_name(\"나\")"},
+        {"key": "g", "indent": 0, "code": "print(\"바깥\", names)"},
+        {"key": "h", "indent": 0, "code": "replace_name(\"다\")\nprint(\"바깥\", names)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "f", "c", "d", "e", "g", "h"],
+        ["a", "b", "f", "g", "c", "d", "e", "h"],
+        ["c", "d", "e", "a", "b", "f", "g", "h"]
+      ],
+      "solution": "names = [\"가\"]\ndef append_name(name):\n    names.append(name)\ndef replace_name(name):\n    names = [name]\n    print(\"안쪽\", names)\nappend_name(\"나\")\nprint(\"바깥\", names)\nreplace_name(\"다\")\nprint(\"바깥\", names)",
+      "expected_output": "바깥 ['가', '나']\n안쪽 ['다']\n바깥 ['가', '나']",
+      "explanation": "메서드로 내용을 고치는 것은 전역 리스트를 그대로 가리키지만, =로 담으면 새 지역 변수가 생깁니다. 두 동작의 차이를 알아야 함수가 바깥에 주는 영향을 예상할 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0680",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "scope",
+      "title": "점수와 최고 기록을 전역으로 관리하기",
+      "description": "전역 변수 best는 0입니다. record(score)는 최고 기록을 넘을 때만 global로 best를 바꾸고 \"신기록\"을 출력하며, 아니면 \"기록 유지\"를 출력합니다. 70, 50, 90을 차례로 기록하고 best를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "best = 0"},
+        {"key": "b", "indent": 0, "code": "def record(score):"},
+        {"key": "c", "indent": 1, "code": "global best"},
+        {"key": "d", "indent": 1, "code": "if score > best:"},
+        {"key": "e", "indent": 2, "code": "best = score\nprint(\"신기록\", score)"},
+        {"key": "f", "indent": 1, "code": "else:"},
+        {"key": "g", "indent": 2, "code": "print(\"기록 유지\", best)"},
+        {"key": "h", "indent": 0, "code": "for score in [70, 50, 90]: record(score)"},
+        {"key": "i", "indent": 0, "code": "print(\"최고\", best)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["b", "c", "d", "e", "f", "g", "a", "h", "i"]
+      ],
+      "solution": "best = 0\ndef record(score):\n    global best\n    if score > best:\n        best = score\n        print(\"신기록\", score)\n    else:\n        print(\"기록 유지\", best)\nfor score in [70, 50, 90]: record(score)\nprint(\"최고\", best)",
+      "expected_output": "신기록 70\n기록 유지 70\n신기록 90\n최고 90",
+      "explanation": "global은 함수 안에서 전역 변수에 새 값을 담겠다는 선언입니다. 여러 함수가 전역 변수를 바꾸면 흐름을 따라가기 어려우므로 꼭 필요한 곳에만 씁니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0681",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "scope",
+      "title": "반복 변수가 남기는 값",
+      "description": "for 반복이 끝난 뒤에도 변수 i는 마지막 값을 간직합니다. 반면 컴프리헨션의 변수는 밖에 영향을 주지 않습니다. [4, 6, 9]에서 처음으로 5를 넘는 값을 찾아 출력하고 멈춥니다. 이어서 컴프리헨션으로 모든 값을 두 배로 만들어 출력하고, 그다음에도 i가 그대로인지 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "values = [4, 6, 9]"},
+        {"key": "b", "indent": 0, "code": "for i in range(len(values)):"},
+        {"key": "c", "indent": 1, "code": "if values[i] > 5:"},
+        {"key": "d", "indent": 2, "code": "print(\"찾음\", values[i])"},
+        {"key": "e", "indent": 2, "code": "break"},
+        {"key": "f", "indent": 0, "code": "doubled = [i * 2 for i in values]"},
+        {"key": "g", "indent": 0, "code": "print(doubled)"},
+        {"key": "h", "indent": 0, "code": "print(\"자리\", i)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "f", "b", "c", "d", "e", "g", "h"]
+      ],
+      "solution": "values = [4, 6, 9]\nfor i in range(len(values)):\n    if values[i] > 5:\n        print(\"찾음\", values[i])\n        break\ndoubled = [i * 2 for i in values]\nprint(doubled)\nprint(\"자리\", i)",
+      "expected_output": "찾음 6\n[8, 12, 18]\n자리 1",
+      "explanation": "for 문은 자기만의 범위를 만들지 않아 i가 남지만, 컴프리헨션은 따로 범위를 가져 바깥의 i를 덮어쓰지 않습니다. 그래서 마지막에도 자리 1이 출력됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0682",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "scope",
+      "title": "함수끼리 값을 주고받는 바른 방법",
+      "description": "전역 변수를 바꾸는 대신, earn과 spend가 잔액을 받아 새 잔액을 돌려주게 합니다. 잔액 50에서 30을 벌고 100을 쓰세요. spend는 모자라면 \"부족\"을 출력하고 받은 잔액을 그대로 돌려줍니다. 단계마다 잔액을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def earn(money, amount):"},
+        {"key": "b", "indent": 1, "code": "return money + amount"},
+        {"key": "c", "indent": 0, "code": "def spend(money, amount):"},
+        {"key": "d", "indent": 1, "code": "if amount > money:"},
+        {"key": "e", "indent": 2, "code": "print(\"부족\", amount - money)\nreturn money"},
+        {"key": "f", "indent": 1, "code": "return money - amount"},
+        {"key": "g", "indent": 0, "code": "money = earn(50, 30)"},
+        {"key": "h", "indent": 0, "code": "print(money)"},
+        {"key": "i", "indent": 0, "code": "print(spend(money, 100), spend(money, 60))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "g", "c", "d", "e", "f", "h", "i"],
+        ["a", "b", "g", "h", "c", "d", "e", "f", "i"],
+        ["c", "d", "e", "f", "a", "b", "g", "h", "i"]
+      ],
+      "solution": "def earn(money, amount):\n    return money + amount\ndef spend(money, amount):\n    if amount > money:\n        print(\"부족\", amount - money)\n        return money\n    return money - amount\nmoney = earn(50, 30)\nprint(money)\nprint(spend(money, 100), spend(money, 60))",
+      "expected_output": "80\n부족 20\n80 20",
+      "explanation": "함수가 받은 값과 돌려주는 값만으로 일하면 어디서 잔액이 바뀌었는지 분명합니다. spend의 결과를 money에 담지 않았으므로 두 번째 호출도 80에서 계산합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0683",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "scope",
+      "title": "매개변수 이름이 같아도 다른 변수",
+      "description": "전역 변수 x는 10입니다. 함수 twice(x)는 받은 값을 두 배로 만들어 출력하고 돌려줍니다. 전역 x를 넘겨 부른 뒤 전역 x가 그대로인지 출력하고, 결과를 다시 x에 담아 한 번 더 부르세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "x = 10"},
+        {"key": "b", "indent": 0, "code": "def twice(x):"},
+        {"key": "c", "indent": 1, "code": "x = x * 2"},
+        {"key": "d", "indent": 1, "code": "print(\"안\", x)"},
+        {"key": "e", "indent": 1, "code": "return x"},
+        {"key": "f", "indent": 0, "code": "result = twice(x)"},
+        {"key": "g", "indent": 0, "code": "print(\"밖\", x)"},
+        {"key": "h", "indent": 0, "code": "x = result"},
+        {"key": "i", "indent": 0, "code": "twice(x)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["b", "c", "d", "e", "a", "f", "g", "h", "i"]
+      ],
+      "solution": "x = 10\ndef twice(x):\n    x = x * 2\n    print(\"안\", x)\n    return x\nresult = twice(x)\nprint(\"밖\", x)\nx = result\ntwice(x)",
+      "expected_output": "안 20\n밖 10\n안 40",
+      "explanation": "매개변수 x는 호출할 때 새로 생기는 지역 변수라, 안에서 바꾸어도 전역 x에는 영향이 없습니다. 돌려받은 값을 담아야 비로소 전역 x가 바뀝니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0730",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "scope",
+      "title": "이름을 찾는 순서 확인하기",
+      "description": "변수 word를 전역에 \"전역\", 바깥 함수에 \"바깥\"으로 둡니다. 안쪽 함수 inner는 자기 변수가 없으므로 바깥의 값을 출력합니다. outer가 inner를 부른 뒤 word를 \"바뀜\"으로 고치고 다시 부르게 하세요. 마지막에 전역 word를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "word = \"전역\""},
+        {"key": "b", "indent": 0, "code": "def outer():\n    word = \"바깥\""},
+        {"key": "c", "indent": 1, "code": "def inner():"},
+        {"key": "d", "indent": 2, "code": "print(\"안쪽에서\", word)"},
+        {"key": "e", "indent": 1, "code": "inner()"},
+        {"key": "f", "indent": 1, "code": "word = \"바뀜\"\ninner()"},
+        {"key": "g", "indent": 0, "code": "outer()"},
+        {"key": "h", "indent": 0, "code": "print(\"밖에서\", word)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["b", "c", "d", "e", "f", "a", "g", "h"],
+        ["b", "c", "d", "e", "f", "g", "a", "h"]
+      ],
+      "solution": "word = \"전역\"\ndef outer():\n    word = \"바깥\"\n    def inner():\n        print(\"안쪽에서\", word)\n    inner()\n    word = \"바뀜\"\n    inner()\nouter()\nprint(\"밖에서\", word)",
+      "expected_output": "안쪽에서 바깥\n안쪽에서 바뀜\n밖에서 전역",
+      "explanation": "파이썬은 이름을 지역, 바깥 함수, 전역 순서로 찾습니다. inner는 값을 복사하지 않고 부를 때마다 바깥 변수를 찾아보므로 바뀐 값이 보입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0731",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "scope",
+      "title": "전역 딕셔너리로 호출 기록 남기기",
+      "description": "전역 calls에 함수 이름별 호출 횟수를 적는 count(name)을 만들고, 두 함수 a와 b가 시작할 때 이를 부르게 합니다. a는 b를 두 번 부릅니다. a와 b를 한 번씩 실행한 뒤 calls를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "calls = {}\ndef count(name):"},
+        {"key": "b", "indent": 1, "code": "calls[name] = calls.get(name, 0) + 1"},
+        {"key": "c", "indent": 0, "code": "def b():\n    count(\"b\")"},
+        {"key": "d", "indent": 0, "code": "def a():"},
+        {"key": "e", "indent": 1, "code": "count(\"a\")\nb()\nb()"},
+        {"key": "f", "indent": 0, "code": "a()"},
+        {"key": "g", "indent": 0, "code": "print(calls)"},
+        {"key": "h", "indent": 0, "code": "b()\nprint(calls)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "d", "e", "c", "f", "g", "h"],
+        ["c", "a", "b", "d", "e", "f", "g", "h"],
+        ["c", "d", "e", "a", "b", "f", "g", "h"],
+        ["d", "e", "a", "b", "c", "f", "g", "h"],
+        ["d", "e", "c", "a", "b", "f", "g", "h"]
+      ],
+      "solution": "calls = {}\ndef count(name):\n    calls[name] = calls.get(name, 0) + 1\ndef b():\n    count(\"b\")\ndef a():\n    count(\"a\")\n    b()\n    b()\na()\nprint(calls)\nb()\nprint(calls)",
+      "expected_output": "{'a': 1, 'b': 2}\n{'a': 1, 'b': 3}",
+      "explanation": "딕셔너리의 항목을 바꾸는 것은 calls라는 이름에 새 값을 담는 것이 아니어서 global이 필요 없습니다. 함수가 다른 함수를 부르면 그 호출도 함께 기록됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0732",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "scope",
+      "title": "반환값을 버리면 사라지는 계산",
+      "description": "함수 clean(text)는 공백을 없애고 소문자로 바꾼 새 글을 돌려줍니다. 전역 text에 \" ABC \"를 두고 결과를 담지 않고 한 번, 담아서 한 번 부르며 매번 repr로 text를 출력하세요. 함수 안에서는 지역 변수 text의 길이도 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "text = \" ABC \""},
+        {"key": "b", "indent": 0, "code": "def clean(text):"},
+        {"key": "c", "indent": 1, "code": "text = text.strip().lower()"},
+        {"key": "d", "indent": 1, "code": "print(\"길이\", len(text))"},
+        {"key": "e", "indent": 1, "code": "return text"},
+        {"key": "f", "indent": 0, "code": "clean(text)"},
+        {"key": "g", "indent": 0, "code": "print(repr(text))"},
+        {"key": "h", "indent": 0, "code": "text = clean(text)\nprint(repr(text))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["b", "c", "d", "e", "a", "f", "g", "h"]
+      ],
+      "solution": "text = \" ABC \"\ndef clean(text):\n    text = text.strip().lower()\n    print(\"길이\", len(text))\n    return text\nclean(text)\nprint(repr(text))\ntext = clean(text)\nprint(repr(text))",
+      "expected_output": "길이 3\n' ABC '\n길이 3\n'abc'",
+      "explanation": "함수는 전역 text를 직접 바꾸지 않으므로 돌려준 값을 담지 않으면 계산이 사라집니다. 이름은 같지만 함수 안의 text는 호출이 끝나면 없어지는 지역 변수입니다.",
+      "status": "active"
+    }
+  ]
+}

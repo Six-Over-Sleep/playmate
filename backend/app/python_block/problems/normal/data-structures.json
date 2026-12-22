@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0013",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "dicts",
+      "title": "글자별 등장 횟수 세기",
+      "description": "\"banana\"의 각 글자가 몇 번 나오는지 딕셔너리로 셉니다. 글자 순으로 정렬해 글자와 횟수를 한 줄씩 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "text = \"banana\""},
+        {"key": "b", "indent": 0, "code": "counts = {}"},
+        {"key": "c", "indent": 0, "code": "for ch in text:"},
+        {"key": "d", "indent": 1, "code": "counts[ch] = counts.get(ch, 0) + 1"},
+        {"key": "e", "indent": 0, "code": "for ch, n in sorted(counts.items()):"},
+        {"key": "f", "indent": 1, "code": "print(ch, n)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f"],
+        ["b", "a", "c", "d", "e", "f"]
+      ],
+      "solution": "text = \"banana\"\ncounts = {}\nfor ch in text:\n    counts[ch] = counts.get(ch, 0) + 1\nfor ch, n in sorted(counts.items()):\n    print(ch, n)",
+      "expected_output": "a 3\nb 1\nn 2",
+      "explanation": "get(ch, 0)은 키가 없을 때 0을 돌려주므로 처음 나온 글자도 바로 셀 수 있습니다. 세기가 모두 끝난 뒤 별도 반복문에서 출력해야 글자마다 한 번씩만 출력됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0014",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "comprehensions",
+      "title": "긴 단어만 골라 길이 구하기",
+      "description": "단어 목록에서 5글자 이상인 단어만 골라 출력하고, 고른 단어들의 길이 목록과 그 합계를 차례로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "words = [\"apple\", \"kiwi\", \"banana\", \"fig\"]"},
+        {"key": "b", "indent": 0, "code": "long_words = [w for w in words if len(w) >= 5]"},
+        {"key": "c", "indent": 0, "code": "lengths = [len(w) for w in long_words]"},
+        {"key": "d", "indent": 0, "code": "print(long_words)"},
+        {"key": "e", "indent": 0, "code": "print(lengths)"},
+        {"key": "f", "indent": 0, "code": "print(sum(lengths))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f"],
+        ["a", "b", "d", "c", "e", "f"]
+      ],
+      "solution": "words = [\"apple\", \"kiwi\", \"banana\", \"fig\"]\nlong_words = [w for w in words if len(w) >= 5]\nlengths = [len(w) for w in long_words]\nprint(long_words)\nprint(lengths)\nprint(sum(lengths))",
+      "expected_output": "['apple', 'banana']\n[5, 6]\n11",
+      "explanation": "리스트 컴프리헨션의 if 절로 조건에 맞는 요소만 남깁니다. 길이 목록은 고른 단어로 만들기 때문에 필터링 다음에 와야 하지만, 고른 단어를 출력하는 시점과는 무관합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0017",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "sets",
+      "title": "두 집합의 공통 요소와 차집합",
+      "description": "두 집합을 만들고 공통 요소와 왼쪽에만 있는 요소를 구합니다. 공통 요소를 먼저, 왼쪽에만 있는 요소를 다음 줄에 정렬된 리스트로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "left = {1, 2, 3, 4}"},
+        {"key": "b", "indent": 0, "code": "right = {3, 4, 5}"},
+        {"key": "c", "indent": 0, "code": "common = left & right"},
+        {"key": "d", "indent": 0, "code": "only_left = left - right"},
+        {"key": "e", "indent": 0, "code": "print(sorted(common))"},
+        {"key": "f", "indent": 0, "code": "print(sorted(only_left))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f"],
+        ["b", "a", "c", "d", "e", "f"],
+        ["a", "b", "d", "c", "e", "f"],
+        ["b", "a", "d", "c", "e", "f"],
+        ["a", "b", "c", "e", "d", "f"],
+        ["b", "a", "c", "e", "d", "f"]
+      ],
+      "solution": "left = {1, 2, 3, 4}\nright = {3, 4, 5}\ncommon = left & right\nonly_left = left - right\nprint(sorted(common))\nprint(sorted(only_left))",
+      "expected_output": "[3, 4]\n[1, 2]",
+      "explanation": "& 는 교집합, - 는 차집합입니다. 집합은 순서가 없어 sorted()로 정렬해 출력합니다. 각 값은 출력 직전까지만 계산되어 있으면 되므로 여러 순서가 정답입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0018",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "카운터 클래스 만들기",
+      "description": "값을 0에서 시작하고 increase를 호출할 때마다 1씩 늘리는 Counter 클래스를 정의합니다. 객체를 만들어 두 번 늘린 뒤 값을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Counter:"},
+        {"key": "b", "indent": 1, "code": "def __init__(self):"},
+        {"key": "c", "indent": 2, "code": "self.value = 0"},
+        {"key": "d", "indent": 1, "code": "def increase(self):"},
+        {"key": "e", "indent": 2, "code": "self.value += 1"},
+        {"key": "f", "indent": 0, "code": "c = Counter()"},
+        {"key": "g", "indent": 0, "code": "c.increase()"},
+        {"key": "h", "indent": 0, "code": "c.increase()"},
+        {"key": "i", "indent": 0, "code": "print(c.value)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "d", "e", "b", "c", "f", "g", "h", "i"]
+      ],
+      "solution": "class Counter:\n    def __init__(self):\n        self.value = 0\n    def increase(self):\n        self.value += 1\nc = Counter()\nc.increase()\nc.increase()\nprint(c.value)",
+      "expected_output": "2",
+      "explanation": "__init__은 객체를 만들 때 자동으로 실행되어 속성을 준비합니다. 클래스 안의 메서드 정의 순서는 동작에 영향을 주지 않고, 같은 호출 블록 두 개는 서로 바꿔도 같은 코드입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0020",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "strings",
+      "title": "태그 문자열 정리하기",
+      "description": "쉼표로 구분된 태그 문자열을 나누고, 각 태그의 양쪽 공백을 지워 소문자로 바꿉니다. 알파벳순으로 정렬한 뒤 \" | \"로 이어 붙여 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "raw = \"  Python, SQL ,git  \""},
+        {"key": "b", "indent": 0, "code": "parts = raw.split(\",\")"},
+        {"key": "c", "indent": 0, "code": "cleaned = [p.strip().lower() for p in parts]"},
+        {"key": "d", "indent": 0, "code": "cleaned.sort()"},
+        {"key": "e", "indent": 0, "code": "result = \" | \".join(cleaned)"},
+        {"key": "f", "indent": 0, "code": "print(result)"}
+      ],
+      "answers": [["a", "b", "c", "d", "e", "f"]],
+      "solution": "raw = \"  Python, SQL ,git  \"\nparts = raw.split(\",\")\ncleaned = [p.strip().lower() for p in parts]\ncleaned.sort()\nresult = \" | \".join(cleaned)\nprint(result)",
+      "expected_output": "git | python | sql",
+      "explanation": "split은 구분자만 기준으로 나누므로 공백이 남고, strip이 양쪽 공백을 지웁니다. sort()는 리스트를 제자리에서 정렬하며, join은 구분 문자열의 메서드라는 점에 주의하세요.",
+      "status": "active"
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0099",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "sorting",
+      "title": "버전 번호 바르게 정렬하기",
+      "description": "\"1.10.0\", \"1.2.0\", \"1.2.10\"을 버전 순서로 정렬합니다. 점으로 나눈 조각을 정수 튜플로 바꾸는 version_key를 만들어 기준으로 쓰세요. 그냥 정렬한 결과의 마지막 값과 버전 기준으로 정렬한 결과의 마지막 값을 차례로 출력하고, 이어서 버전 기준으로 정렬한 값을 한 줄씩 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "versions = [\"1.10.0\", \"1.2.0\", \"1.2.10\"]"},
+        {"key": "b", "indent": 0, "code": "def version_key(text):"},
+        {"key": "c", "indent": 1, "code": "parts = text.split(\".\")"},
+        {"key": "d", "indent": 1, "code": "numbers = [int(part) for part in parts]"},
+        {"key": "e", "indent": 1, "code": "return tuple(numbers)"},
+        {"key": "f", "indent": 0, "code": "print(\"글자순:\", sorted(versions)[-1])"},
+        {"key": "g", "indent": 0, "code": "correct = sorted(versions, key=version_key)"},
+        {"key": "h", "indent": 0, "code": "print(\"버전순:\", correct[-1])"},
+        {"key": "i", "indent": 0, "code": "for version in correct:"},
+        {"key": "j", "indent": 1, "code": "print(version)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+        ["a", "b", "c", "d", "e", "g", "f", "h", "i", "j"],
+        ["a", "f", "b", "c", "d", "e", "g", "h", "i", "j"],
+        ["b", "c", "d", "e", "a", "f", "g", "h", "i", "j"],
+        ["b", "c", "d", "e", "a", "g", "f", "h", "i", "j"]
+      ],
+      "solution": "versions = [\"1.10.0\", \"1.2.0\", \"1.2.10\"]\ndef version_key(text):\n    parts = text.split(\".\")\n    numbers = [int(part) for part in parts]\n    return tuple(numbers)\nprint(\"글자순:\", sorted(versions)[-1])\ncorrect = sorted(versions, key=version_key)\nprint(\"버전순:\", correct[-1])\nfor version in correct:\n    print(version)",
+      "expected_output": "글자순: 1.2.10\n버전순: 1.10.0\n1.2.0\n1.2.10\n1.10.0",
+      "explanation": "문자열은 앞 글자부터 비교하므로 \"1.10\"이 \"1.2\"보다 작다고 판단합니다. 정수 튜플로 바꾸면 10과 2를 숫자로 비교해 올바른 순서가 됩니다. 두 정렬은 원본을 바꾸지 않아 서로 영향을 주지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0971",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "sorting",
+      "title": "여러 기준을 순서대로 적용하는 정렬 함수",
+      "description": "order_by(rows, *rules)는 \"점수-\", \"이름\"처럼 적은 규칙대로 정렬한 새 목록을 돌려줍니다. 끝에 \"-\"가 있으면 큰 것부터입니다. 뒤의 규칙부터 차례로 정렬해 앞의 규칙이 우선하게 하세요. 세 사람을 점수가 높은 순, 같으면 이름순으로 정렬한 이름과, 나이순으로 정렬한 이름을 출력하고 원본의 첫 이름을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def order_by(rows, *rules):"},
+        {"key": "b", "indent": 1, "code": "result = list(rows)"},
+        {"key": "c", "indent": 1, "code": "for rule in reversed(rules):"},
+        {"key": "d", "indent": 2, "code": "reverse = rule.endswith(\"-\")\nname = rule.rstrip(\"-\")"},
+        {"key": "e", "indent": 2, "code": "result.sort(key=lambda row: row[name], reverse=reverse)"},
+        {"key": "f", "indent": 1, "code": "return result"},
+        {"key": "g", "indent": 0, "code": "people = [\n    {\"이름\": \"준\", \"점수\": 80, \"나이\": 30},\n    {\"이름\": \"민\", \"점수\": 90, \"나이\": 25},\n    {\"이름\": \"가\", \"점수\": 80, \"나이\": 41},\n]"},
+        {"key": "h", "indent": 0, "code": "ranked = order_by(people, \"점수-\", \"이름\")\nprint([row[\"이름\"] for row in ranked])"},
+        {"key": "i", "indent": 0, "code": "young = order_by(people, \"나이\")\nprint([row[\"이름\"] for row in young])"},
+        {"key": "j", "indent": 0, "code": "print(\"원본\", people[0][\"이름\"])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+        ["g", "a", "b", "c", "d", "e", "f", "h", "i", "j"]
+      ],
+      "solution": "def order_by(rows, *rules):\n    result = list(rows)\n    for rule in reversed(rules):\n        reverse = rule.endswith(\"-\")\n        name = rule.rstrip(\"-\")\n        result.sort(key=lambda row: row[name], reverse=reverse)\n    return result\npeople = [\n    {\"이름\": \"준\", \"점수\": 80, \"나이\": 30},\n    {\"이름\": \"민\", \"점수\": 90, \"나이\": 25},\n    {\"이름\": \"가\", \"점수\": 80, \"나이\": 41},\n]\nranked = order_by(people, \"점수-\", \"이름\")\nprint([row[\"이름\"] for row in ranked])\nyoung = order_by(people, \"나이\")\nprint([row[\"이름\"] for row in young])\nprint(\"원본\", people[0][\"이름\"])",
+      "expected_output": "['민', '가', '준']\n['민', '준', '가']\n원본 준",
+      "explanation": "파이썬의 정렬은 기준이 같으면 앞의 순서를 지키므로, 덜 중요한 규칙부터 정렬하면 마지막에 적용한 규칙이 가장 우선합니다. 글자 규칙은 -를 붙여 뒤집을 수 없어 reverse를 규칙마다 따로 씁니다. 목록을 복사해 정렬하므로 원본은 그대로입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0972",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "sorting",
+      "title": "뒤섞인 카드의 최소 교환 횟수 구하기",
+      "description": "서로 다른 수 [4, 3, 1, 2, 5]를 자리를 바꾸어 정렬할 때 필요한 가장 적은 교환 횟수를 구합니다. 각 수가 가야 할 자리를 표로 만들고, 아직 보지 않은 자리에서 시작해 가야 할 자리를 따라 한 바퀴를 돕니다. 바퀴의 길이에서 1을 뺀 값을 더하세요. 바퀴를 찾을 때마다 자리들을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "cards = [4, 3, 1, 2, 5]"},
+        {"key": "b", "indent": 0, "code": "goal = {n: i for i, n in enumerate(sorted(cards))}\nseen, swaps = set(), 0"},
+        {"key": "c", "indent": 0, "code": "for start in range(len(cards)):"},
+        {"key": "d", "indent": 1, "code": "if start in seen:"},
+        {"key": "e", "indent": 2, "code": "continue"},
+        {"key": "f", "indent": 1, "code": "ring, spot = [], start"},
+        {"key": "g", "indent": 1, "code": "while spot not in seen:"},
+        {"key": "h", "indent": 2, "code": "seen.add(spot)\nring.append(spot)"},
+        {"key": "i", "indent": 2, "code": "spot = goal[cards[spot]]"},
+        {"key": "j", "indent": 1, "code": "print(\"바퀴\", ring)"},
+        {"key": "k", "indent": 1, "code": "swaps += len(ring) - 1"},
+        {"key": "l", "indent": 0, "code": "print(\"교환\", swaps)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"],
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "k", "j", "l"],
+        ["a", "b", "c", "f", "d", "e", "g", "h", "i", "j", "k", "l"],
+        ["a", "b", "c", "f", "d", "e", "g", "h", "i", "k", "j", "l"]
+      ],
+      "solution": "cards = [4, 3, 1, 2, 5]\ngoal = {n: i for i, n in enumerate(sorted(cards))}\nseen, swaps = set(), 0\nfor start in range(len(cards)):\n    if start in seen:\n        continue\n    ring, spot = [], start\n    while spot not in seen:\n        seen.add(spot)\n        ring.append(spot)\n        spot = goal[cards[spot]]\n    print(\"바퀴\", ring)\n    swaps += len(ring) - 1\nprint(\"교환\", swaps)",
+      "expected_output": "바퀴 [0, 3, 1, 2]\n바퀴 [4]\n교환 3",
+      "explanation": "서로 자리를 물고 물리는 카드들은 하나의 바퀴를 이루고, 한 번 바꿀 때마다 카드 하나가 제자리를 찾습니다. 마지막 카드는 저절로 맞으므로 바퀴의 길이보다 하나 적게 바꾸면 됩니다. 이미 제자리에 있는 카드는 길이가 1이라 바꿀 필요가 없습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-1000",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "sorting",
+      "title": "제출 기록으로 대회 순위표 만들기",
+      "description": "제출 (팀, 문제, 분, 맞음)을 시간 순으로 읽습니다. 맞으면 그 문제를 푼 것으로 하고 벌점에 분과 그 문제에서 틀린 횟수×20을 더합니다. 이미 푼 문제의 제출은 무시하세요. 푼 수가 많은 순, 같으면 벌점이 적은 순으로 순위와 팀, 푼 수, 벌점을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "logs = [(\"가\", \"A\", 10, False), (\"나\", \"A\", 15, True), (\"가\", \"A\", 20, True),\n    (\"나\", \"A\", 25, False), (\"다\", \"B\", 30, True), (\"나\", \"B\", 40, False), (\"나\", \"B\", 50, True), (\"나\", \"A\", 55, True)]\nwrong, table = {}, {}"},
+        {"key": "b", "indent": 0, "code": "for team, task, minute, correct in logs:"},
+        {"key": "c", "indent": 1, "code": "score = table.setdefault(team, {\"푼\": set(), \"벌점\": 0})"},
+        {"key": "d", "indent": 1, "code": "if task in score[\"푼\"]:\n    continue\nif not correct:"},
+        {"key": "e", "indent": 2, "code": "wrong[team, task] = wrong.get((team, task), 0) + 1\ncontinue"},
+        {"key": "f", "indent": 1, "code": "score[\"푼\"].add(task)\nscore[\"벌점\"] += minute + wrong.get((team, task), 0) * 20"},
+        {"key": "g", "indent": 0, "code": "def key(team):"},
+        {"key": "h", "indent": 1, "code": "return -len(table[team][\"푼\"]), table[team][\"벌점\"]"},
+        {"key": "i", "indent": 0, "code": "for rank, team in enumerate(sorted(table, key=key), 1):"},
+        {"key": "j", "indent": 1, "code": "print(rank, team, len(table[team][\"푼\"]), table[team][\"벌점\"])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+        ["a", "g", "h", "b", "c", "d", "e", "f", "i", "j"],
+        ["g", "h", "a", "b", "c", "d", "e", "f", "i", "j"]
+      ],
+      "solution": "logs = [(\"가\", \"A\", 10, False), (\"나\", \"A\", 15, True), (\"가\", \"A\", 20, True),\n    (\"나\", \"A\", 25, False), (\"다\", \"B\", 30, True), (\"나\", \"B\", 40, False), (\"나\", \"B\", 50, True), (\"나\", \"A\", 55, True)]\nwrong, table = {}, {}\nfor team, task, minute, correct in logs:\n    score = table.setdefault(team, {\"푼\": set(), \"벌점\": 0})\n    if task in score[\"푼\"]:\n        continue\n    if not correct:\n        wrong[team, task] = wrong.get((team, task), 0) + 1\n        continue\n    score[\"푼\"].add(task)\n    score[\"벌점\"] += minute + wrong.get((team, task), 0) * 20\ndef key(team):\n    return -len(table[team][\"푼\"]), table[team][\"벌점\"]\nfor rank, team in enumerate(sorted(table, key=key), 1):\n    print(rank, team, len(table[team][\"푼\"]), table[team][\"벌점\"])",
+      "expected_output": "1 나 2 85\n2 다 1 30\n3 가 1 40",
+      "explanation": "푼 수는 많을수록, 벌점은 적을수록 앞이므로 푼 수에만 음수를 붙입니다. 이미 푼 문제인지 먼저 확인해야 \"나\"가 A를 다시 낸 기록이 벌점에 더해지지 않습니다. 틀린 횟수는 팀과 문제를 함께 키로 삼아 세고, 결국 풀었을 때만 벌점이 됩니다.",
+      "status": "active"
+    }
+  ]
+}

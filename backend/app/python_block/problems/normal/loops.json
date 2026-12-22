@@ -1,0 +1,779 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0059",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "구구단에서 원하는 결과만 모으기",
+      "description": "2단부터 4단까지 1~9를 곱하면서 결과가 10의 배수인 식만 \"2x5=10\"처럼 출력합니다. 단이 작은 순서, 같은 단에서는 곱하는 수가 작은 순서로 출력하고, 마지막에 찾은 개수를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "count = 0"},
+        {"key": "b", "indent": 0, "code": "for dan in range(2, 5):"},
+        {"key": "c", "indent": 1, "code": "for n in range(1, 10):"},
+        {"key": "d", "indent": 2, "code": "product = dan * n"},
+        {"key": "e", "indent": 2, "code": "if product % 10 == 0:"},
+        {"key": "f", "indent": 3, "code": "print(f\"{dan}x{n}={product}\")"},
+        {"key": "g", "indent": 3, "code": "count += 1"},
+        {"key": "h", "indent": 0, "code": "print(\"개수:\", count)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "c", "d", "e", "g", "f", "h"]
+      ],
+      "solution": "count = 0\nfor dan in range(2, 5):\n    for n in range(1, 10):\n        product = dan * n\n        if product % 10 == 0:\n            print(f\"{dan}x{n}={product}\")\n            count += 1\nprint(\"개수:\", count)",
+      "expected_output": "2x5=10\n4x5=20\n개수: 2",
+      "explanation": "바깥 반복이 한 번 도는 동안 안쪽 반복은 1부터 9까지 모두 돕니다. 곱을 먼저 구해야 조건을 검사할 수 있고, count는 두 반복 바깥에서 한 번만 0으로 시작해야 전체 개수가 남습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0060",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "처음 만나는 조건에서 멈추기",
+      "description": "잔액 [120, 80, -30, 50]을 차례로 확인합니다. 정상인 값은 \"정상 120\"처럼 출력하다가 음수를 만나면 \"이상 -30\"을 출력하고 바로 반복을 멈춥니다. 마지막에 \"점검 종료\"를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "balances = [120, 80, -30, 50]"},
+        {"key": "b", "indent": 0, "code": "for amount in balances:"},
+        {"key": "c", "indent": 1, "code": "if amount < 0:"},
+        {"key": "d", "indent": 2, "code": "print(\"이상\", amount)"},
+        {"key": "e", "indent": 2, "code": "break"},
+        {"key": "f", "indent": 1, "code": "print(\"정상\", amount)"},
+        {"key": "g", "indent": 0, "code": "print(\"점검 종료\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "balances = [120, 80, -30, 50]\nfor amount in balances:\n    if amount < 0:\n        print(\"이상\", amount)\n        break\n    print(\"정상\", amount)\nprint(\"점검 종료\")",
+      "expected_output": "정상 120\n정상 80\n이상 -30\n점검 종료",
+      "explanation": "break는 가장 가까운 반복을 즉시 끝냅니다. 음수를 먼저 걸러 내야 \"정상 -30\"이 출력되지 않으며, 멈춘 뒤의 50은 확인하지 않습니다. 반복 밖의 마지막 줄은 멈춘 뒤에도 실행됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0079",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "두 리스트를 나란히 돌며 비교하기",
+      "description": "정답 \"OXOOX\"와 제출 \"OXXOX\"를 한 글자씩 짝지어 비교합니다. 다르면 \"3번 틀림\"처럼 번호를 출력하고 같으면 맞은 개수를 늘리세요. 마지막에 \"맞음 4\"처럼 출력합니다. 번호는 1부터 셉니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "answer = \"OXOOX\""},
+        {"key": "b", "indent": 0, "code": "submitted = \"OXXOX\""},
+        {"key": "c", "indent": 0, "code": "correct = 0"},
+        {"key": "d", "indent": 0, "code": "for number, (a, b) in enumerate(zip(answer, submitted), 1):"},
+        {"key": "e", "indent": 1, "code": "if a == b:"},
+        {"key": "f", "indent": 2, "code": "correct += 1"},
+        {"key": "g", "indent": 1, "code": "else:"},
+        {"key": "h", "indent": 2, "code": "print(f\"{number}번 틀림\")"},
+        {"key": "i", "indent": 0, "code": "print(\"맞음\", correct)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "c", "b", "d", "e", "f", "g", "h", "i"],
+        ["b", "a", "c", "d", "e", "f", "g", "h", "i"],
+        ["b", "c", "a", "d", "e", "f", "g", "h", "i"],
+        ["c", "a", "b", "d", "e", "f", "g", "h", "i"],
+        ["c", "b", "a", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "answer = \"OXOOX\"\nsubmitted = \"OXXOX\"\ncorrect = 0\nfor number, (a, b) in enumerate(zip(answer, submitted), 1):\n    if a == b:\n        correct += 1\n    else:\n        print(f\"{number}번 틀림\")\nprint(\"맞음\", correct)",
+      "expected_output": "3번 틀림\n맞음 4",
+      "explanation": "zip은 두 문자열의 같은 자리 글자를 짝지어 주고, enumerate가 거기에 번호를 붙입니다. 짝이 튜플 안에 있으므로 (a, b)처럼 괄호로 풀어 받습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0100",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "끝까지 찾지 못했을 때 알리기",
+      "description": "찾는 번호 [7, 4]를 차례로 회원 번호 [3, 7, 9]에서 찾습니다. 찾으면 \"7 있음\"을 출력하고 안쪽 반복을 멈추며, 끝까지 없으면 반복문의 else에서 \"4 없음\"을 출력하세요. 모두 확인한 뒤 \"확인 끝\"을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "members = [3, 7, 9]"},
+        {"key": "b", "indent": 0, "code": "for target in [7, 4]:"},
+        {"key": "c", "indent": 1, "code": "for member in members:"},
+        {"key": "d", "indent": 2, "code": "if member == target:"},
+        {"key": "e", "indent": 3, "code": "print(target, \"있음\")"},
+        {"key": "f", "indent": 3, "code": "break"},
+        {"key": "g", "indent": 1, "code": "else:"},
+        {"key": "h", "indent": 2, "code": "print(target, \"없음\")"},
+        {"key": "i", "indent": 0, "code": "print(\"확인 끝\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "members = [3, 7, 9]\nfor target in [7, 4]:\n    for member in members:\n        if member == target:\n            print(target, \"있음\")\n            break\n    else:\n        print(target, \"없음\")\nprint(\"확인 끝\")",
+      "expected_output": "7 있음\n4 없음\n확인 끝",
+      "explanation": "반복문의 else는 break 없이 끝까지 돌았을 때만 실행됩니다. else가 if가 아니라 안쪽 for와 같은 들여쓰기에 있어야 \"하나도 없었다\"는 뜻이 됩니다. 7을 찾은 경우에는 break 때문에 else를 건너뜁니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0463",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "구간마다 합계 다시 시작하기",
+      "description": "판매량 [5, 3, 0, 4, 0]에서 0은 하루의 끝을 뜻합니다. 0을 만나면 그때까지의 합을 \"하루 8\"처럼 출력하고 합을 0으로 되돌립니다. 0이 아니면 합에 더하세요. 마지막에 처리한 날 수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "day_total, days = 0, 0"},
+        {"key": "b", "indent": 0, "code": "for amount in [5, 3, 0, 4, 0]:"},
+        {"key": "c", "indent": 1, "code": "if amount == 0:"},
+        {"key": "d", "indent": 2, "code": "print(\"하루\", day_total)"},
+        {"key": "e", "indent": 2, "code": "day_total = 0"},
+        {"key": "f", "indent": 2, "code": "days += 1"},
+        {"key": "g", "indent": 1, "code": "else:"},
+        {"key": "h", "indent": 2, "code": "day_total += amount"},
+        {"key": "i", "indent": 0, "code": "print(\"일수\", days)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "c", "d", "f", "e", "g", "h", "i"],
+        ["a", "b", "c", "f", "d", "e", "g", "h", "i"]
+      ],
+      "solution": "day_total, days = 0, 0\nfor amount in [5, 3, 0, 4, 0]:\n    if amount == 0:\n        print(\"하루\", day_total)\n        day_total = 0\n        days += 1\n    else:\n        day_total += amount\nprint(\"일수\", days)",
+      "expected_output": "하루 8\n하루 4\n일수 2",
+      "explanation": "출력한 다음에 합을 되돌려야 합니다. 먼저 0으로 만들면 \"하루 0\"이 출력됩니다. 되돌리는 일을 빠뜨리면 다음 날 합에 앞날의 판매량이 섞입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0464",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "연속해서 같은 값의 길이 재기",
+      "description": "\"aabcccc\"에서 같은 글자가 이어진 가장 긴 길이를 구합니다. 앞 글자와 같으면 run을 1 늘리고 다르면 1로 되돌린 뒤, 매번 최고 기록을 갱신하세요. 마지막에 최고 기록을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "best, run, before = 0, 0, \"\""},
+        {"key": "b", "indent": 0, "code": "for ch in \"aabcccc\":"},
+        {"key": "c", "indent": 1, "code": "if ch == before:"},
+        {"key": "d", "indent": 2, "code": "run += 1"},
+        {"key": "e", "indent": 1, "code": "else:"},
+        {"key": "f", "indent": 2, "code": "run = 1"},
+        {"key": "g", "indent": 1, "code": "best = max(best, run)"},
+        {"key": "h", "indent": 1, "code": "before = ch"},
+        {"key": "i", "indent": 0, "code": "print(\"최장\", best)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "c", "d", "e", "f", "h", "g", "i"]
+      ],
+      "solution": "best, run, before = 0, 0, \"\"\nfor ch in \"aabcccc\":\n    if ch == before:\n        run += 1\n    else:\n        run = 1\n    best = max(best, run)\n    before = ch\nprint(\"최장\", best)",
+      "expected_output": "최장 4",
+      "explanation": "같은 글자가 이어지는 동안 길이를 늘리고 끊기면 다시 1부터 셉니다. 비교가 끝난 뒤에 before를 바꿔야 합니다. 최고 기록 갱신은 길이가 정해진 다음이면 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0465",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "소수인지 하나씩 나누어 보기",
+      "description": "수 91과 97이 소수인지 확인합니다. 2부터 그 수의 앞까지 나누어 보다가 나누어떨어지면 \"91 = 7 x 13\"처럼 출력하고 멈추며, 끝까지 나누어떨어지지 않으면 \"97 소수\"를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "for n in (91, 97):"},
+        {"key": "b", "indent": 1, "code": "for d in range(2, n):"},
+        {"key": "c", "indent": 2, "code": "if n % d == 0:"},
+        {"key": "d", "indent": 3, "code": "print(f\"{n} = {d} x {n // d}\")"},
+        {"key": "e", "indent": 3, "code": "break"},
+        {"key": "f", "indent": 1, "code": "else:"},
+        {"key": "g", "indent": 2, "code": "print(n, \"소수\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "for n in (91, 97):\n    for d in range(2, n):\n        if n % d == 0:\n            print(f\"{n} = {d} x {n // d}\")\n            break\n    else:\n        print(n, \"소수\")",
+      "expected_output": "91 = 7 x 13\n97 소수",
+      "explanation": "반복의 else는 break로 멈추지 않았을 때만 실행되므로 \"끝까지 약수가 없었다\"를 뜻합니다. else를 if에 맞추면 나누어떨어지지 않을 때마다 \"소수\"가 출력됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0466",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "피보나치로 목표 넘기기",
+      "description": "1, 1에서 시작해 두 수를 더한 값으로 이어 가는 수열에서 50보다 작은 값을 모두 모읍니다. 다음 값을 구하며 두 변수를 함께 바꾸고, 마지막에 모은 리스트와 멈춘 값을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "a, b = 1, 1"},
+        {"key": "b", "indent": 0, "code": "found = []"},
+        {"key": "c", "indent": 0, "code": "while a < 50:"},
+        {"key": "d", "indent": 1, "code": "found.append(a)"},
+        {"key": "e", "indent": 1, "code": "a, b = b, a + b"},
+        {"key": "f", "indent": 0, "code": "print(found)"},
+        {"key": "g", "indent": 0, "code": "print(\"멈춤\", a)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["b", "a", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "a, b = 1, 1\nfound = []\nwhile a < 50:\n    found.append(a)\n    a, b = b, a + b\nprint(found)\nprint(\"멈춤\", a)",
+      "expected_output": "[1, 1, 2, 3, 5, 8, 13, 21, 34]\n멈춤 55",
+      "explanation": "두 변수를 한 줄에서 함께 바꾸면 오른쪽이 모두 옛날 값으로 계산됩니다. a를 저장한 다음에 바꾸어야 첫 값 1이 빠지지 않습니다. 55에서 조건이 거짓이 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0467",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "숫자 피라미드 그리기",
+      "description": "3층 피라미드를 그립니다. 층마다 왼쪽 공백은 하나씩 줄고 숫자는 1, 121, 12321처럼 올라갔다 내려옵니다. 층마다 공백, 올라가는 부분, 내려가는 부분을 차례로 이어 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "height = 3"},
+        {"key": "b", "indent": 0, "code": "for level in range(1, height + 1):"},
+        {"key": "c", "indent": 1, "code": "line = \" \" * (height - level)"},
+        {"key": "d", "indent": 1, "code": "for n in range(1, level + 1):"},
+        {"key": "e", "indent": 2, "code": "line += str(n)"},
+        {"key": "f", "indent": 1, "code": "for n in range(level - 1, 0, -1):"},
+        {"key": "g", "indent": 2, "code": "line += str(n)"},
+        {"key": "h", "indent": 1, "code": "print(line)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "height = 3\nfor level in range(1, height + 1):\n    line = \" \" * (height - level)\n    for n in range(1, level + 1):\n        line += str(n)\n    for n in range(level - 1, 0, -1):\n        line += str(n)\n    print(line)",
+      "expected_output": "  1\n 121\n12321",
+      "explanation": "한 줄을 세 부분으로 나누어 차례로 이어 붙입니다. 내려가는 부분은 가장 큰 수를 다시 쓰지 않도록 level - 1부터 시작합니다. 줄을 완성한 뒤에 출력해야 합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0468",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "두 바늘로 합이 맞는 짝 찾기",
+      "description": "정렬된 [1, 3, 4, 6, 9]에서 합이 9인 짝을 찾습니다. 양 끝에서 시작해 합이 작으면 왼쪽을, 크면 오른쪽을 안으로 옮기세요. 합이 같아지면 반복이 끝나고 두 수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "data = [1, 3, 4, 6, 9]"},
+        {"key": "b", "indent": 0, "code": "low, high = 0, len(data) - 1"},
+        {"key": "c", "indent": 0, "code": "while data[low] + data[high] != 9:"},
+        {"key": "d", "indent": 1, "code": "if data[low] + data[high] < 9:"},
+        {"key": "e", "indent": 2, "code": "low += 1"},
+        {"key": "f", "indent": 1, "code": "else:"},
+        {"key": "g", "indent": 2, "code": "high -= 1"},
+        {"key": "h", "indent": 0, "code": "print(data[low], data[high])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "data = [1, 3, 4, 6, 9]\nlow, high = 0, len(data) - 1\nwhile data[low] + data[high] != 9:\n    if data[low] + data[high] < 9:\n        low += 1\n    else:\n        high -= 1\nprint(data[low], data[high])",
+      "expected_output": "3 6",
+      "explanation": "정렬되어 있으므로 왼쪽을 옮기면 합이 커지고 오른쪽을 옮기면 작아집니다. 1+9는 커서 오른쪽을, 1+6은 작아서 왼쪽을 옮기면 3+6을 만납니다. 모든 짝을 비교하지 않아도 되는 방법입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0469",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "버스 정원에 맞춰 나누어 태우기",
+      "description": "단체 인원 [20, 15, 18]을 정원 40명 버스에 차례로 태웁니다. 다음 단체를 태우면 정원을 넘을 때 \"출발 35\"처럼 현재 인원을 출력하고 새 버스로 시작하세요. 끝난 뒤 남은 인원도 출발시킵니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "riding = 0"},
+        {"key": "b", "indent": 0, "code": "for group in [20, 15, 18]:"},
+        {"key": "c", "indent": 1, "code": "if riding + group > 40:"},
+        {"key": "d", "indent": 2, "code": "print(\"출발\", riding)"},
+        {"key": "e", "indent": 2, "code": "riding = 0"},
+        {"key": "f", "indent": 1, "code": "riding += group"},
+        {"key": "g", "indent": 0, "code": "print(\"출발\", riding)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "f", "c", "d", "e", "g"]
+      ],
+      "solution": "riding = 0\nfor group in [20, 15, 18]:\n    if riding + group > 40:\n        print(\"출발\", riding)\n        riding = 0\n    riding += group\nprint(\"출발\", riding)",
+      "expected_output": "출발 35\n출발 18",
+      "explanation": "태우기 전에 넘는지 확인하고, 넘으면 먼저 출발시킨 뒤 새로 태웁니다. 마지막 버스는 정원을 넘지 않아 반복 안에서 출발하지 못하므로 반복 뒤에 한 번 더 출발시켜야 합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0470",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "완전수 찾기",
+      "description": "2부터 30까지의 수 가운데 자신을 뺀 약수의 합이 자신과 같은 수를 찾아 \"6 완전수\"처럼 출력하세요. 약수의 합은 수마다 0에서 다시 시작합니다. 마지막에 \"탐색 끝\"을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "for n in range(2, 31):"},
+        {"key": "b", "indent": 1, "code": "total = 0"},
+        {"key": "c", "indent": 1, "code": "for d in range(1, n):"},
+        {"key": "d", "indent": 2, "code": "if n % d == 0:"},
+        {"key": "e", "indent": 3, "code": "total += d"},
+        {"key": "f", "indent": 1, "code": "if total == n:"},
+        {"key": "g", "indent": 2, "code": "print(n, \"완전수\")"},
+        {"key": "h", "indent": 0, "code": "print(\"탐색 끝\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "for n in range(2, 31):\n    total = 0\n    for d in range(1, n):\n        if n % d == 0:\n            total += d\n    if total == n:\n        print(n, \"완전수\")\nprint(\"탐색 끝\")",
+      "expected_output": "6 완전수\n28 완전수\n탐색 끝",
+      "explanation": "약수를 모두 더한 뒤에 비교해야 하므로 비교는 안쪽 반복이 끝난 자리에 있어야 합니다. total을 수마다 되돌리지 않으면 앞 수의 약수까지 더해집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0471",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "문자 그림에서 별의 위치 찾기",
+      "description": "[\".*.\", \"..*\"]의 줄과 칸을 차례로 보며 \"*\"가 있는 위치를 (줄, 칸)으로 stars에 담습니다. 번호는 0부터 셉니다. 위치 목록과 개수를 차례로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "picture = [\".*.\", \"..*\"]"},
+        {"key": "b", "indent": 0, "code": "stars = []"},
+        {"key": "c", "indent": 0, "code": "for r, line in enumerate(picture):"},
+        {"key": "d", "indent": 1, "code": "for c, mark in enumerate(line):"},
+        {"key": "e", "indent": 2, "code": "if mark == \"*\":"},
+        {"key": "f", "indent": 3, "code": "stars.append((r, c))"},
+        {"key": "g", "indent": 0, "code": "print(stars)"},
+        {"key": "h", "indent": 0, "code": "print(len(stars))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["b", "a", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "picture = [\".*.\", \"..*\"]\nstars = []\nfor r, line in enumerate(picture):\n    for c, mark in enumerate(line):\n        if mark == \"*\":\n            stars.append((r, c))\nprint(stars)\nprint(len(stars))",
+      "expected_output": "[(0, 1), (1, 2)]\n2",
+      "explanation": "enumerate를 겹쳐 쓰면 줄 번호와 칸 번호를 함께 알 수 있습니다. 바깥 반복이 줄을 고르고 안쪽 반복이 그 줄의 글자를 하나씩 봅니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0472",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "십진수를 이진수로 바꾸기",
+      "description": "수 13을 2로 계속 나누면서 나머지를 결과의 앞에 붙여 이진수 문자열을 만듭니다. 수가 0이 되면 멈추고 결과를 출력한 뒤, int로 되돌린 값도 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "n = 13"},
+        {"key": "b", "indent": 0, "code": "binary = \"\""},
+        {"key": "c", "indent": 0, "code": "while n > 0:"},
+        {"key": "d", "indent": 1, "code": "binary = str(n % 2) + binary"},
+        {"key": "e", "indent": 1, "code": "n //= 2"},
+        {"key": "f", "indent": 0, "code": "print(binary)"},
+        {"key": "g", "indent": 0, "code": "print(int(binary, 2))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["b", "a", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "n = 13\nbinary = \"\"\nwhile n > 0:\n    binary = str(n % 2) + binary\n    n //= 2\nprint(binary)\nprint(int(binary, 2))",
+      "expected_output": "1101\n13",
+      "explanation": "나머지는 낮은 자리부터 나오므로 앞에 붙여야 자리 순서가 맞습니다. 나누기 전에 나머지를 구해야 하고, 뒤에 붙이면 거꾸로 된 1011이 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0473",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "물건값을 큰 동전부터 내기",
+      "description": "780원을 [500, 100, 50, 10]원 동전으로 큰 것부터 냅니다. 동전마다 쓸 개수를 구하고 남은 금액을 갱신하며, 한 개 이상 쓴 동전만 \"500원 1개\"처럼 출력하세요. 마지막에 남은 돈을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "left = 780"},
+        {"key": "b", "indent": 0, "code": "for coin in [500, 100, 50, 10]:"},
+        {"key": "c", "indent": 1, "code": "count = left // coin"},
+        {"key": "d", "indent": 1, "code": "left %= coin"},
+        {"key": "e", "indent": 1, "code": "if count:"},
+        {"key": "f", "indent": 2, "code": "print(f\"{coin}원 {count}개\")"},
+        {"key": "g", "indent": 0, "code": "print(\"남은 돈\", left)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "c", "e", "f", "d", "g"]
+      ],
+      "solution": "left = 780\nfor coin in [500, 100, 50, 10]:\n    count = left // coin\n    left %= coin\n    if count:\n        print(f\"{coin}원 {count}개\")\nprint(\"남은 돈\", left)",
+      "expected_output": "500원 1개\n100원 2개\n50원 1개\n10원 3개\n남은 돈 0",
+      "explanation": "몫은 쓸 개수, 나머지는 남은 금액입니다. 남은 금액을 먼저 바꾸면 개수를 잘못 구합니다. 큰 동전부터 쓰면 동전의 수가 가장 적어집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0474",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "달팽이처럼 방향 바꾸며 걷기",
+      "description": "위치 0에서 시작해 1칸 앞으로, 2칸 뒤로, 3칸 앞으로 움직이는 식으로 5번 걷습니다. 걸을 때마다 거리는 1씩 늘고 방향은 반대가 됩니다. 매번 위치를 trail에 담고 마지막에 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "place, direction = 0, 1"},
+        {"key": "b", "indent": 0, "code": "trail = []"},
+        {"key": "c", "indent": 0, "code": "for distance in range(1, 6):"},
+        {"key": "d", "indent": 1, "code": "place += distance * direction"},
+        {"key": "e", "indent": 1, "code": "trail.append(place)"},
+        {"key": "f", "indent": 1, "code": "direction = -direction"},
+        {"key": "g", "indent": 0, "code": "print(trail)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "c", "d", "f", "e", "g"],
+        ["b", "a", "c", "d", "e", "f", "g"],
+        ["b", "a", "c", "d", "f", "e", "g"]
+      ],
+      "solution": "place, direction = 0, 1\ntrail = []\nfor distance in range(1, 6):\n    place += distance * direction\n    trail.append(place)\n    direction = -direction\nprint(trail)",
+      "expected_output": "[1, -1, 2, -2, 3]",
+      "explanation": "방향을 1과 -1로 두고 곱하면 앞뒤를 if 없이 나타낼 수 있습니다. 움직인 다음 방향을 바꿔야 첫 걸음이 앞으로 향합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0475",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "표의 대각선 합 구하기",
+      "description": "3×3 표 [[2, 9, 4], [7, 5, 3], [6, 1, 8]]에서 왼쪽 위로부터의 대각선 합과 오른쪽 위로부터의 대각선 합을 한 반복에서 구해 차례로 출력하고, 같은지도 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "grid = [[2, 9, 4], [7, 5, 3], [6, 1, 8]]"},
+        {"key": "b", "indent": 0, "code": "down = up = 0"},
+        {"key": "c", "indent": 0, "code": "for i in range(3):"},
+        {"key": "d", "indent": 1, "code": "down += grid[i][i]"},
+        {"key": "e", "indent": 1, "code": "up += grid[i][2 - i]"},
+        {"key": "f", "indent": 0, "code": "print(down, up)"},
+        {"key": "g", "indent": 0, "code": "print(down == up)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "c", "e", "d", "f", "g"],
+        ["b", "a", "c", "d", "e", "f", "g"],
+        ["b", "a", "c", "e", "d", "f", "g"]
+      ],
+      "solution": "grid = [[2, 9, 4], [7, 5, 3], [6, 1, 8]]\ndown = up = 0\nfor i in range(3):\n    down += grid[i][i]\n    up += grid[i][2 - i]\nprint(down, up)\nprint(down == up)",
+      "expected_output": "15 15\nTrue",
+      "explanation": "왼쪽 위 대각선은 줄과 칸 번호가 같고, 반대쪽은 두 번호의 합이 항상 2입니다. 두 누적은 서로 다른 변수라 순서를 바꿔도 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0476",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "비밀번호 시도 횟수 제한하기",
+      "description": "정답은 \"9876\"이고 기회는 2번입니다. 두 사람의 시도 [\"1111\", \"9876\"]과 [\"1111\", \"2222\"]를 차례로 처리합니다. 맞으면 \"열림\"을 출력하고 멈춥니다. 틀리면 기회를 1 줄이고, 0이 되면 \"잠김\"을 출력하고 멈추세요. 사람마다 남은 기회를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "for tries in ([\"1111\", \"9876\"], [\"1111\", \"2222\"]):"},
+        {"key": "b", "indent": 1, "code": "chances = 2"},
+        {"key": "c", "indent": 1, "code": "for attempt in tries:"},
+        {"key": "d", "indent": 2, "code": "if attempt == \"9876\":\n    print(\"열림\")\n    break"},
+        {"key": "e", "indent": 2, "code": "chances -= 1"},
+        {"key": "f", "indent": 2, "code": "if chances == 0:\n    print(\"잠김\")\n    break"},
+        {"key": "g", "indent": 1, "code": "print(\"남은 기회\", chances)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "for tries in ([\"1111\", \"9876\"], [\"1111\", \"2222\"]):\n    chances = 2\n    for attempt in tries:\n        if attempt == \"9876\":\n            print(\"열림\")\n            break\n        chances -= 1\n        if chances == 0:\n            print(\"잠김\")\n            break\n    print(\"남은 기회\", chances)",
+      "expected_output": "열림\n남은 기회 1\n잠김\n남은 기회 0",
+      "explanation": "정답을 먼저 확인해야 맞힌 시도가 기회를 쓰지 않습니다. 줄인 다음에 0인지 검사해야 두 번 틀린 순간 바로 잠깁니다. 검사를 다음 시도의 처음으로 미루면 두 번째 사람의 잠김을 알리지 못합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0477",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "번갈아 가며 카드 나누기",
+      "description": "카드 [7, 2, 9, 4, 5]를 두 사람이 번갈아 가져갑니다. 두 사람의 카드 목록 [[], []]을 만들고, 차례 번호를 2로 나눈 나머지로 사람을 정하세요. 각 사람의 합을 한 줄씩 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "cards = [7, 2, 9, 4, 5]"},
+        {"key": "b", "indent": 0, "code": "hands = [[], []]"},
+        {"key": "c", "indent": 0, "code": "for turn, card in enumerate(cards):"},
+        {"key": "d", "indent": 1, "code": "player = turn % 2"},
+        {"key": "e", "indent": 1, "code": "hands[player].append(card)"},
+        {"key": "f", "indent": 0, "code": "for hand in hands:"},
+        {"key": "g", "indent": 1, "code": "print(hand, sum(hand))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["b", "a", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "cards = [7, 2, 9, 4, 5]\nhands = [[], []]\nfor turn, card in enumerate(cards):\n    player = turn % 2\n    hands[player].append(card)\nfor hand in hands:\n    print(hand, sum(hand))",
+      "expected_output": "[7, 9, 5] 21\n[2, 4] 6",
+      "explanation": "나머지가 0과 1로 번갈아 나오므로 그대로 목록의 번호로 쓸 수 있습니다. [[]] * 2로 만들면 두 사람이 같은 목록을 함께 쓰게 되니 주의하세요.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0478",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "조건이 맞을 때까지 되풀이하는 메뉴",
+      "description": "명령 [\"추가\", \"추가\", \"취소\", \"끝\", \"추가\"]를 while True로 하나씩 꺼내 처리합니다. \"끝\"이면 멈추고, \"추가\"면 개수를 늘리고, 그 밖이면 줄입니다. 마지막에 개수와 남은 명령을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "commands = [\"추가\", \"추가\", \"취소\", \"끝\", \"추가\"]"},
+        {"key": "b", "indent": 0, "code": "count = 0"},
+        {"key": "c", "indent": 0, "code": "while True:"},
+        {"key": "d", "indent": 1, "code": "command = commands.pop(0)"},
+        {"key": "e", "indent": 1, "code": "if command == \"끝\":"},
+        {"key": "f", "indent": 2, "code": "break"},
+        {"key": "g", "indent": 1, "code": "count += 1 if command == \"추가\" else -1"},
+        {"key": "h", "indent": 0, "code": "print(count, commands)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["b", "a", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "commands = [\"추가\", \"추가\", \"취소\", \"끝\", \"추가\"]\ncount = 0\nwhile True:\n    command = commands.pop(0)\n    if command == \"끝\":\n        break\n    count += 1 if command == \"추가\" else -1\nprint(count, commands)",
+      "expected_output": "1 ['추가']",
+      "explanation": "몇 번 돌지 미리 알 수 없을 때는 while True로 돌며 안에서 멈춥니다. 명령을 꺼낸 다음 바로 \"끝\"인지 확인해야 개수가 잘못 줄지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0479",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "온도가 처음으로 떨어진 날",
+      "description": "기온 [18, 20, 23, 21, 25]에서 전날보다 낮아진 첫날을 찾습니다. 두 번째 날부터 앞날과 비교하고, 찾으면 \"4일째 -2\"처럼 날짜와 변화를 출력한 뒤 멈추세요. 끝까지 없으면 \"계속 상승\"을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "temps = [18, 20, 23, 21, 25]"},
+        {"key": "b", "indent": 0, "code": "for i in range(1, len(temps)):"},
+        {"key": "c", "indent": 1, "code": "change = temps[i] - temps[i - 1]"},
+        {"key": "d", "indent": 1, "code": "if change < 0:"},
+        {"key": "e", "indent": 2, "code": "print(f\"{i + 1}일째 {change}\")"},
+        {"key": "f", "indent": 2, "code": "break"},
+        {"key": "g", "indent": 0, "code": "else:\n    print(\"계속 상승\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "temps = [18, 20, 23, 21, 25]\nfor i in range(1, len(temps)):\n    change = temps[i] - temps[i - 1]\n    if change < 0:\n        print(f\"{i + 1}일째 {change}\")\n        break\nelse:\n    print(\"계속 상승\")",
+      "expected_output": "4일째 -2",
+      "explanation": "앞날과 비교하려면 1번 위치부터 시작해야 합니다. 0번부터 시작하면 temps[-1], 즉 마지막 날과 비교하게 됩니다. 사람이 세는 날짜는 위치에 1을 더한 값입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0480",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "두 자리 수에서 숫자 뒤집기 비교하기",
+      "description": "10부터 60까지의 수 가운데 십의 자리와 일의 자리를 바꾼 수가 원래 수의 정확히 두 배보다 7 큰 수를 찾아 출력하세요. 두 자리를 divmod로 나누고, 찾은 개수를 마지막에 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "count = 0"},
+        {"key": "b", "indent": 0, "code": "for n in range(10, 61):"},
+        {"key": "c", "indent": 1, "code": "tens, ones = divmod(n, 10)"},
+        {"key": "d", "indent": 1, "code": "swapped = ones * 10 + tens"},
+        {"key": "e", "indent": 1, "code": "if swapped == n * 2 + 7:"},
+        {"key": "f", "indent": 2, "code": "print(n, swapped)"},
+        {"key": "g", "indent": 2, "code": "count += 1"},
+        {"key": "h", "indent": 0, "code": "print(\"개수\", count)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "c", "d", "e", "g", "f", "h"]
+      ],
+      "solution": "count = 0\nfor n in range(10, 61):\n    tens, ones = divmod(n, 10)\n    swapped = ones * 10 + tens\n    if swapped == n * 2 + 7:\n        print(n, swapped)\n        count += 1\nprint(\"개수\", count)",
+      "expected_output": "38 83\n개수 1",
+      "explanation": "38의 두 배는 76이고 7을 더하면 83입니다. 식으로 풀기 어려운 조건도 가능한 수를 모두 확인하면 답을 찾을 수 있습니다. 두 자리를 나눈 다음에야 뒤집은 수를 만들 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0481",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "여러 줄의 막대그래프 세로로 그리기",
+      "description": "높이 [1, 3, 2]를 세로 막대로 그립니다. 가장 높은 줄 3부터 1까지 내려오며, 막대 높이가 그 줄 이상이면 \"#\", 아니면 \".\"을 이어 붙여 한 줄씩 출력하세요. 마지막에 바닥선 \"---\"를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "heights = [1, 3, 2]"},
+        {"key": "b", "indent": 0, "code": "for level in range(max(heights), 0, -1):"},
+        {"key": "c", "indent": 1, "code": "line = \"\""},
+        {"key": "d", "indent": 1, "code": "for h in heights:"},
+        {"key": "e", "indent": 2, "code": "line += \"#\" if h >= level else \".\""},
+        {"key": "f", "indent": 1, "code": "print(line)"},
+        {"key": "g", "indent": 0, "code": "print(\"---\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "heights = [1, 3, 2]\nfor level in range(max(heights), 0, -1):\n    line = \"\"\n    for h in heights:\n        line += \"#\" if h >= level else \".\"\n    print(line)\nprint(\"---\")",
+      "expected_output": ".#.\n.##\n###\n---",
+      "explanation": "화면은 위에서 아래로 출력되므로 높은 줄부터 그려야 합니다. 줄마다 모든 막대를 살펴 그 높이까지 닿는지 확인합니다. line은 줄마다 비워야 합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0482",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "재고가 떨어진 날과 남은 주문",
+      "description": "재고 10개로 주문 [4, 3, 5, 2]를 차례로 처리합니다. 재고가 충분하면 빼고, 부족하면 그 주문은 건너뛰며 \"5 보류\"처럼 출력하세요. 마지막에 남은 재고와 처리한 주문 수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "stock, done = 10, 0"},
+        {"key": "b", "indent": 0, "code": "for order in [4, 3, 5, 2]:"},
+        {"key": "c", "indent": 1, "code": "if order > stock:"},
+        {"key": "d", "indent": 2, "code": "print(order, \"보류\")"},
+        {"key": "e", "indent": 2, "code": "continue"},
+        {"key": "f", "indent": 1, "code": "stock -= order"},
+        {"key": "g", "indent": 1, "code": "done += 1"},
+        {"key": "h", "indent": 0, "code": "print(\"재고\", stock, \"처리\", done)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "c", "d", "e", "g", "f", "h"]
+      ],
+      "solution": "stock, done = 10, 0\nfor order in [4, 3, 5, 2]:\n    if order > stock:\n        print(order, \"보류\")\n        continue\n    stock -= order\n    done += 1\nprint(\"재고\", stock, \"처리\", done)",
+      "expected_output": "5 보류\n재고 1 처리 3",
+      "explanation": "continue는 이번 주문의 나머지 처리만 건너뛰고 다음 주문으로 넘어갑니다. break를 썼다면 마지막 2개 주문도 처리하지 못했을 것입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0483",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "이웃한 값 바꾸며 한 번 훑기",
+      "description": "[5, 1, 4, 2]를 앞에서부터 한 번 훑으며 앞의 값이 뒤의 값보다 크면 맞바꾸고 바꾼 횟수를 셉니다. 훑은 뒤 리스트와 횟수를 차례로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "nums = [5, 1, 4, 2]"},
+        {"key": "b", "indent": 0, "code": "swaps = 0"},
+        {"key": "c", "indent": 0, "code": "for i in range(len(nums) - 1):"},
+        {"key": "d", "indent": 1, "code": "if nums[i] > nums[i + 1]:"},
+        {"key": "e", "indent": 2, "code": "nums[i], nums[i + 1] = nums[i + 1], nums[i]"},
+        {"key": "f", "indent": 2, "code": "swaps += 1"},
+        {"key": "g", "indent": 0, "code": "print(nums)"},
+        {"key": "h", "indent": 0, "code": "print(swaps)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "c", "d", "f", "e", "g", "h"],
+        ["b", "a", "c", "d", "e", "f", "g", "h"],
+        ["b", "a", "c", "d", "f", "e", "g", "h"]
+      ],
+      "solution": "nums = [5, 1, 4, 2]\nswaps = 0\nfor i in range(len(nums) - 1):\n    if nums[i] > nums[i + 1]:\n        nums[i], nums[i + 1] = nums[i + 1], nums[i]\n        swaps += 1\nprint(nums)\nprint(swaps)",
+      "expected_output": "[1, 4, 2, 5]\n3",
+      "explanation": "한 번 훑으면 가장 큰 값이 맨 뒤로 밀려납니다. 이 과정을 되풀이하면 버블 정렬이 됩니다. 뒤의 값과 비교하므로 마지막 위치까지 가지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0484",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "시차를 두고 만나는 두 사람",
+      "description": "민수는 0에서 3씩, 지아는 20에서 -2씩 움직입니다. 민수의 위치가 지아보다 작은 동안 둘을 함께 움직이고 걸린 시간을 셉니다. 만나거나 지나친 시간과 두 위치를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "minsu, jia, time = 0, 20, 0"},
+        {"key": "b", "indent": 0, "code": "while minsu < jia:"},
+        {"key": "c", "indent": 1, "code": "minsu += 3"},
+        {"key": "d", "indent": 1, "code": "jia -= 2"},
+        {"key": "e", "indent": 1, "code": "time += 1"},
+        {"key": "f", "indent": 0, "code": "print(\"시간\", time)"},
+        {"key": "g", "indent": 0, "code": "print(minsu, jia)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "c", "e", "d", "f", "g"],
+        ["a", "b", "d", "c", "e", "f", "g"],
+        ["a", "b", "d", "e", "c", "f", "g"],
+        ["a", "b", "e", "c", "d", "f", "g"],
+        ["a", "b", "e", "d", "c", "f", "g"]
+      ],
+      "solution": "minsu, jia, time = 0, 20, 0\nwhile minsu < jia:\n    minsu += 3\n    jia -= 2\n    time += 1\nprint(\"시간\", time)\nprint(minsu, jia)",
+      "expected_output": "시간 4\n12 12",
+      "explanation": "한 번 반복할 때마다 거리가 5씩 줄어 네 번 만에 같은 위치가 됩니다. 반복 안의 세 갱신은 서로 다른 변수를 바꾸므로 순서와 상관없습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0485",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "상위 두 값 한 번에 찾기",
+      "description": "[9, 12, 10, 20]에서 가장 큰 값과 두 번째로 큰 값을 한 번의 반복으로 찾습니다. 최고 기록을 넘으면 기존 최고를 두 번째로 내리고, 그 사이의 값이면 두 번째만 바꾸세요. 수를 하나 볼 때마다 두 값을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "first = second = 0"},
+        {"key": "b", "indent": 0, "code": "for n in [9, 12, 10, 20]:"},
+        {"key": "c", "indent": 1, "code": "if n > first:"},
+        {"key": "d", "indent": 2, "code": "second = first"},
+        {"key": "e", "indent": 2, "code": "first = n"},
+        {"key": "f", "indent": 1, "code": "elif second < n < first:"},
+        {"key": "g", "indent": 2, "code": "second = n"},
+        {"key": "h", "indent": 1, "code": "print(first, second)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "first = second = 0\nfor n in [9, 12, 10, 20]:\n    if n > first:\n        second = first\n        first = n\n    elif second < n < first:\n        second = n\n    print(first, second)",
+      "expected_output": "9 0\n12 9\n12 10\n20 12",
+      "explanation": "새 최고 기록이 나오면 옛 기록을 second에 먼저 옮겨야 합니다. 순서가 바뀌면 두 값이 같아집니다. 10은 최고 기록은 아니지만 9보다 크므로 두 번째 값만 바뀝니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0486",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "문장 부호까지의 글자 수 세기",
+      "description": "\"Hi! OK? Go.\"의 글자를 차례로 세다가 \"!?.\" 중 하나를 만나면 그때까지 센 글자 수를 sizes에 담고 다시 0부터 셉니다. 공백은 세지 않습니다. 마지막에 sizes를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "sizes, length = [], 0"},
+        {"key": "b", "indent": 0, "code": "for ch in \"Hi! OK? Go.\":"},
+        {"key": "c", "indent": 1, "code": "if ch in \"!?.\":"},
+        {"key": "d", "indent": 2, "code": "sizes.append(length)"},
+        {"key": "e", "indent": 2, "code": "length = 0"},
+        {"key": "f", "indent": 1, "code": "elif ch != \" \":"},
+        {"key": "g", "indent": 2, "code": "length += 1"},
+        {"key": "h", "indent": 0, "code": "print(sizes)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "sizes, length = [], 0\nfor ch in \"Hi! OK? Go.\":\n    if ch in \"!?.\":\n        sizes.append(length)\n        length = 0\n    elif ch != \" \":\n        length += 1\nprint(sizes)",
+      "expected_output": "[2, 2, 2]",
+      "explanation": "문장 부호를 구간의 끝으로 보고, 만날 때마다 저장한 뒤 다시 0으로 되돌립니다. 저장하기 전에 되돌리면 [0, 0, 0]이 됩니다. 공백은 두 조건을 모두 지나쳐 세지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0713",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "두 명이 돌을 번갈아 가져가기",
+      "description": "돌 9개를 \"가\"와 \"나\"가 번갈아 가져갑니다. \"가\"는 한 번에 3개, \"나\"는 2개씩이며 남은 돌보다 많이 가져갈 수는 없습니다. 가져갈 때마다 이름과 남은 돌을 출력하고, 마지막 돌을 가져간 사람을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "stones, turn = 9, \"나\""},
+        {"key": "b", "indent": 0, "code": "while stones > 0:"},
+        {"key": "c", "indent": 1, "code": "turn = \"나\" if turn == \"가\" else \"가\""},
+        {"key": "d", "indent": 1, "code": "take = 3 if turn == \"가\" else 2"},
+        {"key": "e", "indent": 1, "code": "take = min(take, stones)"},
+        {"key": "f", "indent": 1, "code": "stones -= take"},
+        {"key": "g", "indent": 1, "code": "print(turn, stones)"},
+        {"key": "h", "indent": 0, "code": "print(\"마지막\", turn)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "stones, turn = 9, \"나\"\nwhile stones > 0:\n    turn = \"나\" if turn == \"가\" else \"가\"\n    take = 3 if turn == \"가\" else 2\n    take = min(take, stones)\n    stones -= take\n    print(turn, stones)\nprint(\"마지막\", turn)",
+      "expected_output": "가 6\n나 4\n가 1\n나 0\n마지막 나",
+      "explanation": "차례를 반복의 처음에 바꾸므로 시작 값을 \"나\"로 두어야 \"가\"가 먼저 가져갑니다. 돌이 하나 남았을 때 2개를 가져가지 않도록 min으로 막습니다. 반복이 끝난 순간의 turn이 마지막 돌을 가져간 사람입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0714",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "loops",
+      "title": "층마다 멈추는 엘리베이터",
+      "description": "엘리베이터가 1층에서 출발해 [4, 2]층에 차례로 갑니다. 목적지에 도착할 때까지 한 층씩 움직이며 지나는 층을 path에 담고, 도착하면 \"4층 도착\"을 출력하세요. 마지막에 path와 움직인 층수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "floor, path = 1, []"},
+        {"key": "b", "indent": 0, "code": "for target in [4, 2]:"},
+        {"key": "c", "indent": 1, "code": "while floor != target:"},
+        {"key": "d", "indent": 2, "code": "floor += 1 if target > floor else -1"},
+        {"key": "e", "indent": 2, "code": "path.append(floor)"},
+        {"key": "f", "indent": 1, "code": "print(f\"{target}층 도착\")"},
+        {"key": "g", "indent": 0, "code": "print(path)"},
+        {"key": "h", "indent": 0, "code": "print(\"움직인 층\", len(path))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "f", "c", "d", "e", "g", "h"]
+      ],
+      "solution": "floor, path = 1, []\nfor target in [4, 2]:\n    while floor != target:\n        floor += 1 if target > floor else -1\n        path.append(floor)\n    print(f\"{target}층 도착\")\nprint(path)\nprint(\"움직인 층\", len(path))",
+      "expected_output": "4층 도착\n2층 도착\n[2, 3, 4, 3, 2]\n움직인 층 5",
+      "explanation": "목표가 위에 있으면 1을 더하고 아래에 있으면 1을 뺍니다. 안쪽 반복이 한 목적지까지의 이동을 끝내야 바깥 반복이 다음 목적지로 넘어갑니다.",
+      "status": "active"
+    }
+  ]
+}

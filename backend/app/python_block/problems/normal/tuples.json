@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0749",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "tuples",
+      "title": "좌표 튜플로 길이가 가장 긴 선분 찾기",
+      "description": "선분 [((0, 0), (3, 1)), ((2, 2), (2, 9)), ((5, 1), (1, 1))]은 두 점의 짝입니다. 가로 차이와 세로 차이의 합을 길이로 삼아, 가장 긴 선분의 번호와 길이를 (길이, 번호) 튜플로 기록하세요. 선분마다 길이를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "lines = [((0, 0), (3, 1)), ((2, 2), (2, 9)), ((5, 1), (1, 1))]"},
+        {"key": "b", "indent": 0, "code": "best = (0, 0)"},
+        {"key": "c", "indent": 0, "code": "for number, ((x1, y1), (x2, y2)) in enumerate(lines, 1):"},
+        {"key": "d", "indent": 1, "code": "length = abs(x1 - x2) + abs(y1 - y2)"},
+        {"key": "e", "indent": 1, "code": "print(number, length)"},
+        {"key": "f", "indent": 1, "code": "best = max(best, (length, number))"},
+        {"key": "g", "indent": 0, "code": "print(\"가장 긴 선분\", best[1], best[0])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "c", "d", "f", "e", "g"],
+        ["b", "a", "c", "d", "e", "f", "g"],
+        ["b", "a", "c", "d", "f", "e", "g"]
+      ],
+      "solution": "lines = [((0, 0), (3, 1)), ((2, 2), (2, 9)), ((5, 1), (1, 1))]\nbest = (0, 0)\nfor number, ((x1, y1), (x2, y2)) in enumerate(lines, 1):\n    length = abs(x1 - x2) + abs(y1 - y2)\n    print(number, length)\n    best = max(best, (length, number))\nprint(\"가장 긴 선분\", best[1], best[0])",
+      "expected_output": "1 4\n2 7\n3 4\n가장 긴 선분 2 7",
+      "explanation": "튜플은 앞의 값부터 비교하므로 길이를 앞에 두면 max로 기록을 고칠 수 있습니다. 겹친 튜플은 같은 모양의 괄호로 한 번에 풀어 받습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0750",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "tuples",
+      "title": "바꿀 수 없는 기록을 고쳐 새로 만들기",
+      "description": "기록 (\"민\", 80, 90)은 튜플이라 직접 바꿀 수 없습니다. 세 번째 값을 95로 바꾸려 할 때의 TypeError를 받아 \"변경 불가\"를 출력하고, 슬라이스를 이어 새 튜플을 만드세요. 새 기록과 원래 기록을 차례로 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "record = (\"민\", 80, 90)"},
+        {"key": "b", "indent": 0, "code": "try:"},
+        {"key": "c", "indent": 1, "code": "record[2] = 95\nprint(\"변경됨\")"},
+        {"key": "d", "indent": 0, "code": "except TypeError:\n    print(\"변경 불가\")\n    fixed = record[:2] + (95,)"},
+        {"key": "e", "indent": 0, "code": "print(fixed)"},
+        {"key": "f", "indent": 0, "code": "print(record)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f"]
+      ],
+      "solution": "record = (\"민\", 80, 90)\ntry:\n    record[2] = 95\n    print(\"변경됨\")\nexcept TypeError:\n    print(\"변경 불가\")\n    fixed = record[:2] + (95,)\nprint(fixed)\nprint(record)",
+      "expected_output": "변경 불가\n('민', 80, 95)\n('민', 80, 90)",
+      "explanation": "값이 하나인 튜플은 (95,)처럼 쉼표가 있어야 합니다. 예외가 난 줄 다음의 \"변경됨\"은 실행되지 않으며 원래 튜플은 끝까지 그대로입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0751",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "tuples",
+      "title": "연도와 월을 비교해 최신 기록 고르기",
+      "description": "기록 [(\"가\", (2024, 11)), (\"나\", (2025, 2)), (\"다\", (2024, 12))]에서 날짜가 (2024, 12) 이후인 것만 recent에 담고, 그중 가장 이른 것과 늦은 것의 이름을 출력하세요. recent의 이름도 먼저 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "records = [(\"가\", (2024, 11)), (\"나\", (2025, 2)), (\"다\", (2024, 12))]"},
+        {"key": "b", "indent": 0, "code": "recent = []"},
+        {"key": "c", "indent": 0, "code": "for name, date in records:"},
+        {"key": "d", "indent": 1, "code": "if date >= (2024, 12):"},
+        {"key": "e", "indent": 2, "code": "recent.append((date, name))"},
+        {"key": "f", "indent": 0, "code": "print([name for date, name in recent])"},
+        {"key": "g", "indent": 0, "code": "recent.sort()"},
+        {"key": "h", "indent": 0, "code": "print(\"이른 것\", recent[0][1], \"늦은 것\", recent[-1][1])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["b", "a", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "records = [(\"가\", (2024, 11)), (\"나\", (2025, 2)), (\"다\", (2024, 12))]\nrecent = []\nfor name, date in records:\n    if date >= (2024, 12):\n        recent.append((date, name))\nprint([name for date, name in recent])\nrecent.sort()\nprint(\"이른 것\", recent[0][1], \"늦은 것\", recent[-1][1])",
+      "expected_output": "['나', '다']\n이른 것 다 늦은 것 나",
+      "explanation": "날짜를 (연도, 월) 튜플로 두면 연도를 먼저, 같으면 월을 비교합니다. 월만 비교하면 2025년 2월이 2024년 12월보다 이르다고 잘못 판단합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0752",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "tuples",
+      "title": "여러 값을 키로 쓰는 좌석표",
+      "description": "좌석 [(1, \"A\", \"민\"), (1, \"B\", \"서\"), (2, \"A\", \"준\")]을 (줄, 칸) 튜플을 키로 하는 딕셔너리에 담습니다. 줄 1, 2와 칸 \"A\", \"B\"의 모든 자리를 돌며 이름 또는 \"빈자리\"를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "seats = {}"},
+        {"key": "b", "indent": 0, "code": "for row, column, name in [(1, \"A\", \"민\"), (1, \"B\", \"서\"), (2, \"A\", \"준\")]:"},
+        {"key": "c", "indent": 1, "code": "seats[(row, column)] = name"},
+        {"key": "d", "indent": 0, "code": "for row in (1, 2):"},
+        {"key": "e", "indent": 1, "code": "for column in \"AB\":"},
+        {"key": "f", "indent": 2, "code": "name = seats.get((row, column), \"빈자리\")"},
+        {"key": "g", "indent": 2, "code": "print(f\"{row}{column}\", name)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "seats = {}\nfor row, column, name in [(1, \"A\", \"민\"), (1, \"B\", \"서\"), (2, \"A\", \"준\")]:\n    seats[(row, column)] = name\nfor row in (1, 2):\n    for column in \"AB\":\n        name = seats.get((row, column), \"빈자리\")\n        print(f\"{row}{column}\", name)",
+      "expected_output": "1A 민\n1B 서\n2A 준\n2B 빈자리",
+      "explanation": "줄과 칸을 함께 묶어야 자리를 하나로 정할 수 있어 튜플을 키로 씁니다. 리스트는 바뀔 수 있는 값이라 딕셔너리의 키가 될 수 없습니다.",
+      "status": "active"
+    }
+  ]
+}

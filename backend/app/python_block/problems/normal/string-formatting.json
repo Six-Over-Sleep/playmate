@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0758",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "string-formatting",
+      "title": "수입과 지출을 부호와 함께 맞추기",
+      "description": "내역 [(\"월급\", 250000), (\"월세\", -90000), (\"간식\", -4500)]을 이름은 왼쪽 5칸(빈 곳은 \"_\"), 금액은 부호와 쉼표를 넣어 오른쪽 9칸에 맞춰 출력합니다. 잔액을 쌓으며 줄 끝에 함께 적고, 마지막에 가장 큰 지출의 이름을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "items = [(\"월급\", 250000), (\"월세\", -90000), (\"간식\", -4500)]\nbalance = 0"},
+        {"key": "b", "indent": 0, "code": "for name, money in items:"},
+        {"key": "c", "indent": 1, "code": "balance += money"},
+        {"key": "d", "indent": 1, "code": "left = f\"{name:_<5}{money:>+9,}\""},
+        {"key": "e", "indent": 1, "code": "print(left, balance)"},
+        {"key": "f", "indent": 0, "code": "largest = min(items, key=lambda item: item[1])"},
+        {"key": "g", "indent": 0, "code": "print(\"최대 지출\", largest[0])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "d", "c", "e", "f", "g"],
+        ["a", "f", "b", "c", "d", "e", "g"],
+        ["a", "f", "b", "d", "c", "e", "g"]
+      ],
+      "solution": "items = [(\"월급\", 250000), (\"월세\", -90000), (\"간식\", -4500)]\nbalance = 0\nfor name, money in items:\n    balance += money\n    left = f\"{name:_<5}{money:>+9,}\"\n    print(left, balance)\nlargest = min(items, key=lambda item: item[1])\nprint(\"최대 지출\", largest[0])",
+      "expected_output": "월급___ +250,000 250000\n월세___  -90,000 160000\n간식___   -4,500 155500\n최대 지출 월세",
+      "explanation": ">는 오른쪽 정렬, +는 양수에도 부호 표시, 쉼표는 세 자리 구분을 뜻합니다. 지출은 음수이므로 가장 큰 지출은 가장 작은 값입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0759",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "string-formatting",
+      "title": "끝난 비율을 칸으로 나타내기",
+      "description": "전체 40 가운데 [10, 25, 40]이 끝났을 때의 진행률을 출력합니다. 막대는 10칸이고, 채운 칸은 \"#\", 남은 칸은 \"-\"입니다. 퍼센트는 정수로 세 칸에 맞추고, 100%가 되면 \"완료\"를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "total = 40"},
+        {"key": "b", "indent": 0, "code": "for done in [10, 25, 40]:"},
+        {"key": "c", "indent": 1, "code": "filled = done * 10 // total"},
+        {"key": "d", "indent": 1, "code": "bar = \"#\" * filled + \"-\" * (10 - filled)"},
+        {"key": "e", "indent": 1, "code": "print(f\"[{bar}] {done / total:>4.0%}\")"},
+        {"key": "f", "indent": 1, "code": "if done == total:"},
+        {"key": "g", "indent": 2, "code": "print(\"완료\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "total = 40\nfor done in [10, 25, 40]:\n    filled = done * 10 // total\n    bar = \"#\" * filled + \"-\" * (10 - filled)\n    print(f\"[{bar}] {done / total:>4.0%}\")\n    if done == total:\n        print(\"완료\")",
+      "expected_output": "[##--------]  25%\n[######----]  62%\n[##########] 100%\n완료",
+      "explanation": "형식 지정의 %는 100을 곱하고 퍼센트 기호를 붙여 줍니다. 채운 칸은 몫으로 구하므로 아직 끝나지 않았는데 막대가 가득 차는 일이 없습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0760",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "string-formatting",
+      "title": "이진수 표로 정리하기",
+      "description": "[5, 13]을 네 자리 이진수, 16진수로 바꾸어 \"5 0101 5\"처럼 출력합니다. 이진수에 든 1의 개수가 짝수면 \"짝\", 홀수면 \"홀\"을 끝에 붙이세요. 마지막에 두 이진수를 이어 붙인 값을 정수로 바꿔 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "joined = \"\""},
+        {"key": "b", "indent": 0, "code": "for n in [5, 13]:"},
+        {"key": "c", "indent": 1, "code": "bits = f\"{n:04b}\""},
+        {"key": "d", "indent": 1, "code": "joined += bits"},
+        {"key": "e", "indent": 1, "code": "parity = \"홀\" if bits.count(\"1\") % 2 else \"짝\""},
+        {"key": "f", "indent": 1, "code": "print(n, bits, f\"{n:x}\", parity)"},
+        {"key": "g", "indent": 0, "code": "value = int(joined, 2)"},
+        {"key": "h", "indent": 0, "code": "print(joined, value)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "c", "e", "d", "f", "g", "h"],
+        ["a", "b", "c", "e", "f", "d", "g", "h"]
+      ],
+      "solution": "joined = \"\"\nfor n in [5, 13]:\n    bits = f\"{n:04b}\"\n    joined += bits\n    parity = \"홀\" if bits.count(\"1\") % 2 else \"짝\"\n    print(n, bits, f\"{n:x}\", parity)\nvalue = int(joined, 2)\nprint(joined, value)",
+      "expected_output": "5 0101 5 짝\n13 1101 d 홀\n01011101 93",
+      "explanation": "04b는 네 자리 이진수로 바꾸며 빈자리를 0으로 채웁니다. 자릿수를 맞춰야 이어 붙인 글에서 각 수가 차지하는 칸이 일정해집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0761",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "string-formatting",
+      "title": "가운데 제목과 구분선 만들기",
+      "description": "제목 \"점심\"을 12칸 가운데에 두고 양쪽을 \"=\"로 채워 출력합니다. 메뉴 {\"김밥\": 3500, \"라면\": 4000}은 이름과 가격 사이를 \".\"으로 채워 전체가 12칸이 되게 하세요. 마지막에 \"=\" 12개와 메뉴 수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "width = 12"},
+        {"key": "b", "indent": 0, "code": "print(f\"{'점심':=^{width}}\")"},
+        {"key": "c", "indent": 0, "code": "menu = {\"김밥\": 3500, \"라면\": 4000}"},
+        {"key": "d", "indent": 0, "code": "for name, price in menu.items():"},
+        {"key": "e", "indent": 1, "code": "dots = \".\" * (width - len(name) - len(str(price)))"},
+        {"key": "f", "indent": 1, "code": "print(name + dots + str(price))"},
+        {"key": "g", "indent": 0, "code": "print(\"=\" * width)\nprint(len(menu), \"가지\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "c", "b", "d", "e", "f", "g"],
+        ["c", "a", "b", "d", "e", "f", "g"]
+      ],
+      "solution": "width = 12\nprint(f\"{'점심':=^{width}}\")\nmenu = {\"김밥\": 3500, \"라면\": 4000}\nfor name, price in menu.items():\n    dots = \".\" * (width - len(name) - len(str(price)))\n    print(name + dots + str(price))\nprint(\"=\" * width)\nprint(len(menu), \"가지\")",
+      "expected_output": "=====점심=====\n김밥......3500\n라면......4000\n============\n2 가지",
+      "explanation": "가운데 정렬은 ^로 하며 채울 글자를 그 앞에 씁니다. 너비를 변수로 두면 한 곳만 고쳐도 모든 줄의 길이가 함께 바뀝니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0762",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "string-formatting",
+      "title": "날짜와 요일을 한 줄로 만들기",
+      "description": "시작 날짜가 3월 30일 \"토\"요일일 때 3일 동안의 날짜를 \"03/30(토)\"처럼 출력합니다. 3월은 31일까지이므로 넘으면 4월 1일로 바꾸고, 요일은 \"월화수목금토일\"에서 하나씩 옮기세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "month, day = 3, 30\nnames = \"월화수목금토일\"\nspot = names.index(\"토\")"},
+        {"key": "b", "indent": 0, "code": "for _ in range(3):"},
+        {"key": "c", "indent": 1, "code": "print(f\"{month:02d}/{day:02d}({names[spot]})\")"},
+        {"key": "d", "indent": 1, "code": "day += 1"},
+        {"key": "e", "indent": 1, "code": "if day > 31:"},
+        {"key": "f", "indent": 2, "code": "month, day = 4, 1"},
+        {"key": "g", "indent": 1, "code": "spot = (spot + 1) % 7"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "c", "d", "g", "e", "f"],
+        ["a", "b", "c", "g", "d", "e", "f"],
+        ["a", "b", "e", "f", "c", "d", "g"],
+        ["a", "b", "e", "f", "c", "g", "d"]
+      ],
+      "solution": "month, day = 3, 30\nnames = \"월화수목금토일\"\nspot = names.index(\"토\")\nfor _ in range(3):\n    print(f\"{month:02d}/{day:02d}({names[spot]})\")\n    day += 1\n    if day > 31:\n        month, day = 4, 1\n    spot = (spot + 1) % 7",
+      "expected_output": "03/30(토)\n03/31(일)\n04/01(월)",
+      "explanation": "날을 1 늘린 다음 마지막 날을 넘었는지 확인해야 32일이 출력되지 않습니다. 요일은 7로 나눈 나머지로 돌아 일요일 다음에 월요일이 됩니다.",
+      "status": "active"
+    }
+  ]
+}

@@ -1,0 +1,360 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0045",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "unpacking",
+      "title": "첫 값과 나머지로 나누기",
+      "description": "기록 [58, 61, 64, 70]에서 첫 값은 best에, 나머지는 others에 한 번에 풀어 담습니다. best와 나머지 개수를 한 줄에 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "records = [58, 61, 64, 70]"},
+        {"key": "b", "indent": 0, "code": "best, *others = records"},
+        {"key": "c", "indent": 0, "code": "print(best, len(others))"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "records = [58, 61, 64, 70]\nbest, *others = records\nprint(best, len(others))",
+      "expected_output": "58 3",
+      "explanation": "별표가 붙은 변수는 남은 값을 모두 리스트로 받습니다. best에는 58, others에는 [61, 64, 70]이 들어가므로 개수는 3입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0284",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "unpacking",
+      "title": "가운데 값을 묶어 받기",
+      "description": "[10, 20, 30, 40]에서 첫 값과 마지막 값은 각각, 가운데 값들은 middle에 한꺼번에 받습니다. middle을 출력하고 첫 값과 마지막 값의 합을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "first, *middle, last = [10, 20, 30, 40]"},
+        {"key": "b", "indent": 0, "code": "print(middle)"},
+        {"key": "c", "indent": 0, "code": "print(first + last)"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "first, *middle, last = [10, 20, 30, 40]\nprint(middle)\nprint(first + last)",
+      "expected_output": "[20, 30]\n50",
+      "explanation": "별표 변수는 가운데에도 둘 수 있으며, 양쪽 변수가 가져가고 남은 값을 모두 리스트로 받습니다. 그래서 값이 몇 개든 처음과 끝을 꺼낼 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0285",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "unpacking",
+      "title": "겹친 튜플 한 번에 풀기",
+      "description": "(\"집\", (37, 127))에서 이름과 위도, 경도를 한 줄로 풀어 받습니다. 이름을 출력하고, 위도와 경도를 바꾼 순서로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "place = (\"집\", (37, 127))"},
+        {"key": "b", "indent": 0, "code": "name, (lat, lon) = place"},
+        {"key": "c", "indent": 0, "code": "print(name)"},
+        {"key": "d", "indent": 0, "code": "print(lon, lat)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "place = (\"집\", (37, 127))\nname, (lat, lon) = place\nprint(name)\nprint(lon, lat)",
+      "expected_output": "집\n127 37",
+      "explanation": "오른쪽이 겹쳐 있으면 왼쪽도 같은 모양의 괄호로 써서 안쪽까지 한 번에 풀 수 있습니다. 괄호가 없으면 값이 두 개뿐이라 변수 세 개로 받지 못합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0286",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "unpacking",
+      "title": "필요 없는 값 무시하기",
+      "description": "사용자 기록 \"kim,24,seoul\"을 쉼표로 나누어 이름과 도시만 받고 나이는 _로 받습니다. 도시와 이름을 \"seoul/kim\"처럼 이어 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "row = \"kim,24,seoul\""},
+        {"key": "b", "indent": 0, "code": "name, _, city = row.split(\",\")"},
+        {"key": "c", "indent": 0, "code": "print(city + \"/\" + name)"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "row = \"kim,24,seoul\"\nname, _, city = row.split(\",\")\nprint(city + \"/\" + name)",
+      "expected_output": "seoul/kim",
+      "explanation": "변수의 개수는 나뉜 조각 수와 같아야 하므로 쓰지 않는 값도 받아야 합니다. _는 이 값은 쓰지 않는다는 뜻을 전하는 이름입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0287",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "unpacking",
+      "title": "리스트를 풀어서 함수에 넘기기",
+      "description": "[2, 10, 3]을 저장하고 별표로 풀어 range에 넘긴 결과를 리스트로 바꿔 출력하세요. 세 값은 시작, 끝, 간격입니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "settings = [2, 10, 3]"},
+        {"key": "b", "indent": 0, "code": "numbers = list(range(*settings))"},
+        {"key": "c", "indent": 0, "code": "print(numbers)"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "settings = [2, 10, 3]\nnumbers = list(range(*settings))\nprint(numbers)",
+      "expected_output": "[2, 5, 8]",
+      "explanation": "range(*settings)는 range(2, 10, 3)과 같습니다. 별표 없이 리스트를 넘기면 정수가 아니라서 오류가 납니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0288",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "unpacking",
+      "title": "두 리스트를 풀어 하나로 합치기",
+      "description": "[1, 2]와 [5, 6]을 저장하고, 두 리스트를 풀어 사이에 0을 넣은 새 리스트 [1, 2, 0, 5, 6]을 만들어 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "left = [1, 2]"},
+        {"key": "b", "indent": 0, "code": "right = [5, 6]"},
+        {"key": "c", "indent": 0, "code": "merged = [*left, 0, *right]"},
+        {"key": "d", "indent": 0, "code": "print(merged)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["b", "a", "c", "d"]
+      ],
+      "solution": "left = [1, 2]\nright = [5, 6]\nmerged = [*left, 0, *right]\nprint(merged)",
+      "expected_output": "[1, 2, 0, 5, 6]",
+      "explanation": "대괄호 안에서 별표를 쓰면 리스트의 값이 그 자리에 하나씩 풀립니다. 별표가 없으면 리스트 안에 리스트가 들어갑니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0289",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "unpacking",
+      "title": "짝지어진 자료를 다시 나누기",
+      "description": "[(\"a\", 1), (\"b\", 2)]를 별표로 풀어 zip에 넘기면 글자끼리, 숫자끼리 묶입니다. 두 묶음을 각각 받아 숫자의 합과 글자 묶음을 차례로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "pairs = [(\"a\", 1), (\"b\", 2)]"},
+        {"key": "b", "indent": 0, "code": "letters, numbers = zip(*pairs)"},
+        {"key": "c", "indent": 0, "code": "print(sum(numbers))"},
+        {"key": "d", "indent": 0, "code": "print(letters)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "pairs = [(\"a\", 1), (\"b\", 2)]\nletters, numbers = zip(*pairs)\nprint(sum(numbers))\nprint(letters)",
+      "expected_output": "3\n('a', 'b')",
+      "explanation": "zip(*pairs)는 짝을 다시 풀어 같은 자리끼리 묶으므로 짝짓기의 반대 작업이 됩니다. 결과는 튜플 두 개라 변수 두 개로 받습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0290",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "unpacking",
+      "title": "문자열을 글자로 풀기",
+      "description": "\"RGB\"의 세 글자를 r, g, b에 하나씩 풀어 담고, 순서를 뒤집어 \"B-G-R\"로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "code = \"RGB\""},
+        {"key": "b", "indent": 0, "code": "r, g, b = code"},
+        {"key": "c", "indent": 0, "code": "print(b, g, r, sep=\"-\")"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "code = \"RGB\"\nr, g, b = code\nprint(b, g, r, sep=\"-\")",
+      "expected_output": "B-G-R",
+      "explanation": "문자열도 차례로 꺼낼 수 있는 자료라 글자 수와 변수 수가 같으면 풀어 담을 수 있습니다. sep은 여러 값 사이에 들어갈 기호를 정합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0291",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "unpacking",
+      "title": "딕셔너리의 키 풀어 받기",
+      "description": "{\"x\": 3, \"y\": 8}에서 키를 두 변수에 풀어 담아 출력하고, 값만 풀어 더한 결과를 이어서 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "point = {\"x\": 3, \"y\": 8}"},
+        {"key": "b", "indent": 0, "code": "first, second = point"},
+        {"key": "c", "indent": 0, "code": "print(first, second)"},
+        {"key": "d", "indent": 0, "code": "a, b = point.values()"},
+        {"key": "e", "indent": 0, "code": "print(a + b)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"],
+        ["a", "b", "d", "c", "e"],
+        ["a", "d", "b", "c", "e"]
+      ],
+      "solution": "point = {\"x\": 3, \"y\": 8}\nfirst, second = point\nprint(first, second)\na, b = point.values()\nprint(a + b)",
+      "expected_output": "x y\n11",
+      "explanation": "딕셔너리를 그대로 풀면 값이 아니라 키가 나옵니다. 값을 받으려면 values()를 풀어야 합니다. 순서는 항목을 넣은 순서와 같습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0292",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "unpacking",
+      "title": "반복하며 세 값 풀기",
+      "description": "[(\"국어\", 3, 90), (\"체육\", 1, 70)]은 과목, 단위, 점수입니다. 하나씩 풀어 단위 × 점수를 total에 더하고 마지막에 total을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "total = 0"},
+        {"key": "b", "indent": 0, "code": "for _, unit, score in [(\"국어\", 3, 90), (\"체육\", 1, 70)]:"},
+        {"key": "c", "indent": 1, "code": "total += unit * score"},
+        {"key": "d", "indent": 0, "code": "print(total)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "total = 0\nfor _, unit, score in [(\"국어\", 3, 90), (\"체육\", 1, 70)]:\n    total += unit * score\nprint(total)",
+      "expected_output": "340",
+      "explanation": "튜플의 값이 세 개이므로 변수도 세 개로 받습니다. 과목 이름은 계산에 쓰지 않아 _로 두었습니다. 3×90과 1×70을 더하면 340입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0293",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "unpacking",
+      "title": "앞의 두 값만 쓰기",
+      "description": "순위 [\"금\", \"은\", \"동\", \"4위\"]에서 앞 두 값은 gold, silver에, 나머지는 rest에 받습니다. 나머지의 개수를 출력하고 \"은 금\"처럼 두 값을 바꿔 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "ranking = [\"금\", \"은\", \"동\", \"4위\"]"},
+        {"key": "b", "indent": 0, "code": "gold, silver, *rest = ranking"},
+        {"key": "c", "indent": 0, "code": "print(len(rest))"},
+        {"key": "d", "indent": 0, "code": "print(silver, gold)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "ranking = [\"금\", \"은\", \"동\", \"4위\"]\ngold, silver, *rest = ranking\nprint(len(rest))\nprint(silver, gold)",
+      "expected_output": "2\n은 금",
+      "explanation": "필요한 값에는 이름을 붙이고 나머지는 별표 변수로 모으면 값의 개수가 늘어나도 코드를 고치지 않아도 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0294",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "unpacking",
+      "title": "풀어 받은 값으로 큰 쪽 고르기",
+      "description": "\"17:24\" 형식의 경기 점수를 나누어 정수 두 개로 풀어 받고, 큰 점수에서 작은 점수를 뺀 점수 차를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "result = \"17:24\""},
+        {"key": "b", "indent": 0, "code": "home, away = map(int, result.split(\":\"))"},
+        {"key": "c", "indent": 0, "code": "gap = max(home, away) - min(home, away)"},
+        {"key": "d", "indent": 0, "code": "print(gap, \"점 차\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "result = \"17:24\"\nhome, away = map(int, result.split(\":\"))\ngap = max(home, away) - min(home, away)\nprint(gap, \"점 차\")",
+      "expected_output": "7 점 차",
+      "explanation": "map은 나눈 조각마다 int를 적용하고, 그 결과를 변수 두 개로 바로 풀 수 있습니다. max에서 min을 빼면 어느 팀이 이겼든 양수가 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0295",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "unpacking",
+      "title": "딕셔너리를 풀어 합치기",
+      "description": "기본 설정 {\"색\": \"흰색\", \"크기\": 10}과 사용자 설정 {\"크기\": 14}를 풀어 하나로 합칩니다. 겹치는 키는 사용자 설정이 이기도록 하고 합친 결과를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "base = {\"색\": \"흰색\", \"크기\": 10}"},
+        {"key": "b", "indent": 0, "code": "custom = {\"크기\": 14}"},
+        {"key": "c", "indent": 0, "code": "merged = {**base, **custom}"},
+        {"key": "d", "indent": 0, "code": "print(merged)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["b", "a", "c", "d"]
+      ],
+      "solution": "base = {\"색\": \"흰색\", \"크기\": 10}\ncustom = {\"크기\": 14}\nmerged = {**base, **custom}\nprint(merged)",
+      "expected_output": "{'색': '흰색', '크기': 14}",
+      "explanation": "중괄호 안에서 **를 쓰면 딕셔너리의 항목이 풀립니다. 같은 키가 여러 번 나오면 뒤의 값이 남으므로 custom을 뒤에 두었습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0296",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "unpacking",
+      "title": "돌려받은 두 값으로 다시 나누기",
+      "description": "100을 7로 나눈 몫과 나머지를 q, r로 받고, 몫을 다시 5로 나눈 몫과 나머지로 q, s를 갱신합니다. q, s, r을 한 줄에 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "q, r = divmod(100, 7)"},
+        {"key": "b", "indent": 0, "code": "q, s = divmod(q, 5)"},
+        {"key": "c", "indent": 0, "code": "print(q, s, r)"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "q, r = divmod(100, 7)\nq, s = divmod(q, 5)\nprint(q, s, r)",
+      "expected_output": "2 4 2",
+      "explanation": "첫 줄에서 q는 14, r은 2입니다. 둘째 줄은 갱신된 q를 다시 나누어 2와 4를 얻습니다. r은 바뀌지 않고 남아 마지막에 함께 쓰입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0297",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "unpacking",
+      "title": "별표로 값을 풀어 출력하기",
+      "description": "[\"봄\", \"여름\", \"가을\"]을 seasons에 저장하고, 리스트 그대로 출력한 다음 별표로 풀어 \"/\"로 구분해 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "seasons = [\"봄\", \"여름\", \"가을\"]"},
+        {"key": "b", "indent": 0, "code": "print(seasons)"},
+        {"key": "c", "indent": 0, "code": "print(*seasons, sep=\"/\")"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "seasons = [\"봄\", \"여름\", \"가을\"]\nprint(seasons)\nprint(*seasons, sep=\"/\")",
+      "expected_output": "['봄', '여름', '가을']\n봄/여름/가을",
+      "explanation": "별표로 풀면 print(\"봄\", \"여름\", \"가을\")처럼 값 세 개를 넘긴 것과 같아 sep이 사이사이에 적용됩니다. 그대로 넘기면 값이 하나라 sep이 쓰이지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0298",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "unpacking",
+      "title": "이름표가 붙은 값 순서대로 받기",
+      "description": "설정 문자열 \"mode=dark\"를 \"=\"로 나누어 key와 value로 받고, 두 값을 딕셔너리에 담아 출력하세요. 빈 딕셔너리를 먼저 만들어 둡니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "options = {}"},
+        {"key": "b", "indent": 0, "code": "key, value = \"mode=dark\".split(\"=\")"},
+        {"key": "c", "indent": 0, "code": "options[key] = value"},
+        {"key": "d", "indent": 0, "code": "print(options)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["b", "a", "c", "d"]
+      ],
+      "solution": "options = {}\nkey, value = \"mode=dark\".split(\"=\")\noptions[key] = value\nprint(options)",
+      "expected_output": "{'mode': 'dark'}",
+      "explanation": "나눈 두 조각을 바로 변수로 받으면 어떤 값이 키인지 분명해집니다. 딕셔너리는 저장하기 전에만 만들어 두면 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0461",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "unpacking",
+      "title": "중첩 목록에서 이름만 풀어 쓰기",
+      "description": "[(\"고양이\", [\"나비\", \"까미\"]), (\"개\", [\"초코\"])]를 종류와 이름 목록으로 풀어 받으며 \"고양이 2마리\"처럼 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "pets = [(\"고양이\", [\"나비\", \"까미\"]), (\"개\", [\"초코\"])]"},
+        {"key": "b", "indent": 0, "code": "for kind, names in pets:"},
+        {"key": "c", "indent": 1, "code": "print(f\"{kind} {len(names)}마리\")"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "pets = [(\"고양이\", [\"나비\", \"까미\"]), (\"개\", [\"초코\"])]\nfor kind, names in pets:\n    print(f\"{kind} {len(names)}마리\")",
+      "expected_output": "고양이 2마리\n개 1마리",
+      "explanation": "튜플의 두 번째 값이 리스트여도 변수 하나로 받을 수 있습니다. 풀어 받으면 pets[0][1]처럼 번호를 겹쳐 쓰는 것보다 뜻이 분명해집니다.",
+      "status": "active"
+    }
+  ]
+}

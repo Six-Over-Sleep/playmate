@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0776",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "algorithms",
+      "title": "숫자를 반으로 줄여 가며 맞히기",
+      "description": "1부터 50까지 중 정답 37을 찾습니다. 범위의 가운데 수를 부르고 정답보다 작으면 아래쪽 끝을, 크면 위쪽 끝을 옮기세요. 부른 수를 guesses에 담아 출력하고, 맞힐 때까지의 횟수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "low, high, guesses = 1, 50, []"},
+        {"key": "b", "indent": 0, "code": "while 37 not in guesses:"},
+        {"key": "c", "indent": 1, "code": "middle = (low + high) // 2"},
+        {"key": "d", "indent": 1, "code": "guesses.append(middle)"},
+        {"key": "e", "indent": 1, "code": "if middle < 37:"},
+        {"key": "f", "indent": 2, "code": "low = middle + 1"},
+        {"key": "g", "indent": 1, "code": "else:"},
+        {"key": "h", "indent": 2, "code": "high = middle - 1"},
+        {"key": "i", "indent": 0, "code": "print(guesses, len(guesses))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "c", "e", "f", "g", "h", "d", "i"]
+      ],
+      "solution": "low, high, guesses = 1, 50, []\nwhile 37 not in guesses:\n    middle = (low + high) // 2\n    guesses.append(middle)\n    if middle < 37:\n        low = middle + 1\n    else:\n        high = middle - 1\nprint(guesses, len(guesses))",
+      "expected_output": "[25, 38, 31, 34, 36, 37] 6",
+      "explanation": "한 번 부를 때마다 남은 범위가 절반으로 줄어 50개 가운데서도 여섯 번이면 찾습니다. 부른 수는 다시 볼 필요가 없으므로 범위에서 1만큼 더 빼 줍니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0777",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "algorithms",
+      "title": "동전을 앞에서부터 골라 거스름돈 만들기",
+      "description": "거스름돈 830원을 동전 [500, 100, 50, 10]으로 큰 것부터 내줍니다. 동전마다 개수를 구해 0개가 아닌 것만 \"500원 1개\"처럼 출력하고, 마지막에 전체 동전 수를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "change, used = 830, 0"},
+        {"key": "b", "indent": 0, "code": "for coin in [500, 100, 50, 10]:"},
+        {"key": "c", "indent": 1, "code": "count, change = divmod(change, coin)"},
+        {"key": "d", "indent": 1, "code": "if count == 0:"},
+        {"key": "e", "indent": 2, "code": "continue"},
+        {"key": "f", "indent": 1, "code": "used += count\nprint(f\"{coin}원 {count}개\")"},
+        {"key": "g", "indent": 0, "code": "print(\"동전 수\", used)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "change, used = 830, 0\nfor coin in [500, 100, 50, 10]:\n    count, change = divmod(change, coin)\n    if count == 0:\n        continue\n    used += count\n    print(f\"{coin}원 {count}개\")\nprint(\"동전 수\", used)",
+      "expected_output": "500원 1개\n100원 3개\n10원 3개\n동전 수 7",
+      "explanation": "큰 동전이 작은 동전의 배수일 때는 큰 것부터 고르는 방법이 가장 적은 개수를 만듭니다. divmod는 개수와 남은 돈을 한 번에 구해 줍니다.",
+      "status": "active"
+    }
+  ]
+}

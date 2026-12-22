@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0753",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "unpacking",
+      "title": "첫 값과 나머지로 나누어 비교하기",
+      "description": "기록 [[\"민\", 7, 9, 8], [\"서\", 10], [\"준\", 5, 6]]의 첫 값은 이름, 나머지는 점수입니다. 별표로 나머지를 받아 점수가 하나뿐이면 \"추가 필요\"를, 아니면 가장 높은 점수를 출력하세요. 마지막에 전체 점수의 수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "total = 0"},
+        {"key": "b", "indent": 0, "code": "for name, *scores in [[\"민\", 7, 9, 8], [\"서\", 10], [\"준\", 5, 6]]:"},
+        {"key": "c", "indent": 1, "code": "total += len(scores)"},
+        {"key": "d", "indent": 1, "code": "if len(scores) == 1:"},
+        {"key": "e", "indent": 2, "code": "print(name, \"추가 필요\")"},
+        {"key": "f", "indent": 1, "code": "else:"},
+        {"key": "g", "indent": 2, "code": "print(name, max(scores))"},
+        {"key": "h", "indent": 0, "code": "print(\"점수 수\", total)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "d", "e", "f", "g", "c", "h"]
+      ],
+      "solution": "total = 0\nfor name, *scores in [[\"민\", 7, 9, 8], [\"서\", 10], [\"준\", 5, 6]]:\n    total += len(scores)\n    if len(scores) == 1:\n        print(name, \"추가 필요\")\n    else:\n        print(name, max(scores))\nprint(\"점수 수\", total)",
+      "expected_output": "민 9\n서 추가 필요\n준 6\n점수 수 6",
+      "explanation": "별표가 붙은 변수는 남은 값을 개수와 관계없이 리스트로 받습니다. 사람마다 점수의 수가 달라도 같은 코드로 풀 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0754",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "unpacking",
+      "title": "양 끝을 떼고 가운데만 평균 내기",
+      "description": "심사 점수 [6, 9, 8, 10, 7]을 정렬한 뒤 가장 낮은 점수와 높은 점수를 떼고 가운데 점수의 평균을 구합니다. 별표를 가운데에 써서 나누고, 뗀 점수와 평균을 출력하세요. 평균이 8 이상이면 \"본선\"을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "scores = sorted([6, 9, 8, 10, 7])"},
+        {"key": "b", "indent": 0, "code": "low, *middle, high = scores"},
+        {"key": "c", "indent": 0, "code": "print(\"제외\", low, high)"},
+        {"key": "d", "indent": 0, "code": "average = sum(middle) / len(middle)"},
+        {"key": "e", "indent": 0, "code": "print(middle, average)"},
+        {"key": "f", "indent": 0, "code": "if average >= 8:"},
+        {"key": "g", "indent": 1, "code": "print(\"본선\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "d", "c", "e", "f", "g"]
+      ],
+      "solution": "scores = sorted([6, 9, 8, 10, 7])\nlow, *middle, high = scores\nprint(\"제외\", low, high)\naverage = sum(middle) / len(middle)\nprint(middle, average)\nif average >= 8:\n    print(\"본선\")",
+      "expected_output": "제외 6 10\n[7, 8, 9] 8.0\n본선",
+      "explanation": "별표는 가운데에도 쓸 수 있어 양 끝의 값을 따로 받을 수 있습니다. 정렬하지 않고 나누면 가장 낮거나 높은 점수가 아닌 처음과 끝의 점수가 빠집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0755",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "unpacking",
+      "title": "두 변수로 수열 이어 가기",
+      "description": "(a, b)를 (1, 2)에서 시작해 (b, a + b)로 바꾸는 일을 되풀이합니다. a가 짝수면 evens에 담으며, a가 40을 넘으면 멈추세요. evens와 그 합, 멈춘 순간의 a를 차례로 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "a, b = 1, 2"},
+        {"key": "b", "indent": 0, "code": "evens = []"},
+        {"key": "c", "indent": 0, "code": "while a <= 40:"},
+        {"key": "d", "indent": 1, "code": "if a % 2 == 0:"},
+        {"key": "e", "indent": 2, "code": "evens.append(a)"},
+        {"key": "f", "indent": 1, "code": "a, b = b, a + b"},
+        {"key": "g", "indent": 0, "code": "print(evens, sum(evens))"},
+        {"key": "h", "indent": 0, "code": "print(\"멈춘 값\", a)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "c", "f", "d", "e", "g", "h"],
+        ["b", "a", "c", "d", "e", "f", "g", "h"],
+        ["b", "a", "c", "f", "d", "e", "g", "h"]
+      ],
+      "solution": "a, b = 1, 2\nevens = []\nwhile a <= 40:\n    if a % 2 == 0:\n        evens.append(a)\n    a, b = b, a + b\nprint(evens, sum(evens))\nprint(\"멈춘 값\", a)",
+      "expected_output": "[2, 8, 34] 44\n멈춘 값 55",
+      "explanation": "오른쪽의 두 값을 모두 계산한 다음 한꺼번에 담으므로 임시 변수가 필요 없습니다. 두 줄로 나누면 바뀐 a가 b의 계산에 쓰여 수열이 달라집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0756",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "unpacking",
+      "title": "묶음 두 개를 합쳐 새 묶음 만들기",
+      "description": "기본 메뉴 [\"밥\", \"국\"]과 추가 [\"김\", \"국\"]을 별표로 풀어 앞에 \"물\"을 넣은 한 리스트로 만듭니다. 겹치는 이름을 세어 \"국 2개\"처럼 출력하고, 별표 두 개로 가격표 {\"밥\": 1000}과 {\"국\": 500, \"밥\": 1200}도 합쳐 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "base, extra = [\"밥\", \"국\"], [\"김\", \"국\"]"},
+        {"key": "b", "indent": 0, "code": "menu = [\"물\", *base, *extra]"},
+        {"key": "c", "indent": 0, "code": "for name in base:"},
+        {"key": "d", "indent": 1, "code": "if menu.count(name) > 1:"},
+        {"key": "e", "indent": 2, "code": "print(f\"{name} {menu.count(name)}개\")"},
+        {"key": "f", "indent": 0, "code": "prices = {**{\"밥\": 1000}, **{\"국\": 500, \"밥\": 1200}}"},
+        {"key": "g", "indent": 0, "code": "print(menu, prices)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "f", "c", "d", "e", "g"],
+        ["a", "f", "b", "c", "d", "e", "g"],
+        ["f", "a", "b", "c", "d", "e", "g"]
+      ],
+      "solution": "base, extra = [\"밥\", \"국\"], [\"김\", \"국\"]\nmenu = [\"물\", *base, *extra]\nfor name in base:\n    if menu.count(name) > 1:\n        print(f\"{name} {menu.count(name)}개\")\nprices = {**{\"밥\": 1000}, **{\"국\": 500, \"밥\": 1200}}\nprint(menu, prices)",
+      "expected_output": "국 2개\n['물', '밥', '국', '김', '국'] {'밥': 1200, '국': 500}",
+      "explanation": "리스트 안의 별표는 값을 그 자리에 펼쳐 넣습니다. 딕셔너리를 합칠 때 같은 키가 있으면 뒤에 펼친 값이 남으므로 밥은 1200이 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0757",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "unpacking",
+      "title": "표의 머리글과 자료를 나누어 읽기",
+      "description": "[\"이름,나이\", \"민,20\", \"서,31\"]의 첫 줄은 머리글입니다. 별표로 머리글과 자료를 나누고, 줄마다 머리글과 값을 zip으로 짝지은 딕셔너리를 만드세요. 딕셔너리를 출력하고, 나이가 30 이상이면 \"대상\"도 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "header, *lines = [\"이름,나이\", \"민,20\", \"서,31\"]"},
+        {"key": "b", "indent": 0, "code": "names = header.split(\",\")"},
+        {"key": "c", "indent": 0, "code": "for line in lines:"},
+        {"key": "d", "indent": 1, "code": "person = dict(zip(names, line.split(\",\")))"},
+        {"key": "e", "indent": 1, "code": "print(person)"},
+        {"key": "f", "indent": 1, "code": "if int(person[\"나이\"]) >= 30:"},
+        {"key": "g", "indent": 2, "code": "print(\"대상\", person[\"이름\"])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "header, *lines = [\"이름,나이\", \"민,20\", \"서,31\"]\nnames = header.split(\",\")\nfor line in lines:\n    person = dict(zip(names, line.split(\",\")))\n    print(person)\n    if int(person[\"나이\"]) >= 30:\n        print(\"대상\", person[\"이름\"])",
+      "expected_output": "{'이름': '민', '나이': '20'}\n{'이름': '서', '나이': '31'}\n대상 서",
+      "explanation": "첫 줄만 따로 받으면 자료를 도는 동안 머리글을 건너뛰는 조건이 필요 없습니다. 나눈 값은 모두 문자열이므로 비교하기 전에 int로 바꿉니다.",
+      "status": "active"
+    }
+  ]
+}

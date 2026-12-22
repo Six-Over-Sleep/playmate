@@ -1,0 +1,405 @@
+// 실제 화면 컴포넌트와 공통 게임 페이지를 이미 설치된 Vite SSR과 react-dom/server로 렌더링해 확인한다.
+// 환경 파일은 읽지 않는다(envDir: false, configFile: false). 브라우저 화면 검증은 별도 체크리스트로 한다.
+import assert from 'node:assert/strict'
+import { rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, before, test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router-dom'
+import { createServer } from 'vite'
+
+const DIR = '/src/components/game/python-block'
+const CACHE = join(tmpdir(), `code-shuffle-vite-${process.pid}`)
+let vite
+const load = (path) => vite.ssrLoadModule(path)
+
+before(async () => {
+  vite = await createServer({
+    root: fileURLToPath(new URL('../../../../', import.meta.url)),
+    configFile: false,
+    envDir: false,
+    cacheDir: CACHE,
+    logLevel: 'error',
+    appType: 'custom',
+    server: { middlewareMode: true, watch: null, ws: false, hmr: false },
+    optimizeDeps: { noDiscovery: true, include: [] },
+    oxc: { jsx: { runtime: 'automatic' } },
+  })
+})
+after(async () => {
+  await vite?.close()
+  await rm(CACHE, { recursive: true, force: true })
+})
+
+const html = (type, props) => renderToStaticMarkup(createElement(type, props))
+const at = (url, type, props) =>
+  renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [url] }, createElement(type, props)))
+const ready = (data) => ({ data, error: null, loading: false, reload() {} })
+const failed = (message) => ({ data: null, error: { message }, loading: false, reload() {} })
+const text = (markup) => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+/** 문법 강조용 span만 걷어낸 마크업. 공백과 이스케이프된 문자는 그대로 비교할 수 있다. */
+const withoutSpans = (markup) => markup.replace(/<\/?span[^>]*>/g, '')
+/** 훅이 없는 화면 함수가 만든 요소 트리에서 글자가 일치하는 버튼을 찾는다. */
+function findButton(node, label) {
+  if (!node || typeof node !== 'object') return null
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = findButton(child, label)
+      if (found) return found
+    }
+    return null
+  }
+  const flat = (value) => (Array.isArray(value) ? value.map(flat).join('') : typeof value === 'string' || typeof value === 'number' ? String(value) : '')
+  if (node.type === 'button' && flat(node.props.children) === label) return node
+  return findButton(node.props?.children, label)
+}
+
+const CONFIG = {
+  available: true, can_start: true, reason: null, reason_message: null, xp_available: true, xp_reason: null,
+  score_policy_version: 1, max_attempts: 3, daily_xp_limit: 150,
+  difficulties: [
+    { difficulty: 'EASY', time_limit_ms: 60_000, xp_amount: 10, problem_count: 11 },
+    { difficulty: 'NORMAL', time_limit_ms: 120_000, xp_amount: 20, problem_count: 12 },
+    { difficulty: 'HARD', time_limit_ms: 180_000, xp_amount: 30, problem_count: 7 },
+  ],
+}
+const STATS = {
+  finished_count: 0, cleared_count: 0, failed_count: 0, expired_count: 0, abandoned_count: 0, clear_rate: 0, best_score: null,
+  fastest_clear_ms: null, submission_count: 0, correct_submission_count: 0, submission_accuracy: 0, xp_awarded: 0,
+}
+const RECORDS = {
+  difficulty: 'ALL', mode: 'ALL', score_policy_version: 1,
+  summary: { all: STATS, ranked: { ...STATS, total_score: 0 }, practice: STATS },
+  progress: {
+    available: true, reason: null, reason_message: null,
+    difficulties: [
+      { difficulty: 'EASY', active_count: 11, attempted_count: 4, cleared_count: 3, remaining_count: 7 },
+      { difficulty: 'NORMAL', active_count: 12, attempted_count: 12, cleared_count: 9, remaining_count: 0 },
+      { difficulty: 'HARD', active_count: 7, attempted_count: 0, cleared_count: 0, remaining_count: 7 },
+    ],
+  },
+  runs: { items: [], total: 0, limit: 20, offset: 0 },
+}
+const RANKINGS = { difficulty: 'ALL', score_policy_version: 1, total_participants: 0, items: [], me: null }
+const BLOCKS = [
+  { id: 'aaaaaaaaaaaa', indent: 0, code: 'for n in [1, 2]:' },
+  { id: 'bbbbbbbbbbbb', indent: 1, code: 'if n &gt; 1:\n    print("a  b")'.replace('&gt;', '>') },
+]
+const RUN = {
+  run_id: 31, difficulty: 'NORMAL', is_ranked: true, run_status: 'RUNNING', attempts_used: 1, max_attempts: 3, remaining_attempts: 2,
+  time_limit_ms: 120_000, started_at: '2026-12-21T00:00:00Z', deadline_at: '2026-12-21T00:02:00Z', server_now: '2026-12-21T00:00:30Z',
+  remaining_ms: 90_000, finished_at: null, score: null, xp_status: null, xp_awarded: 0,
+  problem: { problem_id: 'p1', difficulty: 'NORMAL', topic: 'loop', title: '큰 수 출력', description: '1보다 큰 수를 확인해요.', blocks: BLOCKS },
+}
+const startProps = (patch = {}) => ({
+  config: ready(CONFIG), current: ready({ run: null, expired_run_id: null }), records: ready(RECORDS), rankings: ready(RANKINGS),
+  difficulty: 'EASY', starting: false, message: '', go() {}, onSelect() {}, onStart() {}, ...patch,
+})
+
+test('게임존: Code Shuffle 카드는 하나뿐이고 다른 게임 카드는 그대로다', async () => {
+  const { default: GamePage } = await load('/src/components/game/GamePage.jsx')
+  const markup = at('/growth/game', GamePage, {})
+  assert.equal(markup.match(/<article/g).length, 6)
+  assert.equal(markup.match(/Code Shuffle/g).length, 1)
+  assert.match(markup, /Python 코드 블록을 올바른 순서로 배열하는 게임/)
+  for (const title of ['파이썬 타자 게임', '미로찾기', '리눅스 게임', 'IT 상식 퀴즈', '실시간 코딩 배틀']) assert.ok(markup.includes(title), title)
+  assert.match(at('/growth/game/rankings', GamePage, { tab: 'rankings' }), /서비스 준비 중/)
+})
+
+test('게임존: python-block은 화면이 연결되고 미개발 게임은 기존 안내를 유지한다', async () => {
+  const { default: GamePlayPage } = await load('/src/components/game/GamePlayPage.jsx')
+  assert.doesNotMatch(at('/growth/game/python-block', GamePlayPage, { gameId: 'python-block' }), /게임 개발 중/)
+  assert.match(at('/growth/game/maze', GamePlayPage, { gameId: 'maze' }), /게임 개발 중/)
+  assert.match(at('/growth/game/it-quiz', GamePlayPage, { gameId: 'it-quiz' }), /게임 개발 중/)
+})
+
+test('주소의 view에 맞는 화면을 연다', async () => {
+  const { default: Game } = await load(`${DIR}/index.jsx`)
+  const base = '/growth/game/python-block'
+  assert.match(at(base, Game), /<h1>Code Shuffle<\/h1>/)
+  assert.match(at(`${base}?view=play`, Game), /경기를 불러오는 중/)
+  assert.match(at(`${base}?view=play&run=3`, Game), /경기를 불러오는 중/)
+  assert.match(at(`${base}?view=result&run=3`, Game), /결과를 불러오는 중/)
+  assert.match(at(`${base}?view=records`, Game), /<h1>내 기록<\/h1>/)
+  assert.match(at(`${base}?view=rankings`, Game), /<h1>랭킹<\/h1>/)
+})
+
+test('시작 화면: 서버 값으로 난이도·진행률·XP를 보여주고 선택과 시작은 클릭했을 때만 일어난다', async () => {
+  const { StartView } = await load(`${DIR}/StartScreen.jsx`)
+  const markup = html(StartView, startProps())
+  const shown = text(markup)
+  for (const part of ['1분', '2분', '3분', '11문제', '10 XP', '30 XP', '성공 3 · 공식 도전 7 문제 남음', '최대 3 번', '하루 150 XP', '미참여']) {
+    assert.ok(shown.replace(/ /g, '').includes(part.replace(/ /g, '')), part)
+  }
+  assert.match(markup, /aria-pressed="true"[^>]*><strong>EASY/)
+
+  const calls = []
+  const tree = StartView(startProps({ onStart: () => calls.push('start') }))
+  assert.deepEqual(calls, [])
+  findButton(tree, 'EASY 시작하기').props.onClick()
+  assert.deepEqual(calls, ['start'])
+
+  assert.equal(findButton(StartView(startProps({ starting: true })), '시작하는 중...').props.disabled, true)
+  assert.match(html(StartView, startProps({ difficulty: 'NORMAL' })), /연습으로 시작돼요/)
+})
+
+test('시작 화면: 진행 중 경기가 있으면 이어하기만 열리고 새 시작과 자동 포기는 없다', async () => {
+  const { StartView } = await load(`${DIR}/StartScreen.jsx`)
+  const moves = []
+  const tree = StartView(startProps({ current: ready({ run: RUN, expired_run_id: null }), go: (...args) => moves.push(args) }))
+  assert.equal(findButton(tree, 'EASY 시작하기').props.disabled, true)
+  findButton(tree, '이어하기').props.onClick()
+  assert.deepEqual(moves, [['play', { runId: 31 }]])
+  assert.match(html(StartView, startProps({ current: ready({ run: null, expired_run_id: 8 }) })), /시간 초과로 끝났어요/)
+})
+
+test('시작 화면: 비공개·준비 오류·네트워크 오류·XP만 불가 상태', async () => {
+  const { StartView } = await load(`${DIR}/StartScreen.jsx`)
+  for (const [reason, pattern] of [['GAME_NOT_PUBLISHED', /아직 공개되지 않은 게임/], ['BANK_INVALID', /문제를 불러오지 못해/], ['SCHEMA_MISSING', /게임을 준비하고 있어요/]]) {
+    const props = startProps({ config: ready({ ...CONFIG, can_start: false, reason, reason_message: '내부 사유' }) })
+    assert.match(html(StartView, props), pattern)
+    assert.doesNotMatch(html(StartView, props), /내부 사유/)
+    assert.equal(findButton(StartView(props), 'EASY 시작하기').props.disabled, true)
+  }
+  assert.match(html(StartView, startProps({ config: failed('서버와 연결하지 못했어요.') })), /다시 시도/)
+  assert.match(html(StartView, startProps({ records: failed('x'), rankings: failed('x') })), /기록을 불러올 수 없어요/)
+
+  const noXp = { ...CONFIG, xp_available: false, daily_xp_limit: null, difficulties: CONFIG.difficulties.map((item) => ({ ...item, xp_amount: null })) }
+  const props = startProps({ config: ready(noXp) })
+  assert.match(html(StartView, props), /게임과 기록은 이용할 수 있어요/)
+  assert.equal(findButton(StartView(props), 'EASY 시작하기').props.disabled, false)
+})
+
+const controllerOf = (patch = {}) => ({
+  remaining: () => 90_000, canEdit: () => true, canSubmit: () => true, move: () => true,
+  submit() {}, resend() {}, abandon() {}, check() {}, ...patch,
+})
+const playState = (patch = {}) => ({
+  phase: 'playing', run: RUN, order: ['bbbbbbbbbbbb', 'aaaaaaaaaaaa'], expired: false, busy: null, pending: null,
+  needsCheck: false, lastWrong: null, feedback: null, ...patch,
+})
+
+test('플레이 화면: 현재 순서대로 코드의 공백과 들여쓰기를 보존해 보여준다', async () => {
+  const { PlayView } = await load(`${DIR}/PlayScreen.jsx`)
+  const markup = html(PlayView, { state: playState(), controller: controllerOf(), confirming: false, setConfirming() {}, notice: '' })
+  assert.ok(withoutSpans(markup).includes('<pre><code>    if n &gt; 1:\n        print(&quot;a  b&quot;)</code></pre>'))
+  assert.ok(markup.indexOf('data-block="bbbbbbbbbbbb"') < markup.indexOf('data-block="aaaaaaaaaaaa"'))
+  assert.match(markup, /공식 도전/)
+  assert.match(markup, /1:30/)
+  assert.match(markup, /aria-label="1번째 블록 위로 이동"/)
+  assert.doesNotMatch(markup, /textarea|contenteditable|정답 코드/i)
+})
+
+test('플레이 화면: 블록을 옮겨도 ID와 코드가 함께 움직이고 HTML 모양의 코드는 글자로만 보인다', async () => {
+  const { PlayView } = await load(`${DIR}/PlayScreen.jsx`)
+  const blocks = [
+    { id: 'aaaaaaaaaaaa', indent: 0, code: 'x = "<img src=q onerror=alert(1)>"' },
+    { id: 'bbbbbbbbbbbb', indent: 1, code: 'return x' },
+    { id: 'cccccccccccc', indent: 0, code: '# </code><script>' },
+  ]
+  const run = { ...RUN, problem: { ...RUN.problem, blocks } }
+  const codes = { aaaaaaaaaaaa: 'x = &quot;&lt;img src=q onerror=alert(1)&gt;&quot;', bbbbbbbbbbbb: '    return x', cccccccccccc: '# &lt;/code&gt;&lt;script&gt;' }
+  for (const order of [['aaaaaaaaaaaa', 'bbbbbbbbbbbb', 'cccccccccccc'], ['cccccccccccc', 'aaaaaaaaaaaa', 'bbbbbbbbbbbb']]) {
+    const markup = html(PlayView, { state: playState({ run, order }), controller: controllerOf(), confirming: false, setConfirming() {}, notice: '' })
+    assert.doesNotMatch(markup, /<img|<script/)
+    const shown = [...withoutSpans(markup).matchAll(/data-block="(\w+)".*?<pre><code>(.*?)<\/code>/gs)].map(([, id, code]) => [id, code])
+    assert.deepEqual(shown, order.map((id) => [id, codes[id]]))
+  }
+})
+
+test('플레이 화면: 진행 바는 남은 시간 비율과 단계를 보여주고 제출·처리 상태는 한 영역에 둔다', async () => {
+  const { PlayView } = await load(`${DIR}/PlayScreen.jsx`)
+  const view = (left, state) => html(PlayView, {
+    state: playState({ run: { ...RUN, time_limit_ms: 100_000 }, ...state }), confirming: false, setConfirming() {}, notice: '',
+    controller: controllerOf({ remaining: () => left }),
+  })
+  assert.match(view(100_000), /data-level="normal"[^>]*><span style="transform:scaleX\(1\.0000\)"/)
+  assert.match(view(30_000), /data-level="warning"[^>]*><span style="transform:scaleX\(0\.3000\)"/)
+  assert.match(view(9_000), /10초 남았어요.*data-level="danger"[^>]*><span style="transform:scaleX\(0\.0900\)"/s)
+  assert.match(view(50_000, { expired: true }), /0:00.*data-level="danger"[^>]*><span style="transform:scaleX\(0\.0000\)"/s)
+  const markup = view(50_000, { feedback: { tone: 'info', text: '확인하고 있어요' } })
+  const dock = markup.slice(markup.search(/class="[^"]*dock/))
+  for (const part of ['확인하고 있어요', '포기하기', '정답 제출']) assert.ok(dock.includes(part), part)
+  assert.ok(markup.lastIndexOf('data-block=') < markup.search(/class="[^"]*dock/), '제출 영역은 마지막 블록 뒤에 자리를 차지한다')
+})
+
+test('플레이 화면: 제출 중·응답 유실·시간 종료·연습 표시', async () => {
+  const { PlayView } = await load(`${DIR}/PlayScreen.jsx`)
+  const view = (state, controller = {}) => html(PlayView, {
+    state: playState(state), controller: controllerOf(controller), confirming: false, setConfirming() {}, notice: '',
+  })
+  const locked = { canEdit: () => false, canSubmit: () => false }
+  const pending = { requestId: 'u', order: [] }
+  assert.match(view({ busy: 'submit', pending }, locked), /<button[^>]*disabled=""[^>]*>제출하는 중/)
+  assert.match(view({ pending }, locked), /<button type="button" class="pq-primary">같은 제출 다시 보내기/)
+  const expired = view({ expired: true }, locked)
+  assert.match(expired, /0:00/)
+  assert.match(expired, /disabled=""[^>]*>정답 제출/)
+  assert.match(view({ expired: true, needsCheck: true }, locked), /경기 상태 확인/)
+  assert.match(view({}, { canSubmit: () => false }), /순서를 바꾼 뒤 제출/)
+  assert.match(view({ run: { ...RUN, is_ranked: false } }), />연습</)
+})
+
+test('포기는 확인 창을 거쳐야 하고 확인 창을 닫으면 요청하지 않는다', async () => {
+  const { PlayView, AbandonConfirm } = await load(`${DIR}/PlayScreen.jsx`)
+  const events = []
+  const props = {
+    state: playState(), notice: '', setConfirming: (open) => events.push(open),
+    controller: controllerOf({ abandon: () => events.push('abandon') }),
+  }
+  findButton(PlayView({ ...props, confirming: false }), '포기하기').props.onClick()
+  assert.deepEqual(events, [true])
+
+  const dialog = PlayView({ ...props, confirming: true }).props.children.at(-1)
+  assert.equal(dialog.type, AbandonConfirm)
+  dialog.props.onCancel()
+  assert.deepEqual(events, [true, false])
+  dialog.props.onConfirm()
+  assert.deepEqual(events, [true, false, false, 'abandon'])
+  assert.match(html(AbandonConfirm, dialog.props), /<dialog[^>]*>.*계속 풀기/s)
+})
+
+const RESULT = {
+  run: { ...RUN, run_status: 'CLEARED', finished_at: '2026-12-21T00:00:41.500Z', score: 133, xp_status: 'AWARDED', xp_awarded: 20, attempts_used: 2 },
+  attempts: [
+    { attempt_no: 1, correct: false, order: ['bbbbbbbbbbbb', 'aaaaaaaaaaaa'] },
+    { attempt_no: 2, correct: true, order: ['aaaaaaaaaaaa', 'bbbbbbbbbbbb'] },
+  ],
+  reveal: { solution: 'for n in [1, 2]:\n    pass', expected_output: '2\n', explanation: '<b>해설</b> 본문', answer_order: ['aaaaaaaaaaaa', 'bbbbbbbbbbbb'], accepted_answer_count: 2 },
+}
+
+test('결과 화면: 상태별 제목, 점수, XP, 정답, 해설, 제출 기록을 보여준다', async () => {
+  const { ResultView } = await load(`${DIR}/ResultScreen.jsx`)
+  const view = (run) => html(ResultView, { result: { ...RESULT, run: { ...RESULT.run, ...run } }, starting: false, message: '', go() {}, onRetry() {}, onNext() {} })
+  const markup = view({})
+  const plain = withoutSpans(markup)
+  for (const part of ['정답이에요!', '133점', '41.5초', '20 XP를 받았어요', '2번째 제출', '모두 2가지', 'for n in [1, 2]:\n    pass']) assert.ok(plain.includes(part), part)
+  assert.ok(markup.includes('&lt;b&gt;해설&lt;/b&gt;'), '해설은 HTML로 해석하지 않는다')
+  assert.match(view({ run_status: 'FAILED' }), /제출 기회를 모두 썼어요/)
+  assert.match(view({ run_status: 'EXPIRED' }), /시간이 끝났어요/)
+  assert.match(view({ run_status: 'ABANDONED' }), /경기를 포기했어요/)
+})
+
+test('결과 화면: 재도전은 연습으로 표시하고 시작하는 동안 다시 누를 수 없다', async () => {
+  const { ResultView } = await load(`${DIR}/ResultScreen.jsx`)
+  const calls = []
+  const props = { result: RESULT, starting: false, message: '', go: (...args) => calls.push(args), onRetry: () => calls.push('retry'), onNext: () => calls.push('next') }
+  const tree = ResultView(props)
+  findButton(tree, '같은 문제 다시 도전 (연습)').props.onClick()
+  findButton(tree, '다음 문제').props.onClick()
+  findButton(tree, '내 기록 확인').props.onClick()
+  findButton(tree, '게임 메인').props.onClick()
+  assert.deepEqual(calls, ['retry', 'next', ['records'], ['start']])
+  const busy = ResultView({ ...props, starting: true })
+  assert.equal(findButton(busy, '같은 문제 다시 도전 (연습)').props.disabled, true)
+  assert.equal(findButton(busy, '시작하는 중...').props.disabled, true)
+})
+
+const item = (run_id) => ({
+  run_id, problem_id: 'p', difficulty: 'EASY', is_ranked: run_id % 2 === 0, run_status: 'FAILED', attempts_used: 3, score: 0,
+  duration_ms: 30_000, xp_status: 'INELIGIBLE', xp_awarded: 0, finished_at: '2026-12-20T03:00:00Z', score_policy_version: 1,
+})
+
+test('기록 화면: 빈 기록은 허위 0점·0초 없이 보여준다', async () => {
+  const { RecordsView } = await load(`${DIR}/RecordsScreen.jsx`)
+  const markup = html(RecordsView, { records: ready(RECORDS), filters: { difficulty: 'ALL', mode: 'ALL', page: 1 }, pages: 1, go() {}, onChange() {} })
+  assert.match(markup, /아직 끝낸 경기가 없어요/)
+  assert.match(markup, /최고 점수<\/th><td>—<\/td><td>—<\/td><td>—/)
+  assert.match(markup, /최단 클리어<\/th><td>—/)
+  assert.match(markup, /이 목록에만 적용돼요/)
+  assert.doesNotMatch(markup, /다음<\/button>/)
+})
+
+test('기록 화면: 페이지 이동은 필터를 유지하고 경기를 누르면 결과로 이동한다', async () => {
+  const { RecordsView } = await load(`${DIR}/RecordsScreen.jsx`)
+  const changes = []
+  const moves = []
+  const data = { ...RECORDS, runs: { items: [item(1), item(2)], total: 45, limit: 20, offset: 20 } }
+  const props = { records: ready(data), filters: { difficulty: 'EASY', mode: 'RANKED', page: 2 }, pages: 3, go: (...args) => moves.push(args), onChange: (patch) => changes.push(patch) }
+  const tree = RecordsView(props)
+  findButton(tree, '다음').props.onClick()
+  findButton(tree, '이전').props.onClick()
+  assert.deepEqual(changes, [{ mode: 'RANKED', page: 3 }, { mode: 'RANKED', page: 1 }])
+  assert.equal(findButton(RecordsView({ ...props, filters: { ...props.filters, page: 3 } }), '다음').props.disabled, true)
+  const markup = html(RecordsView, props)
+  assert.match(markup, /2 \/ 3/)
+  assert.equal(markup.match(/제출 3번/g).length, 2)
+})
+
+test('랭킹 화면: 서버 순위(공동 순위 포함)를 그대로 쓰고 50위 밖의 내 순위를 따로 보여준다', async () => {
+  const { RankingsView } = await load(`${DIR}/RankingsScreen.jsx`)
+  const row = (rank, nickname, is_me = false) => ({ rank, nickname, total_score: 300, cleared_count: 2, best_score: 150, is_me })
+  const view = (data) => html(RankingsView, { rankings: ready({ ...RANKINGS, ...data }), difficulty: 'ALL', go() {}, onChange() {} })
+  const markup = view({ total_participants: 80, items: [row(1, '가'), row(1, '나'), row(3, '<i>다</i>')], me: row(77, '저', true) })
+  assert.deepEqual([...markup.matchAll(/<tr><td>(\d+)<\/td>/g)].map((match) => match[1]), ['1', '1', '3'])
+  assert.match(text(markup), /내 순위 77위 \/ 80명/)
+  assert.ok(markup.includes('&lt;i&gt;다'))
+  assert.match(view({}), /미참여/)
+  assert.match(view({}), /아직 랭킹에 오른 회원이 없어요/)
+})
+
+test('API 모듈: 9개 API의 경로·메서드·본문이 백엔드 계약과 같다', async () => {
+  const { codeShuffleApi, fetchMemberId } = await load(`${DIR}/codeShuffleApi.js`)
+  const original = globalThis.fetch
+  const calls = []
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push([options.method ?? 'GET', url, options.body ? JSON.parse(options.body) : null])
+    assert.equal(options.credentials, 'include')
+    return new Response(JSON.stringify({ member: { member_id: 7 } }), { status: 200 })
+  }
+  try {
+    await codeShuffleApi.config()
+    await codeShuffleApi.start('EASY')
+    await codeShuffleApi.start('HARD', 5)
+    await codeShuffleApi.current()
+    await codeShuffleApi.run(3)
+    await codeShuffleApi.submit(3, { requestId: 'u-1', order: ['a', 'b'] })
+    await codeShuffleApi.abandon(3)
+    await codeShuffleApi.result(3)
+    await codeShuffleApi.records({ difficulty: 'EASY', mode: 'RANKED', limit: 20, offset: 20 })
+    await codeShuffleApi.rankings('HARD')
+    assert.equal(await fetchMemberId(), 7)
+  } finally {
+    globalThis.fetch = original
+  }
+  const base = '/api/gamezone/python-block'
+  assert.deepEqual(calls, [
+    ['GET', `${base}/config`, null],
+    ['POST', `${base}/runs`, { difficulty: 'EASY' }],
+    ['POST', `${base}/runs`, { difficulty: 'HARD', retry_of: 5 }],
+    ['GET', `${base}/runs/current`, null],
+    ['GET', `${base}/runs/3`, null],
+    ['POST', `${base}/runs/3/submissions`, { request_id: 'u-1', order: ['a', 'b'] }],
+    ['POST', `${base}/runs/3/abandon`, null],
+    ['GET', `${base}/runs/3/result`, null],
+    ['GET', `${base}/me/records?difficulty=EASY&mode=RANKED&limit=20&offset=20`, null],
+    ['GET', `${base}/rankings?difficulty=HARD`, null],
+    ['GET', '/auth/me', null],
+  ])
+})
+
+test('API 모듈: 응답이 오지 않으면 제한 시간 뒤 처리 여부를 모르는 실패로 바꾼다', async (t) => {
+  const { codeShuffleApi, REQUEST_TIMEOUT_MS } = await load(`${DIR}/codeShuffleApi.js`)
+  const { describeError } = await load(`${DIR}/errors.js`)
+  const original = globalThis.fetch
+  globalThis.fetch = (_, { signal }) => new Promise((_resolve, reject) => {
+    signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+  })
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  try {
+    const lost = codeShuffleApi.run(1).catch((error) => error)
+    t.mock.timers.tick(REQUEST_TIMEOUT_MS)
+    assert.equal(describeError(await lost).uncertain, true)
+
+    const controller = new AbortController()
+    const cancelled = codeShuffleApi.run(1, controller.signal).catch((error) => error)
+    controller.abort()
+    assert.equal(describeError(await cancelled), null)
+  } finally {
+    globalThis.fetch = original
+  }
+})

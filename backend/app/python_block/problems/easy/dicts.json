@@ -1,0 +1,787 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0046",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "없는 키를 안전하게 읽기",
+      "description": "가격표에 \"떡볶이\" 4500만 있습니다. \"김밥\"의 가격을 기본값 0으로 읽어 출력한 뒤, \"김밥\"을 3000으로 등록하고 다시 같은 방법으로 읽어 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "prices = {\"떡볶이\": 4500}"},
+        {"key": "b", "indent": 0, "code": "print(prices.get(\"김밥\", 0))"},
+        {"key": "c", "indent": 0, "code": "prices[\"김밥\"] = 3000"},
+        {"key": "d", "indent": 0, "code": "print(prices.get(\"김밥\", 0))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "prices = {\"떡볶이\": 4500}\nprint(prices.get(\"김밥\", 0))\nprices[\"김밥\"] = 3000\nprint(prices.get(\"김밥\", 0))",
+      "expected_output": "0\n3000",
+      "explanation": "get은 키가 없으면 오류 대신 두 번째 값을 돌려줍니다. 등록 전에는 0, 등록한 뒤에는 실제 가격 3000이 나옵니다. 같은 print라도 언제 실행하느냐에 따라 결과가 달라집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0047",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "딕셔너리에서 항목 지우고 확인하기",
+      "description": "{\"사과\": 3, \"배\": 1, \"귤\": 5}에서 \"배\"를 꺼내며 지우고 그 수량을 출력합니다. 이어서 \"배\"가 아직 있는지를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "stock = {\"사과\": 3, \"배\": 1, \"귤\": 5}"},
+        {"key": "b", "indent": 0, "code": "removed = stock.pop(\"배\")"},
+        {"key": "c", "indent": 0, "code": "print(removed)"},
+        {"key": "d", "indent": 0, "code": "print(\"배\" in stock)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "stock = {\"사과\": 3, \"배\": 1, \"귤\": 5}\nremoved = stock.pop(\"배\")\nprint(removed)\nprint(\"배\" in stock)",
+      "expected_output": "1\nFalse",
+      "explanation": "딕셔너리의 pop(키)는 항목을 지우면서 값을 돌려줍니다. 지운 뒤 \"배\" in stock은 키가 있는지 검사하므로 False입니다. 검사가 pop보다 먼저 실행되면 True가 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0299",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "키와 값을 함께 출력하기",
+      "description": "기온 {\"서울\": 21, \"제주\": 25}를 하나씩 꺼내 \"서울 21도\"처럼 한 줄씩 출력하고, 마지막에 도시 수를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "weather = {\"서울\": 21, \"제주\": 25}"},
+        {"key": "b", "indent": 0, "code": "for city, temp in weather.items():"},
+        {"key": "c", "indent": 1, "code": "print(f\"{city} {temp}도\")"},
+        {"key": "d", "indent": 0, "code": "print(len(weather), \"곳\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "weather = {\"서울\": 21, \"제주\": 25}\nfor city, temp in weather.items():\n    print(f\"{city} {temp}도\")\nprint(len(weather), \"곳\")",
+      "expected_output": "서울 21도\n제주 25도\n2 곳",
+      "explanation": "items는 키와 값을 짝지어 주므로 변수 두 개로 받습니다. 딕셔너리는 넣은 순서대로 돌며, len은 항목의 개수를 셉니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0300",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "값만 모아 평균 내기",
+      "description": "점수 {\"국어\": 80, \"수학\": 70, \"과학\": 90}의 값만 모아 합계를 구하고, 과목 수로 나눈 평균을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "scores = {\"국어\": 80, \"수학\": 70, \"과학\": 90}"},
+        {"key": "b", "indent": 0, "code": "total = sum(scores.values())"},
+        {"key": "c", "indent": 0, "code": "average = total / len(scores)"},
+        {"key": "d", "indent": 0, "code": "print(average)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "scores = {\"국어\": 80, \"수학\": 70, \"과학\": 90}\ntotal = sum(scores.values())\naverage = total / len(scores)\nprint(average)",
+      "expected_output": "80.0",
+      "explanation": "values는 키를 빼고 값만 차례로 줍니다. 딕셔너리를 그대로 sum에 넘기면 키인 과목 이름을 더하려다 오류가 납니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0301",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "빈 딕셔너리에 하나씩 등록하기",
+      "description": "빈 전화번호부에 \"소방\" 119를 등록하고 \"경찰\" 112를 등록한 뒤, 이름 목록을 리스트로 바꿔 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "book = {}"},
+        {"key": "b", "indent": 0, "code": "book[\"소방\"] = 119"},
+        {"key": "c", "indent": 0, "code": "book[\"경찰\"] = 112"},
+        {"key": "d", "indent": 0, "code": "print(list(book))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "book = {}\nbook[\"소방\"] = 119\nbook[\"경찰\"] = 112\nprint(list(book))",
+      "expected_output": "['소방', '경찰']",
+      "explanation": "없는 키에 값을 넣으면 새 항목이 생깁니다. 딕셔너리는 넣은 순서를 기억하므로 등록 순서를 바꾸면 목록의 순서도 달라집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0302",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "있는 키만 갱신하기",
+      "description": "포인트 {\"mina\": 10}이 있습니다. [\"mina\", \"joon\"]을 차례로 확인해, 이미 있는 이름이면 5를 더하고 없으면 그냥 지나갑니다. 갱신한 딕셔너리를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "points = {\"mina\": 10}"},
+        {"key": "b", "indent": 0, "code": "for name in [\"mina\", \"joon\"]:"},
+        {"key": "c", "indent": 1, "code": "if name in points:"},
+        {"key": "d", "indent": 2, "code": "points[name] += 5"},
+        {"key": "e", "indent": 0, "code": "print(points)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"]
+      ],
+      "solution": "points = {\"mina\": 10}\nfor name in [\"mina\", \"joon\"]:\n    if name in points:\n        points[name] += 5\nprint(points)",
+      "expected_output": "{'mina': 15}",
+      "explanation": "딕셔너리에 in을 쓰면 키가 있는지 검사합니다. 확인하지 않고 points[\"joon\"] += 5를 실행하면 읽을 값이 없어 KeyError가 납니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0303",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "가장 비싼 상품 찾기",
+      "description": "{\"펜\": 900, \"가방\": 42000, \"컵\": 5000}에서 값이 가장 큰 키를 max와 get으로 찾아 \"가방 42000\"처럼 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "prices = {\"펜\": 900, \"가방\": 42000, \"컵\": 5000}"},
+        {"key": "b", "indent": 0, "code": "top = max(prices, key=prices.get)"},
+        {"key": "c", "indent": 0, "code": "print(top, prices[top])"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "prices = {\"펜\": 900, \"가방\": 42000, \"컵\": 5000}\ntop = max(prices, key=prices.get)\nprint(top, prices[top])",
+      "expected_output": "가방 42000",
+      "explanation": "max에 딕셔너리를 넘기면 키를 비교하지만, key=prices.get을 주면 각 키의 값을 기준으로 비교합니다. 결과는 키이므로 값은 다시 꺼냅니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0304",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "여러 항목 한꺼번에 갱신하기",
+      "description": "재고 {\"A\": 5, \"B\": 2}를 {\"B\": 9, \"C\": 1}로 update한 뒤, 전체 재고와 재고의 합을 차례로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "stock = {\"A\": 5, \"B\": 2}"},
+        {"key": "b", "indent": 0, "code": "stock.update({\"B\": 9, \"C\": 1})"},
+        {"key": "c", "indent": 0, "code": "print(stock)"},
+        {"key": "d", "indent": 0, "code": "print(sum(stock.values()))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "stock = {\"A\": 5, \"B\": 2}\nstock.update({\"B\": 9, \"C\": 1})\nprint(stock)\nprint(sum(stock.values()))",
+      "expected_output": "{'A': 5, 'B': 9, 'C': 1}\n15",
+      "explanation": "update는 있는 키의 값을 바꾸고 없는 키는 추가합니다. B는 자리를 지킨 채 값만 바뀌고 C는 끝에 추가됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0305",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "딕셔너리 안의 리스트에 추가하기",
+      "description": "과목별 학생 {\"미술\": [\"지안\"]}에서 \"미술\" 목록에 \"로운\"을 추가하고, 그 목록의 사람 수를 구해 \"미술 2명\"처럼 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "classes = {\"미술\": [\"지안\"]}"},
+        {"key": "b", "indent": 0, "code": "classes[\"미술\"].append(\"로운\")"},
+        {"key": "c", "indent": 0, "code": "count = len(classes[\"미술\"])"},
+        {"key": "d", "indent": 0, "code": "print(f\"미술 {count}명\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "classes = {\"미술\": [\"지안\"]}\nclasses[\"미술\"].append(\"로운\")\ncount = len(classes[\"미술\"])\nprint(f\"미술 {count}명\")",
+      "expected_output": "미술 2명",
+      "explanation": "classes[\"미술\"]이 리스트이므로 바로 append를 부를 수 있습니다. 사람 수는 추가한 뒤에 세야 2명이 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0306",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "두 리스트로 딕셔너리 만들기",
+      "description": "과일 [\"배\", \"감\"]과 가격 [2000, 1500]을 zip으로 짝지어 딕셔너리를 만들고, \"감\"의 가격을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "fruits = [\"배\", \"감\"]"},
+        {"key": "b", "indent": 0, "code": "costs = [2000, 1500]"},
+        {"key": "c", "indent": 0, "code": "table = dict(zip(fruits, costs))"},
+        {"key": "d", "indent": 0, "code": "print(table[\"감\"])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["b", "a", "c", "d"]
+      ],
+      "solution": "fruits = [\"배\", \"감\"]\ncosts = [2000, 1500]\ntable = dict(zip(fruits, costs))\nprint(table[\"감\"])",
+      "expected_output": "1500",
+      "explanation": "dict는 (키, 값) 짝의 모음을 딕셔너리로 바꿉니다. 짝의 앞쪽이 키가 되므로 zip에 넘기는 순서가 중요합니다. 두 리스트를 준비하는 순서는 자유롭습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0307",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "키를 지운 뒤 기본값 확인하기",
+      "description": "설정 {\"소리\": 7, \"진동\": True}에서 \"소리\"를 del로 지웁니다. 지운 뒤 get으로 \"소리\"를 읽어 없으면 5를 쓰게 하고 출력한 다음, 남은 설정을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "settings = {\"소리\": 7, \"진동\": True}"},
+        {"key": "b", "indent": 0, "code": "del settings[\"소리\"]"},
+        {"key": "c", "indent": 0, "code": "print(settings.get(\"소리\", 5))"},
+        {"key": "d", "indent": 0, "code": "print(settings)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "settings = {\"소리\": 7, \"진동\": True}\ndel settings[\"소리\"]\nprint(settings.get(\"소리\", 5))\nprint(settings)",
+      "expected_output": "5\n{'진동': True}",
+      "explanation": "del로 항목을 지우면 그 키로 값을 꺼낼 때 KeyError가 납니다. get의 기본값은 키가 없을 때만 쓰이며 딕셔너리에 저장되지는 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0308",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "키 순서대로 정렬해 출력하기",
+      "description": "{\"c\": 3, \"a\": 1, \"b\": 2}의 키를 알파벳순으로 정렬해 돌면서 \"a=1\"처럼 한 줄씩 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "data = {\"c\": 3, \"a\": 1, \"b\": 2}"},
+        {"key": "b", "indent": 0, "code": "for key in sorted(data):"},
+        {"key": "c", "indent": 1, "code": "print(f\"{key}={data[key]}\")"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "data = {\"c\": 3, \"a\": 1, \"b\": 2}\nfor key in sorted(data):\n    print(f\"{key}={data[key]}\")",
+      "expected_output": "a=1\nb=2\nc=3",
+      "explanation": "sorted에 딕셔너리를 넘기면 키만 정렬한 리스트가 나옵니다. 딕셔너리 자체는 넣은 순서 그대로이고 도는 순서만 달라집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0309",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "단어 뜻 찾아보기",
+      "description": "사전 {\"cat\": \"고양이\", \"dog\": \"개\"}에서 [\"dog\", \"fox\"]를 차례로 찾아 뜻을 출력하고, 없는 단어는 \"모름\"을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "words = {\"cat\": \"고양이\", \"dog\": \"개\"}"},
+        {"key": "b", "indent": 0, "code": "for word in [\"dog\", \"fox\"]:"},
+        {"key": "c", "indent": 1, "code": "print(word, words.get(word, \"모름\"))"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "words = {\"cat\": \"고양이\", \"dog\": \"개\"}\nfor word in [\"dog\", \"fox\"]:\n    print(word, words.get(word, \"모름\"))",
+      "expected_output": "dog 개\nfox 모름",
+      "explanation": "대괄호로 \"fox\"를 찾으면 KeyError로 멈추지만 get은 기본값을 돌려주어 반복을 계속할 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0310",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "겹친 딕셔너리에서 값 꺼내기",
+      "description": "{\"철수\": {\"나이\": 20, \"도시\": \"대전\"}}에서 철수의 정보를 꺼내 info에 담고, 도시를 \"세종\"으로 바꾼 뒤 전체 딕셔너리를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "users = {\"철수\": {\"나이\": 20, \"도시\": \"대전\"}}"},
+        {"key": "b", "indent": 0, "code": "info = users[\"철수\"]"},
+        {"key": "c", "indent": 0, "code": "info[\"도시\"] = \"세종\""},
+        {"key": "d", "indent": 0, "code": "print(users)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "users = {\"철수\": {\"나이\": 20, \"도시\": \"대전\"}}\ninfo = users[\"철수\"]\ninfo[\"도시\"] = \"세종\"\nprint(users)",
+      "expected_output": "{'철수': {'나이': 20, '도시': '세종'}}",
+      "explanation": "info는 안쪽 딕셔너리의 복사본이 아니라 같은 객체입니다. 그래서 info를 바꾸면 users에서도 바뀐 값이 보입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0311",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "값으로 키 찾기",
+      "description": "사물함 {\"1번\": \"지호\", \"2번\": \"수아\"}를 돌며 값이 \"수아\"인 키를 찾으면 locker에 저장하고, 반복이 끝난 뒤 locker를 출력하세요. 못 찾은 경우를 위해 \"없음\"으로 시작합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "locker = \"없음\"\nfor number, owner in {\"1번\": \"지호\", \"2번\": \"수아\"}.items():"},
+        {"key": "b", "indent": 1, "code": "if owner == \"수아\":"},
+        {"key": "c", "indent": 2, "code": "locker = number"},
+        {"key": "d", "indent": 0, "code": "print(locker)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "locker = \"없음\"\nfor number, owner in {\"1번\": \"지호\", \"2번\": \"수아\"}.items():\n    if owner == \"수아\":\n        locker = number\nprint(locker)",
+      "expected_output": "2번",
+      "explanation": "딕셔너리는 키로 값을 찾는 데 빠르지만 반대로 찾으려면 직접 돌아야 합니다. 시작값 \"없음\"은 찾은 경우에만 바뀌므로, 끝까지 찾지 못해도 오류 없이 결과를 출력할 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0312",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "처음 볼 때만 기본값 넣기",
+      "description": "방문 {\"홈\": 3}에서 setdefault로 \"홈\"은 0, \"설정\"도 0을 기본값으로 넣어 봅니다. 그런 다음 \"설정\"에 1을 더하고 딕셔너리를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "visits = {\"홈\": 3}"},
+        {"key": "b", "indent": 0, "code": "for page in [\"홈\", \"설정\"]:"},
+        {"key": "c", "indent": 1, "code": "visits.setdefault(page, 0)"},
+        {"key": "d", "indent": 0, "code": "visits[\"설정\"] += 1"},
+        {"key": "e", "indent": 0, "code": "print(visits)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"]
+      ],
+      "solution": "visits = {\"홈\": 3}\nfor page in [\"홈\", \"설정\"]:\n    visits.setdefault(page, 0)\nvisits[\"설정\"] += 1\nprint(visits)",
+      "expected_output": "{'홈': 3, '설정': 1}",
+      "explanation": "setdefault는 키가 없을 때만 값을 넣으므로 이미 있는 \"홈\"의 3은 바뀌지 않습니다. \"설정\"은 0이 만들어진 다음이라 1을 더할 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0313",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "딕셔너리 복사본으로 할인 가격 만들기",
+      "description": "원가 {\"책\": 10000}을 dict로 복사해 sale을 만들고, 복사본의 \"책\"에서 2000을 뺍니다. 원가와 할인가를 차례로 한 줄에 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "regular = {\"책\": 10000}"},
+        {"key": "b", "indent": 0, "code": "sale = dict(regular)"},
+        {"key": "c", "indent": 0, "code": "sale[\"책\"] -= 2000"},
+        {"key": "d", "indent": 0, "code": "print(regular[\"책\"], sale[\"책\"])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "regular = {\"책\": 10000}\nsale = dict(regular)\nsale[\"책\"] -= 2000\nprint(regular[\"책\"], sale[\"책\"])",
+      "expected_output": "10000 8000",
+      "explanation": "dict(regular)는 같은 항목을 가진 새 딕셔너리를 만듭니다. 복사하지 않고 sale = regular로 쓰면 원가까지 8000으로 바뀝니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0314",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "값의 종류별로 나누어 세기",
+      "description": "{\"가\": True, \"나\": False, \"다\": True}는 출석 여부입니다. 값에서 True의 개수를 세어 출석 인원을, 전체에서 빼 결석 인원을 구해 차례로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "attend = {\"가\": True, \"나\": False, \"다\": True}"},
+        {"key": "b", "indent": 0, "code": "present = sum(attend.values())"},
+        {"key": "c", "indent": 0, "code": "absent = len(attend) - present"},
+        {"key": "d", "indent": 0, "code": "print(present, absent)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "attend = {\"가\": True, \"나\": False, \"다\": True}\npresent = sum(attend.values())\nabsent = len(attend) - present\nprint(present, absent)",
+      "expected_output": "2 1",
+      "explanation": "True는 1로 계산되므로 값의 합이 출석 인원이 됩니다. 결석 인원은 출석 인원을 알아야 구할 수 있어 순서가 정해집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0315",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "마지막에 넣은 항목 꺼내기",
+      "description": "작업 {\"저장\": 1, \"인쇄\": 2}에 \"종료\" 3을 추가한 뒤 popitem으로 마지막 항목을 꺼내 출력하고, 남은 개수를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "jobs = {\"저장\": 1, \"인쇄\": 2}"},
+        {"key": "b", "indent": 0, "code": "jobs[\"종료\"] = 3"},
+        {"key": "c", "indent": 0, "code": "print(jobs.popitem())"},
+        {"key": "d", "indent": 0, "code": "print(len(jobs))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "jobs = {\"저장\": 1, \"인쇄\": 2}\njobs[\"종료\"] = 3\nprint(jobs.popitem())\nprint(len(jobs))",
+      "expected_output": "('종료', 3)\n2",
+      "explanation": "popitem은 가장 나중에 넣은 항목을 (키, 값) 튜플로 꺼내면서 지웁니다. 추가하기 전에 부르면 \"인쇄\"가 나옵니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0316",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "문자열을 딕셔너리로 바꾸기",
+      "description": "\"a:1,b:2\"를 쉼표로 나누고, 조각마다 \":\"로 다시 나누어 table에 저장합니다. 값은 정수로 바꾸고 완성된 table을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "table = {}"},
+        {"key": "b", "indent": 0, "code": "for part in \"a:1,b:2\".split(\",\"):"},
+        {"key": "c", "indent": 1, "code": "key, value = part.split(\":\")"},
+        {"key": "d", "indent": 1, "code": "table[key] = int(value)"},
+        {"key": "e", "indent": 0, "code": "print(table)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"]
+      ],
+      "solution": "table = {}\nfor part in \"a:1,b:2\".split(\",\"):\n    key, value = part.split(\":\")\n    table[key] = int(value)\nprint(table)",
+      "expected_output": "{'a': 1, 'b': 2}",
+      "explanation": "큰 구분 기호로 먼저 나누고 작은 구분 기호로 다시 나누는 두 단계입니다. 키와 값으로 풀어 받은 뒤에 저장해야 합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0317",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "두 상점의 재고 비교하기",
+      "description": "A점 {\"빵\": 3}과 B점 {\"빵\": 3, \"떡\": 1}을 저장합니다. 빵의 재고가 같은지, 두 딕셔너리가 같은지를 차례로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "shop_a, shop_b = {\"빵\": 3}, {\"빵\": 3, \"떡\": 1}"},
+        {"key": "b", "indent": 0, "code": "print(shop_a[\"빵\"] == shop_b[\"빵\"])"},
+        {"key": "c", "indent": 0, "code": "print(shop_a == shop_b)"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "shop_a, shop_b = {\"빵\": 3}, {\"빵\": 3, \"떡\": 1}\nprint(shop_a[\"빵\"] == shop_b[\"빵\"])\nprint(shop_a == shop_b)",
+      "expected_output": "True\nFalse",
+      "explanation": "딕셔너리는 키와 값이 모두 같아야 같다고 판단합니다. 한쪽에만 \"떡\"이 있으므로 전체 비교는 False입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0318",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "조건에 맞는 항목만 새로 담기",
+      "description": "{\"사과\": 5, \"배\": 0, \"감\": 2}에서 수량이 0보다 큰 항목만 컴프리헨션으로 골라 available을 만들고 출력하세요. 뺀 항목의 수도 이어서 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "stock = {\"사과\": 5, \"배\": 0, \"감\": 2}"},
+        {"key": "b", "indent": 0, "code": "available = {k: v for k, v in stock.items() if v > 0}"},
+        {"key": "c", "indent": 0, "code": "print(available)"},
+        {"key": "d", "indent": 0, "code": "print(len(stock) - len(available))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "stock = {\"사과\": 5, \"배\": 0, \"감\": 2}\navailable = {k: v for k, v in stock.items() if v > 0}\nprint(available)\nprint(len(stock) - len(available))",
+      "expected_output": "{'사과': 5, '감': 2}\n1",
+      "explanation": "돌고 있는 딕셔너리에서 항목을 바로 지우면 오류가 나므로, 남길 항목만 담은 새 딕셔너리를 만드는 방법이 안전합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0319",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "메뉴 번호로 이름 고르기",
+      "description": "메뉴 {1: \"아메리카노\", 2: \"라떼\"}에서 문자열 \"2\"로 입력된 번호를 정수로 바꾸어 이름을 찾아 출력하세요. 바꾸기 전 \"2\"가 키에 있는지를 먼저 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "menu = {1: \"아메리카노\", 2: \"라떼\"}"},
+        {"key": "b", "indent": 0, "code": "choice = \"2\""},
+        {"key": "c", "indent": 0, "code": "print(choice in menu)"},
+        {"key": "d", "indent": 0, "code": "choice = int(choice)"},
+        {"key": "e", "indent": 0, "code": "print(menu[choice])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"],
+        ["b", "a", "c", "d", "e"]
+      ],
+      "solution": "menu = {1: \"아메리카노\", 2: \"라떼\"}\nchoice = \"2\"\nprint(choice in menu)\nchoice = int(choice)\nprint(menu[choice])",
+      "expected_output": "False\n라떼",
+      "explanation": "키는 자료형까지 같아야 찾을 수 있습니다. 문자열 \"2\"와 정수 2는 다른 키라서 정수로 바꾼 뒤에야 값을 꺼낼 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0320",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "합계를 항목으로 저장하기",
+      "description": "지출 {\"식비\": 30, \"교통\": 12}의 합을 구해 \"합계\" 키로 저장한 뒤 딕셔너리를 출력하세요. 합은 저장하기 전에 구합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "costs = {\"식비\": 30, \"교통\": 12}"},
+        {"key": "b", "indent": 0, "code": "total = sum(costs.values())"},
+        {"key": "c", "indent": 0, "code": "costs[\"합계\"] = total"},
+        {"key": "d", "indent": 0, "code": "print(costs)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "costs = {\"식비\": 30, \"교통\": 12}\ntotal = sum(costs.values())\ncosts[\"합계\"] = total\nprint(costs)",
+      "expected_output": "{'식비': 30, '교통': 12, '합계': 42}",
+      "explanation": "합계를 먼저 변수에 담아 두면 계산과 저장이 분명하게 나뉩니다. 합계 항목이 생긴 뒤에 다시 더하면 합계까지 더해져 값이 두 배가 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0321",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "짧은 코드로 이름 바꾸기",
+      "description": "[\"KR\", \"JP\", \"KR\"]의 코드를 {\"KR\": \"한국\", \"JP\": \"일본\"} 표로 바꾸어 이름 리스트를 만들고 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "names = {\"KR\": \"한국\", \"JP\": \"일본\"}"},
+        {"key": "b", "indent": 0, "code": "codes = [\"KR\", \"JP\", \"KR\"]"},
+        {"key": "c", "indent": 0, "code": "result = [names[c] for c in codes]"},
+        {"key": "d", "indent": 0, "code": "print(result)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["b", "a", "c", "d"]
+      ],
+      "solution": "names = {\"KR\": \"한국\", \"JP\": \"일본\"}\ncodes = [\"KR\", \"JP\", \"KR\"]\nresult = [names[c] for c in codes]\nprint(result)",
+      "expected_output": "['한국', '일본', '한국']",
+      "explanation": "딕셔너리를 변환표로 쓰면 if 문을 여러 번 쓰지 않고 코드를 이름으로 바꿀 수 있습니다. 표와 코드 목록은 서로 독립이라 준비 순서는 자유롭습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0322",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "항목이 가장 적은 날 찾기",
+      "description": "{\"월\": 5, \"화\": 2, \"수\": 4}에서 items를 값 기준으로 비교해 가장 작은 (키, 값)을 찾고, 요일과 값을 풀어 \"화 2\"를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "visitors = {\"월\": 5, \"화\": 2, \"수\": 4}"},
+        {"key": "b", "indent": 0, "code": "day, count = min(visitors.items(), key=lambda item: item[1])"},
+        {"key": "c", "indent": 0, "code": "print(day, count)"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "visitors = {\"월\": 5, \"화\": 2, \"수\": 4}\nday, count = min(visitors.items(), key=lambda item: item[1])\nprint(day, count)",
+      "expected_output": "화 2",
+      "explanation": "items로 비교하면 키와 값을 한꺼번에 얻을 수 있습니다. lambda item: item[1]은 짝에서 두 번째인 값을 비교 기준으로 삼는 짧은 함수입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0323",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "키를 새 이름으로 바꾸기",
+      "description": "{\"nmae\": \"도하\", \"age\": 9}의 잘못된 키 \"nmae\"를 지우면서 값을 꺼내 \"name\"으로 다시 저장하고 결과를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "profile = {\"nmae\": \"도하\", \"age\": 9}"},
+        {"key": "b", "indent": 0, "code": "profile[\"name\"] = profile.pop(\"nmae\")"},
+        {"key": "c", "indent": 0, "code": "print(profile)"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "profile = {\"nmae\": \"도하\", \"age\": 9}\nprofile[\"name\"] = profile.pop(\"nmae\")\nprint(profile)",
+      "expected_output": "{'age': 9, 'name': '도하'}",
+      "explanation": "오른쪽의 pop이 먼저 실행되어 항목을 지우고 값을 돌려주면, 그 값을 새 키로 저장합니다. 새로 넣은 항목이므로 순서는 맨 뒤가 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0324",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "중첩 없이 두 값을 함께 저장하기",
+      "description": "도시별 (최저, 최고) 기온 {\"춘천\": (-3, 5)}에서 두 값을 풀어 받고, 일교차를 구해 \"춘천 8\"처럼 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "temps = {\"춘천\": (-3, 5)}"},
+        {"key": "b", "indent": 0, "code": "low, high = temps[\"춘천\"]"},
+        {"key": "c", "indent": 0, "code": "gap = high - low"},
+        {"key": "d", "indent": 0, "code": "print(\"춘천\", gap)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "temps = {\"춘천\": (-3, 5)}\nlow, high = temps[\"춘천\"]\ngap = high - low\nprint(\"춘천\", gap)",
+      "expected_output": "춘천 8",
+      "explanation": "딕셔너리의 값으로 튜플을 쓰면 관련된 값 두 개를 함께 저장할 수 있습니다. 꺼낸 튜플은 바로 풀어 받을 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0325",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "투표 결과를 비율로 나타내기",
+      "description": "{\"찬성\": 6, \"반대\": 2}에서 전체 표를 구하고, 항목마다 비율을 \"찬성 75%\"처럼 정수 퍼센트로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "votes = {\"찬성\": 6, \"반대\": 2}"},
+        {"key": "b", "indent": 0, "code": "total = sum(votes.values())"},
+        {"key": "c", "indent": 0, "code": "for label, n in votes.items():"},
+        {"key": "d", "indent": 1, "code": "print(f\"{label} {n * 100 // total}%\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "votes = {\"찬성\": 6, \"반대\": 2}\ntotal = sum(votes.values())\nfor label, n in votes.items():\n    print(f\"{label} {n * 100 // total}%\")",
+      "expected_output": "찬성 75%\n반대 25%",
+      "explanation": "비율을 구하려면 전체 표를 먼저 알아야 합니다. 100을 먼저 곱한 뒤 //로 나누면 정수 퍼센트가 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0326",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "키가 여러 개 있는지 확인하기",
+      "description": "신청서 {\"이름\": \"유진\", \"나이\": 11}에 필수 항목 \"이름\"과 \"연락처\"가 있는지 확인해, 없는 항목만 \"연락처 필요\"처럼 출력하고 끝에 \"확인 완료\"를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "form = {\"이름\": \"유진\", \"나이\": 11}"},
+        {"key": "b", "indent": 0, "code": "for field in (\"이름\", \"연락처\"):"},
+        {"key": "c", "indent": 1, "code": "if field not in form:"},
+        {"key": "d", "indent": 2, "code": "print(field, \"필요\")"},
+        {"key": "e", "indent": 0, "code": "print(\"확인 완료\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"]
+      ],
+      "solution": "form = {\"이름\": \"유진\", \"나이\": 11}\nfor field in (\"이름\", \"연락처\"):\n    if field not in form:\n        print(field, \"필요\")\nprint(\"확인 완료\")",
+      "expected_output": "연락처 필요\n확인 완료",
+      "explanation": "필수 항목을 따로 적어 두고 하나씩 확인하면 항목이 늘어도 같은 코드로 검사할 수 있습니다. 있는 항목은 조용히 지나갑니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0327",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "숫자별 이름표 만들기",
+      "description": "range(1, 4)의 각 수를 키로, 제곱을 값으로 하는 딕셔너리를 컴프리헨션으로 만들고, 3의 제곱과 키의 합을 차례로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "squares = {n: n * n for n in range(1, 4)}"},
+        {"key": "b", "indent": 0, "code": "print(squares[3])"},
+        {"key": "c", "indent": 0, "code": "print(sum(squares))"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "squares = {n: n * n for n in range(1, 4)}\nprint(squares[3])\nprint(sum(squares))",
+      "expected_output": "9\n6",
+      "explanation": "컴프리헨션의 콜론 앞이 키, 뒤가 값입니다. sum에 딕셔너리를 넘기면 값이 아니라 키인 1, 2, 3을 더해 6이 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0328",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "비어 있는 딕셔너리로 시작해 확인하기",
+      "description": "캐시 {}가 비어 있으면 \"비어 있음\"을 출력합니다. \"k\"에 1을 저장한 뒤 bool로 참·거짓을 확인해 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "cache = {}"},
+        {"key": "b", "indent": 0, "code": "if not cache:"},
+        {"key": "c", "indent": 1, "code": "print(\"비어 있음\")"},
+        {"key": "d", "indent": 0, "code": "cache[\"k\"] = 1"},
+        {"key": "e", "indent": 0, "code": "print(bool(cache))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"]
+      ],
+      "solution": "cache = {}\nif not cache:\n    print(\"비어 있음\")\ncache[\"k\"] = 1\nprint(bool(cache))",
+      "expected_output": "비어 있음\nTrue",
+      "explanation": "빈 딕셔너리는 거짓, 항목이 하나라도 있으면 참입니다. 저장이 확인보다 먼저 일어나면 \"비어 있음\"이 출력되지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0329",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "사람별 합계에 바로 더하기",
+      "description": "통장 {\"나\": 1000, \"동생\": 500}에서 \"나\"의 돈 300을 \"동생\"에게 옮깁니다. 한쪽에서 빼고 다른 쪽에 더한 뒤 딕셔너리를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "wallet = {\"나\": 1000, \"동생\": 500}"},
+        {"key": "b", "indent": 0, "code": "wallet[\"나\"] -= 300"},
+        {"key": "c", "indent": 0, "code": "wallet[\"동생\"] += 300"},
+        {"key": "d", "indent": 0, "code": "print(wallet)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["a", "c", "b", "d"]
+      ],
+      "solution": "wallet = {\"나\": 1000, \"동생\": 500}\nwallet[\"나\"] -= 300\nwallet[\"동생\"] += 300\nprint(wallet)",
+      "expected_output": "{'나': 700, '동생': 800}",
+      "explanation": "키로 가리킨 값에는 += 와 -= 를 바로 쓸 수 있습니다. 서로 다른 항목을 바꾸므로 빼기와 더하기의 순서는 결과에 영향을 주지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0446",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "정렬한 키로 첫 항목 찾기",
+      "description": "출석 번호 {12: \"은우\", 3: \"소율\", 7: \"태린\"}에서 가장 작은 번호를 min으로 찾고, 그 번호의 이름을 \"3번 소율\"처럼 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "students = {12: \"은우\", 3: \"소율\", 7: \"태린\"}"},
+        {"key": "b", "indent": 0, "code": "first = min(students)"},
+        {"key": "c", "indent": 0, "code": "print(f\"{first}번 {students[first]}\")"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "students = {12: \"은우\", 3: \"소율\", 7: \"태린\"}\nfirst = min(students)\nprint(f\"{first}번 {students[first]}\")",
+      "expected_output": "3번 소율",
+      "explanation": "min에 딕셔너리를 넘기면 키끼리 비교해 가장 작은 키를 돌려줍니다. 넣은 순서로는 12번이 처음이므로 가장 작은 번호와 다릅니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0447",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "단위 변환표 사용하기",
+      "description": "{\"cm\": 1, \"m\": 100, \"km\": 100000}을 표로 저장합니다. \"3 m\"를 공백으로 나누어 수와 단위로 받고, 표에서 찾은 값을 곱해 cm로 바꾼 결과를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "units = {\"cm\": 1, \"m\": 100, \"km\": 100000}"},
+        {"key": "b", "indent": 0, "code": "amount, unit = \"3 m\".split()"},
+        {"key": "c", "indent": 0, "code": "length = int(amount) * units[unit]"},
+        {"key": "d", "indent": 0, "code": "print(length, \"cm\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["b", "a", "c", "d"]
+      ],
+      "solution": "units = {\"cm\": 1, \"m\": 100, \"km\": 100000}\namount, unit = \"3 m\".split()\nlength = int(amount) * units[unit]\nprint(length, \"cm\")",
+      "expected_output": "300 cm",
+      "explanation": "단위마다 if로 나누는 대신 표에서 곱할 값을 찾으면 단위가 늘어도 계산식은 그대로입니다. 나눈 값은 문자열이므로 정수로 바꿔 곱합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0448",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "빠진 번호 찾기",
+      "description": "제출한 번호 {1: True, 3: True}에서 1부터 3까지 돌며 키가 없는 번호를 \"2번 미제출\"처럼 출력하고, 끝에 제출한 사람 수를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "submitted = {1: True, 3: True}"},
+        {"key": "b", "indent": 0, "code": "for number in range(1, 4):"},
+        {"key": "c", "indent": 1, "code": "if number not in submitted:"},
+        {"key": "d", "indent": 2, "code": "print(f\"{number}번 미제출\")"},
+        {"key": "e", "indent": 0, "code": "print(\"제출\", len(submitted))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"]
+      ],
+      "solution": "submitted = {1: True, 3: True}\nfor number in range(1, 4):\n    if number not in submitted:\n        print(f\"{number}번 미제출\")\nprint(\"제출\", len(submitted))",
+      "expected_output": "2번 미제출\n제출 2",
+      "explanation": "딕셔너리를 도는 것이 아니라 있어야 할 번호를 돌면서 확인해야 빠진 번호를 알 수 있습니다. 딕셔너리만 돌면 2번은 나타나지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0449",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "dicts",
+      "title": "좋아요 취소하기",
+      "description": "좋아요 {\"글1\": 4, \"글2\": 1}에서 두 글의 값을 1씩 줄입니다. 줄인 뒤 0이 된 글은 항목을 지우고, 마지막에 딕셔너리를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "likes = {\"글1\": 4, \"글2\": 1}"},
+        {"key": "b", "indent": 0, "code": "for post in [\"글1\", \"글2\"]:"},
+        {"key": "c", "indent": 1, "code": "likes[post] -= 1\nif likes[post] == 0:"},
+        {"key": "d", "indent": 2, "code": "del likes[post]"},
+        {"key": "e", "indent": 0, "code": "print(likes)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"]
+      ],
+      "solution": "likes = {\"글1\": 4, \"글2\": 1}\nfor post in [\"글1\", \"글2\"]:\n    likes[post] -= 1\n    if likes[post] == 0:\n        del likes[post]\nprint(likes)",
+      "expected_output": "{'글1': 3}",
+      "explanation": "먼저 줄인 다음 0인지 확인해야 합니다. 딕셔너리를 직접 돌면서 항목을 지우면 오류가 나므로 글 이름을 담은 별도의 리스트를 돌았습니다.",
+      "status": "active"
+    }
+  ]
+}

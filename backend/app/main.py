@@ -118,6 +118,8 @@ from app.services.coding_battle_rate_limit import enforce_battle_rate_limit  # n
 
 # 게임존 LINUX QUEST 라우터 (가상 셸 엔진, 외부 인프라 불필요)
 from backend.app.routers.linux_quest import router as linux_quest_router  # noqa: E402
+# 게임존 미로찾기 라우터 (파이썬 미로 탈출, 문제은행 shared/mazeBank.json)
+from backend.app.routers.maze import router as maze_router  # noqa: E402
 
 # 게임존 Code Shuffle(python-block) 라우터 (블록 순서 판정, 코드 실행 없음)
 from app.routers.python_block import router as python_block_router  # noqa: E402
@@ -294,6 +296,10 @@ app.include_router(linux_quest_router)
 # 게임존 Code Shuffle API
 # 최종 주소: /api/gamezone/python-block/...
 app.include_router(python_block_router)
+
+# 게임존 미로찾기 API
+# 최종 주소: /api/gamezone/maze/...
+app.include_router(maze_router)
 
 # 마이페이지 API
 # 최종 주소: /api/mypage/...

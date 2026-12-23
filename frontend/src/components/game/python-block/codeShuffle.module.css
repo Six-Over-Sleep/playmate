@@ -1,0 +1,792 @@
+/* 게임존 공통(.pq-*) 위에 Code Shuffle에 필요한 것만 더한다. .game을 앞에 붙여 공통 버튼 규칙보다 우선한다. */
+.game,
+.play {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.game pre,
+.game pre code {
+  font-family: Consolas, 'Courier New', monospace !important; /* 전역 글꼴 규칙이 !important라 필요하다 */
+  font-variant-ligatures: none;
+  tab-size: 4;
+}
+
+.game button:focus-visible,
+.game pre:focus-visible,
+.game summary:focus-visible {
+  outline: 2px solid #365f99;
+  outline-offset: 2px;
+}
+
+.game .muted,
+.help {
+  color: #5f7086;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 머리글·안내 */
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.heading h1 {
+  font-size: 27px;
+  font-weight: 800;
+}
+
+.heading p {
+  margin-top: 6px;
+  color: #5f7086;
+  line-height: 1.6;
+}
+
+.notice,
+.error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px 18px;
+  border: 1px solid #b9d3f0;
+  border-radius: 14px;
+  background: var(--pm-blue-pale, #e9f3ff);
+  line-height: 1.6;
+}
+
+.error {
+  border-color: #f0c9c4;
+  background: #fef4f2;
+  color: #9c2a1c;
+}
+
+.game .errorText {
+  color: #9c2a1c;
+  line-height: 1.6;
+}
+
+.empty {
+  padding: 28px 12px;
+  color: #5f7086;
+  text-align: center;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 시작 화면 */
+.levels {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.levels legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.levels > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.game .level {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 16px;
+  color: #51647b;
+  font-size: 14px;
+  font-weight: 400;
+  text-align: left;
+}
+
+.game .level strong {
+  color: var(--pm-ink, #172231);
+  font-size: 17px;
+}
+
+.game .level:hover:not(:disabled),
+.game .level[aria-pressed='true'] {
+  border-color: #477fbd;
+  background: #eaf2fb;
+}
+
+.game .level[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px #477fbd;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.facts > span,
+.badge,
+.badgeRanked,
+.badgeStatus {
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #eef2f7;
+  color: #3f5168;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.game .badgeRanked {
+  background: #dcebfb;
+  color: #24568c;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.startRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.game .startRow button {
+  min-width: 200px;
+  min-height: 48px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.columns > section {
+  align-content: start;
+}
+
+.rules {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.65;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin: 0;
+}
+
+.stats dt {
+  color: #5f7086;
+  font-size: 13px;
+}
+
+.stats dd {
+  margin: 3px 0 0;
+  font-size: 19px;
+  font-weight: 750;
+}
+
+/* 플레이 화면 */
+.status {
+  position: sticky;
+  top: 80px; /* 고정된 공통 헤더(72px) 아래 */
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 12px 18px;
+  border: 1px solid var(--pm-border, #dbe9fa);
+  border-radius: 14px;
+  background: var(--pm-surface, #fff);
+  box-shadow: var(--pm-shadow, none);
+}
+
+.status .badges {
+  margin-right: auto;
+}
+
+.meter {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: #5f7086;
+  font-size: 13px;
+}
+
+.meter strong {
+  color: var(--pm-ink, #172231);
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter[data-urgent] strong {
+  color: #b42318;
+}
+
+.gauge {
+  order: 1; /* 상태 줄의 다른 항목 아래에 한 줄로 둔다 */
+  flex-basis: 100%;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e5edf6;
+}
+
+.gauge > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #477fbd;
+  transform-origin: left;
+}
+
+.gauge[data-level='warning'] > span {
+  background: #d9770b;
+}
+
+.gauge[data-level='danger'] > span {
+  background: #c8321f;
+}
+
+.problem {
+  display: grid;
+  gap: 6px;
+}
+
+.problem p {
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.blocks {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.blocks ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.block {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: stretch;
+  border: 1px solid #314057;
+  border-radius: 12px;
+  background: #131d2d;
+  color: #edf3fc;
+  cursor: grab;
+  user-select: none;
+}
+
+.block pre {
+  align-self: center;
+  margin: 0;
+  padding: 10px;
+  overflow-x: auto;
+  color-scheme: dark;
+  font-size: 16px;
+  line-height: 1.6;
+  scrollbar-width: thin; /* 가로 스크롤 막대가 생겨도 블록이 많이 커지지 않게 한다 */
+  white-space: pre;
+}
+
+/* 명암비는 어두운 코드 배경(#131d2d)에서 모두 4.5:1 이상이다 */
+.tokenKeyword {
+  color: #c8a2ff;
+}
+
+.tokenString {
+  color: #f2b27c;
+}
+
+.tokenNumber {
+  color: #9be3b4;
+}
+
+.tokenFunction {
+  color: #f1dc8b;
+}
+
+.tokenComment {
+  color: #97a6bb;
+}
+
+/* 고정된 상태 줄과 제출 영역에 포커스된 버튼이 가려지지 않게 한다 */
+.block button {
+  scroll-margin: 170px 0 110px;
+}
+
+.game .handle {
+  display: grid;
+  place-content: center;
+  width: 44px;
+  padding: 4px 0;
+  border: 0;
+  border-right: 1px solid #314057;
+  border-radius: 11px 0 0 11px;
+  background: #1b283c;
+  color: #c0ccdc;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: center;
+  cursor: grab;
+  touch-action: none; /* 손잡이를 끄는 동안 모바일 화면이 스크롤되지 않게 한다 */
+}
+
+.arrows {
+  display: flex; /* 옆으로 놓아야 한 줄 블록의 높이가 버튼 때문에 커지지 않는다 */
+  gap: 4px;
+  align-items: center;
+  padding: 4px 6px;
+}
+
+.game .arrows button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-color: #41536d;
+  border-radius: 8px;
+  background: #22314a;
+  color: #edf3fc;
+  font-size: 12px;
+  touch-action: manipulation;
+}
+
+.game .handle:focus-visible,
+.game .arrows button:focus-visible {
+  outline-color: #7fc4ff;
+}
+
+.dragging {
+  z-index: 2;
+  border-color: #7fc4ff;
+  box-shadow: 0 10px 28px rgb(12 24 44 / 35%);
+  cursor: grabbing;
+  opacity: 0.94;
+}
+
+.dropBefore::before,
+.dropAfter::before {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: #3478c7;
+  content: '';
+}
+
+.dropBefore::before {
+  top: -7px;
+}
+
+.dropAfter::before {
+  bottom: -7px;
+}
+
+.game .feedback p {
+  margin: 0 0 10px; /* 안내가 없을 때는 빈 자리를 남기지 않는다 */
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--pm-blue-pale, #e9f3ff);
+  line-height: 1.6;
+}
+
+.feedback p[data-tone='wrong'],
+.feedback p[data-tone='error'] {
+  background: #fdeeeb;
+  color: #9c2a1c;
+}
+
+/* 문서 흐름 안에 자리를 차지하므로 끝까지 내리면 마지막 블록을 가리지 않는다 */
+.dock {
+  position: sticky;
+  bottom: 8px;
+  z-index: 3;
+  padding: 10px 12px;
+  border: 1px solid var(--pm-border, #dbe9fa);
+  border-radius: 14px;
+  background: var(--pm-surface, #fff);
+  box-shadow: 0 -6px 20px rgb(49 103 165 / 10%);
+}
+
+.playActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.game .playActions button {
+  min-height: 48px;
+}
+
+.playActions button:first-child {
+  margin-right: auto;
+}
+
+.game .playActions button:last-child {
+  min-width: 180px;
+}
+
+.confirm {
+  width: min(420px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 24px;
+  border: 0;
+  border-radius: 18px;
+  color: var(--pm-ink, #172231);
+}
+
+.confirm::backdrop {
+  background: rgb(15 25 40 / 45%);
+}
+
+.confirm p {
+  margin: 10px 0 18px;
+  line-height: 1.65;
+}
+
+.confirm .actions {
+  justify-content: flex-end;
+}
+
+.game .danger {
+  border-color: transparent;
+  background: #b42318;
+  color: #fff;
+}
+
+/* 결과 화면 */
+.outcome {
+  display: grid;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid #c9d5e3;
+  border-radius: 18px;
+  background: #f3f6fa;
+}
+
+.outcome h1 {
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.outcome[data-status='CLEARED'] {
+  border-color: #a9d5cb;
+  background: #edf8f5;
+}
+
+.outcome[data-status='FAILED'] {
+  border-color: #f0c9c4;
+  background: #fef4f2;
+}
+
+.outcome[data-status='EXPIRED'] {
+  border-color: #ecd6a6;
+  background: #fff8e8;
+}
+
+.badgeStatus,
+.outcome[data-status='ABANDONED'] .badgeStatus {
+  background: #dde4ec;
+  color: #3f5168;
+}
+
+.badgeStatus[data-status='CLEARED'],
+.outcome[data-status='CLEARED'] .badgeStatus {
+  background: #cdebe3;
+  color: #175c4b;
+}
+
+.badgeStatus[data-status='FAILED'],
+.outcome[data-status='FAILED'] .badgeStatus {
+  background: #fadcd7;
+  color: #9c2a1c;
+}
+
+.badgeStatus[data-status='EXPIRED'],
+.outcome[data-status='EXPIRED'] .badgeStatus {
+  background: #fbe8bf;
+  color: #7a5200;
+}
+
+.resultActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.code,
+.answer pre {
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 14px 16px;
+  overflow: auto;
+  border-radius: 10px;
+  background: #131d2d;
+  color: #edf3fc;
+  color-scheme: dark;
+  font-size: 15px;
+  line-height: 1.65;
+  white-space: pre;
+}
+
+.text {
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.details {
+  padding: 12px 14px;
+  border: 1px solid var(--pm-border, #dbe9fa);
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.details summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.details strong[data-correct='true'] {
+  color: #18794e;
+}
+
+.details strong[data-correct='false'] {
+  color: #b42318;
+}
+
+.details > p {
+  margin-top: 10px;
+}
+
+.answer {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding-left: 26px;
+}
+
+.answer li {
+  min-width: 0;
+}
+
+.answer pre {
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+/* 기록·랭킹 */
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.game .filter button {
+  padding: 8px 14px;
+  font-size: 14px;
+}
+
+.game .filter button[aria-pressed='true'] {
+  border-color: #477fbd;
+  background: #eaf2fb;
+  color: #264f80;
+}
+
+.tableScroll {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #e8eff7;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table th {
+  font-weight: 600;
+}
+
+.table thead th {
+  color: #5f7086;
+  font-size: 13px;
+}
+
+.table th:first-child,
+.table td:first-child,
+.table tbody th {
+  text-align: left;
+}
+
+.table thead th:nth-child(2):not(:nth-last-child(3)) {
+  text-align: left;
+}
+
+.table tbody th .badgeRanked {
+  margin-left: 6px;
+}
+
+.table tr[data-me] > * {
+  background: #eaf2fb;
+}
+
+.runs {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game .runs button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  width: 100%;
+  font-weight: 400;
+  text-align: left;
+}
+
+.game .runs button:hover {
+  border-color: #477fbd;
+  background: #f6f9fd;
+}
+
+.runFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: #51647b;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.runFacts strong {
+  color: var(--pm-ink, #172231);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+@media (max-width: 720px) {
+  .levels > div,
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .status {
+    top: 72px;
+    gap: 6px 14px;
+    padding: 10px 12px;
+  }
+
+  .block pre {
+    padding: 10px 8px;
+    font-size: 15px;
+  }
+
+  .game .handle {
+    width: 40px;
+  }
+
+  .arrows {
+    gap: 2px;
+    padding: 4px;
+  }
+
+  .game .arrows button {
+    width: 40px;
+  }
+
+  .dock {
+    bottom: max(6px, env(safe-area-inset-bottom));
+    padding: 8px;
+  }
+
+  .outcome {
+    padding: 18px;
+  }
+
+  .game .startRow button,
+  .game .resultActions button {
+    width: 100%;
+  }
+
+  .game .playActions button:last-child {
+    flex: 1 1 60%;
+    min-width: 0;
+  }
+
+  .table th,
+  .table td {
+    padding: 9px 5px;
+    font-size: 13.5px;
+  }
+}
+
+/* 가로로 눕힌 휴대폰처럼 낮은 화면에서는 고정 영역이 블록을 거의 다 가리므로 고정하지 않는다 */
+@media (max-height: 520px) {
+  .status,
+  .dock {
+    position: static;
+  }
+}

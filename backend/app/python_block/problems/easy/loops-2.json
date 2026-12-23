@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0420",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "loops",
+      "title": "물을 채우며 넘침 확인하기",
+      "description": "10리터 통에 [4, 3, 5]리터를 차례로 붓습니다. 부을 때마다 10리터를 넘었으면 \"넘침\", 아니면 \"현재\"와 통에 남은 양을 함께 출력하고, 마지막에 넘친 양을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "water = 0"},
+        {"key": "b", "indent": 0, "code": "for poured in [4, 3, 5]:"},
+        {"key": "c", "indent": 1, "code": "water += poured"},
+        {"key": "d", "indent": 1, "code": "print(\"넘침\" if water > 10 else \"현재\", min(water, 10))"},
+        {"key": "e", "indent": 0, "code": "print(\"넘친 양\", max(water - 10, 0))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"]
+      ],
+      "solution": "water = 0\nfor poured in [4, 3, 5]:\n    water += poured\n    print(\"넘침\" if water > 10 else \"현재\", min(water, 10))\nprint(\"넘친 양\", max(water - 10, 0))",
+      "expected_output": "현재 4\n현재 7\n넘침 10\n넘친 양 2",
+      "explanation": "min은 통의 크기를 넘지 않게, max는 넘친 양이 음수가 되지 않게 합니다. 부은 다음에 확인해야 방금 부은 물까지 계산됩니다.",
+      "status": "active"
+    }
+  ]
+}

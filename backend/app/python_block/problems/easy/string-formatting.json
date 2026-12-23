@@ -1,0 +1,769 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0039",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "소수점 자리를 맞춘 평균 출력",
+      "description": "세 과목 점수 85, 90, 78의 평균을 구해 소수 첫째 자리까지만 \"평균: 84.3점\"처럼 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "scores = [85, 90, 78]"},
+        {"key": "b", "indent": 0, "code": "average = sum(scores) / len(scores)"},
+        {"key": "c", "indent": 0, "code": "print(f\"평균: {average:.1f}점\")"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "scores = [85, 90, 78]\naverage = sum(scores) / len(scores)\nprint(f\"평균: {average:.1f}점\")",
+      "expected_output": "평균: 84.3점",
+      "explanation": "f-string 안의 :.1f는 값을 소수 첫째 자리까지 반올림해 보여 줍니다. 253÷3은 84.333…이라 형식을 지정하지 않으면 긴 소수가 그대로 출력됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0040",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "번호를 세 자리로 맞추기",
+      "description": "학생 번호 7을 0으로 채운 세 자리 문자열로 만들고, 앞에 \"S-\"를 붙인 뒤 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "number = 7"},
+        {"key": "b", "indent": 0, "code": "padded = str(number).zfill(3)"},
+        {"key": "c", "indent": 0, "code": "student_id = \"S-\" + padded"},
+        {"key": "d", "indent": 0, "code": "print(student_id)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "number = 7\npadded = str(number).zfill(3)\nstudent_id = \"S-\" + padded\nprint(student_id)",
+      "expected_output": "S-007",
+      "explanation": "zfill은 문자열 메서드라서 먼저 str()로 숫자를 문자열로 바꿔야 합니다. 길이가 3이 되도록 앞을 0으로 채운 \"007\"에 접두어를 붙이면 S-007이 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0186",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "천 단위 쉼표 넣기",
+      "description": "단가 12500과 수량 80을 곱해 총액을 구하고, \"총액: 1,000,000원\"처럼 천 단위마다 쉼표를 넣어 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "unit_price, quantity = 12500, 80"},
+        {"key": "b", "indent": 0, "code": "total = unit_price * quantity"},
+        {"key": "c", "indent": 0, "code": "print(f\"총액: {total:,}원\")"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "unit_price, quantity = 12500, 80\ntotal = unit_price * quantity\nprint(f\"총액: {total:,}원\")",
+      "expected_output": "총액: 1,000,000원",
+      "explanation": "형식 지정에 쉼표를 쓰면 세 자리마다 구분 기호가 들어갑니다. 값 자체는 정수 그대로이고 보이는 모양만 달라집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0187",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "비율을 퍼센트로 보여 주기",
+      "description": "맞힌 문제 17개와 전체 20개로 비율을 구해 저장합니다. \"정답률 85%\"처럼 소수점 없는 퍼센트로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "correct, total = 17, 20"},
+        {"key": "b", "indent": 0, "code": "rate = correct / total"},
+        {"key": "c", "indent": 0, "code": "print(f\"정답률 {rate:.0%}\")"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "correct, total = 17, 20\nrate = correct / total\nprint(f\"정답률 {rate:.0%}\")",
+      "expected_output": "정답률 85%",
+      "explanation": "% 형식은 값에 100을 곱하고 % 기호를 붙여 줍니다. .0은 소수 자리를 보여 주지 않는다는 뜻입니다. 미리 100을 곱하면 8500%가 되므로 주의하세요.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0188",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "이름을 왼쪽, 가격을 오른쪽에 맞추기",
+      "description": "이름 \"콜라\"는 6칸 너비에 왼쪽으로, 가격 1500은 6칸 너비에 오른쪽으로 맞춥니다. 두 조각을 각각 만든 뒤 \"|\"로 이어 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "name, price = \"콜라\", 1500"},
+        {"key": "b", "indent": 0, "code": "left = f\"{name:<6}\""},
+        {"key": "c", "indent": 0, "code": "right = f\"{price:>6}\""},
+        {"key": "d", "indent": 0, "code": "print(left + \"|\" + right)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["a", "c", "b", "d"]
+      ],
+      "solution": "name, price = \"콜라\", 1500\nleft = f\"{name:<6}\"\nright = f\"{price:>6}\"\nprint(left + \"|\" + right)",
+      "expected_output": "콜라    |  1500",
+      "explanation": "형식 지정에서 <는 왼쪽, >는 오른쪽 정렬이고 뒤의 숫자는 너비입니다. \"콜라\" 뒤에는 공백 4칸, 1500 앞에는 2칸이 채워집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0189",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "변수 이름과 값을 함께 출력하기",
+      "description": "speed에 80을 저장하고 f-string의 = 표시로 이름과 값을 출력합니다. speed를 15만큼 늘린 뒤 같은 방법으로 다시 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "speed = 80"},
+        {"key": "b", "indent": 0, "code": "print(f\"{speed=}\")"},
+        {"key": "c", "indent": 0, "code": "speed += 15"},
+        {"key": "d", "indent": 0, "code": "print(f\"{speed=}\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "speed = 80\nprint(f\"{speed=}\")\nspeed += 15\nprint(f\"{speed=}\")",
+      "expected_output": "speed=80\nspeed=95",
+      "explanation": "{변수=}라고 쓰면 변수 이름과 값이 함께 나와 값의 변화를 확인하기 좋습니다. 같은 출력문이라도 실행 시점에 따라 값이 다릅니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0190",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "시와 분을 두 자리로 맞추기",
+      "description": "시각 7과 5를 \"07:05\"처럼 두 자리씩 맞추어 clock에 저장하고 \"알람 07:05\"를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "hour, minute = 7, 5"},
+        {"key": "b", "indent": 0, "code": "clock = f\"{hour:02d}:{minute:02d}\""},
+        {"key": "c", "indent": 0, "code": "print(\"알람\", clock)"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "hour, minute = 7, 5\nclock = f\"{hour:02d}:{minute:02d}\"\nprint(\"알람\", clock)",
+      "expected_output": "알람 07:05",
+      "explanation": "02d는 정수를 두 자리로 맞추고 빈 자리를 0으로 채우라는 뜻입니다. 시각처럼 자릿수가 일정해야 하는 값에 알맞습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0191",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "format 메서드로 틀 재사용하기",
+      "description": "\"{}님, {}점입니다\" 틀을 template에 저장합니다. \"지호\"와 90, 이어서 \"수아\"와 85를 넣어 두 줄로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "template = \"{}님, {}점입니다\""},
+        {"key": "b", "indent": 0, "code": "print(template.format(\"지호\", 90))"},
+        {"key": "c", "indent": 0, "code": "print(template.format(\"수아\", 85))"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "template = \"{}님, {}점입니다\"\nprint(template.format(\"지호\", 90))\nprint(template.format(\"수아\", 85))",
+      "expected_output": "지호님, 90점입니다\n수아님, 85점입니다",
+      "explanation": "format은 틀의 중괄호 자리를 넘긴 값으로 차례로 채운 새 문자열을 돌려줍니다. 틀은 바뀌지 않으므로 여러 번 다시 쓸 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0192",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "이름을 붙인 자리에 값 넣기",
+      "description": "\"{city}의 기온은 {temp}도\" 틀에 temp로 23, city로 \"부산\"을 이름을 붙여 넣은 문장을 만들고 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "template = \"{city}의 기온은 {temp}도\""},
+        {"key": "b", "indent": 0, "code": "sentence = template.format(temp=23, city=\"부산\")"},
+        {"key": "c", "indent": 0, "code": "print(sentence)"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "template = \"{city}의 기온은 {temp}도\"\nsentence = template.format(temp=23, city=\"부산\")\nprint(sentence)",
+      "expected_output": "부산의 기온은 23도",
+      "explanation": "중괄호에 이름을 붙이면 값을 넘기는 순서와 상관없이 알맞은 자리에 들어갑니다. temp를 먼저 넘겼지만 문장에서는 city가 앞에 나옵니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0193",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "식을 바로 넣어 계산 결과 출력하기",
+      "description": "사과 3개와 배 2개를 저장합니다. f-string 안에서 합과 차를 계산해 \"합 5, 차 1\"을 출력하고, 다음 줄에 사과 수의 2배를 \"두 배 6\"으로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "apples, pears = 3, 2"},
+        {"key": "b", "indent": 0, "code": "print(f\"합 {apples + pears}, 차 {apples - pears}\")"},
+        {"key": "c", "indent": 0, "code": "print(f\"두 배 {apples * 2}\")"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "apples, pears = 3, 2\nprint(f\"합 {apples + pears}, 차 {apples - pears}\")\nprint(f\"두 배 {apples * 2}\")",
+      "expected_output": "합 5, 차 1\n두 배 6",
+      "explanation": "f-string의 중괄호 안에는 변수뿐 아니라 식도 쓸 수 있습니다. 식은 출력할 때 계산되며 원래 변수의 값은 바뀌지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0194",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "부호를 항상 표시하기",
+      "description": "어제 기온 12, 오늘 기온 15의 차이를 구해 \"+3도\"처럼 부호를 붙여 출력합니다. 이어서 반대로 뺀 값을 같은 형식으로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "yesterday, today = 12, 15"},
+        {"key": "b", "indent": 0, "code": "change = today - yesterday"},
+        {"key": "c", "indent": 0, "code": "print(f\"{change:+d}도\")"},
+        {"key": "d", "indent": 0, "code": "print(f\"{-change:+d}도\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "yesterday, today = 12, 15\nchange = today - yesterday\nprint(f\"{change:+d}도\")\nprint(f\"{-change:+d}도\")",
+      "expected_output": "+3도\n-3도",
+      "explanation": "형식 지정의 +는 양수에도 부호를 붙입니다. 증가와 감소를 한눈에 구분해야 하는 값에 씁니다. d는 정수로 나타내라는 뜻입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0195",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "구분 기호를 바꿔 출력하기",
+      "description": "연도 2026, 월 3, 일 9를 저장하고 print의 sep을 이용해 \"2026-3-9\"로 출력합니다. 이어서 같은 값을 \"2026/3/9\"로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "year, month, day = 2026, 3, 9"},
+        {"key": "b", "indent": 0, "code": "print(year, month, day, sep=\"-\")"},
+        {"key": "c", "indent": 0, "code": "print(year, month, day, sep=\"/\")"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "year, month, day = 2026, 3, 9\nprint(year, month, day, sep=\"-\")\nprint(year, month, day, sep=\"/\")",
+      "expected_output": "2026-3-9\n2026/3/9",
+      "explanation": "print는 여러 값을 공백으로 구분하지만 sep으로 다른 기호를 정할 수 있습니다. 값을 문자열로 바꾸거나 이어 붙일 필요가 없습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0196",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "줄을 바꾸지 않고 이어 출력하기",
+      "description": "\"불러오는 중\"을 출력하되 줄을 바꾸지 않고, 점 세 개를 반복문으로 하나씩 이어 출력한 뒤 \"완료\"를 출력하세요. 모두 한 줄에 나타납니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "print(\"불러오는 중\", end=\"\")"},
+        {"key": "b", "indent": 0, "code": "for _ in range(3):"},
+        {"key": "c", "indent": 1, "code": "print(\".\", end=\"\")"},
+        {"key": "d", "indent": 0, "code": "print(\"완료\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "print(\"불러오는 중\", end=\"\")\nfor _ in range(3):\n    print(\".\", end=\"\")\nprint(\"완료\")",
+      "expected_output": "불러오는 중...완료",
+      "explanation": "print는 끝에 줄바꿈을 붙이지만 end로 다른 문자열을 정할 수 있습니다. 빈 문자열을 넘기면 다음 출력이 같은 줄에 이어집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0197",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "긴 소수를 과학적 표기로 줄이기",
+      "description": "빛의 속도 299792458을 저장하고 소수 둘째 자리까지의 지수 표기로 출력합니다. 다음 줄에는 천 단위 쉼표를 넣어 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "light = 299792458"},
+        {"key": "b", "indent": 0, "code": "print(f\"{light:.2e}\")"},
+        {"key": "c", "indent": 0, "code": "print(f\"{light:,}\")"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "light = 299792458\nprint(f\"{light:.2e}\")\nprint(f\"{light:,}\")",
+      "expected_output": "3.00e+08\n299,792,458",
+      "explanation": "e 형식은 값을 10의 거듭제곱으로 나타냅니다. 3.00e+08은 3.00×10⁸이라는 뜻입니다. 같은 값이라도 형식에 따라 강조되는 내용이 달라집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0198",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "중첩된 너비 지정",
+      "description": "너비 8을 width에 저장하고 제목 \"차례\"를 그 너비의 가운데에 놓아 \"[   차례   ]\"처럼 대괄호로 감싸 출력합니다. 다음 줄에는 너비만큼의 \"-\"를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "width = 8"},
+        {"key": "b", "indent": 0, "code": "title = \"차례\""},
+        {"key": "c", "indent": 0, "code": "print(f\"[{title:^{width}}]\")"},
+        {"key": "d", "indent": 0, "code": "print(\"-\" * width)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["b", "a", "c", "d"]
+      ],
+      "solution": "width = 8\ntitle = \"차례\"\nprint(f\"[{title:^{width}}]\")\nprint(\"-\" * width)",
+      "expected_output": "[   차례   ]\n--------",
+      "explanation": "형식 지정 안에 중괄호를 한 번 더 쓰면 너비를 변수로 정할 수 있습니다. ^는 가운데 정렬이며 8칸에서 두 글자를 뺀 6칸이 양쪽에 3칸씩 나뉩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0199",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "중괄호 글자를 그대로 출력하기",
+      "description": "이름 \"level\"과 값 3을 이용해 \"{level: 3}\"처럼 중괄호까지 보이게 출력하세요. f-string에서 중괄호 글자는 두 번 겹쳐 씁니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "key = \"level\""},
+        {"key": "b", "indent": 0, "code": "value = 3"},
+        {"key": "c", "indent": 0, "code": "text = f\"{{{key}: {value}}}\""},
+        {"key": "d", "indent": 0, "code": "print(text)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["b", "a", "c", "d"]
+      ],
+      "solution": "key = \"level\"\nvalue = 3\ntext = f\"{{{key}: {value}}}\"\nprint(text)",
+      "expected_output": "{level: 3}",
+      "explanation": "f-string에서 {{와 }}는 중괄호 글자 하나를 뜻합니다. 그래서 {{{key}는 여는 중괄호 글자와 key의 값이 이어진 것입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0200",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "16진수 색상 코드 만들기",
+      "description": "빨강 255, 초록 136, 파랑 0을 두 자리 대문자 16진수로 바꾸어 \"#FF8800\"을 만들고 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "red, green, blue = 255, 136, 0"},
+        {"key": "b", "indent": 0, "code": "color = f\"#{red:02X}{green:02X}{blue:02X}\""},
+        {"key": "c", "indent": 0, "code": "print(color)"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "red, green, blue = 255, 136, 0\ncolor = f\"#{red:02X}{green:02X}{blue:02X}\"\nprint(color)",
+      "expected_output": "#FF8800",
+      "explanation": "X는 대문자 16진수, 02는 두 자리로 맞추고 0으로 채우라는 뜻입니다. 채우지 않으면 파랑이 \"0\" 한 글자가 되어 색상 코드가 짧아집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0201",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "문자열 안의 따옴표 보여 주기",
+      "description": "입력값 \"ok \"를 raw에 저장하고 !r 표시로 따옴표와 끝의 공백까지 보이게 출력합니다. 공백을 지운 값을 같은 방법으로 다시 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "raw = \"ok \""},
+        {"key": "b", "indent": 0, "code": "print(f\"입력 {raw!r}\")"},
+        {"key": "c", "indent": 0, "code": "raw = raw.rstrip()"},
+        {"key": "d", "indent": 0, "code": "print(f\"정리 {raw!r}\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "raw = \"ok \"\nprint(f\"입력 {raw!r}\")\nraw = raw.rstrip()\nprint(f\"정리 {raw!r}\")",
+      "expected_output": "입력 'ok '\n정리 'ok'",
+      "explanation": "!r은 값을 코드에 적는 모양 그대로 보여 주므로 눈에 보이지 않는 끝 공백을 확인하기 좋습니다. 그냥 출력했다면 두 줄의 차이를 알 수 없었을 것입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0202",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "리스트 값을 표처럼 출력하기",
+      "description": "[(\"연필\", 500), (\"공책\", 2000)]을 하나씩 꺼내 이름은 4칸에 왼쪽, 가격은 6칸에 오른쪽으로 맞춰 출력하고, 마지막에 \"-\" 10개를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "items = [(\"연필\", 500), (\"공책\", 2000)]"},
+        {"key": "b", "indent": 0, "code": "for name, price in items:"},
+        {"key": "c", "indent": 1, "code": "print(f\"{name:<4}{price:>6}\")"},
+        {"key": "d", "indent": 0, "code": "print(\"-\" * 10)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "items = [(\"연필\", 500), (\"공책\", 2000)]\nfor name, price in items:\n    print(f\"{name:<4}{price:>6}\")\nprint(\"-\" * 10)",
+      "expected_output": "연필     500\n공책    2000\n----------",
+      "explanation": "모든 줄에 같은 너비를 지정하면 글자 수가 달라도 열이 맞습니다. 이름 뒤 2칸과 가격 앞의 빈칸이 합쳐져 간격이 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0203",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "주소 문장 완성하기",
+      "description": "\"서울\", \"중구\", 24를 각각 저장하지 않고 튜플 하나에 담습니다. 튜플을 풀어 format에 넘겨 \"서울 중구 24번지\"를 만들고 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "place = (\"서울\", \"중구\", 24)"},
+        {"key": "b", "indent": 0, "code": "address = \"{} {} {}번지\".format(*place)"},
+        {"key": "c", "indent": 0, "code": "print(address)"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "place = (\"서울\", \"중구\", 24)\naddress = \"{} {} {}번지\".format(*place)\nprint(address)",
+      "expected_output": "서울 중구 24번지",
+      "explanation": "함수에 넘길 때 튜플 앞에 *를 붙이면 값이 하나씩 풀려 전달됩니다. 별표가 없으면 튜플 전체가 첫 자리에 들어가고 나머지 자리가 비어 오류가 납니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0204",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "단수와 복수 구분하기",
+      "description": "파일 개수 1을 저장하고, 1이면 \"file\", 아니면 \"files\"를 골라 \"1 file saved\"를 출력하세요. 고른 단어는 따로 저장합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "count = 1"},
+        {"key": "b", "indent": 0, "code": "word = \"file\" if count == 1 else \"files\""},
+        {"key": "c", "indent": 0, "code": "print(f\"{count} {word} saved\")"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "count = 1\nword = \"file\" if count == 1 else \"files\"\nprint(f\"{count} {word} saved\")",
+      "expected_output": "1 file saved",
+      "explanation": "값에 따라 달라지는 단어를 먼저 정해 두면 문장 틀은 하나로 충분합니다. 개수가 바뀌어도 같은 출력문을 그대로 쓸 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0205",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "진행률 막대 그리기",
+      "description": "전체 10칸 중 6칸이 찼습니다. 찬 칸은 \"#\", 빈 칸은 \".\"로 만든 막대를 \"[######....] 60%\" 모양으로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "done = 6"},
+        {"key": "b", "indent": 0, "code": "bar = \"#\" * done + \".\" * (10 - done)"},
+        {"key": "c", "indent": 0, "code": "print(f\"[{bar}] {done * 10}%\")"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "done = 6\nbar = \"#\" * done + \".\" * (10 - done)\nprint(f\"[{bar}] {done * 10}%\")",
+      "expected_output": "[######....] 60%",
+      "explanation": "찬 칸과 빈 칸의 수를 합하면 항상 10이므로 막대의 길이가 일정합니다. 괄호가 없으면 \".\" * 10에서 정수를 빼려다 오류가 납니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0206",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "전화번호 모양으로 묶기",
+      "description": "\"01012345678\"의 앞 3자리, 다음 4자리, 마지막 4자리를 각각 잘라 \"010-1234-5678\" 모양으로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "raw = \"01012345678\""},
+        {"key": "b", "indent": 0, "code": "head, body, tail = raw[:3], raw[3:7], raw[7:]"},
+        {"key": "c", "indent": 0, "code": "print(f\"{head}-{body}-{tail}\")"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "raw = \"01012345678\"\nhead, body, tail = raw[:3], raw[3:7], raw[7:]\nprint(f\"{head}-{body}-{tail}\")",
+      "expected_output": "010-1234-5678",
+      "explanation": "슬라이스의 끝 번호는 포함되지 않으므로 앞 조각의 끝과 다음 조각의 시작을 같은 번호로 맞추면 빠지거나 겹치는 글자가 없습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0207",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "큰 파일 크기를 단위로 보여 주기",
+      "description": "파일 크기 2621440바이트를 1024로 두 번 나누어 메가바이트로 바꾸고, \"2.5 MB\"처럼 소수 첫째 자리까지 출력하세요. 매번 size를 갱신합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "size = 2621440"},
+        {"key": "b", "indent": 0, "code": "size /= 1024"},
+        {"key": "c", "indent": 0, "code": "size /= 1024"},
+        {"key": "d", "indent": 0, "code": "print(f\"{size:.1f} MB\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "size = 2621440\nsize /= 1024\nsize /= 1024\nprint(f\"{size:.1f} MB\")",
+      "expected_output": "2.5 MB",
+      "explanation": "한 번 나누면 킬로바이트, 한 번 더 나누면 메가바이트가 됩니다. 똑같은 문장이 두 번 있으므로 두 줄은 서로 바뀌어도 같은 코드입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0208",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "점수표에 번호 붙이기",
+      "description": "이름 [\"하준\", \"서윤\"]을 1번부터 번호를 붙여 \"01. 하준\"처럼 출력합니다. 번호는 두 자리로 맞추고, 끝에 \"총 2명\"을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "names = [\"하준\", \"서윤\"]"},
+        {"key": "b", "indent": 0, "code": "for number, name in enumerate(names, start=1):"},
+        {"key": "c", "indent": 1, "code": "print(f\"{number:02d}. {name}\")"},
+        {"key": "d", "indent": 0, "code": "print(f\"총 {len(names)}명\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "names = [\"하준\", \"서윤\"]\nfor number, name in enumerate(names, start=1):\n    print(f\"{number:02d}. {name}\")\nprint(f\"총 {len(names)}명\")",
+      "expected_output": "01. 하준\n02. 서윤\n총 2명",
+      "explanation": "enumerate의 start를 1로 두면 1부터 번호를 셉니다. 02d 형식은 번호가 두 자리로 늘어나도 줄이 맞게 해 줍니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0209",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "문자열을 정해진 길이로 자르며 출력하기",
+      "description": "\"초콜릿아이스크림\"을 최대 4글자까지만 보이도록 형식 지정으로 잘라 출력하고, 다음 줄에 원래 길이를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "menu = \"초콜릿아이스크림\""},
+        {"key": "b", "indent": 0, "code": "print(f\"{menu:.4}...\")"},
+        {"key": "c", "indent": 0, "code": "print(len(menu), \"글자\")"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "menu = \"초콜릿아이스크림\"\nprint(f\"{menu:.4}...\")\nprint(len(menu), \"글자\")",
+      "expected_output": "초콜릿아...\n8 글자",
+      "explanation": "문자열에 .4 형식을 쓰면 앞에서 네 글자만 보여 줍니다. 숫자의 .4f와 달리 자르는 기능이며, 원래 문자열은 그대로 남습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0210",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "여러 줄 안내문 만들기",
+      "description": "이름 \"유진\"과 좌석 \"C3\"을 넣은 두 줄짜리 안내문을 줄바꿈 기호로 한 문자열에 만들고 출력하세요. 첫 줄은 \"유진님\", 둘째 줄은 \"좌석: C3\"입니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "name, seat = \"유진\", \"C3\""},
+        {"key": "b", "indent": 0, "code": "notice = f\"{name}님\\n좌석: {seat}\""},
+        {"key": "c", "indent": 0, "code": "print(notice)"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "name, seat = \"유진\", \"C3\"\nnotice = f\"{name}님\\n좌석: {seat}\"\nprint(notice)",
+      "expected_output": "유진님\n좌석: C3",
+      "explanation": "f-string 안의 \\n은 출력할 때 줄을 바꿉니다. 여러 줄을 문자열 하나로 만들어 두면 한 번에 출력하거나 저장하기 좋습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0211",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "평균과 최고점을 한 문장으로",
+      "description": "점수 [70, 95, 81]의 평균과 최고점을 각각 구한 다음 \"평균 82.00, 최고 95\"처럼 출력하세요. 평균은 소수 둘째 자리까지 보여 줍니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "scores = [70, 95, 81]"},
+        {"key": "b", "indent": 0, "code": "mean = sum(scores) / 3"},
+        {"key": "c", "indent": 0, "code": "best = max(scores)"},
+        {"key": "d", "indent": 0, "code": "print(f\"평균 {mean:.2f}, 최고 {best}\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["a", "c", "b", "d"]
+      ],
+      "solution": "scores = [70, 95, 81]\nmean = sum(scores) / 3\nbest = max(scores)\nprint(f\"평균 {mean:.2f}, 최고 {best}\")",
+      "expected_output": "평균 82.00, 최고 95",
+      "explanation": ".2f는 나누어떨어지는 값에도 소수 둘째 자리까지 0을 채워 보여 줍니다. 평균과 최고점은 서로 필요하지 않아 어느 쪽을 먼저 구해도 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0212",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "날짜에서 요일 넣기",
+      "description": "요일 이름 \"월화수목금토일\"에서 3번 글자를 꺼내 day에 저장하고, \"12월 24일(목)\"처럼 괄호 안에 넣어 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "weekdays = \"월화수목금토일\""},
+        {"key": "b", "indent": 0, "code": "day = weekdays[3]"},
+        {"key": "c", "indent": 0, "code": "print(f\"12월 24일({day})\")"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "weekdays = \"월화수목금토일\"\nday = weekdays[3]\nprint(f\"12월 24일({day})\")",
+      "expected_output": "12월 24일(목)",
+      "explanation": "문자열도 인덱스로 한 글자를 꺼낼 수 있어 짧은 목록처럼 쓸 수 있습니다. 0번이 \"월\"이므로 3번은 \"목\"입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0213",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "표 제목 줄과 구분선 맞추기",
+      "description": "제목 \" 번호 | 이름 \"을 header에 저장하고, 그 길이만큼 \"=\"를 이어 line에 저장합니다. 구분선, 제목, 구분선 순서로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "header = \" 번호 | 이름 \""},
+        {"key": "b", "indent": 0, "code": "line = \"=\" * len(header)"},
+        {"key": "c", "indent": 0, "code": "print(line)"},
+        {"key": "d", "indent": 0, "code": "print(header)"},
+        {"key": "e", "indent": 0, "code": "print(line)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"]
+      ],
+      "solution": "header = \" 번호 | 이름 \"\nline = \"=\" * len(header)\nprint(line)\nprint(header)\nprint(line)",
+      "expected_output": "=========\n 번호 | 이름 \n=========",
+      "explanation": "제목의 길이로 구분선을 만들면 제목이 바뀌어도 길이가 저절로 맞습니다. 같은 출력문 두 개는 서로 바꾸어도 똑같은 코드입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0214",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "돈을 받고 거스름돈 안내하기",
+      "description": "10000원을 내고 7300원짜리를 샀습니다. 거스름돈을 구하고 \"받은 돈 10,000원\"과 \"거스름돈 2,700원\"을 차례로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "paid, price = 10000, 7300"},
+        {"key": "b", "indent": 0, "code": "change = paid - price"},
+        {"key": "c", "indent": 0, "code": "print(f\"받은 돈 {paid:,}원\")"},
+        {"key": "d", "indent": 0, "code": "print(f\"거스름돈 {change:,}원\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["a", "c", "b", "d"]
+      ],
+      "solution": "paid, price = 10000, 7300\nchange = paid - price\nprint(f\"받은 돈 {paid:,}원\")\nprint(f\"거스름돈 {change:,}원\")",
+      "expected_output": "받은 돈 10,000원\n거스름돈 2,700원",
+      "explanation": "쉼표 형식은 출력할 때만 적용되므로 paid와 change는 계속 숫자로 계산할 수 있습니다. 거스름돈은 두 번째 출력 전에만 구해 두면 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0215",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "버전 문자열 조립하기",
+      "description": "버전 튜플 (3, 13, 1)의 값을 모두 문자열로 바꾸어 \".\"으로 잇고 앞에 \"v\"를 붙여 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "version = (3, 13, 1)"},
+        {"key": "b", "indent": 0, "code": "numbers = map(str, version)"},
+        {"key": "c", "indent": 0, "code": "text = \"v\" + \".\".join(numbers)"},
+        {"key": "d", "indent": 0, "code": "print(text)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "version = (3, 13, 1)\nnumbers = map(str, version)\ntext = \"v\" + \".\".join(numbers)\nprint(text)",
+      "expected_output": "v3.13.1",
+      "explanation": "join은 문자열만 이을 수 있어 정수를 먼저 str로 바꿔야 합니다. map은 모든 값에 같은 함수를 적용할 때 편리합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0216",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "조건에 따라 칸 채우기 기호 바꾸기",
+      "description": "잔고 부족 여부 True를 저장하고, 참이면 \"!\" 아니면 \"-\"를 기호로 골라 \"알림\"을 8칸 가운데에 그 기호로 채워 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "low = True"},
+        {"key": "b", "indent": 0, "code": "mark = \"!\" if low else \"-\""},
+        {"key": "c", "indent": 0, "code": "print(\"알림\".center(8, mark))"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "low = True\nmark = \"!\" if low else \"-\"\nprint(\"알림\".center(8, mark))",
+      "expected_output": "!!!알림!!!",
+      "explanation": "center에 넘길 채움 글자도 변수로 정할 수 있습니다. 기호를 먼저 골라 두어야 출력에서 사용할 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0454",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "영수증의 합계 줄 만들기",
+      "description": "{\"커피\": 4500, \"빵\": 3000}의 값을 모두 더하고, \"합계\"를 10칸 왼쪽에 맞춰 빈자리를 \".\"으로 채운 뒤 금액을 쉼표와 함께 6칸 오른쪽에 붙여 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "receipt = {\"커피\": 4500, \"빵\": 3000}"},
+        {"key": "b", "indent": 0, "code": "total = sum(receipt.values())"},
+        {"key": "c", "indent": 0, "code": "line = f\"{'합계':.<10}{total:>6,}\""},
+        {"key": "d", "indent": 0, "code": "print(line)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "receipt = {\"커피\": 4500, \"빵\": 3000}\ntotal = sum(receipt.values())\nline = f\"{'합계':.<10}{total:>6,}\"\nprint(line)",
+      "expected_output": "합계........ 7,500",
+      "explanation": "형식 지정에서 채울 글자는 정렬 기호 바로 앞에 씁니다. .<10은 점으로 채우며 왼쪽 정렬, >6,은 쉼표를 넣은 금액을 6칸 오른쪽에 맞추라는 뜻입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0455",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "표의 열 너비를 자료에 맞추기",
+      "description": "이름 [\"Al\", \"Diana\"]에서 가장 긴 길이를 width에 저장하고, 이름을 그 너비에 오른쪽으로 맞추어 \"[   Al]\"처럼 한 줄씩 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "names = [\"Al\", \"Diana\"]"},
+        {"key": "b", "indent": 0, "code": "width = max(len(name) for name in names)"},
+        {"key": "c", "indent": 0, "code": "for name in names:"},
+        {"key": "d", "indent": 1, "code": "print(f\"[{name:>{width}}]\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "names = [\"Al\", \"Diana\"]\nwidth = max(len(name) for name in names)\nfor name in names:\n    print(f\"[{name:>{width}}]\")",
+      "expected_output": "[   Al]\n[Diana]",
+      "explanation": "가장 긴 이름의 길이를 너비로 쓰면 이름이 바뀌어도 표가 어긋나지 않습니다. 너비는 모든 이름을 살펴본 뒤에 정해지므로 출력보다 먼저 구합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0456",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "작은 값을 소수로 고르게 보여 주기",
+      "description": "측정값 [0.5, 12.25]를 돌며 전체 6칸에 소수 둘째 자리까지 맞추어 \"|  0.50|\"처럼 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "for value in [0.5, 12.25]:"},
+        {"key": "b", "indent": 1, "code": "cell = f\"{value:6.2f}\""},
+        {"key": "c", "indent": 1, "code": "print(\"|\" + cell + \"|\")"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "for value in [0.5, 12.25]:\n    cell = f\"{value:6.2f}\"\n    print(\"|\" + cell + \"|\")",
+      "expected_output": "|  0.50|\n| 12.25|",
+      "explanation": "6.2f에서 6은 소수점을 포함한 전체 너비, 2는 소수 자릿수입니다. 숫자는 기본으로 오른쪽에 맞춰지므로 소수점의 위치가 세로로 맞습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0457",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "string-formatting",
+      "title": "문장 틀에 딕셔너리 값 넣기",
+      "description": "{\"name\": \"소리\", \"level\": 5}를 저장하고, \"{name} Lv.{level}\" 틀에 딕셔너리를 풀어 넣은 결과를 출력하세요. 레벨을 1 올린 뒤 같은 틀로 다시 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "player = {\"name\": \"소리\", \"level\": 5}"},
+        {"key": "b", "indent": 0, "code": "print(\"{name} Lv.{level}\".format(**player))"},
+        {"key": "c", "indent": 0, "code": "player[\"level\"] += 1"},
+        {"key": "d", "indent": 0, "code": "print(\"{name} Lv.{level}\".format(**player))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "player = {\"name\": \"소리\", \"level\": 5}\nprint(\"{name} Lv.{level}\".format(**player))\nplayer[\"level\"] += 1\nprint(\"{name} Lv.{level}\".format(**player))",
+      "expected_output": "소리 Lv.5\n소리 Lv.6",
+      "explanation": "**는 딕셔너리의 항목을 이름 붙인 인수로 풀어 줍니다. 같은 출력문이라도 레벨을 올리기 전과 후에 결과가 달라집니다.",
+      "status": "active"
+    }
+  ]
+}

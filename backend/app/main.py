@@ -121,6 +121,9 @@ from backend.app.routers.linux_quest import router as linux_quest_router  # noqa
 # 게임존 미로찾기 라우터 (파이썬 미로 탈출, 문제은행 shared/mazeBank.json)
 from backend.app.routers.maze import router as maze_router  # noqa: E402
 
+# 게임존 Code Shuffle(python-block) 라우터 (블록 순서 판정, 코드 실행 없음)
+from app.routers.python_block import router as python_block_router  # noqa: E402
+
 
 # =========================================================
 # 4. FastAPI 애플리케이션 생성
@@ -289,6 +292,10 @@ app.include_router(
 # 게임존 LINUX QUEST API
 # 최종 주소: /api/gamezone/linux-quest/...
 app.include_router(linux_quest_router)
+
+# 게임존 Code Shuffle API
+# 최종 주소: /api/gamezone/python-block/...
+app.include_router(python_block_router)
 
 # 게임존 미로찾기 API
 # 최종 주소: /api/gamezone/maze/...

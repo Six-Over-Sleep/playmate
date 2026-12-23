@@ -37,9 +37,8 @@ const GAME_ITEMS = [
   {
     id: 'python-block',
     emoji: '🐍',
-    title: '파이썬 코드 블록 맞추기',
-    description:
-      '뒤섞인 파이썬 코드 블록을 올바른 순서로 배열해 완성하는 문제 해결형 게임입니다.',
+    title: 'Code Shuffle',
+    description: 'Python 코드 블록을 올바른 순서로 배열하는 게임',
     tags: ['Python', '순서 배열', '문제 해결'],
     status: '준비 중',
   },

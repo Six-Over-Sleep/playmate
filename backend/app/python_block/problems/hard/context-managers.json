@@ -1,0 +1,511 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0090",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "context-managers",
+      "title": "작업 구간을 표시하는 컨텍스트 매니저",
+      "description": "이름을 받아 들어갈 때 \"[열기] 이름\", 나올 때 \"[닫기] 이름\"을 출력하는 Section 클래스를 만듭니다. 구간 안에서 ZeroDivisionError가 나면 \"계산 오류\"를 출력하고 예외를 막으세요. \"계산\" 구간 객체를 만들고 \"준비\"를 출력한 뒤 구간에 들어갑니다. 안에서 10을 2로 나눈 값을 출력하고 이어서 10을 0으로 나누려 합니다. 구간 밖에서 \"계속 진행\"을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Section:\n    def __init__(self, name):\n        self.name = name"},
+        {"key": "b", "indent": 1, "code": "def __enter__(self):"},
+        {"key": "c", "indent": 2, "code": "print(\"[열기]\", self.name)"},
+        {"key": "d", "indent": 2, "code": "return self"},
+        {"key": "e", "indent": 1, "code": "def __exit__(self, kind, value, trace):"},
+        {"key": "f", "indent": 2, "code": "if kind is ZeroDivisionError:\n    print(\"계산 오류\")"},
+        {"key": "g", "indent": 2, "code": "print(\"[닫기]\", self.name)"},
+        {"key": "h", "indent": 2, "code": "return kind is ZeroDivisionError"},
+        {"key": "i", "indent": 0, "code": "section = Section(\"계산\")\nprint(\"준비\")"},
+        {"key": "j", "indent": 0, "code": "with section:"},
+        {"key": "k", "indent": 1, "code": "print(10 / 2)"},
+        {"key": "l", "indent": 1, "code": "print(10 / 0)"},
+        {"key": "m", "indent": 0, "code": "print(\"계속 진행\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"],
+        ["a", "e", "f", "g", "h", "b", "c", "d", "i", "j", "k", "l", "m"]
+      ],
+      "solution": "class Section:\n    def __init__(self, name):\n        self.name = name\n    def __enter__(self):\n        print(\"[열기]\", self.name)\n        return self\n    def __exit__(self, kind, value, trace):\n        if kind is ZeroDivisionError:\n            print(\"계산 오류\")\n        print(\"[닫기]\", self.name)\n        return kind is ZeroDivisionError\nsection = Section(\"계산\")\nprint(\"준비\")\nwith section:\n    print(10 / 2)\n    print(10 / 0)\nprint(\"계속 진행\")",
+      "expected_output": "준비\n[열기] 계산\n5.0\n계산 오류\n[닫기] 계산\n계속 진행",
+      "explanation": "with 블록에서 예외가 나도 __exit__은 반드시 실행되고, 예외 종류를 첫 인수로 받습니다. 여기서 True를 돌려주면 예외가 밖으로 나가지 않아 다음 문장이 실행됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0932",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "context-managers",
+      "title": "임시로 설정을 바꾸고 되돌리기",
+      "description": "Temporary는 설정 딕셔너리와 바꿀 값을 받아, 들어갈 때 원래 값을 old에 기억하고 바꾼 뒤 설정을 돌려주며, 나올 때 되돌립니다. 원래 없던 키는 지우세요. {\"색\": \"흰색\"}에서 색을 \"검정\"으로, 크기를 20으로 바꾸는 구간을 만들어 둔 뒤 설정에 글꼴 \"고딕\"을 더합니다. 그다음 구간에 들어가 안과 밖에서 설정을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Temporary:\n    def __init__(self, settings, **changes):\n        self.settings, self.changes = settings, changes"},
+        {"key": "b", "indent": 1, "code": "def __enter__(self):"},
+        {"key": "c", "indent": 2, "code": "self.old = dict(self.settings)"},
+        {"key": "d", "indent": 2, "code": "self.settings.update(self.changes)"},
+        {"key": "e", "indent": 2, "code": "return self.settings"},
+        {"key": "f", "indent": 1, "code": "def __exit__(self, *error):\n    self.settings.clear()\n    self.settings.update(self.old)"},
+        {"key": "g", "indent": 0, "code": "settings = {\"색\": \"흰색\"}\ndark = Temporary(settings, 색=\"검정\", 크기=20)"},
+        {"key": "h", "indent": 0, "code": "settings[\"글꼴\"] = \"고딕\""},
+        {"key": "i", "indent": 0, "code": "with dark as now:"},
+        {"key": "j", "indent": 1, "code": "print(\"안\", now)"},
+        {"key": "k", "indent": 0, "code": "print(\"밖\", settings)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
+        ["a", "f", "b", "c", "d", "e", "g", "h", "i", "j", "k"]
+      ],
+      "solution": "class Temporary:\n    def __init__(self, settings, **changes):\n        self.settings, self.changes = settings, changes\n    def __enter__(self):\n        self.old = dict(self.settings)\n        self.settings.update(self.changes)\n        return self.settings\n    def __exit__(self, *error):\n        self.settings.clear()\n        self.settings.update(self.old)\nsettings = {\"색\": \"흰색\"}\ndark = Temporary(settings, 색=\"검정\", 크기=20)\nsettings[\"글꼴\"] = \"고딕\"\nwith dark as now:\n    print(\"안\", now)\nprint(\"밖\", settings)",
+      "expected_output": "안 {'색': '검정', '글꼴': '고딕', '크기': 20}\n밖 {'색': '흰색', '글꼴': '고딕'}",
+      "explanation": "객체를 만들 때가 아니라 구간에 들어갈 때 기억해야 나중에 더한 글꼴도 되돌릴 값에 들어갑니다. 바꾸기 전에 복사본을 만들어야 되돌릴 값이 남습니다. 모두 비우고 복사본으로 다시 채우면 새로 생긴 키도 함께 사라집니다. 구간 안에서 오류가 나더라도 __exit__은 실행되므로 설정이 바뀐 채로 남지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0933",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "context-managers",
+      "title": "실패하면 모두 취소하는 거래",
+      "description": "Transaction은 들어갈 때 잔액 딕셔너리를 복사해 두고, 나올 때 예외가 있으면 복사본으로 되돌리고 \"취소\"와 예외 이름을, 없으면 \"확정\"을 출력합니다. 예외는 밖으로 퍼지지 않게 막으세요. send(amount)는 구역 안에서 \"가\"의 돈을 \"나\"로 보내고, \"가\"의 잔액이 음수가 되면 ValueError를 일으킨 뒤, 구역 밖에서 잔액을 출력합니다. 30과 80을 차례로 보내세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Transaction:\n    def __init__(self, money): self.money = money"},
+        {"key": "b", "indent": 1, "code": "def __enter__(self):\n    self.saved = dict(self.money)"},
+        {"key": "c", "indent": 1, "code": "def __exit__(self, kind, error, trace):"},
+        {"key": "d", "indent": 2, "code": "if kind:"},
+        {"key": "e", "indent": 3, "code": "self.money.update(self.saved)"},
+        {"key": "f", "indent": 2, "code": "print(f\"취소 {kind.__name__}\" if kind else \"확정\")\nreturn True"},
+        {"key": "g", "indent": 0, "code": "def send(amount):"},
+        {"key": "h", "indent": 1, "code": "with Transaction(money):"},
+        {"key": "i", "indent": 2, "code": "money[\"나\"] += amount\nmoney[\"가\"] -= amount"},
+        {"key": "j", "indent": 2, "code": "if money[\"가\"] < 0:"},
+        {"key": "k", "indent": 3, "code": "raise ValueError"},
+        {"key": "l", "indent": 1, "code": "print(money)"},
+        {"key": "m", "indent": 0, "code": "money = {\"가\": 100, \"나\": 0}\nfor won in (30, 80): send(won)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"],
+        ["a", "c", "d", "e", "f", "b", "g", "h", "i", "j", "k", "l", "m"],
+        ["g", "h", "i", "j", "k", "l", "a", "b", "c", "d", "e", "f", "m"],
+        ["g", "h", "i", "j", "k", "l", "a", "c", "d", "e", "f", "b", "m"]
+      ],
+      "solution": "class Transaction:\n    def __init__(self, money): self.money = money\n    def __enter__(self):\n        self.saved = dict(self.money)\n    def __exit__(self, kind, error, trace):\n        if kind:\n            self.money.update(self.saved)\n        print(f\"취소 {kind.__name__}\" if kind else \"확정\")\n        return True\ndef send(amount):\n    with Transaction(money):\n        money[\"나\"] += amount\n        money[\"가\"] -= amount\n        if money[\"가\"] < 0:\n            raise ValueError\n    print(money)\nmoney = {\"가\": 100, \"나\": 0}\nfor won in (30, 80): send(won)",
+      "expected_output": "확정\n{'가': 70, '나': 30}\n취소 ValueError\n{'가': 70, '나': 30}",
+      "explanation": "여러 값을 차례로 바꾸다가 중간에 실패하면 모두 처음으로 되돌려야 자료가 어긋나지 않습니다. __exit__은 예외의 종류를 첫 인수로 받으며, 예외가 없으면 None입니다. True를 돌려주면 예외를 처리한 것으로 보고 다음 줄로 넘어갑니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0934",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "context-managers",
+      "title": "제너레이터로 구역 표시 만들기",
+      "description": "contextmanager를 써서 section(name)을 만듭니다. 들어갈 때 \"<이름>\"을, 나올 때 \"</이름>\"을 출력하며, 안에서 예외가 나도 닫는 표시가 나오도록 finally를 쓰세요. \"글\" 안에서 받은 이름에 \" 그림\"을 이은 구역을 겹쳐 내용을 출력하고, 그림 안에서 KeyError를 일으킵니다. 밖에서 예외를 받아 \"그림 없음\"을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "from contextlib import contextmanager"},
+        {"key": "b", "indent": 0, "code": "@contextmanager\ndef section(name):"},
+        {"key": "c", "indent": 1, "code": "print(f\"<{name}>\")"},
+        {"key": "d", "indent": 1, "code": "try:"},
+        {"key": "e", "indent": 2, "code": "yield name"},
+        {"key": "f", "indent": 1, "code": "finally:"},
+        {"key": "g", "indent": 2, "code": "print(f\"</{name}>\")"},
+        {"key": "h", "indent": 0, "code": "try:"},
+        {"key": "i", "indent": 1, "code": "with section(\"글\") as title:"},
+        {"key": "j", "indent": 2, "code": "print(title, \"내용\")\nwith section(title + \" 그림\"):\n    raise KeyError"},
+        {"key": "k", "indent": 0, "code": "except KeyError: print(\"그림 없음\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"]
+      ],
+      "solution": "from contextlib import contextmanager\n@contextmanager\ndef section(name):\n    print(f\"<{name}>\")\n    try:\n        yield name\n    finally:\n        print(f\"</{name}>\")\ntry:\n    with section(\"글\") as title:\n        print(title, \"내용\")\n        with section(title + \" 그림\"):\n            raise KeyError\nexcept KeyError: print(\"그림 없음\")",
+      "expected_output": "<글>\n글 내용\n<글 그림>\n</글 그림>\n</글>\n그림 없음",
+      "explanation": "yield 앞은 들어갈 때, 뒤는 나올 때 실행됩니다. 예외는 yield 자리에서 일어나므로 finally가 없으면 닫는 표시가 나오지 않습니다. 예외가 안쪽에서 바깥쪽으로 지나가며 두 구역을 차례로 닫은 다음 except에서 처리됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0935",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "context-managers",
+      "title": "출력을 모아 두는 기록 구역",
+      "description": "Recorder는 들어간 깊이를 depth에 세며 기록을 lines에 모읍니다. with로 들어갈 때 depth를 늘리고 자신을 돌려주며, 나올 때 줄입니다. write(text)는 깊이만큼 \"-\"를 붙여 담습니다. 같은 객체로 구역을 겹쳐 \"시작\", \"준비\", \"세부\", \"끝\"을 기록한 뒤 줄마다 출력하고 깊이를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Recorder:\n    def __init__(self):\n        self.lines, self.depth = [], 0"},
+        {"key": "b", "indent": 1, "code": "def __enter__(self):"},
+        {"key": "c", "indent": 2, "code": "self.depth += 1\nreturn self"},
+        {"key": "d", "indent": 1, "code": "def __exit__(self, *error):\n    self.depth -= 1"},
+        {"key": "e", "indent": 1, "code": "def write(self, text):"},
+        {"key": "f", "indent": 2, "code": "self.lines.append(\"-\" * self.depth + text)"},
+        {"key": "g", "indent": 0, "code": "log = Recorder()\nlog.write(\"시작\")"},
+        {"key": "h", "indent": 0, "code": "with log:"},
+        {"key": "i", "indent": 1, "code": "log.write(\"준비\")"},
+        {"key": "j", "indent": 1, "code": "with log as inner: inner.write(\"세부\")"},
+        {"key": "k", "indent": 1, "code": "log.write(\"끝\")"},
+        {"key": "l", "indent": 0, "code": "print(log.lines, log.depth)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"],
+        ["a", "b", "c", "e", "f", "d", "g", "h", "i", "j", "k", "l"],
+        ["a", "d", "b", "c", "e", "f", "g", "h", "i", "j", "k", "l"],
+        ["a", "d", "e", "f", "b", "c", "g", "h", "i", "j", "k", "l"],
+        ["a", "e", "f", "b", "c", "d", "g", "h", "i", "j", "k", "l"],
+        ["a", "e", "f", "d", "b", "c", "g", "h", "i", "j", "k", "l"]
+      ],
+      "solution": "class Recorder:\n    def __init__(self):\n        self.lines, self.depth = [], 0\n    def __enter__(self):\n        self.depth += 1\n        return self\n    def __exit__(self, *error):\n        self.depth -= 1\n    def write(self, text):\n        self.lines.append(\"-\" * self.depth + text)\nlog = Recorder()\nlog.write(\"시작\")\nwith log:\n    log.write(\"준비\")\n    with log as inner: inner.write(\"세부\")\n    log.write(\"끝\")\nprint(log.lines, log.depth)",
+      "expected_output": "['시작', '-준비', '--세부', '-끝'] 0",
+      "explanation": "같은 객체를 여러 번 겹쳐 쓸 수 있도록 깊이를 숫자로 세었습니다. 나올 때 줄이는 것은 오류가 나도 실행되므로 깊이가 어긋나지 않습니다. as로 받는 값은 객체가 아니라 __enter__가 돌려준 값이라 self를 돌려주어야 합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0936",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "context-managers",
+      "title": "특정 오류만 넘어가는 구역",
+      "description": "Ignore는 넘어갈 예외 종류들을 받아, 구역에서 그 예외가 나면 \"넘어감\"과 이름을 출력하고 count를 늘려 막습니다. 다른 예외는 그대로 퍼지게 하세요. ValueError와 KeyError를 넘어가는 객체로 int(\"x\"), {}[\"a\"], 1 // 0을 차례로 실행하고, 퍼져 나온 예외는 밖에서 받아 \"밖에서 처리\"를 출력합니다. 마지막에 넘어간 수를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Ignore:\n    count = 0\n    def __init__(self, *kinds): self.kinds = kinds"},
+        {"key": "b", "indent": 1, "code": "def __enter__(self): return self"},
+        {"key": "c", "indent": 1, "code": "def __exit__(self, kind, error, trace):"},
+        {"key": "d", "indent": 2, "code": "if kind and issubclass(kind, self.kinds):"},
+        {"key": "e", "indent": 3, "code": "self.count += 1\nprint(\"넘어감\", kind.__name__)"},
+        {"key": "f", "indent": 3, "code": "return True"},
+        {"key": "g", "indent": 0, "code": "quiet = Ignore(ValueError, KeyError)"},
+        {"key": "h", "indent": 0, "code": "for job in [lambda: int(\"x\"), lambda: {}[\"a\"], lambda: 1 // 0]:"},
+        {"key": "i", "indent": 1, "code": "try:"},
+        {"key": "j", "indent": 2, "code": "with quiet:"},
+        {"key": "k", "indent": 3, "code": "job()"},
+        {"key": "l", "indent": 1, "code": "except ZeroDivisionError: print(\"밖에서 처리\")"},
+        {"key": "m", "indent": 0, "code": "print(\"넘어간 수\", quiet.count)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"],
+        ["a", "c", "d", "e", "f", "b", "g", "h", "i", "j", "k", "l", "m"]
+      ],
+      "solution": "class Ignore:\n    count = 0\n    def __init__(self, *kinds): self.kinds = kinds\n    def __enter__(self): return self\n    def __exit__(self, kind, error, trace):\n        if kind and issubclass(kind, self.kinds):\n            self.count += 1\n            print(\"넘어감\", kind.__name__)\n            return True\nquiet = Ignore(ValueError, KeyError)\nfor job in [lambda: int(\"x\"), lambda: {}[\"a\"], lambda: 1 // 0]:\n    try:\n        with quiet:\n            job()\n    except ZeroDivisionError: print(\"밖에서 처리\")\nprint(\"넘어간 수\", quiet.count)",
+      "expected_output": "넘어감 ValueError\n넘어감 KeyError\n밖에서 처리\n넘어간 수 2",
+      "explanation": "__exit__이 True를 돌려줄 때만 예외가 사라지고, 아무것도 돌려주지 않으면 None이라 그대로 퍼집니다. issubclass는 튜플을 받아 여러 종류를 한 번에 확인합니다. 모든 예외를 막으면 진짜 잘못까지 감추므로 종류를 정해 두는 것이 중요합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0937",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "context-managers",
+      "title": "자리가 정해진 대여소",
+      "description": "Pool은 물건 목록을 가지고, use()로 만든 구역에 들어가면 하나를 꺼내 빌려주고 나오면 돌려놓습니다. 남은 것이 없으면 \"대기\"를 출력하고 None을 빌려주세요. 빌린 물건이 None이면 돌려놓지 않습니다. 공 하나뿐인 대여소에서 구역을 겹쳐 빌린 것을 출력하고, 나온 뒤 남은 물건을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "from contextlib import contextmanager"},
+        {"key": "b", "indent": 0, "code": "class Pool:\n    def __init__(self, items): self.items = items"},
+        {"key": "c", "indent": 1, "code": "@contextmanager\ndef use(self):"},
+        {"key": "d", "indent": 2, "code": "item = self.items.pop() if self.items else None"},
+        {"key": "e", "indent": 2, "code": "if item is None:"},
+        {"key": "f", "indent": 3, "code": "print(\"대기\")"},
+        {"key": "g", "indent": 2, "code": "try: yield item"},
+        {"key": "h", "indent": 2, "code": "finally:"},
+        {"key": "i", "indent": 3, "code": "if item:"},
+        {"key": "j", "indent": 4, "code": "self.items.append(item)"},
+        {"key": "k", "indent": 0, "code": "pool = Pool([\"공\"])"},
+        {"key": "l", "indent": 0, "code": "with pool.use() as first:"},
+        {"key": "m", "indent": 1, "code": "print(\"빌림\", first, pool.items)"},
+        {"key": "n", "indent": 1, "code": "with pool.use() as second: print(\"빌림\", second)"},
+        {"key": "o", "indent": 0, "code": "print(\"남음\", pool.items)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o"]
+      ],
+      "solution": "from contextlib import contextmanager\nclass Pool:\n    def __init__(self, items): self.items = items\n    @contextmanager\n    def use(self):\n        item = self.items.pop() if self.items else None\n        if item is None:\n            print(\"대기\")\n        try: yield item\n        finally:\n            if item:\n                self.items.append(item)\npool = Pool([\"공\"])\nwith pool.use() as first:\n    print(\"빌림\", first, pool.items)\n    with pool.use() as second: print(\"빌림\", second)\nprint(\"남음\", pool.items)",
+      "expected_output": "빌림 공 []\n대기\n빌림 None\n남음 ['공']",
+      "explanation": "빌린 물건을 finally에서 돌려놓으므로 쓰는 도중에 오류가 나도 물건이 사라지지 않습니다. 빌려줄 것이 없을 때를 None으로 나타내고, 그때는 돌려놓을 것도 없는지 확인합니다. 연결이나 파일처럼 수가 정해진 자원을 나누어 쓸 때 자주 쓰는 방법입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0938",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "context-managers",
+      "title": "들어간 순서와 반대로 정리하기",
+      "description": "Cleanup은 정리할 함수를 defer로 쌓아 두고, 구역을 나올 때 나중에 쌓은 것부터 실행합니다. 구역 안에서 \"창고 열기\", \"불 켜기\"를 출력하며 각각 \"창고 닫기\", \"불 끄기\"를 출력하는 정리 함수를 쌓고 \"작업\"을 출력하세요. 정리한 개수를 done에 세어 마지막에 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Cleanup:\n    def __enter__(self):\n        self.jobs, self.done = [], 0\n        return self"},
+        {"key": "b", "indent": 1, "code": "def defer(self, *words):"},
+        {"key": "c", "indent": 2, "code": "self.jobs.append(words)"},
+        {"key": "d", "indent": 1, "code": "def __exit__(self, *error):"},
+        {"key": "e", "indent": 2, "code": "while self.jobs:"},
+        {"key": "f", "indent": 3, "code": "print(*self.jobs.pop())"},
+        {"key": "g", "indent": 3, "code": "self.done += 1"},
+        {"key": "h", "indent": 0, "code": "with Cleanup() as shop:"},
+        {"key": "i", "indent": 1, "code": "for place, start, end in [(\"창고\", \"열기\", \"닫기\"), (\"불\", \"켜기\", \"끄기\")]:\n    print(place, start)\n    shop.defer(place, end)"},
+        {"key": "j", "indent": 1, "code": "print(\"작업\")"},
+        {"key": "k", "indent": 0, "code": "print(\"정리\", shop.done)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
+        ["a", "b", "c", "d", "e", "g", "f", "h", "i", "j", "k"],
+        ["a", "d", "e", "f", "g", "b", "c", "h", "i", "j", "k"],
+        ["a", "d", "e", "g", "f", "b", "c", "h", "i", "j", "k"]
+      ],
+      "solution": "class Cleanup:\n    def __enter__(self):\n        self.jobs, self.done = [], 0\n        return self\n    def defer(self, *words):\n        self.jobs.append(words)\n    def __exit__(self, *error):\n        while self.jobs:\n            print(*self.jobs.pop())\n            self.done += 1\nwith Cleanup() as shop:\n    for place, start, end in [(\"창고\", \"열기\", \"닫기\"), (\"불\", \"켜기\", \"끄기\")]:\n        print(place, start)\n        shop.defer(place, end)\n    print(\"작업\")\nprint(\"정리\", shop.done)",
+      "expected_output": "창고 열기\n불 켜기\n작업\n불 끄기\n창고 닫기\n정리 2",
+      "explanation": "나중에 준비한 것이 먼저 준비한 것에 기대고 있을 수 있어 정리는 반대 순서로 합니다. 리스트의 pop()이 마지막에 넣은 것을 먼저 꺼내므로 스택이 잘 맞습니다. 준비한 바로 다음에 정리를 등록해 두면 빠뜨릴 일이 없습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0939",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "context-managers",
+      "title": "화면 폭을 구역마다 다르게 쓰기",
+      "description": "width(n)은 전역 목록 widths의 맨 뒤에 폭을 넣고 나올 때 빼는 contextmanager입니다. line(text)는 현재 폭(맨 뒤 값)에 맞춰 가운데 정렬하고 \".\"으로 채운 글을 출력합니다. 기본 폭 6에서 \"가\"를, 폭 10 구역에서 \"나\"를, 그 안의 폭 4 구역에서 \"다\"를, 다시 \"라\"를 차례로 출력하고 마지막에 widths를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "from contextlib import contextmanager\nwidths = [6]"},
+        {"key": "b", "indent": 0, "code": "@contextmanager\ndef width(n):"},
+        {"key": "c", "indent": 1, "code": "widths.append(n)"},
+        {"key": "d", "indent": 1, "code": "yield"},
+        {"key": "e", "indent": 1, "code": "widths.pop()"},
+        {"key": "f", "indent": 0, "code": "def line(text):\n    print(f\"{text:.^{widths[-1]}}\")"},
+        {"key": "g", "indent": 0, "code": "line(\"가\")"},
+        {"key": "h", "indent": 0, "code": "with width(10):"},
+        {"key": "i", "indent": 1, "code": "line(\"나\")"},
+        {"key": "j", "indent": 1, "code": "with width(4): line(\"다\")"},
+        {"key": "k", "indent": 1, "code": "line(\"라\")"},
+        {"key": "l", "indent": 0, "code": "print(widths)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"],
+        ["a", "f", "b", "c", "d", "e", "g", "h", "i", "j", "k", "l"],
+        ["a", "f", "g", "b", "c", "d", "e", "h", "i", "j", "k", "l"],
+        ["f", "a", "b", "c", "d", "e", "g", "h", "i", "j", "k", "l"],
+        ["f", "a", "g", "b", "c", "d", "e", "h", "i", "j", "k", "l"]
+      ],
+      "solution": "from contextlib import contextmanager\nwidths = [6]\n@contextmanager\ndef width(n):\n    widths.append(n)\n    yield\n    widths.pop()\ndef line(text):\n    print(f\"{text:.^{widths[-1]}}\")\nline(\"가\")\nwith width(10):\n    line(\"나\")\n    with width(4): line(\"다\")\n    line(\"라\")\nprint(widths)",
+      "expected_output": "..가...\n....나.....\n.다..\n....라.....\n[6]",
+      "explanation": "폭을 스택에 쌓으면 구역이 몇 겹이든 나올 때 바로 앞의 폭으로 돌아갑니다. 전역 변수 하나를 직접 바꾸면 되돌릴 값을 따로 기억해야 합니다. 함수 line은 폭을 인수로 받지 않아도 언제나 가장 안쪽 구역의 값을 씁니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0940",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "context-managers",
+      "title": "중첩된 잠금의 주인 확인하기",
+      "description": "Lock은 주인 이름과 잠근 횟수를 가집니다. hold(name)은 구역을 만들며, 주인이 없거나 같은 이름이면 횟수를 늘려 True를, 다른 사람이면 False를 넘겨줍니다. 나올 때 성공했던 구역만 횟수를 줄이고, 0이 되면 주인을 비우세요. \"민\"의 구역 안에서 \"민\"과 \"서\"가 시도한 결과를 출력하고, 나온 뒤 주인을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "from contextlib import contextmanager"},
+        {"key": "b", "indent": 0, "code": "class Lock:\n    owner, count = None, 0"},
+        {"key": "c", "indent": 1, "code": "@contextmanager\ndef hold(self, name):\n    allowed = self.owner in (None, name)"},
+        {"key": "d", "indent": 2, "code": "if allowed:"},
+        {"key": "e", "indent": 3, "code": "self.owner, self.count = name, self.count + 1"},
+        {"key": "f", "indent": 2, "code": "yield allowed"},
+        {"key": "g", "indent": 2, "code": "if allowed:"},
+        {"key": "h", "indent": 3, "code": "self.count -= 1"},
+        {"key": "i", "indent": 3, "code": "if self.count == 0: self.owner = None"},
+        {"key": "j", "indent": 0, "code": "lock = Lock()"},
+        {"key": "k", "indent": 0, "code": "with lock.hold(\"민\"):"},
+        {"key": "l", "indent": 1, "code": "for name in (\"민\", \"서\"):"},
+        {"key": "m", "indent": 2, "code": "with lock.hold(name) as allowed: print(name, allowed)"},
+        {"key": "n", "indent": 1, "code": "print(\"안쪽 뒤\", lock.owner, lock.count)"},
+        {"key": "o", "indent": 0, "code": "print(\"모두 뒤\", lock.owner)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o"]
+      ],
+      "solution": "from contextlib import contextmanager\nclass Lock:\n    owner, count = None, 0\n    @contextmanager\n    def hold(self, name):\n        allowed = self.owner in (None, name)\n        if allowed:\n            self.owner, self.count = name, self.count + 1\n        yield allowed\n        if allowed:\n            self.count -= 1\n            if self.count == 0: self.owner = None\nlock = Lock()\nwith lock.hold(\"민\"):\n    for name in (\"민\", \"서\"):\n        with lock.hold(name) as allowed: print(name, allowed)\n    print(\"안쪽 뒤\", lock.owner, lock.count)\nprint(\"모두 뒤\", lock.owner)",
+      "expected_output": "민 True\n서 False\n안쪽 뒤 민 1\n모두 뒤 None",
+      "explanation": "같은 사람이 겹쳐 잠글 수 있도록 횟수를 세고, 마지막 구역을 나올 때만 주인을 비웁니다. 거절된 구역이 횟수를 줄이면 아직 쓰는 중인데 잠금이 풀려 버립니다. allowed는 구역마다 따로 있는 지역 변수라 서로 섞이지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0941",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "context-managers",
+      "title": "단계별 걸음 수를 재는 구역",
+      "description": "Counter는 걸음 수 total을 가지고, walk(n)은 걸음을 늘린 뒤 지금까지의 수를 출력합니다. Span은 들어갈 때 시작 걸음을 기억하고 나올 때 차이를 이름과 함께 spans에 담는 구역입니다. \"전체\" 구역 안에서 3걸음을 걷고, \"오르막\" 구역에서 5걸음을 걸은 뒤 다시 2걸음을 걷습니다. spans를 출력하고 가장 많이 걸은 구역을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Counter:\n    total = 0\n    def walk(self, n):\n        self.total += n\n        print(\"걸음\", self.total)\nsteps, spans = Counter(), {}"},
+        {"key": "b", "indent": 0, "code": "class Span:\n    def __init__(self, name): self.name = name"},
+        {"key": "c", "indent": 1, "code": "def __enter__(self):"},
+        {"key": "d", "indent": 2, "code": "self.start = steps.total"},
+        {"key": "e", "indent": 1, "code": "def __exit__(self, *error):"},
+        {"key": "f", "indent": 2, "code": "spans[self.name] = steps.total - self.start"},
+        {"key": "g", "indent": 0, "code": "with Span(\"전체\"):"},
+        {"key": "h", "indent": 1, "code": "steps.walk(3)"},
+        {"key": "i", "indent": 1, "code": "with Span(\"오르막\"): steps.walk(5)"},
+        {"key": "j", "indent": 1, "code": "steps.walk(2)"},
+        {"key": "k", "indent": 0, "code": "print(spans)"},
+        {"key": "l", "indent": 0, "code": "print(\"최다\", max(spans, key=spans.get))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"],
+        ["a", "b", "e", "f", "c", "d", "g", "h", "i", "j", "k", "l"],
+        ["b", "c", "d", "e", "f", "a", "g", "h", "i", "j", "k", "l"],
+        ["b", "e", "f", "c", "d", "a", "g", "h", "i", "j", "k", "l"]
+      ],
+      "solution": "class Counter:\n    total = 0\n    def walk(self, n):\n        self.total += n\n        print(\"걸음\", self.total)\nsteps, spans = Counter(), {}\nclass Span:\n    def __init__(self, name): self.name = name\n    def __enter__(self):\n        self.start = steps.total\n    def __exit__(self, *error):\n        spans[self.name] = steps.total - self.start\nwith Span(\"전체\"):\n    steps.walk(3)\n    with Span(\"오르막\"): steps.walk(5)\n    steps.walk(2)\nprint(spans)\nprint(\"최다\", max(spans, key=spans.get))",
+      "expected_output": "걸음 3\n걸음 8\n걸음 10\n{'오르막': 5, '전체': 10}\n최다 전체",
+      "explanation": "들어갈 때의 값과 나올 때의 값을 빼면 그 구역에서 늘어난 만큼을 알 수 있습니다. 안쪽 구역이 먼저 끝나므로 결과에도 먼저 담깁니다. 걸린 시간을 잴 때도 걸음 수 대신 시각을 쓰면 같은 방법이 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0942",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "context-managers",
+      "title": "여러 구역을 한 줄에 열고 순서 보기",
+      "description": "Door는 이름과 고장 여부를 가집니다. 들어갈 때 고장이면 \"고장\"을 출력하고 RuntimeError를 일으키며, 아니면 \"열림\"을 출력하고 이름을 돌려줍니다. 나올 때 \"닫힘\"을 출력합니다. 문 두 개를 한 with에 쉼표로 이어 열고 안에서 두 이름을 출력하세요. 둘째 문이 고장인 경우도 실행하고 예외를 받아 \"중단\"을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Door:\n    def __init__(self, name, broken=False):"},
+        {"key": "b", "indent": 2, "code": "self.name, self.broken = name, broken"},
+        {"key": "c", "indent": 1, "code": "def __enter__(self):"},
+        {"key": "d", "indent": 2, "code": "if self.broken:"},
+        {"key": "e", "indent": 3, "code": "print(self.name, \"고장\")\nraise RuntimeError"},
+        {"key": "f", "indent": 2, "code": "print(self.name, \"열림\")"},
+        {"key": "g", "indent": 2, "code": "return self.name"},
+        {"key": "h", "indent": 1, "code": "def __exit__(self, *error):"},
+        {"key": "i", "indent": 2, "code": "print(self.name, \"닫힘\")"},
+        {"key": "j", "indent": 0, "code": "for broken in (False, True):"},
+        {"key": "k", "indent": 1, "code": "try:"},
+        {"key": "l", "indent": 2, "code": "with Door(\"앞문\") as front, Door(\"뒷문\", broken) as back:"},
+        {"key": "m", "indent": 3, "code": "print(\"통과\", front, back)"},
+        {"key": "n", "indent": 1, "code": "except RuntimeError: print(\"중단\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n"],
+        ["a", "b", "h", "i", "c", "d", "e", "f", "g", "j", "k", "l", "m", "n"],
+        ["a", "b", "d", "e", "c", "f", "g", "h", "i", "j", "k", "l", "m", "n"],
+        ["a", "b", "d", "e", "f", "c", "g", "h", "i", "j", "k", "l", "m", "n"],
+        ["a", "b", "d", "e", "f", "h", "i", "c", "g", "j", "k", "l", "m", "n"],
+        ["a", "b", "d", "e", "h", "i", "c", "f", "g", "j", "k", "l", "m", "n"]
+      ],
+      "solution": "class Door:\n    def __init__(self, name, broken=False):\n        self.name, self.broken = name, broken\n    def __enter__(self):\n        if self.broken:\n            print(self.name, \"고장\")\n            raise RuntimeError\n        print(self.name, \"열림\")\n        return self.name\n    def __exit__(self, *error):\n        print(self.name, \"닫힘\")\nfor broken in (False, True):\n    try:\n        with Door(\"앞문\") as front, Door(\"뒷문\", broken) as back:\n            print(\"통과\", front, back)\n    except RuntimeError: print(\"중단\")",
+      "expected_output": "앞문 열림\n뒷문 열림\n통과 앞문 뒷문\n뒷문 닫힘\n앞문 닫힘\n앞문 열림\n뒷문 고장\n앞문 닫힘\n중단",
+      "explanation": "쉼표로 이은 with는 구역을 겹쳐 쓴 것과 같아 왼쪽부터 열리고 오른쪽부터 닫힙니다. 둘째 문이 열리지 못하면 그 문의 __exit__은 불리지 않지만, 이미 열린 앞문은 닫힙니다. 준비에 실패한 자원은 정리할 필요가 없다는 규칙입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0943",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "context-managers",
+      "title": "바꾼 목록을 확인하고 되돌리기",
+      "description": "draft(items)는 복사본을 넘겨주고, 구역이 무사히 끝나면 원본을 복사본의 내용으로 바꾸는 contextmanager입니다. 구역에서 예외가 나면 원본을 건드리지 않고 \"버림\"을 출력하며 예외를 막습니다. [\"빵\"]에 \"우유\"를 넣는 구역과, 모두 지우고 없는 값을 지우려다 ValueError가 나는 구역을 실행하고 매번 원본을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "from contextlib import contextmanager"},
+        {"key": "b", "indent": 0, "code": "@contextmanager\ndef draft(items):"},
+        {"key": "c", "indent": 1, "code": "copy = items[:]"},
+        {"key": "d", "indent": 1, "code": "try:"},
+        {"key": "e", "indent": 2, "code": "yield copy"},
+        {"key": "f", "indent": 1, "code": "except ValueError:"},
+        {"key": "g", "indent": 2, "code": "print(\"버림\", copy)"},
+        {"key": "h", "indent": 1, "code": "else: items[:] = copy"},
+        {"key": "i", "indent": 0, "code": "cart = [\"빵\"]\nwith draft(cart) as edit:"},
+        {"key": "j", "indent": 1, "code": "edit.append(\"우유\")"},
+        {"key": "k", "indent": 0, "code": "print(cart)"},
+        {"key": "l", "indent": 0, "code": "with draft(cart) as edit:"},
+        {"key": "m", "indent": 1, "code": "edit.clear()"},
+        {"key": "n", "indent": 1, "code": "edit.remove(\"사과\")"},
+        {"key": "o", "indent": 0, "code": "print(cart)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o"]
+      ],
+      "solution": "from contextlib import contextmanager\n@contextmanager\ndef draft(items):\n    copy = items[:]\n    try:\n        yield copy\n    except ValueError:\n        print(\"버림\", copy)\n    else: items[:] = copy\ncart = [\"빵\"]\nwith draft(cart) as edit:\n    edit.append(\"우유\")\nprint(cart)\nwith draft(cart) as edit:\n    edit.clear()\n    edit.remove(\"사과\")\nprint(cart)",
+      "expected_output": "['빵', '우유']\n버림 []\n['빵', '우유']",
+      "explanation": "복사본에서 작업하고 성공했을 때만 원본에 옮기므로 중간에 실패해도 원본은 온전합니다. items[:] = copy는 새 이름에 담는 것이 아니라 원래 리스트의 내용을 바꾸어 밖에서도 보입니다. else는 예외가 없었을 때만 실행됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0944",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "context-managers",
+      "title": "정해진 예산 안에서만 쓰기",
+      "description": "Budget은 한도를 받아 구역을 만들고, spend(name, cost)는 쓴 돈을 더합니다. 한도를 넘으면 더하지 않고 OverflowError를 일으키세요. 나올 때 쓴 돈과 남은 돈을 출력하고, OverflowError라면 이름과 함께 \"예산 초과\"를 출력하며 막습니다. 한도 100에서 (\"책\", 60), (\"자\", 10), (\"펜\", 50), (\"컵\", 5)를 차례로 씁니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Budget:\n    def __init__(self, limit): self.limit, self.used = limit, 0\n    def spend(self, name, cost):"},
+        {"key": "b", "indent": 2, "code": "if self.used + cost > self.limit:\n    raise OverflowError(name)"},
+        {"key": "c", "indent": 2, "code": "self.used += cost\nprint(name, cost)"},
+        {"key": "d", "indent": 1, "code": "def __enter__(self): return self"},
+        {"key": "e", "indent": 1, "code": "def __exit__(self, kind, error, trace):"},
+        {"key": "f", "indent": 2, "code": "print(\"사용\", self.used, \"남음\", self.limit - self.used)"},
+        {"key": "g", "indent": 2, "code": "if kind is OverflowError:"},
+        {"key": "h", "indent": 3, "code": "print(\"예산 초과\", error)\nreturn True"},
+        {"key": "i", "indent": 0, "code": "with Budget(100) as trip:"},
+        {"key": "j", "indent": 1, "code": "for name, cost in [(\"책\", 60), (\"자\", 10), (\"펜\", 50), (\"컵\", 5)]:"},
+        {"key": "k", "indent": 2, "code": "trip.spend(name, cost)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
+        ["a", "b", "c", "e", "f", "g", "h", "d", "i", "j", "k"]
+      ],
+      "solution": "class Budget:\n    def __init__(self, limit): self.limit, self.used = limit, 0\n    def spend(self, name, cost):\n        if self.used + cost > self.limit:\n            raise OverflowError(name)\n        self.used += cost\n        print(name, cost)\n    def __enter__(self): return self\n    def __exit__(self, kind, error, trace):\n        print(\"사용\", self.used, \"남음\", self.limit - self.used)\n        if kind is OverflowError:\n            print(\"예산 초과\", error)\n            return True\nwith Budget(100) as trip:\n    for name, cost in [(\"책\", 60), (\"자\", 10), (\"펜\", 50), (\"컵\", 5)]:\n        trip.spend(name, cost)",
+      "expected_output": "책 60\n자 10\n사용 70 남음 30\n예산 초과 펜",
+      "explanation": "한도를 확인한 다음에 더해야 넘친 금액이 기록에 남지 않습니다. 예외가 나면 반복이 멈추므로 살 수 있었던 \"컵\"도 처리되지 않습니다. __exit__의 두 번째 인수는 예외 객체라서 일으킬 때 넣은 이름을 읽을 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0945",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "context-managers",
+      "title": "겹친 구역의 이름을 경로로 잇기",
+      "description": "step(name)은 전역 path에 이름을 넣고 나올 때 빼는 contextmanager입니다. 예외가 처음 지나갈 때만 그 순간의 경로를 where에 \"준비/재료\"처럼 남기고 다시 일으키세요. \"준비\" 안에서 path를 출력하고 \"재료\" 구역을 열어 받은 이름을 정수로 바꾸려 하면 ValueError가 납니다. 밖에서 예외를 받아 where를 출력하고 path가 비었는지 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "from contextlib import contextmanager\npath, where = [], []"},
+        {"key": "b", "indent": 0, "code": "@contextmanager\ndef step(name):\n    path.append(name)"},
+        {"key": "c", "indent": 1, "code": "try:"},
+        {"key": "d", "indent": 2, "code": "yield name"},
+        {"key": "e", "indent": 1, "code": "except ValueError:"},
+        {"key": "f", "indent": 2, "code": "if not where: where.append(\"/\".join(path))"},
+        {"key": "g", "indent": 2, "code": "raise"},
+        {"key": "h", "indent": 1, "code": "finally: path.pop()"},
+        {"key": "i", "indent": 0, "code": "try:"},
+        {"key": "j", "indent": 1, "code": "with step(\"준비\") as title:"},
+        {"key": "k", "indent": 2, "code": "print(\"현재\", path)\nwith step(\"재료\"): int(title)"},
+        {"key": "l", "indent": 0, "code": "except ValueError:"},
+        {"key": "m", "indent": 1, "code": "print(\"오류 위치\", where[0])"},
+        {"key": "n", "indent": 0, "code": "print(\"비었음\", path == [])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n"]
+      ],
+      "solution": "from contextlib import contextmanager\npath, where = [], []\n@contextmanager\ndef step(name):\n    path.append(name)\n    try:\n        yield name\n    except ValueError:\n        if not where: where.append(\"/\".join(path))\n        raise\n    finally: path.pop()\ntry:\n    with step(\"준비\") as title:\n        print(\"현재\", path)\n        with step(\"재료\"): int(title)\nexcept ValueError:\n    print(\"오류 위치\", where[0])\nprint(\"비었음\", path == [])",
+      "expected_output": "현재 ['준비']\n오류 위치 준비/재료\n비었음 True",
+      "explanation": "예외는 안쪽 구역부터 바깥 구역으로 지나가므로 처음 받은 곳이 가장 자세한 위치입니다. 다시 일으키지 않으면 바깥에서는 오류가 난 사실을 알 수 없습니다. finally는 except보다 나중에 실행되므로 경로를 남긴 뒤에 이름이 빠집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0998",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "context-managers",
+      "title": "하던 일을 잠시 멈추고 다른 일 하기",
+      "description": "Desk는 지금 하는 일 now를 가집니다. switch(name)은 하던 일을 기억하고 새 일로 바꾼 뒤, 나올 때 \"청소 끝, 공부 다시\"처럼 출력하고 되돌리는 contextmanager입니다. 처음 now는 \"공부\"입니다. \"청소\" 안에서 \"전화\"를 하고 지금 하는 일을 매번 출력하세요. 전화 중에 KeyError가 나도 되돌아가야 하며, 예외는 청소 안에서 받아 \"끊김\"을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "from contextlib import contextmanager"},
+        {"key": "b", "indent": 0, "code": "class Desk:\n    now = \"공부\""},
+        {"key": "c", "indent": 1, "code": "@contextmanager\ndef switch(self, name):"},
+        {"key": "d", "indent": 2, "code": "before, self.now = self.now, name"},
+        {"key": "e", "indent": 2, "code": "try: yield"},
+        {"key": "f", "indent": 2, "code": "finally:"},
+        {"key": "g", "indent": 3, "code": "print(f\"{name} 끝, {before} 다시\")"},
+        {"key": "h", "indent": 3, "code": "self.now = before"},
+        {"key": "i", "indent": 0, "code": "desk = Desk()\nwith desk.switch(\"청소\"):"},
+        {"key": "j", "indent": 1, "code": "print(\"지금\", desk.now)"},
+        {"key": "k", "indent": 1, "code": "try:"},
+        {"key": "l", "indent": 2, "code": "with desk.switch(\"전화\"): raise KeyError"},
+        {"key": "m", "indent": 1, "code": "except KeyError: print(\"끊김\", desk.now)"},
+        {"key": "n", "indent": 0, "code": "print(\"지금\", desk.now)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n"],
+        ["a", "b", "c", "d", "e", "f", "h", "g", "i", "j", "k", "l", "m", "n"]
+      ],
+      "solution": "from contextlib import contextmanager\nclass Desk:\n    now = \"공부\"\n    @contextmanager\n    def switch(self, name):\n        before, self.now = self.now, name\n        try: yield\n        finally:\n            print(f\"{name} 끝, {before} 다시\")\n            self.now = before\ndesk = Desk()\nwith desk.switch(\"청소\"):\n    print(\"지금\", desk.now)\n    try:\n        with desk.switch(\"전화\"): raise KeyError\n    except KeyError: print(\"끊김\", desk.now)\nprint(\"지금\", desk.now)",
+      "expected_output": "지금 청소\n전화 끝, 청소 다시\n끊김 청소\n청소 끝, 공부 다시\n지금 공부",
+      "explanation": "하던 일을 지역 변수 before에 기억하므로 구역을 여러 겹 써도 바로 앞의 일로 돌아갑니다. finally 덕분에 도중에 예외가 나도 상태가 되돌아간 다음에 except가 실행됩니다. 그래서 \"끊김\"을 출력할 때 지금 하는 일은 이미 청소입니다.",
+      "status": "active"
+    }
+  ]
+}

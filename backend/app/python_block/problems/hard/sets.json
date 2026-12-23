@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0970",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "sets",
+      "title": "규칙으로 후보를 지워 답 찾기",
+      "description": "네 사람이 서로 다른 색 모자를 씁니다. 후보 {\"민\": {\"빨강\", \"파랑\"}, \"서\": {\"파랑\"}, \"준\": {\"빨강\", \"파랑\", \"노랑\"}, \"하\": {\"초록\", \"흰\"}}에서 후보가 가장 적은 사람을 고릅니다. 후보가 둘 이상이면 \"더 정할 수 없음\"과 이름을 출력하고 멈추세요. 하나면 색을 확정해 출력하고 다른 사람의 후보에서 지웁니다. 마지막에 정해진 수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "options = {\"민\": {\"빨강\", \"파랑\"}, \"서\": {\"파랑\"}, \"준\": {\"빨강\", \"파랑\", \"노랑\"}, \"하\": {\"초록\", \"흰\"}}\nfixed = {}"},
+        {"key": "b", "indent": 0, "code": "while options:"},
+        {"key": "c", "indent": 1, "code": "name = min(options, key=lambda who: len(options[who]))"},
+        {"key": "d", "indent": 1, "code": "if len(options[name]) > 1:"},
+        {"key": "e", "indent": 2, "code": "print(\"더 정할 수 없음\", name)"},
+        {"key": "f", "indent": 2, "code": "break"},
+        {"key": "g", "indent": 1, "code": "color = options.pop(name).pop()"},
+        {"key": "h", "indent": 1, "code": "fixed[name] = color\nprint(name, color)"},
+        {"key": "i", "indent": 1, "code": "for colors in options.values():"},
+        {"key": "j", "indent": 2, "code": "colors.discard(color)"},
+        {"key": "k", "indent": 0, "code": "print(\"정해진 수\", len(fixed))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
+        ["a", "b", "c", "d", "e", "f", "g", "i", "j", "h", "k"]
+      ],
+      "solution": "options = {\"민\": {\"빨강\", \"파랑\"}, \"서\": {\"파랑\"}, \"준\": {\"빨강\", \"파랑\", \"노랑\"}, \"하\": {\"초록\", \"흰\"}}\nfixed = {}\nwhile options:\n    name = min(options, key=lambda who: len(options[who]))\n    if len(options[name]) > 1:\n        print(\"더 정할 수 없음\", name)\n        break\n    color = options.pop(name).pop()\n    fixed[name] = color\n    print(name, color)\n    for colors in options.values():\n        colors.discard(color)\nprint(\"정해진 수\", len(fixed))",
+      "expected_output": "서 파랑\n민 빨강\n준 노랑\n더 정할 수 없음 하\n정해진 수 3",
+      "explanation": "한 사람의 색이 정해지면 다른 사람의 후보가 줄어 새로 확정할 사람이 생깁니다. discard는 없는 값을 지우려 해도 오류가 나지 않습니다. \"하\"처럼 후보가 둘 남으면 이 방법만으로는 정할 수 없으므로 멈춥니다.",
+      "status": "active"
+    }
+  ]
+}

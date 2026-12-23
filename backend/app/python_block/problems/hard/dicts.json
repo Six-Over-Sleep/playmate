@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0096",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "dicts",
+      "title": "상위 항목 찾고 비율 계산하기",
+      "description": "\"영화 음악 영화 여행 음악 영화\"에 나온 단어를 세어, 횟수가 많은 순서로 상위 두 개를 뽑습니다. 각 단어를 \"영화 3회 50%\"처럼 전체에서 차지하는 비율(소수점 없이)과 함께 출력하고, 나머지 단어의 횟수 합을 \"기타 1회\"로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "words = \"영화 음악 영화 여행 음악 영화\".split()"},
+        {"key": "b", "indent": 0, "code": "counts = {}"},
+        {"key": "c", "indent": 0, "code": "for word in words:"},
+        {"key": "d", "indent": 1, "code": "counts[word] = counts.get(word, 0) + 1"},
+        {"key": "e", "indent": 0, "code": "ranked = sorted(counts, key=counts.get, reverse=True)"},
+        {"key": "f", "indent": 0, "code": "for word in ranked[:2]:"},
+        {"key": "g", "indent": 1, "code": "share = counts[word] / len(words)"},
+        {"key": "h", "indent": 1, "code": "print(f\"{word} {counts[word]}회 {share:.0%}\")"},
+        {"key": "i", "indent": 0, "code": "others = sum(counts[word] for word in ranked[2:])"},
+        {"key": "j", "indent": 0, "code": "print(f\"기타 {others}회\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+        ["a", "b", "c", "d", "e", "i", "f", "g", "h", "j"],
+        ["b", "a", "c", "d", "e", "f", "g", "h", "i", "j"],
+        ["b", "a", "c", "d", "e", "i", "f", "g", "h", "j"]
+      ],
+      "solution": "words = \"영화 음악 영화 여행 음악 영화\".split()\ncounts = {}\nfor word in words:\n    counts[word] = counts.get(word, 0) + 1\nranked = sorted(counts, key=counts.get, reverse=True)\nfor word in ranked[:2]:\n    share = counts[word] / len(words)\n    print(f\"{word} {counts[word]}회 {share:.0%}\")\nothers = sum(counts[word] for word in ranked[2:])\nprint(f\"기타 {others}회\")",
+      "expected_output": "영화 3회 50%\n음악 2회 33%\n기타 1회",
+      "explanation": "sorted에 딕셔너리를 넘기면 키를 정렬하고, key=counts.get은 각 키의 횟수를 기준으로 삼습니다. :.0% 형식은 비율에 100을 곱해 퍼센트로 보여 줍니다. 세기가 모두 끝나야 순위와 비율을 믿을 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0967",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "dicts",
+      "title": "역색인으로 문서 찾기",
+      "description": "문서 {1: \"red car\", 2: \"red bus stop bus\", 3: \"bus red\"}의 단어마다 나온 문서 번호와 횟수를 {단어: {번호: 횟수}}로 만듭니다. search(words)는 모든 단어가 든 문서만 골라 횟수 합이 큰 순서, 같으면 번호 순으로 돌려주세요. 없는 단어가 있으면 빈 목록입니다. \"red bus\", \"red sky\"를 찾아 출력하고, 단어의 수와 \"bus\"의 표를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "documents = {1: \"red car\", 2: \"red bus stop bus\", 3: \"bus red\"}"},
+        {"key": "b", "indent": 0, "code": "index = {}"},
+        {"key": "c", "indent": 0, "code": "for number, text in documents.items():"},
+        {"key": "d", "indent": 1, "code": "for word in text.split():"},
+        {"key": "e", "indent": 2, "code": "counts = index.setdefault(word, {})"},
+        {"key": "f", "indent": 2, "code": "counts[number] = counts.get(number, 0) + 1"},
+        {"key": "g", "indent": 0, "code": "def search(words):"},
+        {"key": "h", "indent": 1, "code": "tables = [index.get(word, {}) for word in words.split()]"},
+        {"key": "i", "indent": 1, "code": "common = set(tables[0]).intersection(*tables)"},
+        {"key": "j", "indent": 1, "code": "return sorted(common, key=lambda n: (-sum(t[n] for t in tables), n))"},
+        {"key": "k", "indent": 0, "code": "print(search(\"red bus\"))"},
+        {"key": "l", "indent": 0, "code": "print(search(\"red sky\"))"},
+        {"key": "m", "indent": 0, "code": "print(\"단어 수\", len(index), index[\"bus\"])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"],
+        ["a", "b", "g", "h", "i", "j", "c", "d", "e", "f", "k", "l", "m"],
+        ["a", "g", "h", "i", "j", "b", "c", "d", "e", "f", "k", "l", "m"],
+        ["b", "a", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"],
+        ["b", "a", "g", "h", "i", "j", "c", "d", "e", "f", "k", "l", "m"],
+        ["b", "g", "h", "i", "j", "a", "c", "d", "e", "f", "k", "l", "m"],
+        ["g", "h", "i", "j", "a", "b", "c", "d", "e", "f", "k", "l", "m"],
+        ["g", "h", "i", "j", "b", "a", "c", "d", "e", "f", "k", "l", "m"]
+      ],
+      "solution": "documents = {1: \"red car\", 2: \"red bus stop bus\", 3: \"bus red\"}\nindex = {}\nfor number, text in documents.items():\n    for word in text.split():\n        counts = index.setdefault(word, {})\n        counts[number] = counts.get(number, 0) + 1\ndef search(words):\n    tables = [index.get(word, {}) for word in words.split()]\n    common = set(tables[0]).intersection(*tables)\n    return sorted(common, key=lambda n: (-sum(t[n] for t in tables), n))\nprint(search(\"red bus\"))\nprint(search(\"red sky\"))\nprint(\"단어 수\", len(index), index[\"bus\"])",
+      "expected_output": "[2, 3]\n[]\n단어 수 4 {2: 2, 3: 1}",
+      "explanation": "문서마다 단어를 찾는 대신 단어에서 문서를 찾는 표를 미리 만들어 두면 검색이 빨라집니다. 여러 단어가 모두 든 문서는 번호 집합의 교집합으로 구합니다. 2번 문서에는 bus가 두 번 나와 점수가 더 높습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0968",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "dicts",
+      "title": "재료로 만들 수 있는 음식의 재고 계산하기",
+      "description": "조리법 {\"빵\": {\"밀\": 2}, \"샌드\": {\"빵\": 2, \"햄\": 1}}에서 샌드 하나에 필요한 기본 재료를 구합니다. need(name, count, total)은 조리법이 있으면 재료마다 수를 곱해 다시 부르고, 없으면 total에 더합니다. 샌드 3개의 재료를 구해 출력하고, 창고 {\"밀\": 10, \"햄\": 9}에서 모자란 재료를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "recipes = {\"빵\": {\"밀\": 2}, \"샌드\": {\"빵\": 2, \"햄\": 1}}\ndef need(name, count, total):"},
+        {"key": "b", "indent": 1, "code": "if name not in recipes:"},
+        {"key": "c", "indent": 2, "code": "total[name] = total.get(name, 0) + count"},
+        {"key": "d", "indent": 2, "code": "return total"},
+        {"key": "e", "indent": 1, "code": "for item, amount in recipes[name].items():"},
+        {"key": "f", "indent": 2, "code": "need(item, amount * count, total)"},
+        {"key": "g", "indent": 1, "code": "return total"},
+        {"key": "h", "indent": 0, "code": "store = {\"밀\": 10, \"햄\": 9}\ntotal = need(\"샌드\", 3, {})"},
+        {"key": "i", "indent": 0, "code": "print(total)"},
+        {"key": "j", "indent": 0, "code": "for item, count in total.items():"},
+        {"key": "k", "indent": 1, "code": "if store[item] < count:"},
+        {"key": "l", "indent": 2, "code": "print(item, count - store[item], \"부족\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"]
+      ],
+      "solution": "recipes = {\"빵\": {\"밀\": 2}, \"샌드\": {\"빵\": 2, \"햄\": 1}}\ndef need(name, count, total):\n    if name not in recipes:\n        total[name] = total.get(name, 0) + count\n        return total\n    for item, amount in recipes[name].items():\n        need(item, amount * count, total)\n    return total\nstore = {\"밀\": 10, \"햄\": 9}\ntotal = need(\"샌드\", 3, {})\nprint(total)\nfor item, count in total.items():\n    if store[item] < count:\n        print(item, count - store[item], \"부족\")",
+      "expected_output": "{'밀': 12, '햄': 3}\n밀 2 부족",
+      "explanation": "빵도 다시 만들어야 하는 재료이므로 조리법이 없는 기본 재료에 닿을 때까지 내려갑니다. 단계마다 필요한 수를 곱해 넘겨야 전체 양이 맞습니다. 같은 딕셔너리를 계속 넘기므로 여러 갈래에서 나온 양이 한곳에 모입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0969",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "dicts",
+      "title": "두 표를 키로 이어 붙이기",
+      "description": "회원 [(1, \"민\"), (2, \"서\"), (3, \"준\")]와 주문 [(1, 500), (3, 200), (1, 300), (9, 100)]을 회원 번호로 잇습니다. 주문을 번호별로 모은 뒤, 회원마다 이름과 주문 합, 가장 큰 주문을 출력하고 주문이 없으면 \"주문 없음\"을 출력하세요. 회원이 없는 주문 번호도 마지막에 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "members = [(1, \"민\"), (2, \"서\"), (3, \"준\")]"},
+        {"key": "b", "indent": 0, "code": "orders = {}"},
+        {"key": "c", "indent": 0, "code": "for number, money in [(1, 500), (3, 200), (1, 300), (9, 100)]:"},
+        {"key": "d", "indent": 1, "code": "orders.setdefault(number, []).append(money)"},
+        {"key": "e", "indent": 0, "code": "for number, name in members:"},
+        {"key": "f", "indent": 1, "code": "history = orders.pop(number, None)"},
+        {"key": "g", "indent": 1, "code": "if history is None:"},
+        {"key": "h", "indent": 2, "code": "print(name, \"주문 없음\")\ncontinue"},
+        {"key": "i", "indent": 1, "code": "total = sum(history)"},
+        {"key": "j", "indent": 1, "code": "print(name, total, max(history))"},
+        {"key": "k", "indent": 0, "code": "print(\"회원 없음\", list(orders))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
+        ["b", "a", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
+        ["b", "c", "d", "a", "e", "f", "g", "h", "i", "j", "k"]
+      ],
+      "solution": "members = [(1, \"민\"), (2, \"서\"), (3, \"준\")]\norders = {}\nfor number, money in [(1, 500), (3, 200), (1, 300), (9, 100)]:\n    orders.setdefault(number, []).append(money)\nfor number, name in members:\n    history = orders.pop(number, None)\n    if history is None:\n        print(name, \"주문 없음\")\n        continue\n    total = sum(history)\n    print(name, total, max(history))\nprint(\"회원 없음\", list(orders))",
+      "expected_output": "민 800 500\n서 주문 없음\n준 200 200\n회원 없음 [9]",
+      "explanation": "주문을 번호별로 미리 모아 두면 회원마다 전체 주문을 다시 훑지 않아도 됩니다. 찾은 주문을 pop으로 꺼내면 마지막에는 회원이 없는 주문만 남습니다. 회원을 기준으로 돌기 때문에 주문이 없는 회원도 빠지지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0999",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "dicts",
+      "title": "두 사람이 고친 문서를 하나로 모으기",
+      "description": "원본 {\"제목\": \"여행\", \"날짜\": \"3일\", \"장소\": \"부산\"}을 mine과 yours가 각각 고쳤습니다. 이름마다 두 값이 같으면 그 값을, 한쪽만 고쳤으면 고친 값을 쓰고, 서로 다르게 고쳤으면 원본 값을 두고 이름을 conflicts에 담으세요. mine은 제목을 \"겨울 여행\", 날짜를 \"4일\"로, yours는 날짜를 \"5일\", 장소를 \"제주\"로 고쳤습니다. 이름마다 고른 값을 출력하고 충돌한 이름을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "base = {\"제목\": \"여행\", \"날짜\": \"3일\", \"장소\": \"부산\"}"},
+        {"key": "b", "indent": 0, "code": "mine = {**base, \"제목\": \"겨울 여행\", \"날짜\": \"4일\"}\nyours = {**base, \"날짜\": \"5일\", \"장소\": \"제주\"}"},
+        {"key": "c", "indent": 0, "code": "def merge(base, left, right):"},
+        {"key": "d", "indent": 1, "code": "result, conflicts = {}, []\nfor name, origin in base.items():"},
+        {"key": "e", "indent": 2, "code": "a, b = left[name], right[name]"},
+        {"key": "f", "indent": 2, "code": "if a == b or b == origin:"},
+        {"key": "g", "indent": 3, "code": "result[name] = a"},
+        {"key": "h", "indent": 2, "code": "elif a == origin:"},
+        {"key": "i", "indent": 3, "code": "result[name] = b"},
+        {"key": "j", "indent": 2, "code": "else:"},
+        {"key": "k", "indent": 3, "code": "result[name] = origin\nconflicts.append(name)"},
+        {"key": "l", "indent": 1, "code": "return result, conflicts"},
+        {"key": "m", "indent": 0, "code": "result, conflicts = merge(base, mine, yours)\nfor name, value in result.items(): print(name, value)"},
+        {"key": "n", "indent": 0, "code": "print(\"충돌\", conflicts)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n"],
+        ["a", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "b", "m", "n"],
+        ["c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "a", "b", "m", "n"]
+      ],
+      "solution": "base = {\"제목\": \"여행\", \"날짜\": \"3일\", \"장소\": \"부산\"}\nmine = {**base, \"제목\": \"겨울 여행\", \"날짜\": \"4일\"}\nyours = {**base, \"날짜\": \"5일\", \"장소\": \"제주\"}\ndef merge(base, left, right):\n    result, conflicts = {}, []\n    for name, origin in base.items():\n        a, b = left[name], right[name]\n        if a == b or b == origin:\n            result[name] = a\n        elif a == origin:\n            result[name] = b\n        else:\n            result[name] = origin\n            conflicts.append(name)\n    return result, conflicts\nresult, conflicts = merge(base, mine, yours)\nfor name, value in result.items(): print(name, value)\nprint(\"충돌\", conflicts)",
+      "expected_output": "제목 겨울 여행\n날짜 3일\n장소 제주\n충돌 ['날짜']",
+      "explanation": "원본과 견주면 누가 고쳤는지 알 수 있습니다. 두 값만 비교하면 다르다는 것만 알 뿐 어느 쪽이 새 값인지 정할 수 없습니다. 상대가 고치지 않았으면 내 값을, 내가 고치지 않았으면 상대의 값을 쓰면 됩니다. 버전 관리 도구가 변경을 합치는 방법도 이와 같습니다.",
+      "status": "active"
+    }
+  ]
+}

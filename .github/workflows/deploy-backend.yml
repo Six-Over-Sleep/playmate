@@ -52,7 +52,7 @@ jobs:
 
       # 4. GitHub OIDC로 AWS 인증
       - name: Configure AWS credentials via OIDC
-        uses: aws-actions/configure-aws-credentials@v6.3.2
+        uses: aws-actions/configure-aws-credentials@v6.3.3
         with:
           role-to-assume: ${{ vars.AWS_BACKEND_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}

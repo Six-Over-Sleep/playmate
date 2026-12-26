@@ -33,7 +33,7 @@ jobs:
     steps:
       # 1. GitHub 소스 체크아웃
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # 2. Python 3.13 환경 구성
       - name: Setup Python

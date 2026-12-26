@@ -156,3 +156,73 @@ test('missing solve time remains null', () => {
     null,
   )
 })
+
+test('maps authoritative XP award', () => {
+  const result = mapLiveResult({
+    ...data,
+    xp_awarded: 30,
+  }, '500')
+
+  assert.equal(result.xpAwarded, 30)
+})
+
+test('preserves partial XP award', () => {
+  assert.equal(
+    mapLiveResult({
+      ...data,
+      xp_awarded: 10,
+    }, '500').xpAwarded,
+    10,
+  )
+})
+
+test('preserves zero XP award', () => {
+  assert.equal(
+    mapLiveResult({
+      ...data,
+      xp_awarded: 0,
+    }, '500').xpAwarded,
+    0,
+  )
+})
+
+test('missing XP remains unknown', () => {
+  assert.equal(
+    mapLiveResult(data, '500').xpAwarded,
+    null,
+  )
+})
+
+test('invalid XP values are rejected', () => {
+  for (const value of [-10, 1.5, '30', null]) {
+    assert.equal(
+      mapLiveResult({
+        ...data,
+        xp_awarded: value,
+      }, '500').xpAwarded,
+      null,
+    )
+  }
+})
+
+test('loss never displays awarded XP', () => {
+  assert.equal(
+    mapLiveResult({
+      ...data,
+      outcome: 'loss',
+      xp_awarded: 30,
+    }, '500').xpAwarded,
+    0,
+  )
+})
+
+test('forfeit never displays awarded XP', () => {
+  assert.equal(
+    mapLiveResult({
+      ...data,
+      finish_reason: 'FORFEIT',
+      xp_awarded: 30,
+    }, '500').xpAwarded,
+    0,
+  )
+})

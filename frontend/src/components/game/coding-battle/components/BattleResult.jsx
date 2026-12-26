@@ -314,6 +314,22 @@ export default function BattleResult({
           )}
         </div>
 
+        {live && result.outcome !== 'cancelled' && (
+          <StatCard
+            label="이번 경기 획득 XP"
+            value={
+              result.xpAwarded == null
+                ? '?'
+                : `+${result.xpAwarded} XP`
+            }
+            color={
+              result.xpAwarded > 0
+                ? 'winText'
+                : undefined
+            }
+          />
+        )}
+
         <div className={styles.reason}>
           <span>종료 사유</span>
 

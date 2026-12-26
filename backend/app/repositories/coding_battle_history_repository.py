@@ -17,6 +17,35 @@ from app.services.coding_battle_service import (
 )
 
 
+def get_awarded_xp(cursor, match, match_id, member_id):
+    """Read the actual XP award without modifying the ledger."""
+    if (
+        match["status"] != "FINISHED"
+        or match["finish_reason"] != "ACCEPTED"
+        or match["winner_member_id"] != member_id
+    ):
+        return 0
+
+    cursor.execute(
+        """
+        SELECT xp_change
+        FROM public.member_xp_history
+        WHERE member_id = %s
+          AND event_key = %s
+          AND source_type = 'CODING_BATTLE'
+          AND xp_change > 0
+        """,
+        (
+            member_id,
+            f"CODING_BATTLE:MATCH:{match_id}",
+        ),
+    )
+
+    row = cursor.fetchone()
+
+    return int(row["xp_change"]) if row else 0
+
+
 def outcome_for(member_id, winner_id):
     if winner_id is None:
         return "draw"
@@ -127,6 +156,9 @@ def get_match_result(cursor, match_id, member_id):
             "nickname": opponent["nickname"],
             "profile_image_url": opponent["profile_image_url"],
         },
+        "xp_awarded": get_awarded_xp(
+            cursor, match, match_id, member_id
+        ),
         "used_attempts": 0,
         "passed_count": None,
         "total_count": None,

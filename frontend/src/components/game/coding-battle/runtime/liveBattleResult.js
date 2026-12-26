@@ -77,6 +77,11 @@ export function mapLiveResult(data, matchId) {
     outcome: data.outcome,
     difficulty: data.difficulty,
     reason,
+    xpAwarded:
+      data.outcome === 'win' &&
+      data.finish_reason === 'ACCEPTED'
+        ? safeCount(data.xp_awarded)
+        : 0,
     elapsedSeconds: safeCount(data.elapsed_seconds),
     solveElapsedSeconds: safeCount(
       data.solve_elapsed_seconds,

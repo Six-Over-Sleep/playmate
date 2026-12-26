@@ -10,6 +10,7 @@ from app.repositories.coding_battle_lobby_repository import (
 )
 
 from app.services.coding_battle_outcome import decide_outcome
+from app.services.coding_battle_xp_service import award
 
 
 def load_attempts(cursor, match_id):
@@ -116,6 +117,16 @@ def finish_locked_match(
 
     if cursor.rowcount != 2:
         raise RuntimeError("Invalid finalized player count")
+
+    # Award XP only for a server-verified correct answer.
+    if finish_reason == "ACCEPTED" and winner_member_id is not None:
+        award(
+            cursor,
+            member_id=winner_member_id,
+            match_id=match_id,
+            difficulty=match["rules_snapshot"]["problem"]["difficulty"],
+            at=now,
+        )
 
     return {
         **match,

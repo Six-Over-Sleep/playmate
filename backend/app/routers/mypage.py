@@ -28,6 +28,9 @@ from backend.app.schemas.mypage import MyAttendanceResponse
 from backend.app.schemas.mypage import MySkillResponse, MyQuizSkillResponse
 from app.services.quiz_xp_service import category_xp_progress
 from app.core.maze_bank import with_activity_labels
+from app.services.coding_battle_xp_service import (
+    with_activity_labels as with_battle_activity_labels,
+)
 from app.services.maze_xp_service import add_skill_xp as add_maze_skill_xp
 from backend.app.schemas.mypage import MySkillTopicResponse
 from backend.app.schemas.mypage import MySkillAccuracyResponse
@@ -285,7 +288,9 @@ def get_my_xp_history(
             (member_id,)
         )
 
-        history = with_activity_labels(cursor.fetchall())
+        history = with_battle_activity_labels(
+            with_activity_labels(cursor.fetchall())
+        )
 
     return history
 
@@ -1154,5 +1159,7 @@ def get_my_xp_history_paged_v3(
             """,
             (member_id, page_size, offset),
         )
-        items = with_activity_labels(cursor.fetchall())
+        items = with_battle_activity_labels(
+            with_activity_labels(cursor.fetchall())
+        )
     return {"items": items, "total": total, "page": page, "page_size": page_size}

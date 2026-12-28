@@ -27,7 +27,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
-
+from app.routers.it_battle import router as it_battle_router
 
 # =========================================================
 # 1. 프로젝트 경로 설정
@@ -296,6 +296,9 @@ app.include_router(linux_quest_router)
 # 게임존 Code Shuffle API
 # 최종 주소: /api/gamezone/python-block/...
 app.include_router(python_block_router)
+
+#게임존 IT Battle
+app.include_router(it_battle_router)
 
 # 게임존 미로찾기 API
 # 최종 주소: /api/gamezone/maze/...

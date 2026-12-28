@@ -4,7 +4,7 @@ import os
 
 from app.core.db_connect import db_cursor
 from app.it_battle import engine, ranking
-from app.services import it_battle_xp_service as xp
+from . import it_battle_xp_service as xp
 from app.repositories import it_battle_ranking_repository as rank_repo
 from app.repositories import it_battle_repository as repo
 

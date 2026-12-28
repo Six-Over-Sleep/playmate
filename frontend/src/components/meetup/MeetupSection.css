@@ -1,0 +1,71 @@
+.meetup-page.meetup-detail-error {
+  display: grid;
+  place-items: center;
+  width: calc(100% - 32px);
+  min-height: 55vh;
+  padding: 40px 0;
+}
+
+.meetup-detail-error-card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 520px;
+  padding: clamp(24px, 5vw, 44px);
+  border: 1px solid #dce8f7;
+  border-radius: 20px;
+  background: #fff;
+  text-align: center;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.meetup-detail-error-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  background: #eaf3ff;
+  color: #326daf;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.meetup-detail-error-card h1 {
+  margin: 0;
+  color: #172231;
+  font-size: clamp(22px, 4vw, 28px);
+  line-height: 1.4;
+}
+
+.meetup-detail-error-card p {
+  margin: 14px 0 28px;
+  color: #53677f;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.meetup-detail-error-card button {
+  min-height: 46px;
+  max-width: 100%;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 10px;
+  background: #427ec0;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.meetup-detail-error-card button:hover {
+  background: #326daf;
+}
+
+.meetup-detail-error-card button:focus-visible {
+  outline: 3px solid #326daf;
+  outline-offset: 4px;
+}

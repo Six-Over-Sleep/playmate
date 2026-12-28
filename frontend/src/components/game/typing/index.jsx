@@ -308,7 +308,7 @@ export default function TypingGame() {
 
           {complete ? (
             <section className={styles.result} aria-labelledby={`${id}-result`}>
-              <div>
+              <div className={styles.resultSummary}>
                 <h3 id={`${id}-result`} ref={resultRef} tabIndex={-1}>예제 완료</h3>
                 <p className={styles.rewardStatus} role="status">{rewardMessage(rewards.reward)}</p>
                 {['ERROR', 'UNAVAILABLE', 'AUTH_REQUIRED'].includes(rewards.reward?.status) && (

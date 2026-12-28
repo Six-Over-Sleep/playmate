@@ -436,6 +436,7 @@
 }
 
 .dialog {
+  box-sizing: border-box;
   background: var(--pm-surface, #fff);
   border-radius: 24px;
   padding: 28px;
@@ -444,6 +445,8 @@
   text-align: center;
   display: grid;
   gap: 12px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
 }
 
 .dialog h2 {
@@ -455,6 +458,43 @@
 .dialog p {
   margin: 0;
   color: var(--maze-soft);
+  line-height: 1.7;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.root .dialog .resultMessage {
+  color: var(--maze-soft);
+}
+
+.resultMessage > span {
+  display: block;
+}
+
+.root .dialog .resultHearts {
+  justify-self: center;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #edf3f8;
+  color: var(--maze-deep);
+}
+
+.resultActions {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.root .dialog button {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 16px;
+  line-height: 1.5;
+}
+
+.root .dialog .primaryButton {
+  background: var(--pm-blue-strong, #3478c7);
+  color: #fff;
 }
 
 .big {

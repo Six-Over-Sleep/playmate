@@ -143,7 +143,7 @@ export default function BlockList({ blocks, order, disabled, onMove }) {
   return (
     <div className={styles.blocks}>
       <p className={styles.help} id="code-shuffle-help">
-        블록을 끌거나 화살표 버튼으로 옮기세요. 왼쪽 손잡이에서는 방향키도 쓸 수 있어요.
+        <strong>블록 {order.length}개</strong> 손잡이 끌기 · 방향키 또는 ▲▼
       </p>
       <ol ref={list} aria-label="코드 블록" aria-describedby="code-shuffle-help">
         {order.map((id, index) => (

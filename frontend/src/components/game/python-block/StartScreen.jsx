@@ -4,7 +4,7 @@ import { codeShuffleApi } from './codeShuffleApi'
 import { reasonMessage } from './errors'
 import { useRequest, useStart } from './hooks'
 import { DIFFICULTY_HINTS, formatLimit, modeLabel } from './labels'
-import { ErrorBox, Heading, Loading } from './ui'
+import { ErrorBox, Heading, Loading, PythonCode } from './ui'
 import styles from './codeShuffle.module.css'
 
 const loadSummary = (signal) => codeShuffleApi.records({ limit: 1 }, signal)
@@ -39,7 +39,15 @@ export function StartView({
 
   return (
     <>
-      <Heading title="Code Shuffle">뒤섞인 Python 코드 블록을 올바른 순서로 배열해보세요.</Heading>
+      <div className={styles.intro}>
+        <Heading title="Code Shuffle">뒤섞인 Python 코드 블록을 올바른 순서로 배열해보세요.</Heading>
+        <figure className={styles.example}>
+          <figcaption>배열 예시 · 값을 먼저 정하고 출력해요</figcaption>
+          <pre><PythonCode code="print(puzzle_tag)" /></pre>
+          <pre><PythonCode code={'puzzle_tag = "GO"'} /></pre>
+          <span aria-hidden="true">↑</span>
+        </figure>
+      </div>
 
       {notice === 'NO_RUN' && !running && (
         <p className={styles.notice} role="status">진행 중인 경기가 없어요. 난이도를 골라 시작해주세요.</p>
@@ -101,10 +109,10 @@ export function StartView({
 
       <div className={styles.columns}>
         <Rules config={config.data} />
-        <section className="pq-card" aria-label="내 기록과 랭킹">
-          <h2>내 기록과 랭킹</h2>
+        <section className={`pq-card ${styles.summaryCard}`} aria-label="내 기록과 랭킹">
+          <h2>내 기록과 랭킹 <small>전체 난이도 · 공식</small></h2>
           <MySummary records={records} rankings={rankings} />
-          <div className={styles.actions}>
+          <div className={styles.summaryActions}>
             <button type="button" onClick={() => go('records')}>내 기록</button>
             <button type="button" onClick={() => go('rankings')}>랭킹</button>
           </div>
@@ -119,11 +127,12 @@ function Level({ item, progress, selected, disabled, onSelect }) {
     <button
       type="button"
       className={styles.level}
+      data-level={item.difficulty}
       aria-pressed={selected}
       disabled={disabled}
       onClick={() => onSelect(item.difficulty)}
     >
-      <strong>{item.difficulty}</strong>
+      <strong>{item.difficulty}{selected && <span aria-hidden="true">✓ 선택</span>}</strong>
       <span>{DIFFICULTY_HINTS[item.difficulty]}</span>
       <span className={styles.facts}>
         <span>{formatLimit(item.time_limit_ms)}</span>
@@ -132,6 +141,7 @@ function Level({ item, progress, selected, disabled, onSelect }) {
       </span>
       {progress && (
         <>
+          <span className={styles.usage}>공식 도전 {progress.attempted_count} / {progress.active_count}</span>
           <progress
             max={Math.max(1, progress.active_count)}
             value={progress.attempted_count}
@@ -163,15 +173,20 @@ function Rules({ config }) {
 }
 
 function MySummary({ records, rankings }) {
-  if (records.loading || rankings.loading) return <Loading />
-  const ranked = records.data?.summary.ranked
-  if (!ranked && !rankings.data) return <p className={styles.muted}>지금은 기록을 불러올 수 없어요.</p>
+  const ranked = records.data?.summary?.ranked
   const me = rankings.data?.me
+  const unavailable = (request) => request.loading ? '조회 중' : request.error ? '조회 실패' : '자료 없음'
+  const value = (number, unit) => number == null ? unavailable(records) : `${number.toLocaleString('ko-KR')}${unit}`
   return (
-    <dl className={styles.stats}>
-      {rankings.data && <div><dt>내 순위</dt><dd>{me ? `${me.rank}위` : '미참여'}</dd></div>}
-      {ranked && <div><dt>누적 공식 점수</dt><dd>{ranked.total_score.toLocaleString('ko-KR')}점</dd></div>}
-      {ranked && <div><dt>공식 성공</dt><dd>{ranked.cleared_count}번</dd></div>}
-    </dl>
+    <div className={styles.summaryBody} aria-live="polite">
+      <dl className={styles.summaryStats}>
+        <div><dt>내 순위</dt><dd>{me ? `${me.rank.toLocaleString('ko-KR')}위` : rankings.data ? '미참여' : unavailable(rankings)}</dd></div>
+        <div><dt>누적 공식 점수</dt><dd>{value(ranked?.total_score, '점')}</dd></div>
+        <div><dt>공식 성공</dt><dd>{value(ranked?.cleared_count, '번')}</dd></div>
+      </dl>
+      {records.error && rankings.error && <p className={styles.muted}>지금은 기록을 불러올 수 없어요.</p>}
+      {records.error && <button type="button" onClick={records.reload}>기록 다시 시도</button>}
+      {rankings.error && <button type="button" onClick={rankings.reload}>랭킹 다시 시도</button>}
+    </div>
   )
 }

@@ -82,18 +82,24 @@ export function PlayView({ state, controller, confirming, setConfirming, notice 
   const { problem } = run
   // 편집은 되는데 제출만 막힌 경우는 방금 오답이었던 순서 그대로일 때뿐이다
   const repeated = controller.canEdit() && !needsCheck && !controller.canSubmit()
+  const sendingLabel = feedback ? '제출 결과 확인 중...' : '제출하는 중...'
 
   return (
     <section className={styles.play} aria-labelledby="code-shuffle-problem">
       <div className={styles.status}>
         <span className={styles.badges}>
-          <span className={styles.badge}>{run.difficulty}</span>
+          <span className={styles.badge} data-difficulty={run.difficulty}>{run.difficulty}</span>
           <span className={run.is_ranked ? styles.badgeRanked : styles.badge}>{modeLabel(run.is_ranked)}</span>
         </span>
         <Clock controller={controller} expired={expired} limit={run.time_limit_ms} />
         <span className={styles.meter}>
           <span>남은 제출</span>
           <strong>{run.remaining_attempts}<small> / {run.max_attempts}</small></strong>
+          <span className={styles.chances} aria-hidden="true">
+            {Array.from({ length: run.max_attempts }, (_, index) => (
+              <span key={index} data-available={index < run.remaining_attempts} />
+            ))}
+          </span>
         </span>
       </div>
 
@@ -108,8 +114,14 @@ export function PlayView({ state, controller, confirming, setConfirming, notice 
       {/* 블록이 많아도 제출 버튼과 처리 결과가 화면 아래에 남도록 함께 고정한다 */}
       <div className={styles.dock}>
         <div className={styles.feedback} aria-live="polite">
-          {feedback && <p data-tone={feedback.tone}>{feedback.text}</p>}
-          {expired && !needsCheck && <p data-tone="info">시간이 끝났어요. 결과를 확인하고 있어요.</p>}
+          {expired && !needsCheck
+            ? <p data-tone="info">시간이 끝났어요. 결과를 확인하고 있어요.</p>
+            : feedback && (
+              <p data-tone={feedback.tone}>
+                {feedback.tone === 'wrong' && <strong>오답 · </strong>}
+                {feedback.text}
+              </p>
+            )}
         </div>
         <div className={styles.playActions}>
           <button type="button" disabled={Boolean(busy)} onClick={() => setConfirming(true)}>포기하기</button>
@@ -120,7 +132,7 @@ export function PlayView({ state, controller, confirming, setConfirming, notice 
           )}
           {pending ? (
             <button type="button" className="pq-primary" disabled={Boolean(busy)} onClick={controller.resend}>
-              {busy === 'submit' ? '제출하는 중...' : '같은 제출 다시 보내기'}
+              {busy === 'submit' ? sendingLabel : '같은 제출 다시 보내기'}
             </button>
           ) : (
             <button type="button" className="pq-primary" disabled={!controller.canSubmit()} onClick={controller.submit}>
@@ -186,7 +198,7 @@ function Clock({ controller, expired, limit }) {
   return (
     <>
       <span className={styles.meter} data-urgent={urgent || undefined}>
-        <span>남은 시간</span>
+        <span>{expired ? '시간 종료' : urgent ? '마감 임박' : '남은 시간'}</span>
         <strong role="timer" aria-label="남은 시간">{formatClock(shown)}</strong>
         <span className={styles.srOnly} aria-live="polite">{warning}</span>
       </span>

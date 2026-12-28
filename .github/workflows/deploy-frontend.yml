@@ -32,11 +32,11 @@ jobs:
     steps:
       # 1. GitHub 소스 체크아웃
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # 2. Node.js 환경 설정
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -49,7 +49,7 @@ jobs:
 
       # 4. Configure AWS OIDC credentials
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6.3.0
+        uses: aws-actions/configure-aws-credentials@v6.3.3
         with:
           role-to-assume: ${{ vars.AWS_FRONTEND_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}

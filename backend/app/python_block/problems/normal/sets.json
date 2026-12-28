@@ -1,0 +1,433 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0065",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "sets",
+      "title": "두 명단에서 바뀐 사람 찾기",
+      "description": "어제 명단과 오늘 명단을 집합으로 만듭니다. 새로 온 사람, 떠난 사람을 차집합으로 구해 이름순으로 정렬한 리스트로 차례로 출력하고, 계속 있는 사람 수를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "yesterday = {\"kim\", \"lee\", \"park\"}"},
+        {"key": "b", "indent": 0, "code": "today = {\"lee\", \"park\", \"choi\", \"ahn\"}"},
+        {"key": "c", "indent": 0, "code": "joined = sorted(today - yesterday)"},
+        {"key": "d", "indent": 0, "code": "left = sorted(yesterday - today)"},
+        {"key": "e", "indent": 0, "code": "print(\"입장:\", joined)"},
+        {"key": "f", "indent": 0, "code": "print(\"퇴장:\", left)"},
+        {"key": "g", "indent": 0, "code": "print(\"유지:\", len(today & yesterday))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "c", "e", "d", "f", "g"],
+        ["a", "b", "d", "c", "e", "f", "g"],
+        ["b", "a", "c", "d", "e", "f", "g"],
+        ["b", "a", "c", "e", "d", "f", "g"],
+        ["b", "a", "d", "c", "e", "f", "g"]
+      ],
+      "solution": "yesterday = {\"kim\", \"lee\", \"park\"}\ntoday = {\"lee\", \"park\", \"choi\", \"ahn\"}\njoined = sorted(today - yesterday)\nleft = sorted(yesterday - today)\nprint(\"입장:\", joined)\nprint(\"퇴장:\", left)\nprint(\"유지:\", len(today & yesterday))",
+      "expected_output": "입장: ['ahn', 'choi']\n퇴장: ['kim']\n유지: 2",
+      "explanation": "차집합은 방향이 중요합니다. today - yesterday는 오늘만 있는 사람, 반대는 어제만 있던 사람입니다. 집합은 순서가 없으므로 sorted로 정렬해야 항상 같은 순서로 출력됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0586",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "sets",
+      "title": "두 동아리에 모두 든 사람 찾기",
+      "description": "축구부 {\"민\", \"서\", \"준\"}과 음악부 {\"서\", \"준\", \"아\"}가 있습니다. 두 곳에 모두 든 사람과 한 곳에만 든 사람을 각각 정렬해 출력하고, 전체 인원과 두 부의 인원 합이 다르면 \"중복 2명\"처럼 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "soccer, music = {\"민\", \"서\", \"준\"}, {\"서\", \"준\", \"아\"}"},
+        {"key": "b", "indent": 0, "code": "both = soccer & music\nprint(\"모두\", sorted(both))"},
+        {"key": "c", "indent": 0, "code": "print(\"한 곳\", sorted(soccer ^ music))"},
+        {"key": "d", "indent": 0, "code": "total = len(soccer | music)"},
+        {"key": "e", "indent": 0, "code": "extra = len(soccer) + len(music) - total"},
+        {"key": "f", "indent": 0, "code": "if extra:"},
+        {"key": "g", "indent": 1, "code": "print(f\"중복 {extra}명\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "d", "c", "e", "f", "g"],
+        ["a", "b", "d", "e", "c", "f", "g"],
+        ["a", "d", "b", "c", "e", "f", "g"],
+        ["a", "d", "b", "e", "c", "f", "g"],
+        ["a", "d", "e", "b", "c", "f", "g"]
+      ],
+      "solution": "soccer, music = {\"민\", \"서\", \"준\"}, {\"서\", \"준\", \"아\"}\nboth = soccer & music\nprint(\"모두\", sorted(both))\nprint(\"한 곳\", sorted(soccer ^ music))\ntotal = len(soccer | music)\nextra = len(soccer) + len(music) - total\nif extra:\n    print(f\"중복 {extra}명\")",
+      "expected_output": "모두 ['서', '준']\n한 곳 ['민', '아']\n중복 2명",
+      "explanation": "&는 교집합, ^는 한쪽에만 있는 값, |는 합집합입니다. 집합은 순서가 정해져 있지 않으므로 출력할 때는 정렬해서 결과를 일정하게 만듭니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0587",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "sets",
+      "title": "방문한 칸 다시 밟을 때까지 걷기",
+      "description": "원점 (0, 0)에서 \"RRULLD\"를 따라 걷습니다. R, L은 x를, U, D는 y를 1씩 바꿉니다. 이미 밟은 칸에 다시 도착하면 \"재방문\"과 위치를 출력하고 멈추며, 아니면 위치를 기록하고 출력하세요. 마지막에 밟은 칸의 수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "x, y, visited = 0, 0, {(0, 0)}"},
+        {"key": "b", "indent": 0, "code": "moves = {\"R\": (1, 0), \"L\": (-1, 0), \"U\": (0, 1), \"D\": (0, -1)}"},
+        {"key": "c", "indent": 0, "code": "for step in \"RRULLD\":"},
+        {"key": "d", "indent": 1, "code": "dx, dy = moves[step]"},
+        {"key": "e", "indent": 1, "code": "x, y = x + dx, y + dy"},
+        {"key": "f", "indent": 1, "code": "if (x, y) in visited:"},
+        {"key": "g", "indent": 2, "code": "print(\"재방문\", (x, y))\nbreak"},
+        {"key": "h", "indent": 1, "code": "visited.add((x, y))\nprint(x, y)"},
+        {"key": "i", "indent": 0, "code": "print(\"밟은 칸\", len(visited))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["b", "a", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "x, y, visited = 0, 0, {(0, 0)}\nmoves = {\"R\": (1, 0), \"L\": (-1, 0), \"U\": (0, 1), \"D\": (0, -1)}\nfor step in \"RRULLD\":\n    dx, dy = moves[step]\n    x, y = x + dx, y + dy\n    if (x, y) in visited:\n        print(\"재방문\", (x, y))\n        break\n    visited.add((x, y))\n    print(x, y)\nprint(\"밟은 칸\", len(visited))",
+      "expected_output": "1 0\n2 0\n2 1\n1 1\n0 1\n재방문 (0, 0)\n밟은 칸 6",
+      "explanation": "집합은 값이 있는지 빠르게 확인할 수 있어 방문 기록에 알맞습니다. 이동한 다음 확인하고, 확인한 다음 기록해야 자기 자신을 재방문으로 보지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0588",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "sets",
+      "title": "빠진 번호표 찾아내기",
+      "description": "1번부터 7번까지의 번호표 중 [3, 1, 7, 4, 3]이 돌아왔습니다. 돌아온 번호가 이미 있으면 \"3번 중복\"을 출력하세요. 전체 번호에서 돌아온 번호를 빼 빠진 번호를 정렬해 출력하고, 그 개수도 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "returned = set()"},
+        {"key": "b", "indent": 0, "code": "for number in [3, 1, 7, 4, 3]:"},
+        {"key": "c", "indent": 1, "code": "if number in returned:"},
+        {"key": "d", "indent": 2, "code": "print(f\"{number}번 중복\")"},
+        {"key": "e", "indent": 1, "code": "returned.add(number)"},
+        {"key": "f", "indent": 0, "code": "missing = sorted(set(range(1, 8)) - returned)"},
+        {"key": "g", "indent": 0, "code": "print(missing)"},
+        {"key": "h", "indent": 0, "code": "print(\"빠진 수\", len(missing))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "returned = set()\nfor number in [3, 1, 7, 4, 3]:\n    if number in returned:\n        print(f\"{number}번 중복\")\n    returned.add(number)\nmissing = sorted(set(range(1, 8)) - returned)\nprint(missing)\nprint(\"빠진 수\", len(missing))",
+      "expected_output": "3번 중복\n[2, 5, 6]\n빠진 수 3",
+      "explanation": "전체 집합에서 가진 집합을 빼면 빠진 값만 남습니다. 추가하기 전에 확인해야 하며, 먼저 추가하면 모든 번호가 중복으로 보입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0589",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "sets",
+      "title": "모든 조건을 만족하는 지원자",
+      "description": "조건별 통과자 {\"서류\": {\"가\", \"나\", \"다\"}, \"실기\": {\"나\", \"다\", \"라\"}, \"면접\": {\"다\", \"나\"}}를 차례로 겹쳐 봅니다. 첫 조건의 통과자에서 시작해 조건마다 남은 사람을 정렬해 출력하고, 마지막에 남은 인원을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "passed = {\"서류\": {\"가\", \"나\", \"다\"}, \"실기\": {\"나\", \"다\", \"라\"}, \"면접\": {\"다\", \"나\"}}"},
+        {"key": "b", "indent": 0, "code": "left = None"},
+        {"key": "c", "indent": 0, "code": "for stage, people in passed.items():"},
+        {"key": "d", "indent": 1, "code": "if left is None:"},
+        {"key": "e", "indent": 2, "code": "left = set(people)"},
+        {"key": "f", "indent": 1, "code": "else:"},
+        {"key": "g", "indent": 2, "code": "left &= people"},
+        {"key": "h", "indent": 1, "code": "print(stage, sorted(left))"},
+        {"key": "i", "indent": 0, "code": "print(\"최종\", len(left), \"명\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["b", "a", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "passed = {\"서류\": {\"가\", \"나\", \"다\"}, \"실기\": {\"나\", \"다\", \"라\"}, \"면접\": {\"다\", \"나\"}}\nleft = None\nfor stage, people in passed.items():\n    if left is None:\n        left = set(people)\n    else:\n        left &= people\n    print(stage, sorted(left))\nprint(\"최종\", len(left), \"명\")",
+      "expected_output": "서류 ['가', '나', '다']\n실기 ['나', '다']\n면접 ['나', '다']\n최종 2 명",
+      "explanation": "빈 집합에서 시작해 교집합을 구하면 언제나 비어 있게 됩니다. 그래서 첫 조건은 그대로 복사하고, 두 번째부터 겹치는 사람만 남깁니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0590",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "sets",
+      "title": "끝말잇기에서 규칙 어긴 단어 찾기",
+      "description": "[\"기차\", \"차표\", \"차표\", \"표기\"]를 차례로 봅니다. 이미 나온 단어면 \"반복 차표\"를 출력하고 멈추세요. 앞 단어의 끝 글자와 첫 글자가 다르면 \"틀림\"을 출력하고 멈춥니다. 아니면 단어를 기록하고, 마지막에 이어진 수를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "used, last = set(), \"기\""},
+        {"key": "b", "indent": 0, "code": "for word in [\"기차\", \"차표\", \"차표\", \"표기\"]:"},
+        {"key": "c", "indent": 1, "code": "if word in used:\n    print(\"반복\", word)\n    break"},
+        {"key": "d", "indent": 1, "code": "if word[0] != last:\n    print(\"틀림\", word)\n    break"},
+        {"key": "e", "indent": 1, "code": "used.add(word)\nlast = word[-1]"},
+        {"key": "f", "indent": 0, "code": "print(\"이어진 수\", len(used))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f"]
+      ],
+      "solution": "used, last = set(), \"기\"\nfor word in [\"기차\", \"차표\", \"차표\", \"표기\"]:\n    if word in used:\n        print(\"반복\", word)\n        break\n    if word[0] != last:\n        print(\"틀림\", word)\n        break\n    used.add(word)\n    last = word[-1]\nprint(\"이어진 수\", len(used))",
+      "expected_output": "반복 차표\n이어진 수 2",
+      "explanation": "세 번째 단어 \"차표\"는 앞 단어와 이어지지도 않지만, 이미 나온 단어인지를 먼저 확인하므로 반복으로 알려 줍니다. 단어를 통과시킨 다음에만 기록해야 이어진 수에 잘못된 단어가 들어가지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0591",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "sets",
+      "title": "읽을 수 있는 파일 형식만 고르기",
+      "description": "허용 확장자 {\"png\", \"jpg\"}로 [\"a.png\", \"b.txt\", \"c.JPG\", \"d.gif\"]를 거릅니다. 확장자는 소문자로 바꿔 비교하세요. 허용된 파일은 accepted에 담고, 거절한 확장자는 rejected 집합에 모아 둘을 차례로 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "allowed = {\"png\", \"jpg\"}"},
+        {"key": "b", "indent": 0, "code": "accepted, rejected = [], set()"},
+        {"key": "c", "indent": 0, "code": "for name in [\"a.png\", \"b.txt\", \"c.JPG\", \"d.gif\"]:"},
+        {"key": "d", "indent": 1, "code": "extension = name.split(\".\")[-1].lower()"},
+        {"key": "e", "indent": 1, "code": "if extension in allowed:"},
+        {"key": "f", "indent": 2, "code": "accepted.append(name)"},
+        {"key": "g", "indent": 1, "code": "else:"},
+        {"key": "h", "indent": 2, "code": "rejected.add(extension)"},
+        {"key": "i", "indent": 0, "code": "print(accepted, sorted(rejected))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["b", "a", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "allowed = {\"png\", \"jpg\"}\naccepted, rejected = [], set()\nfor name in [\"a.png\", \"b.txt\", \"c.JPG\", \"d.gif\"]:\n    extension = name.split(\".\")[-1].lower()\n    if extension in allowed:\n        accepted.append(name)\n    else:\n        rejected.add(extension)\nprint(accepted, sorted(rejected))",
+      "expected_output": "['a.png', 'c.JPG'] ['gif', 'txt']",
+      "explanation": "비교할 때만 소문자로 바꾸고 원래 이름은 그대로 담았습니다. 거절한 확장자는 종류만 알면 되므로 같은 것이 여러 번 나와도 하나만 남는 집합이 알맞습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0592",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "sets",
+      "title": "권한이 부족한 이유 알려 주기",
+      "description": "작업에 필요한 권한 {\"삭제\": {\"쓰기\", \"관리\"}, \"보기\": {\"읽기\"}}와 내 권한 {\"읽기\", \"쓰기\"}를 비교합니다. 필요한 권한을 모두 가졌으면 \"보기 가능\", 아니면 \"삭제 부족\"과 모자란 권한을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "mine = {\"읽기\", \"쓰기\"}"},
+        {"key": "b", "indent": 0, "code": "needs = {\"삭제\": {\"쓰기\", \"관리\"}, \"보기\": {\"읽기\"}}"},
+        {"key": "c", "indent": 0, "code": "for job, required in needs.items():"},
+        {"key": "d", "indent": 1, "code": "if required <= mine:"},
+        {"key": "e", "indent": 2, "code": "print(job, \"가능\")"},
+        {"key": "f", "indent": 1, "code": "else:"},
+        {"key": "g", "indent": 2, "code": "lacking = required - mine"},
+        {"key": "h", "indent": 2, "code": "print(job, \"부족\", sorted(lacking))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["b", "a", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "mine = {\"읽기\", \"쓰기\"}\nneeds = {\"삭제\": {\"쓰기\", \"관리\"}, \"보기\": {\"읽기\"}}\nfor job, required in needs.items():\n    if required <= mine:\n        print(job, \"가능\")\n    else:\n        lacking = required - mine\n        print(job, \"부족\", sorted(lacking))",
+      "expected_output": "삭제 부족 ['관리']\n보기 가능",
+      "explanation": "<=는 왼쪽의 모든 값이 오른쪽에 들어 있는지 확인하는 부분집합 비교입니다. 차집합을 쓰면 되는지 안 되는지뿐 아니라 무엇이 모자란지도 알 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0593",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "sets",
+      "title": "어제와 오늘의 접속자 비교하기",
+      "description": "날짜별 접속자 [{\"a\", \"b\"}, {\"b\", \"c\"}, {\"c\"}]를 차례로 보며 새로 온 사람과 떠난 사람을 구합니다. 시작 전에는 아무도 없었다고 보세요. 날마다 \"+\"와 새로 온 사람, \"-\"와 떠난 사람을 한 줄에 출력하고, 끝나면 마지막 날의 접속자를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "before = set()"},
+        {"key": "b", "indent": 0, "code": "for day, today in enumerate([{\"a\", \"b\"}, {\"b\", \"c\"}, {\"c\"}], 1):"},
+        {"key": "c", "indent": 1, "code": "joined = sorted(today - before)"},
+        {"key": "d", "indent": 1, "code": "left = sorted(before - today)"},
+        {"key": "e", "indent": 1, "code": "print(day, \"+\", joined, \"-\", left)"},
+        {"key": "f", "indent": 1, "code": "before = today"},
+        {"key": "g", "indent": 0, "code": "print(\"마지막 접속자\", sorted(before))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "c", "d", "f", "e", "g"],
+        ["a", "b", "d", "c", "e", "f", "g"],
+        ["a", "b", "d", "c", "f", "e", "g"]
+      ],
+      "solution": "before = set()\nfor day, today in enumerate([{\"a\", \"b\"}, {\"b\", \"c\"}, {\"c\"}], 1):\n    joined = sorted(today - before)\n    left = sorted(before - today)\n    print(day, \"+\", joined, \"-\", left)\n    before = today\nprint(\"마지막 접속자\", sorted(before))",
+      "expected_output": "1 + ['a', 'b'] - []\n2 + ['c'] - ['a']\n3 + [] - ['b']\n마지막 접속자 ['c']",
+      "explanation": "차집합은 빼는 방향에 따라 뜻이 달라집니다. 비교를 마친 뒤에 before를 오늘의 값으로 바꾸어야 다음 날이 오늘과 비교됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0594",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "sets",
+      "title": "같은 글자로 이루어진 단어 묶기",
+      "description": "[\"tea\", \"eat\", \"bat\", \"tab\", \"ate\"]를 쓰인 글자가 같은 것끼리 묶습니다. 글자를 frozenset으로 만들어 딕셔너리의 키로 쓰세요. 묶음의 수를 출력하고, 두 개보다 많은 묶음만 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "groups = {}"},
+        {"key": "b", "indent": 0, "code": "for word in [\"tea\", \"eat\", \"bat\", \"tab\", \"ate\"]:"},
+        {"key": "c", "indent": 1, "code": "letters = frozenset(word)"},
+        {"key": "d", "indent": 1, "code": "groups.setdefault(letters, []).append(word)"},
+        {"key": "e", "indent": 0, "code": "print(\"묶음 수\", len(groups))"},
+        {"key": "f", "indent": 0, "code": "for words in groups.values():"},
+        {"key": "g", "indent": 1, "code": "if len(words) > 2:"},
+        {"key": "h", "indent": 2, "code": "print(words)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "groups = {}\nfor word in [\"tea\", \"eat\", \"bat\", \"tab\", \"ate\"]:\n    letters = frozenset(word)\n    groups.setdefault(letters, []).append(word)\nprint(\"묶음 수\", len(groups))\nfor words in groups.values():\n    if len(words) > 2:\n        print(words)",
+      "expected_output": "묶음 수 2\n['tea', 'eat', 'ate']",
+      "explanation": "보통의 집합은 바뀔 수 있어 키가 될 수 없지만 frozenset은 키로 쓸 수 있습니다. 글자의 종류만 비교하므로 \"tea\"와 \"teat\"도 같은 묶음이 된다는 점은 주의해야 합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0595",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "sets",
+      "title": "태그를 정리해 추천 글 고르기",
+      "description": "내 관심사 {\"여행\", \"사진\", \"요리\"}와 글의 태그 {\"제주\": {\"여행\", \"사진\"}, \"주식\": {\"경제\"}, \"김치\": {\"요리\", \"여행\", \"사진\"}}를 비교합니다. 겹치는 태그 수가 가장 많은 글을 찾고, 겹치는 것이 없으면 \"주식 제외\"를 출력하세요. 최고 기록이 바뀔 때마다 \"후보\"와 제목을 출력하고, 마지막에 추천 글과 겹친 수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "likes = {\"여행\", \"사진\", \"요리\"}"},
+        {"key": "b", "indent": 0, "code": "best, most = None, 0"},
+        {"key": "c", "indent": 0, "code": "for title, tags in {\"제주\": {\"여행\", \"사진\"}, \"주식\": {\"경제\"}, \"김치\": {\"요리\", \"여행\", \"사진\"}}.items():"},
+        {"key": "d", "indent": 1, "code": "score = len(likes & tags)"},
+        {"key": "e", "indent": 1, "code": "if score == 0:"},
+        {"key": "f", "indent": 2, "code": "print(title, \"제외\")"},
+        {"key": "g", "indent": 1, "code": "if score > most:"},
+        {"key": "h", "indent": 2, "code": "best, most = title, score\nprint(\"후보\", title)"},
+        {"key": "i", "indent": 0, "code": "print(\"추천\", best, most)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "c", "d", "g", "h", "e", "f", "i"],
+        ["b", "a", "c", "d", "e", "f", "g", "h", "i"],
+        ["b", "a", "c", "d", "g", "h", "e", "f", "i"]
+      ],
+      "solution": "likes = {\"여행\", \"사진\", \"요리\"}\nbest, most = None, 0\nfor title, tags in {\"제주\": {\"여행\", \"사진\"}, \"주식\": {\"경제\"}, \"김치\": {\"요리\", \"여행\", \"사진\"}}.items():\n    score = len(likes & tags)\n    if score == 0:\n        print(title, \"제외\")\n    if score > most:\n        best, most = title, score\n        print(\"후보\", title)\nprint(\"추천\", best, most)",
+      "expected_output": "후보 제주\n주식 제외\n후보 김치\n추천 김치 3",
+      "explanation": "교집합의 크기를 점수로 쓰면 얼마나 비슷한지 비교할 수 있습니다. 더 큰 점수가 나올 때만 후보를 바꾸므로 마지막에는 가장 잘 맞는 글이 남습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0596",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "sets",
+      "title": "짝이 없는 양말 골라내기",
+      "description": "양말 색 [\"검정\", \"흰\", \"검정\", \"빨강\", \"흰\", \"검정\"]을 차례로 꺼냅니다. 짝을 기다리는 색이면 집합에서 빼고 짝의 수를 1 늘린 뒤 \"검정 한 켤레\"처럼 출력하며, 아니면 집합에 넣으세요. 마지막에 짝의 수와 남은 색을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "alone, pairs = set(), 0"},
+        {"key": "b", "indent": 0, "code": "for color in [\"검정\", \"흰\", \"검정\", \"빨강\", \"흰\", \"검정\"]:"},
+        {"key": "c", "indent": 1, "code": "if color in alone:"},
+        {"key": "d", "indent": 2, "code": "alone.remove(color)"},
+        {"key": "e", "indent": 2, "code": "pairs += 1"},
+        {"key": "f", "indent": 2, "code": "print(color, \"한 켤레\")"},
+        {"key": "g", "indent": 1, "code": "else:"},
+        {"key": "h", "indent": 2, "code": "alone.add(color)"},
+        {"key": "i", "indent": 0, "code": "print(pairs, sorted(alone))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "c", "d", "f", "e", "g", "h", "i"],
+        ["a", "b", "c", "e", "d", "f", "g", "h", "i"],
+        ["a", "b", "c", "e", "f", "d", "g", "h", "i"],
+        ["a", "b", "c", "f", "d", "e", "g", "h", "i"],
+        ["a", "b", "c", "f", "e", "d", "g", "h", "i"]
+      ],
+      "solution": "alone, pairs = set(), 0\nfor color in [\"검정\", \"흰\", \"검정\", \"빨강\", \"흰\", \"검정\"]:\n    if color in alone:\n        alone.remove(color)\n        pairs += 1\n        print(color, \"한 켤레\")\n    else:\n        alone.add(color)\nprint(pairs, sorted(alone))",
+      "expected_output": "검정 한 켤레\n흰 한 켤레\n2 ['검정', '빨강']",
+      "explanation": "짝을 찾은 색을 집합에서 빼 두면 세 번째 검정 양말은 다시 짝을 기다리게 됩니다. 집합에 남은 색은 홀수 번 나온 색입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0597",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "sets",
+      "title": "금지 재료가 없는 메뉴만 추천하기",
+      "description": "피할 재료 {\"땅콩\", \"새우\"}가 있습니다. 메뉴 {\"볶음밥\": [\"밥\", \"새우\"], \"비빔밥\": [\"밥\", \"나물\"], \"쿠키\": [\"밀\", \"땅콩\"]}에서 피할 재료가 하나도 없으면 \"비빔밥 추천\", 있으면 메뉴와 걸린 재료를 출력하고 blocked에 메뉴를 담으세요. 마지막에 blocked의 수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "avoid = {\"땅콩\", \"새우\"}"},
+        {"key": "b", "indent": 0, "code": "blocked = []"},
+        {"key": "c", "indent": 0, "code": "for menu, items in {\"볶음밥\": [\"밥\", \"새우\"], \"비빔밥\": [\"밥\", \"나물\"], \"쿠키\": [\"밀\", \"땅콩\"]}.items():"},
+        {"key": "d", "indent": 1, "code": "if avoid.isdisjoint(items):"},
+        {"key": "e", "indent": 2, "code": "print(menu, \"추천\")"},
+        {"key": "f", "indent": 1, "code": "else:"},
+        {"key": "g", "indent": 2, "code": "print(menu, avoid.intersection(items))"},
+        {"key": "h", "indent": 2, "code": "blocked.append(menu)"},
+        {"key": "i", "indent": 0, "code": "print(\"제외\", len(blocked))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "c", "d", "e", "f", "h", "g", "i"],
+        ["b", "a", "c", "d", "e", "f", "g", "h", "i"],
+        ["b", "a", "c", "d", "e", "f", "h", "g", "i"]
+      ],
+      "solution": "avoid = {\"땅콩\", \"새우\"}\nblocked = []\nfor menu, items in {\"볶음밥\": [\"밥\", \"새우\"], \"비빔밥\": [\"밥\", \"나물\"], \"쿠키\": [\"밀\", \"땅콩\"]}.items():\n    if avoid.isdisjoint(items):\n        print(menu, \"추천\")\n    else:\n        print(menu, avoid.intersection(items))\n        blocked.append(menu)\nprint(\"제외\", len(blocked))",
+      "expected_output": "볶음밥 {'새우'}\n비빔밥 추천\n쿠키 {'땅콩'}\n제외 2",
+      "explanation": "isdisjoint는 겹치는 값이 하나도 없을 때 True입니다. 메서드로 부르면 리스트도 그대로 넣을 수 있지만, & 연산자는 양쪽이 모두 집합이어야 합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0598",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "sets",
+      "title": "계산 결과가 되풀이되는 순간 찾기",
+      "description": "3에서 시작해 7을 곱하고 10으로 나눈 나머지를 구하는 일을 되풀이합니다. 이미 나온 수가 다시 나올 때까지 수를 기록하고, 나온 순서를 order에 남기세요. 마지막에 order와 되풀이된 수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "n = 3"},
+        {"key": "b", "indent": 0, "code": "seen, order = set(), []"},
+        {"key": "c", "indent": 0, "code": "while n not in seen:"},
+        {"key": "d", "indent": 1, "code": "seen.add(n)\norder.append(n)"},
+        {"key": "e", "indent": 1, "code": "n = n * 7 % 10"},
+        {"key": "f", "indent": 0, "code": "print(order)"},
+        {"key": "g", "indent": 0, "code": "print(\"되풀이\", n)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["b", "a", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "n = 3\nseen, order = set(), []\nwhile n not in seen:\n    seen.add(n)\n    order.append(n)\n    n = n * 7 % 10\nprint(order)\nprint(\"되풀이\", n)",
+      "expected_output": "[3, 1, 7, 9]\n되풀이 3",
+      "explanation": "나올 수 있는 나머지는 0부터 9까지뿐이라 언젠가는 같은 수가 나옵니다. 집합은 빠른 확인에, 리스트는 순서를 남기는 데 써서 역할을 나누었습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0599",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "sets",
+      "title": "당첨 번호와 맞춰 등수 정하기",
+      "description": "당첨 번호 {3, 8, 15, 22}와 응모지 [[3, 8, 15, 30], [1, 2, 3, 4], [22, 15, 8, 3]]을 비교합니다. 맞은 개수에 따라 등수 표 {4: \"1등\", 3: \"2등\"}에서 찾고, 없으면 \"꽝\"입니다. 맞은 번호와 등수를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "winning = {3, 8, 15, 22}"},
+        {"key": "b", "indent": 0, "code": "prizes = {4: \"1등\", 3: \"2등\"}"},
+        {"key": "c", "indent": 0, "code": "for ticket in [[3, 8, 15, 30], [1, 2, 3, 4], [22, 15, 8, 3]]:"},
+        {"key": "d", "indent": 1, "code": "matched = winning & set(ticket)"},
+        {"key": "e", "indent": 1, "code": "grade = prizes.get(len(matched), \"꽝\")"},
+        {"key": "f", "indent": 1, "code": "print(sorted(matched), grade)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f"],
+        ["b", "a", "c", "d", "e", "f"]
+      ],
+      "solution": "winning = {3, 8, 15, 22}\nprizes = {4: \"1등\", 3: \"2등\"}\nfor ticket in [[3, 8, 15, 30], [1, 2, 3, 4], [22, 15, 8, 3]]:\n    matched = winning & set(ticket)\n    grade = prizes.get(len(matched), \"꽝\")\n    print(sorted(matched), grade)",
+      "expected_output": "[3, 8, 15] 2등\n[3] 꽝\n[3, 8, 15, 22] 1등",
+      "explanation": "응모지를 집합으로 바꾸면 번호를 쓴 순서와 관계없이 비교할 수 있습니다. 등수를 표에 담아 두면 조건문을 늘리지 않고도 규칙을 고칠 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0600",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "sets",
+      "title": "묶음마다 처음 나온 값만 남기기",
+      "description": "묶음 [[1, 2], [2, 3], [1, 3], [3, 4]]를 차례로 보며 앞의 묶음에서 나오지 않은 값만 남깁니다. 남은 값이 없으면 빈 리스트로 두세요. 묶음마다 남은 값을 출력하고, 본 값을 집합에 더합니다. 마지막에 본 값의 수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "seen = set()"},
+        {"key": "b", "indent": 0, "code": "for group in [[1, 2], [2, 3], [1, 3], [3, 4]]:"},
+        {"key": "c", "indent": 1, "code": "fresh = [n for n in group if n not in seen]"},
+        {"key": "d", "indent": 1, "code": "print(fresh)"},
+        {"key": "e", "indent": 1, "code": "seen.update(group)"},
+        {"key": "f", "indent": 0, "code": "total = len(seen)"},
+        {"key": "g", "indent": 0, "code": "print(\"모두\", total)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "c", "e", "d", "f", "g"]
+      ],
+      "solution": "seen = set()\nfor group in [[1, 2], [2, 3], [1, 3], [3, 4]]:\n    fresh = [n for n in group if n not in seen]\n    print(fresh)\n    seen.update(group)\ntotal = len(seen)\nprint(\"모두\", total)",
+      "expected_output": "[1, 2]\n[3]\n[]\n[4]\n모두 4",
+      "explanation": "update는 묶음의 값을 집합에 한꺼번에 더합니다. 걸러 내기 전에 더하면 모든 값을 이미 본 것으로 여겨 언제나 빈 리스트가 됩니다.",
+      "status": "active"
+    }
+  ]
+}

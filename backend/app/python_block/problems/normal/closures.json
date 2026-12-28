@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0774",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "closures",
+      "title": "이름을 기억하는 인사 함수",
+      "description": "greeter(word)는 인사말을 기억하는 함수를 돌려줍니다. 돌려받은 함수는 이름을 받아 \"안녕, 민\"처럼 이어 돌려줍니다. \"안녕\"과 \"잘 가\"로 함수 두 개를 만들고, 이름 [\"민\", \"서\"]마다 두 인사를 한 줄에 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def greeter(word):"},
+        {"key": "b", "indent": 1, "code": "def greet(name):"},
+        {"key": "c", "indent": 2, "code": "text = f\"{word}, {name}\""},
+        {"key": "d", "indent": 2, "code": "return text"},
+        {"key": "e", "indent": 1, "code": "return greet"},
+        {"key": "f", "indent": 0, "code": "hello, bye = greeter(\"안녕\"), greeter(\"잘 가\")"},
+        {"key": "g", "indent": 0, "code": "for name in [\"민\", \"서\"]:"},
+        {"key": "h", "indent": 1, "code": "print(hello(name), \"/\", bye(name))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "def greeter(word):\n    def greet(name):\n        text = f\"{word}, {name}\"\n        return text\n    return greet\nhello, bye = greeter(\"안녕\"), greeter(\"잘 가\")\nfor name in [\"민\", \"서\"]:\n    print(hello(name), \"/\", bye(name))",
+      "expected_output": "안녕, 민 / 잘 가, 민\n안녕, 서 / 잘 가, 서",
+      "explanation": "안쪽 함수는 greeter가 끝난 뒤에도 자기가 만들어질 때의 word를 기억합니다. 부를 때마다 새 함수가 만들어지므로 두 인사말이 섞이지 않습니다.",
+      "status": "active"
+    }
+  ]
+}

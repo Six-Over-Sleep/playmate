@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0462",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "conditionals",
+      "title": "값 두 개를 크기 순서로 놓기",
+      "description": "a와 b에 9와 4를 저장합니다. a가 b보다 크면 두 값을 맞바꾸고, \"4 <= 9\"처럼 작은 값부터 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "a, b = 9, 4"},
+        {"key": "b", "indent": 0, "code": "if a > b:"},
+        {"key": "c", "indent": 1, "code": "a, b = b, a"},
+        {"key": "d", "indent": 0, "code": "print(a, \"<=\", b)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "a, b = 9, 4\nif a > b:\n    a, b = b, a\nprint(a, \"<=\", b)",
+      "expected_output": "4 <= 9",
+      "explanation": "순서가 틀렸을 때만 바꾸면 어떤 두 수가 들어와도 a가 작은 값이 됩니다. 이 비교와 교환을 되풀이하는 것이 정렬의 기본입니다.",
+      "status": "active"
+    }
+  ]
+}

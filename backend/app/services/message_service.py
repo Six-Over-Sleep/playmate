@@ -10,11 +10,22 @@
   차단 관계(어느 쪽이든)에서 보낸 메시지는 저장하되 받는 사람에게 숨기고, 보낸 사람에게는 평소와 같은 성공 응답을 준다.
   발송 실패 문구로 "차단당함" 또는 "이 익명 글 작성자가 내가 차단한 사람"임을 추측하지 못하게 하기 위해서다.
 메시지 본문은 로그에 남기지 않는다.
+
+DM 알림 후보(#250, 기능 플래그 PLAYMATE_ANONYMOUS_MESSAGE_DM_ENABLED, 기본 OFF)
+- 새로 저장한 쪽지(최초 발송·답장 공통)마다 알림 후보 한 건을 같은 트랜잭션에 등록한다. 재전송(같은 client_message_id)은 등록하지 않는다.
+- 쪽지 저장이 알림보다 우선이다. 알림 등록은 SAVEPOINT 안에서 짧은 시간 제한으로 실행하고,
+  정해 둔 SQL 오류(잠금·실행 시간 제한, 제약 위반, 079 스키마·권한 문제)만 SAVEPOINT로 되돌려 쪽지 저장은 그대로 커밋한다.
+  발송은 보장하지 않는다.
+- 그 밖의 SQL 오류·연결 끊김·SAVEPOINT 복구 실패·코드 오류는 감추지 않고 올린다(기존 db_cursor 오류 처리를 따른다).
 """
+import logging
 from typing import Any
 
+import psycopg2
 from fastapi import HTTPException
+from psycopg2 import errorcodes
 
+from app.core import anonymous_message_dm as dm_config
 from app.core.db_connect import db_cursor
 from app.core.report_policy import BLOCK_LIST_LIMIT
 from app.core.message_policy import (
@@ -33,6 +44,9 @@ from app.services.board_service import (
     _require_board_reader, _can_access_board, _get_board_member, _verified_enrollments,
 )
 from backend.app.repositories import message_repository as repository
+from app.services import notification_writer
+
+logger = logging.getLogger(__name__)
 
 TARGET_NOT_FOUND = "쪽지를 보낼 수 있는 게시글이나 댓글을 찾을 수 없습니다."
 CONVERSATION_NOT_FOUND = "대화방을 찾을 수 없습니다."
@@ -89,6 +103,119 @@ def _enforce_unanswered_limit(cursor, conversation_id: int, sender_member_id: in
         )
 
 
+DM_SAVEPOINT = "anonymous_message_dm"
+DM_LOCK_TIMEOUT_MS = 250
+DM_STATEMENT_TIMEOUT_MS = 500
+# 현재 값(복원용 문자열)과 비교용 밀리초. lock_timeout·statement_timeout의 pg_settings 단위는 ms다.
+_READ_TIMEOUTS_SQL = """
+    SELECT pg_catalog.current_setting('lock_timeout') AS lock_text,
+           pg_catalog.current_setting('statement_timeout') AS statement_text,
+           (SELECT s.setting::bigint FROM pg_catalog.pg_settings AS s WHERE s.name = 'lock_timeout') AS lock_ms,
+           (SELECT s.setting::bigint FROM pg_catalog.pg_settings AS s WHERE s.name = 'statement_timeout')
+               AS statement_ms
+"""
+# 값은 항상 매개변수로 넘긴다(SQL 문자열에 끼워 넣지 않는다). is_local=true: 현재 트랜잭션 안에서만 유효.
+_SET_TIMEOUTS_SQL = """
+    SELECT pg_catalog.set_config('lock_timeout', %s, true),
+           pg_catalog.set_config('statement_timeout', %s, true)
+"""
+
+
+def _scoped_timeout(current_ms: int, limit_ms: int, current_text: str) -> str:
+    """알림 구간에 쓸 값. 기존 값이 더 엄격하면(0 = 제한 없음 제외) 기존 값을 그대로 쓴다."""
+    if 0 < current_ms <= limit_ms:
+        return current_text
+    return f"{limit_ms}ms"
+
+
+# 알림 구간에서 서비스가 복구하기로 정한 SQLSTATE. SAVEPOINT로 되돌릴 수 있는 오류라도 여기 없으면 복구하지 않는다.
+# - 55P03 잠금 대기 제한(lock_timeout), 57014 쿼리 취소(statement_timeout 외에 취소 요청도 같은 코드다)
+# - 23xxx 무결성 제약조건(CHECK·FK·UNIQUE 등)
+# - 079 미적용·불일치·권한 부족으로 예상되는 오류(테이블·컬럼·객체 없음, ON CONFLICT 대상 인덱스 없음, 권한 없음)
+# 그 밖의 오류(40001·40P01 직렬화·교착, 08xxx 연결, 57P01 등 DB 종료, XXxxx 내부 오류, 22xxx 데이터 오류,
+# 42601 같은 SQL 작성 오류 등)는 상위 트랜잭션 오류 처리(db_cursor)로 넘긴다. db_connect에는 재시도 정책이 없다.
+_DM_RECOVERABLE_CATEGORIES = {
+    errorcodes.LOCK_NOT_AVAILABLE: "lock_timeout",
+    errorcodes.QUERY_CANCELED: "query_canceled",
+    errorcodes.UNDEFINED_TABLE: "schema",
+    errorcodes.UNDEFINED_COLUMN: "schema",
+    errorcodes.UNDEFINED_OBJECT: "schema",
+    errorcodes.INVALID_COLUMN_REFERENCE: "schema",
+    errorcodes.INSUFFICIENT_PRIVILEGE: "permission",
+}
+
+
+def _dm_recoverable_category(pgcode: str | None) -> str | None:
+    """복구 대상이면 로그 분류, 아니면 None."""
+    if pgcode is None:
+        return None
+    if pgcode.startswith("23"):
+        return "constraint"
+    return _DM_RECOVERABLE_CATEGORIES.get(pgcode)
+
+
+def _recover_dm_savepoint(cursor, saved_timeouts, error: psycopg2.Error, category: str) -> None:
+    """SAVEPOINT로 알림 구간만 되돌린다. 되돌리기·확인·해제가 실패하면 예외를 그대로 올린다."""
+    try:
+        cursor.execute(f"ROLLBACK TO SAVEPOINT {DM_SAVEPOINT}")
+    except psycopg2.Error as rollback_error:
+        logger.warning(
+            "anonymous message DM: savepoint rollback failed (category=rollback_failed, error=%s, sqlstate=%s)",
+            type(rollback_error).__name__, rollback_error.pgcode,
+        )
+        raise
+    if saved_timeouts is not None:
+        # ROLLBACK TO는 SAVEPOINT 이후의 SET LOCAL을 되돌린다. 다르면 저장해 둔 값으로 다시 맞춘다.
+        cursor.execute(_READ_TIMEOUTS_SQL)
+        current = cursor.fetchone()
+        expected = (saved_timeouts["lock_text"], saved_timeouts["statement_text"])
+        if (current["lock_text"], current["statement_text"]) != expected:
+            cursor.execute(_SET_TIMEOUTS_SQL, expected)
+    cursor.execute(f"RELEASE SAVEPOINT {DM_SAVEPOINT}")
+    # 본문·회원·Discord 정보·SQL 매개변수·예외 문구는 남기지 않는다.
+    logger.warning(
+        "anonymous message DM: notification skipped (category=%s, error=%s, sqlstate=%s)",
+        category, type(error).__name__, error.pgcode,
+    )
+
+
+def _register_dm_notification(cursor, message_id: int) -> None:
+    """방금 저장한 쪽지의 DM 알림 후보를 같은 트랜잭션의 SAVEPOINT 안에서 등록한다.
+
+    순서: SAVEPOINT → 현재 시간 제한 읽기 → 알림 구간 시간 제한(SET LOCAL) → (처음 한 번) 079 준비 확인
+          → writer → 시간 제한 복원 → RELEASE.
+    _DM_RECOVERABLE_CATEGORIES와 23xxx만 복구한다. SQLSTATE가 없는 psycopg2 오류(연결 끊김 등),
+    허용 목록 밖의 SQL 오류, Python 오류는 그대로 올려 쪽지 트랜잭션 전체를 기존 방식대로 실패시킨다.
+    """
+    ready = dm_config.cached_schema_ready()
+    if ready is False:
+        return  # 079가 없음을 이미 확인했다. 쪽지마다 SQL·로그를 반복하지 않는다.
+    cursor.execute(f"SAVEPOINT {DM_SAVEPOINT}")
+    saved_timeouts = None
+    try:
+        cursor.execute(_READ_TIMEOUTS_SQL)
+        saved_timeouts = cursor.fetchone()
+        cursor.execute(_SET_TIMEOUTS_SQL, (
+            _scoped_timeout(saved_timeouts["lock_ms"], DM_LOCK_TIMEOUT_MS, saved_timeouts["lock_text"]),
+            _scoped_timeout(saved_timeouts["statement_ms"], DM_STATEMENT_TIMEOUT_MS,
+                            saved_timeouts["statement_text"]),
+        ))
+        if ready is None:
+            ready = dm_config.query_schema_ready(cursor)
+            dm_config.remember_schema_ready(ready)
+        if ready:
+            notification_writer.save_anonymous_message_notification(cursor, message_id)
+        # RELEASE는 SET LOCAL을 유지하므로 커밋 전에 원래 값으로 명시해서 되돌린다.
+        cursor.execute(_SET_TIMEOUTS_SQL, (saved_timeouts["lock_text"], saved_timeouts["statement_text"]))
+    except psycopg2.Error as error:
+        category = _dm_recoverable_category(error.pgcode)
+        if category is None:
+            raise  # SQLSTATE 없음(연결 끊김 등) 또는 복구하기로 정하지 않은 오류
+        _recover_dm_savepoint(cursor, saved_timeouts, error, category)
+        return
+    cursor.execute(f"RELEASE SAVEPOINT {DM_SAVEPOINT}")
+
+
 def _save(cursor, *, conversation_id: int, sender_member_id: int, receiver_member_id: int,
           source: dict[str, Any], body: str, client_message_id) -> dict[str, Any]:
     """차단 여부 확인 → 저장 → 대화방 마지막 메시지 갱신(한 트랜잭션)."""
@@ -110,6 +237,9 @@ def _save(cursor, *, conversation_id: int, sender_member_id: int, receiver_membe
         # 발신자 잠금 안에서 키를 먼저 확인했으므로 이론상 없다. 있더라도 기존 행을 반환한다.
         return repository.find_by_client_id(cursor, sender_member_id, client_message_id)
     repository.touch_conversation(cursor, conversation_id, sender_member_id, saved["id"], hidden)
+    # 받는 사람에게 숨긴 쪽지(차단 관계)는 알림을 만들지 않는다. writer도 같은 조건을 다시 확인한다.
+    if not hidden and dm_config.anonymous_message_dm_enabled():
+        _register_dm_notification(cursor, saved["id"])
     return saved
 
 

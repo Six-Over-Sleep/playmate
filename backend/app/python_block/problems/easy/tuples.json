@@ -1,0 +1,410 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0044",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "튜플에서 원하는 값 세기",
+      "description": "주사위 결과 (3, 6, 3, 1, 3)을 튜플로 저장합니다. 3이 나온 횟수와 6이 처음 나온 위치를 구해 한 줄에 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "rolls = (3, 6, 3, 1, 3)"},
+        {"key": "b", "indent": 0, "code": "threes = rolls.count(3)"},
+        {"key": "c", "indent": 0, "code": "first_six = rolls.index(6)"},
+        {"key": "d", "indent": 0, "code": "print(threes, first_six)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["a", "c", "b", "d"]
+      ],
+      "solution": "rolls = (3, 6, 3, 1, 3)\nthrees = rolls.count(3)\nfirst_six = rolls.index(6)\nprint(threes, first_six)",
+      "expected_output": "3 1",
+      "explanation": "count는 같은 값의 개수, index는 처음 나온 위치를 돌려줍니다. 위치는 0부터 세므로 두 번째에 있는 6의 위치는 1입니다. 튜플은 바뀌지 않지만 이렇게 읽기만 하는 메서드는 쓸 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0268",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "값 하나짜리 튜플 만들기",
+      "description": "\"일\"만 든 튜플을 week에 저장하고 길이를 출력합니다. (\"월\", \"화\")를 뒤에 더해 다시 저장한 뒤 튜플을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "week = (\"일\",)"},
+        {"key": "b", "indent": 0, "code": "print(len(week))"},
+        {"key": "c", "indent": 0, "code": "week = week + (\"월\", \"화\")"},
+        {"key": "d", "indent": 0, "code": "print(week)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "week = (\"일\",)\nprint(len(week))\nweek = week + (\"월\", \"화\")\nprint(week)",
+      "expected_output": "1\n('일', '월', '화')",
+      "explanation": "값이 하나인 튜플은 끝에 쉼표가 필요합니다. 쉼표가 없으면 그냥 문자열입니다. 튜플끼리 더하면 두 튜플을 이은 새 튜플이 생깁니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0269",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "바꿀 수 없는 튜플을 리스트로 고치기",
+      "description": "설정 (800, 600)을 리스트로 바꾸어 첫 값을 1024로 고치고, 다시 튜플로 만들어 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "size = (800, 600)"},
+        {"key": "b", "indent": 0, "code": "editable = list(size)"},
+        {"key": "c", "indent": 0, "code": "editable[0] = 1024"},
+        {"key": "d", "indent": 0, "code": "size = tuple(editable)"},
+        {"key": "e", "indent": 0, "code": "print(size)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"]
+      ],
+      "solution": "size = (800, 600)\neditable = list(size)\neditable[0] = 1024\nsize = tuple(editable)\nprint(size)",
+      "expected_output": "(1024, 600)",
+      "explanation": "튜플은 만든 뒤에 값을 바꿀 수 없습니다. 꼭 바꿔야 한다면 리스트로 바꾸어 고친 다음 새 튜플을 만듭니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0270",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "튜플로 좌표 비교하기",
+      "description": "위치 (2, 5)와 목표 (2, 9)를 저장합니다. x좌표가 같은지, 두 위치가 완전히 같은지를 차례로 한 줄에 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "here = (2, 5)"},
+        {"key": "b", "indent": 0, "code": "goal = (2, 9)"},
+        {"key": "c", "indent": 0, "code": "same_x = here[0] == goal[0]"},
+        {"key": "d", "indent": 0, "code": "print(same_x, here == goal)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["b", "a", "c", "d"]
+      ],
+      "solution": "here = (2, 5)\ngoal = (2, 9)\nsame_x = here[0] == goal[0]\nprint(same_x, here == goal)",
+      "expected_output": "True False",
+      "explanation": "튜플도 인덱스로 값을 꺼낼 수 있습니다. 튜플 전체를 비교하면 모든 자리의 값이 같아야 True이므로 y가 다른 두 위치는 False입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0271",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "튜플 목록에서 가장 빠른 기록 찾기",
+      "description": "[(12.5, \"수영\"), (11.8, \"달리기\")]에서 min으로 가장 작은 튜플을 찾아 fastest에 저장하고, 종목 이름만 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "records = [(12.5, \"수영\"), (11.8, \"달리기\")]"},
+        {"key": "b", "indent": 0, "code": "fastest = min(records)"},
+        {"key": "c", "indent": 0, "code": "print(fastest[1])"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "records = [(12.5, \"수영\"), (11.8, \"달리기\")]\nfastest = min(records)\nprint(fastest[1])",
+      "expected_output": "달리기",
+      "explanation": "튜플은 첫 값부터 차례로 비교하므로 기록이 앞에 있으면 min이 가장 빠른 기록을 찾습니다. 이름이 앞에 있었다면 이름순으로 비교했을 것입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0272",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "튜플 조각으로 날짜 나누기",
+      "description": "(2026, 12, 25, 18, 30)에서 앞 세 값을 날짜, 뒤 두 값을 시각으로 잘라 저장하고 시각, 날짜 순서로 한 줄씩 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "moment = (2026, 12, 25, 18, 30)"},
+        {"key": "b", "indent": 0, "code": "date = moment[:3]"},
+        {"key": "c", "indent": 0, "code": "clock = moment[3:]"},
+        {"key": "d", "indent": 0, "code": "print(clock)"},
+        {"key": "e", "indent": 0, "code": "print(date)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"],
+        ["a", "c", "b", "d", "e"],
+        ["a", "c", "d", "b", "e"]
+      ],
+      "solution": "moment = (2026, 12, 25, 18, 30)\ndate = moment[:3]\nclock = moment[3:]\nprint(clock)\nprint(date)",
+      "expected_output": "(18, 30)\n(2026, 12, 25)",
+      "explanation": "튜플을 슬라이스로 자르면 결과도 튜플입니다. 원본은 바뀌지 않으므로 두 조각을 만드는 순서는 상관없습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0273",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "튜플 안의 리스트 바꾸기",
+      "description": "(\"민지\", [80])에서 두 번째 값인 리스트에 95를 추가하고 튜플 전체를 출력한 뒤, 점수의 개수를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "student = (\"민지\", [80])"},
+        {"key": "b", "indent": 0, "code": "student[1].append(95)"},
+        {"key": "c", "indent": 0, "code": "print(student)"},
+        {"key": "d", "indent": 0, "code": "print(len(student[1]))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "student = (\"민지\", [80])\nstudent[1].append(95)\nprint(student)\nprint(len(student[1]))",
+      "expected_output": "('민지', [80, 95])\n2",
+      "explanation": "튜플은 어떤 객체를 담고 있는지를 바꿀 수 없을 뿐, 담긴 리스트의 내용은 바꿀 수 있습니다. student[1] = [...]처럼 자리를 바꾸려 하면 오류가 납니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0274",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "튜플을 딕셔너리의 키로 쓰기",
+      "description": "좌표를 키로 하는 빈 지도 {}에 (0, 1) 위치의 \"나무\"를 저장하고, 같은 좌표로 값을 꺼내 출력하세요. 좌표는 spot에 담아 씁니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "grid = {}"},
+        {"key": "b", "indent": 0, "code": "spot = (0, 1)"},
+        {"key": "c", "indent": 0, "code": "grid[spot] = \"나무\""},
+        {"key": "d", "indent": 0, "code": "print(grid[(0, 1)])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["b", "a", "c", "d"]
+      ],
+      "solution": "grid = {}\nspot = (0, 1)\ngrid[spot] = \"나무\"\nprint(grid[(0, 1)])",
+      "expected_output": "나무",
+      "explanation": "튜플은 내용이 바뀌지 않아 딕셔너리의 키로 쓸 수 있습니다. 새로 만든 (0, 1)도 값이 같으므로 같은 항목을 찾습니다. 리스트는 키가 될 수 없습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0275",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "튜플의 합과 곱 비교하기",
+      "description": "주사위 두 개의 결과 (4, 3)의 합을 구하고, 두 값을 곱한 결과를 구해 \"합 7 곱 12\"처럼 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "dice = (4, 3)"},
+        {"key": "b", "indent": 0, "code": "total = sum(dice)"},
+        {"key": "c", "indent": 0, "code": "product = dice[0] * dice[1]"},
+        {"key": "d", "indent": 0, "code": "print(\"합\", total, \"곱\", product)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["a", "c", "b", "d"]
+      ],
+      "solution": "dice = (4, 3)\ntotal = sum(dice)\nproduct = dice[0] * dice[1]\nprint(\"합\", total, \"곱\", product)",
+      "expected_output": "합 7 곱 12",
+      "explanation": "sum은 튜플에도 쓸 수 있습니다. 곱을 구하는 내장 함수는 따로 없어 자리별 값을 직접 꺼내 곱합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0276",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "정렬한 튜플 만들기",
+      "description": "(5, 1, 4)를 정렬해 다시 튜플로 만든 뒤 출력하고, sorted가 돌려준 값의 자료형 이름을 출력하세요. 정렬 결과를 먼저 저장해 두고 씁니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "numbers = (5, 1, 4)"},
+        {"key": "b", "indent": 0, "code": "ordered = sorted(numbers)"},
+        {"key": "c", "indent": 0, "code": "print(tuple(ordered))"},
+        {"key": "d", "indent": 0, "code": "print(type(ordered).__name__)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "numbers = (5, 1, 4)\nordered = sorted(numbers)\nprint(tuple(ordered))\nprint(type(ordered).__name__)",
+      "expected_output": "(1, 4, 5)\nlist",
+      "explanation": "튜플에는 sort 메서드가 없고, sorted는 무엇을 넘기든 리스트를 돌려줍니다. 튜플이 필요하면 tuple로 한 번 더 바꿔야 합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0277",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "튜플이 담긴 리스트에서 이름만 뽑기",
+      "description": "[(\"서울\", 940), (\"부산\", 330)]을 돌며 인구가 500보다 큰 도시만 출력하고, 마지막에 \"확인 끝\"을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "cities = [(\"서울\", 940), (\"부산\", 330)]"},
+        {"key": "b", "indent": 0, "code": "for name, people in cities:"},
+        {"key": "c", "indent": 1, "code": "if people > 500:"},
+        {"key": "d", "indent": 2, "code": "print(name)"},
+        {"key": "e", "indent": 0, "code": "print(\"확인 끝\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"]
+      ],
+      "solution": "cities = [(\"서울\", 940), (\"부산\", 330)]\nfor name, people in cities:\n    if people > 500:\n        print(name)\nprint(\"확인 끝\")",
+      "expected_output": "서울\n확인 끝",
+      "explanation": "for에서 변수 두 개를 쓰면 튜플의 값이 차례로 풀려 들어갑니다. 마지막 출력은 반복 밖에 있어 도시 수와 관계없이 한 번만 실행됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0278",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "튜플에 값이 있는지 확인하고 추가하기",
+      "description": "허용 색 (\"red\", \"blue\")에 \"green\"이 없으면 새 튜플을 만들어 붙이고, 완성된 튜플을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "allowed = (\"red\", \"blue\")"},
+        {"key": "b", "indent": 0, "code": "if \"green\" not in allowed:"},
+        {"key": "c", "indent": 1, "code": "allowed += (\"green\",)"},
+        {"key": "d", "indent": 0, "code": "print(allowed)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "allowed = (\"red\", \"blue\")\nif \"green\" not in allowed:\n    allowed += (\"green\",)\nprint(allowed)",
+      "expected_output": "('red', 'blue', 'green')",
+      "explanation": "튜플에 +=를 쓰면 기존 튜플이 바뀌는 것이 아니라 이어 붙인 새 튜플이 같은 이름에 저장됩니다. 하나만 붙일 때도 쉼표가 있어야 튜플이 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0279",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "함수가 돌려준 튜플 살펴보기",
+      "description": "divmod(17, 5)의 결과를 풀지 않고 answer에 그대로 저장해 출력한 뒤, 두 번째 값인 나머지만 \"나머지 2\"처럼 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "answer = divmod(17, 5)"},
+        {"key": "b", "indent": 0, "code": "print(answer)"},
+        {"key": "c", "indent": 0, "code": "print(\"나머지\", answer[1])"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "answer = divmod(17, 5)\nprint(answer)\nprint(\"나머지\", answer[1])",
+      "expected_output": "(3, 2)\n나머지 2",
+      "explanation": "여러 값을 돌려주는 함수는 실제로 튜플 하나를 돌려줍니다. 변수 하나로 받으면 튜플 그대로, 두 개로 받으면 풀려서 담깁니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0280",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "튜플 순서 뒤집기",
+      "description": "(1, 2, 3)을 슬라이스로 뒤집어 저장하고, 원래 튜플과 뒤집은 튜플을 이어 붙인 결과를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "front = (1, 2, 3)"},
+        {"key": "b", "indent": 0, "code": "back = front[::-1]"},
+        {"key": "c", "indent": 0, "code": "print(front + back)"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "front = (1, 2, 3)\nback = front[::-1]\nprint(front + back)",
+      "expected_output": "(1, 2, 3, 3, 2, 1)",
+      "explanation": "[::-1]은 문자열, 리스트, 튜플에 모두 쓸 수 있고 원래 자료형으로 결과를 만듭니다. front는 바뀌지 않아 이어 붙일 때 그대로 쓰입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0281",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "서로 다른 자료를 묶어 기록하기",
+      "description": "상품 이름 \"컵\", 가격 3000, 재고 True를 튜플 item으로 묶고, 튜플을 list의 append로 catalog에 넣습니다. catalog의 첫 상품 가격을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "item = (\"컵\", 3000, True)"},
+        {"key": "b", "indent": 0, "code": "catalog = []"},
+        {"key": "c", "indent": 0, "code": "catalog.append(item)"},
+        {"key": "d", "indent": 0, "code": "print(catalog[0][1])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["b", "a", "c", "d"]
+      ],
+      "solution": "item = (\"컵\", 3000, True)\ncatalog = []\ncatalog.append(item)\nprint(catalog[0][1])",
+      "expected_output": "3000",
+      "explanation": "튜플은 한 물건의 정보처럼 자리마다 뜻이 정해진 값을 묶기에 좋습니다. catalog[0]이 튜플이고, 그 1번 값이 가격입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0282",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "범위를 나타내는 튜플 사용하기",
+      "description": "허용 범위 (1, 10)과 값 7을 저장합니다. 범위의 두 값을 사용해 7이 범위 안에 있는지 확인한 결과를 출력하세요. 양 끝을 포함합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "limits = (1, 10)"},
+        {"key": "b", "indent": 0, "code": "value = 7"},
+        {"key": "c", "indent": 0, "code": "inside = limits[0] <= value <= limits[1]"},
+        {"key": "d", "indent": 0, "code": "print(inside)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["b", "a", "c", "d"]
+      ],
+      "solution": "limits = (1, 10)\nvalue = 7\ninside = limits[0] <= value <= limits[1]\nprint(inside)",
+      "expected_output": "True",
+      "explanation": "하한과 상한을 튜플 하나로 묶으면 두 값이 항상 함께 다닙니다. value가 \"limits 안에 있는지\"를 in으로 물으면 1 또는 10인지만 검사하므로 뜻이 다릅니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0283",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "이름과 점수를 튜플로 짝지어 정렬하기",
+      "description": "[(\"나\", 2), (\"가\", 2), (\"다\", 1)]을 정렬해 새 리스트로 만들고 첫 번째와 마지막 튜플을 한 줄에 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "pairs = [(\"나\", 2), (\"가\", 2), (\"다\", 1)]"},
+        {"key": "b", "indent": 0, "code": "ordered = sorted(pairs)"},
+        {"key": "c", "indent": 0, "code": "print(ordered[0], ordered[-1])"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "pairs = [(\"나\", 2), (\"가\", 2), (\"다\", 1)]\nordered = sorted(pairs)\nprint(ordered[0], ordered[-1])",
+      "expected_output": "('가', 2) ('다', 1)",
+      "explanation": "기준을 정하지 않으면 튜플의 첫 값인 이름으로 먼저 비교합니다. 숫자가 가장 작은 \"다\"가 마지막인 이유는 이름이 가나다순으로 가장 뒤이기 때문입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0459",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "튜플 크기 비교로 버전 확인하기",
+      "description": "현재 버전 (3, 9)와 필요한 버전 (3, 11)을 저장합니다. 현재가 필요 버전 이상이면 \"설치 가능\", 아니면 \"업데이트 필요\"를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "current, required = (3, 9), (3, 11)"},
+        {"key": "b", "indent": 0, "code": "if current >= required:\n    print(\"설치 가능\")"},
+        {"key": "c", "indent": 0, "code": "else:\n    print(\"업데이트 필요\")"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "current, required = (3, 9), (3, 11)\nif current >= required:\n    print(\"설치 가능\")\nelse:\n    print(\"업데이트 필요\")",
+      "expected_output": "업데이트 필요",
+      "explanation": "튜플은 앞자리부터 비교하고 같으면 다음 자리를 봅니다. 9와 11을 정수로 비교하므로 올바르게 판단합니다. \"3.9\"와 \"3.11\"을 문자열로 비교하면 반대 결과가 나옵니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0460",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "tuples",
+      "title": "튜플로 이동 방향 적용하기",
+      "description": "위치 (5, 5)에서 방향 (0, -1)로 두 번 움직입니다. 매번 x와 y에 방향 값을 더해 새 튜플로 바꾸고, 마지막 위치를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "position, step = (5, 5), (0, -1)"},
+        {"key": "b", "indent": 0, "code": "for _ in range(2):"},
+        {"key": "c", "indent": 1, "code": "position = (position[0] + step[0], position[1] + step[1])"},
+        {"key": "d", "indent": 0, "code": "print(position)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "position, step = (5, 5), (0, -1)\nfor _ in range(2):\n    position = (position[0] + step[0], position[1] + step[1])\nprint(position)",
+      "expected_output": "(5, 3)",
+      "explanation": "튜플끼리 +를 쓰면 값이 더해지지 않고 이어집니다. 그래서 자리마다 따로 더해 새 튜플을 만듭니다. 결과를 position에 다시 저장해야 두 번째 이동이 이어집니다.",
+      "status": "active"
+    }
+  ]
+}

@@ -1,0 +1,205 @@
+{
+  "levels": [
+    {
+      "difficulty": "하",
+      "description": "여러 줄 코드와 파이썬 문법",
+      "problems": [
+        {
+          "id": "typing-easy-01",
+          "version": 1,
+          "title": "합격 점수의 평균 구하기",
+          "code": "scores = [72, 88, 65, 94, 81]\npassed = [score for score in scores if score >= 80]\naverage = sum(passed) / len(passed)\nprint(f\"{len(passed)} passed, average={average:.1f}\")"
+        },
+        {
+          "id": "typing-easy-02",
+          "version": 1,
+          "title": "태그 정리하고 중복 제거하기",
+          "code": "raw = \" Python, API, python, Git, api \"\nparts = [part.strip().lower() for part in raw.split(\",\")]\ntags = list(dict.fromkeys(parts))\nprint(\" | \".join(tags))"
+        },
+        {
+          "id": "typing-easy-03",
+          "version": 1,
+          "title": "이름과 점수를 표로 출력하기",
+          "code": "users = [\"Mina\", \"Jin\", \"Sora\"]\nscores = [90, 83, 95]\nranking = dict(zip(users, scores))\nfor user, score in ranking.items():\n    print(f\"{user:<5} {score:>3}\")"
+        },
+        {
+          "id": "typing-easy-04",
+          "version": 1,
+          "title": "최근 기록을 역순으로 꺼내기",
+          "code": "events = [\"start\", \"read\", \"write\", \"save\", \"stop\"]\nlatest = events[-3:][::-1]\nlabels = [event.upper() for event in latest]\nprint(\" -> \".join(labels))"
+        },
+        {
+          "id": "typing-easy-05",
+          "version": 1,
+          "title": "재고가 부족한 품목 추리기",
+          "code": "stock = {\"pen\": 12, \"paper\": 3, \"ink\": 0}\nneeded = {}\nfor name, count in stock.items():\n    if count < 5:\n        needed[name] = 5 - count\nprint(needed)"
+        },
+        {
+          "id": "typing-easy-06",
+          "version": 1,
+          "title": "예약 목록에 번호 붙이기",
+          "code": "names = [\"  JIN\", \"mina \", \" SORA \"]\nclean = [name.strip().title() for name in names]\nfor number, name in enumerate(clean, start=1):\n    print(f\"{number:02d}. {name}\")"
+        },
+        {
+          "id": "typing-easy-07",
+          "version": 1,
+          "title": "필수 설정이 있는지 확인하기",
+          "code": "config = {\"host\": \"local\", \"port\": 8080, \"debug\": False}\nrequired = (\"host\", \"port\", \"timeout\")\nmissing = [key for key in required if key not in config]\nstatus = \"ready\" if not missing else \", \".join(missing)\nprint(status)"
+        },
+        {
+          "id": "typing-easy-08",
+          "version": 1,
+          "title": "새로 들어온 항목 비교하기",
+          "code": "before = {\"api\", \"web\", \"docs\"}\nafter = {\"api\", \"docs\", \"worker\", \"tests\"}\nadded = sorted(after - before)\nremoved = sorted(before - after)\nprint({\"added\": added, \"removed\": removed})"
+        },
+        {
+          "id": "typing-easy-09",
+          "version": 1,
+          "title": "점수와 이름을 기준으로 정렬하기",
+          "code": "items = [(\"Jin\", 82), (\"Mina\", 95), (\"Ara\", 95)]\nordered = sorted(items, key=lambda item: (-item[1], item[0]))\nfor name, score in ordered:\n    print(f\"{score}: {name}\")"
+        },
+        {
+          "id": "typing-easy-10",
+          "version": 1,
+          "title": "정수가 아닌 입력 처리하기",
+          "code": "raw = \"8, 13, none, 21\"\nnumbers = []\nfor part in raw.split(\",\"):\n    try:\n        numbers.append(int(part.strip()))\n    except ValueError:\n        continue\nprint(sum(numbers), len(numbers))"
+        }
+      ],
+      "key": "EASY"
+    },
+    {
+      "difficulty": "중",
+      "description": "함수·자료구조·예외 처리",
+      "problems": [
+        {
+          "id": "typing-normal-01",
+          "version": 1,
+          "title": "로그 수준별 건수 세기",
+          "code": "def count_levels(lines):\n    counts = {}\n    for line in lines:\n        level, _, message = line.partition(\":\")\n        if not message.strip():\n            continue\n        key = level.strip().upper()\n        counts[key] = counts.get(key, 0) + 1\n    return counts\n\nlogs = [\"info: ok\", \"warn: slow\", \"info: done\"]\nprint(count_levels(logs))"
+        },
+        {
+          "id": "typing-normal-02",
+          "version": 1,
+          "title": "확장자별로 파일 묶기",
+          "code": "from collections import defaultdict\n\ndef group_files(names):\n    groups = defaultdict(list)\n    for name in names:\n        stem, dot, ext = name.rpartition(\".\")\n        key = ext.lower() if dot and stem else \"(none)\"\n        groups[key].append(name)\n    return dict(groups)\n\nfiles = [\"main.py\", \"notes.MD\", \"README\", \"test.py\"]\nprint(group_files(files))"
+        },
+        {
+          "id": "typing-normal-03",
+          "version": 1,
+          "title": "CSV 행에서 유효한 레코드만 읽기",
+          "code": "def parse_rows(rows):\n    records = []\n    for row in rows:\n        name, sep, raw_score = row.partition(\",\")\n        if not sep or not name.strip():\n            continue\n        try:\n            score = int(raw_score.strip())\n        except ValueError:\n            continue\n        records.append((name.strip(), score))\n    return records\n\nprint(parse_rows([\"Jin, 82\", \"bad\", \"Mina, 91\"]))"
+        },
+        {
+          "id": "typing-normal-04",
+          "version": 1,
+          "title": "목록을 일정한 크기로 나누기",
+          "code": "def chunked(items, size):\n    if size <= 0:\n        raise ValueError(\"size must be positive\")\n    for start in range(0, len(items), size):\n        yield items[start:start + size]\n\nvalues = list(range(1, 9))\nfor index, group in enumerate(chunked(values, 3), 1):\n    print(f\"batch {index}: {group}\")"
+        },
+        {
+          "id": "typing-normal-05",
+          "version": 1,
+          "title": "공동 순위가 있는 점수표 만들기",
+          "code": "def rank_scores(scores):\n    ordered = sorted(scores.items(), key=lambda row: -row[1])\n    rank, previous = 0, None\n    for index, (name, score) in enumerate(ordered, 1):\n        if score != previous:\n            rank = index\n        yield rank, name, score\n        previous = score\n\nscores = {\"Mina\": 95, \"Ara\": 95, \"Jin\": 82}\nprint(list(rank_scores(scores)))"
+        },
+        {
+          "id": "typing-normal-06",
+          "version": 1,
+          "title": "인접한 값의 변화량 계산하기",
+          "code": "def describe_changes(values):\n    changes = []\n    pairs = zip(values, values[1:])\n    for index, (left, right) in enumerate(pairs, 1):\n        delta = right - left\n        sign = \"up\" if delta > 0 else \"down\" if delta < 0 else \"flat\"\n        changes.append((index, sign, abs(delta)))\n    return changes\n\nprint(describe_changes([12, 15, 15, 9, 11]))"
+        },
+        {
+          "id": "typing-normal-07",
+          "version": 1,
+          "title": "최근 요청의 평균 응답 시간 구하기",
+          "code": "from collections import deque\n\ndef rolling_mean(values, size):\n    window = deque()\n    total = 0\n    for value in values:\n        window.append(value)\n        total += value\n        if len(window) > size:\n            total -= window.popleft()\n        yield round(total / len(window), 1)\n\nprint(list(rolling_mean([120, 80, 95, 105, 140], 3)))"
+        },
+        {
+          "id": "typing-normal-08",
+          "version": 1,
+          "title": "팀별 작업 시간 합산하기",
+          "code": "def summarize(entries):\n    summary = {}\n    for team, minutes in entries:\n        if minutes < 0:\n            continue\n        initial = {\"count\": 0, \"minutes\": 0}\n        row = summary.setdefault(team, initial)\n        row[\"count\"] += 1\n        row[\"minutes\"] += minutes\n    return summary\n\nprint(summarize([(\"api\", 30), (\"web\", 15), (\"api\", 20)]))"
+        },
+        {
+          "id": "typing-normal-09",
+          "version": 1,
+          "title": "공통 태그로 검색 결과 거르기",
+          "code": "def find_matches(records, query):\n    required = set(query.lower().split())\n    results = []\n    for title, tags in records:\n        available = {tag.lower() for tag in tags}\n        if required <= available:\n            results.append(title)\n    return results\n\nitems = [(\"Guide\", [\"Python\", \"API\"]), (\"Notes\", [\"Git\"])]\nprint(find_matches(items, \"python api\"))"
+        },
+        {
+          "id": "typing-normal-10",
+          "version": 1,
+          "title": "연속된 문자를 길이와 함께 저장하기",
+          "code": "from itertools import groupby\n\ndef encode_runs(text):\n    encoded = []\n    for character, run in groupby(text):\n        count = sum(1 for _ in run)\n        encoded.append(f\"{character}:{count}\")\n    return \"|\".join(encoded)\n\nprint(encode_runs(\"aaabbccccaa\"))"
+        }
+      ],
+      "key": "NORMAL"
+    },
+    {
+      "difficulty": "상",
+      "description": "중첩 로직과 알고리즘",
+      "problems": [
+        {
+          "id": "typing-hard-01",
+          "version": 1,
+          "title": "그래프의 최단 이동 횟수 구하기",
+          "code": "from collections import deque\n\ndef shortest_hops(graph, start, goal):\n    queue = deque([(start, 0)])\n    seen = {start}\n    while queue:\n        node, distance = queue.popleft()\n        if node == goal:\n            return distance\n        for neighbor in graph.get(node, ()):\n            if neighbor not in seen:\n                seen.add(neighbor)\n                queue.append((neighbor, distance + 1))\n    return -1\n\nedges = {\"a\": [\"b\", \"c\"], \"b\": [\"d\"], \"c\": [\"e\"]}\nprint(shortest_hops(edges, \"a\", \"d\"))"
+        },
+        {
+          "id": "typing-hard-02",
+          "version": 1,
+          "title": "목표 금액을 만드는 최소 동전 수 구하기",
+          "code": "def min_coins(coins, amount):\n    unreachable = amount + 1\n    best = [0] + [unreachable] * amount\n    for total in range(1, amount + 1):\n        for coin in coins:\n            if coin <= total:\n                candidate = best[total - coin] + 1\n                best[total] = min(best[total], candidate)\n    if best[amount] == unreachable:\n        return -1\n    return best[amount]\n\nprint(min_coins([1, 3, 4], 6))"
+        },
+        {
+          "id": "typing-hard-03",
+          "version": 1,
+          "title": "정렬된 배열에서 값의 범위 찾기",
+          "code": "def boundary(values, target, right=False):\n    left, stop = 0, len(values)\n    while left < stop:\n        middle = (left + stop) // 2\n        value = values[middle]\n        if value < target or (right and value == target):\n            left = middle + 1\n        else:\n            stop = middle\n    return left\n\nvalues = [1, 3, 3, 3, 5, 8]\nfirst = boundary(values, 3)\nlast = boundary(values, 3, right=True)\nprint(values[first:last])"
+        },
+        {
+          "id": "typing-hard-04",
+          "version": 1,
+          "title": "겹치는 시간 구간 합치기",
+          "code": "def merge_intervals(intervals):\n    merged = []\n    for start, stop in sorted(intervals):\n        if not merged or start > merged[-1][1]:\n            merged.append((start, stop))\n        else:\n            previous_start, previous_stop = merged[-1]\n            new_stop = max(previous_stop, stop)\n            merged[-1] = (previous_start, new_stop)\n    return merged\n\nslots = [(8, 10), (2, 5), (4, 7), (10, 12), (1, 2)]\nprint(merge_intervals(slots))"
+        },
+        {
+          "id": "typing-hard-05",
+          "version": 1,
+          "title": "스택으로 괄호 균형 검사하기",
+          "code": "def balanced(text):\n    pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n    openings = set(pairs.values())\n    stack = []\n    for character in text:\n        if character in openings:\n            stack.append(character)\n        elif character in pairs:\n            if not stack or stack.pop() != pairs[character]:\n                return False\n    return not stack\n\nprint(balanced(\"func([1, {2: 3}])\"))"
+        },
+        {
+          "id": "typing-hard-06",
+          "version": 1,
+          "title": "격자에서 연결된 칸의 크기 구하기",
+          "code": "def area(grid, start):\n    pending, seen = [start], set()\n    steps = ((1, 0), (-1, 0), (0, 1), (0, -1))\n    while pending:\n        row, col = pending.pop()\n        if not (0 <= row < len(grid) and 0 <= col < len(grid[0])):\n            continue\n        if (row, col) in seen or grid[row][col] == 0:\n            continue\n        seen.add((row, col))\n        for dr, dc in steps:\n            pending.append((row + dr, col + dc))\n    return len(seen)\n\ngrid = [[1, 1, 0], [0, 1, 1], [1, 0, 0]]\nprint(area(grid, (0, 0)))"
+        },
+        {
+          "id": "typing-hard-07",
+          "version": 1,
+          "title": "선행 작업 순서 계산하기",
+          "code": "from collections import deque\n\ndef order_tasks(graph):\n    indegree = dict.fromkeys(graph, 0)\n    for children in graph.values():\n        for child in children:\n            indegree[child] = indegree.get(child, 0) + 1\n    ready = deque(node for node, count in indegree.items() if not count)\n    ordered = []\n    while ready:\n        node = ready.popleft()\n        ordered.append(node)\n        for child in graph.get(node, ()):\n            indegree[child] -= 1\n            if not indegree[child]:\n                ready.append(child)\n    return ordered if len(ordered) == len(indegree) else []\n\ngraph = {\"design\": [\"build\"], \"build\": [\"test\"]}\nprint(order_tasks(graph))"
+        },
+        {
+          "id": "typing-hard-08",
+          "version": 1,
+          "title": "최근 사용한 값만 캐시에 남기기",
+          "code": "from collections import OrderedDict\n\ndef access_cache(history, capacity):\n    cache = OrderedDict()\n    hits = 0\n    for key in history:\n        if key in cache:\n            hits += 1\n            cache.move_to_end(key)\n        else:\n            cache[key] = None\n            if len(cache) > capacity:\n                cache.popitem(last=False)\n    return hits, list(cache)\n\nprint(access_cache([\"a\", \"b\", \"a\", \"c\", \"d\", \"a\"], 3))"
+        },
+        {
+          "id": "typing-hard-09",
+          "version": 1,
+          "title": "재귀로 중첩 목록 펼치기",
+          "code": "def flatten(items, max_depth=None):\n    for item in items:\n        if isinstance(item, list) and max_depth != 0:\n            limit = None if max_depth is None else max_depth - 1\n            yield from flatten(item, max_depth=limit)\n        else:\n            yield item\n\nnested = [1, [2, [3, 4]], [], [5, [6]]]\nfor depth in (0, 1, None):\n    result = list(flatten(nested, max_depth=depth))\n    print(f\"{depth=}: {result}\")"
+        },
+        {
+          "id": "typing-hard-10",
+          "version": 1,
+          "title": "목표 합과 같은 연속 구간 개수 세기",
+          "code": "from collections import defaultdict\n\ndef count_ranges(values, target):\n    seen = defaultdict(int)\n    seen[0] = 1\n    prefix = matches = 0\n    for value in values:\n        prefix += value\n        matches += seen[prefix - target]\n        seen[prefix] += 1\n    return matches\n\ndataset = [3, -1, -2, 4, 2, -4, 2]\nfor target in (0, 2, 4):\n    print(f\"{target}: {count_ranges(dataset, target)}\")"
+        }
+      ],
+      "key": "HARD"
+    }
+  ]
+}

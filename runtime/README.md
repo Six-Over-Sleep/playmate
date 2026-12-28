@@ -18,6 +18,7 @@
 | `PLAYMATE_DM_POLL_ENABLED` | 켜짐 (10초 DM 폴링) | true/false/1/0/yes/no/on/off | 종료 78 |
 | `PLAYMATE_TEST_MODE` | 꺼짐 | true/false | 종료 78 |
 | `PLAYMATE_STRAY_REVOKE_ENABLED` | 꺼짐 (dry-run) | true/false | 종료 78 |
+| `PLAYMATE_ANONYMOUS_MESSAGE_DM_SEND_ENABLED` | 꺼짐 (익명 쪽지 DM 선점 안 함, #250) | true/false/1/0/yes/no/on/off | 꺼짐 + 경고 (실행기는 검사하지 않고 넘기며 기동은 계속) |
 
 대소문자, 앞뒤 공백, 따옴표는 무시한다. `/알림설정`, 모임 채널 생성·권한·라이프사이클, 공식 채널은 스위치와 관계없이 동작한다.
 

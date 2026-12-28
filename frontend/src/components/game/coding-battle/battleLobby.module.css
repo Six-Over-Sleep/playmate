@@ -1,0 +1,471 @@
+.root {
+  width: 100%;
+  min-width: 0;
+  color: var(--pm-ink, #172231);
+}
+
+.panel {
+  display: grid;
+  gap: 24px;
+  padding: 32px;
+  border: 1px solid #dbe9fa;
+  border-radius: 20px;
+  background: #fff;
+}
+
+/* 상단 제목 */
+
+.header {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px 0;
+  text-align: center;
+}
+
+.heroIcon {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 24px;
+  background: #eaf1fc;
+  font-size: 42px;
+}
+
+.eyebrow {
+  color: #5072b6;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.header h1 {
+  margin: 0;
+  color: #263d6b;
+  font-size: clamp(24px, 4vw, 32px);
+}
+
+.header p {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.difficultyBadge {
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #eaf1fc;
+  color: #315f94;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+/* 플레이어 카드 */
+
+.players {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.player {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 250px;
+  padding: 24px 16px;
+  border: 2px solid #e0e8f4;
+  border-radius: 18px;
+  background: #f5f8fd;
+  text-align: center;
+}
+
+.playerReady {
+  border-color: #77bba0;
+  background: #f0faf5;
+}
+
+.avatar,
+.searchAvatar {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #e2ebfa;
+  color: #5072b6;
+  font-size: 38px;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.searchAvatar {
+  border: 3px dashed #9ab4db;
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+.searching {
+  border-style: dashed;
+}
+
+.player small {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 1px;
+}
+
+.player h2 {
+  max-width: 100%;
+  margin: 0;
+  color: #263d6b;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.vs {
+  color: #5072b6;
+  font-size: 26px;
+  font-weight: 900;
+  text-align: center;
+}
+
+.status,
+.ready {
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.status {
+  background: #e5edfa;
+  color: #5072b6;
+}
+
+.ready {
+  background: #dcf3e5;
+  color: #238258;
+}
+
+/* 매칭 진행 상태 */
+
+.progressPanel,
+.runtimePanel {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid #e0e8f4;
+  border-radius: 14px;
+  background: #f8faff;
+}
+
+.between,
+.runtimeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.between {
+  color: #315f94;
+  font-size: 14px;
+}
+
+.progress {
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: #dce6f4;
+  accent-color: #5072b6;
+}
+
+.progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: #dce6f4;
+}
+
+.progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: #5072b6;
+}
+
+.progress::-moz-progress-bar {
+  background: #5072b6;
+}
+
+.progressPanel p,
+.runtimePanel p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.runtimePanel h2 {
+  margin: 0;
+  color: #263d6b;
+  font-size: 18px;
+}
+
+.runtimeRow {
+  padding: 12px 0;
+  border-bottom: 1px solid #e1e9f5;
+  font-size: 14px;
+}
+
+.runtimeRow:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.readyText {
+  color: #238258;
+}
+
+.loadingText {
+  color: #5072b6;
+}
+
+.errorText {
+  color: #c24141;
+}
+
+/* 대결 정보 */
+
+.matchInfo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.matchInfo > div {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 18px 10px;
+  border: 1px solid #e0e8f4;
+  border-radius: 12px;
+  background: #f5f8fd;
+}
+
+.matchInfo small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.matchInfo strong {
+  color: #315f94;
+  font-size: 18px;
+}
+
+/* 안내 메시지 */
+
+.tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #dbe7fa;
+  border-radius: 12px;
+  background: #eef4ff;
+}
+
+.tip > span {
+  font-size: 26px;
+}
+
+.tip strong {
+  color: #315f94;
+  font-size: 14px;
+}
+
+.tip p {
+  margin: 6px 0 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+/* 버튼 */
+
+.root .primaryButton,
+.root .secondaryButton {
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.root .primaryButton {
+  border: 1px solid #5072b6;
+  background: #5072b6;
+  color: #fff;
+}
+
+.root .primaryButton:hover:not(:disabled) {
+  background: #4565a5;
+}
+
+.root .primaryButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.root .secondaryButton {
+  border: 1px solid #dbe9fa;
+  background: #fff;
+  color: #64748b;
+}
+
+.root .secondaryButton:hover {
+  background: #f5f8fd;
+}
+
+.root button:focus-visible {
+  outline: 2px solid #5072b6;
+  outline-offset: 3px;
+}
+
+.notice {
+  margin: -10px 0 0;
+  color: #64748b;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* 개발 전용 미리보기 */
+
+.preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  padding: 14px;
+  border: 1px dashed #91abd4;
+  border-radius: 12px;
+  background: #f5f8fd;
+}
+
+.preview small {
+  color: #64748b;
+  font-weight: 700;
+}
+
+.preview button {
+  padding: 8px 12px;
+  border: 1px solid #dbe9fa;
+  border-radius: 8px;
+  background: #fff;
+  color: #315f94;
+  cursor: pointer;
+}
+
+/* 애니메이션 */
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.65;
+    transform: scale(0.94);
+  }
+}
+
+/* 반응형 */
+
+@media (max-width: 720px) {
+  .panel {
+    gap: 18px;
+    padding: 18px;
+  }
+
+  .players {
+    grid-template-columns:
+      minmax(0, 1fr) 30px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .player {
+    min-height: 220px;
+    padding: 18px 8px;
+  }
+
+  .avatar,
+  .searchAvatar {
+    width: 64px;
+    height: 64px;
+    font-size: 28px;
+  }
+
+  .player h2 {
+    font-size: 16px;
+  }
+
+  .vs {
+    font-size: 18px;
+  }
+
+  .matchInfo strong {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 420px) {
+  .panel {
+    padding: 12px;
+  }
+
+  .player {
+    padding: 14px 6px;
+  }
+
+  .status,
+  .ready {
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+
+  .runtimePanel,
+  .progressPanel {
+    padding: 14px;
+  }
+
+  .matchInfo {
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .searchAvatar {
+    animation: none;
+  }
+
+  .primaryButton,
+  .secondaryButton {
+    transition: none;
+  }
+}

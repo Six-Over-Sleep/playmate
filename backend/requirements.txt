@@ -7,3 +7,4 @@ python-multipart==0.0.20
 SQLAlchemy>=2.1.4
 psycopg[binary]>=3.2,<4
 itsdangerous>=2.2,<3
+redis>=6.4,<7

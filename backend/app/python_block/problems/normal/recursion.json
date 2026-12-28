@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0767",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "recursion",
+      "title": "문자열을 뒤집는 재귀 함수",
+      "description": "flip(text)는 한 글자 이하면 그대로 돌려주고, 아니면 첫 글자를 뺀 나머지를 뒤집은 결과 뒤에 첫 글자를 붙입니다. 함수가 시작될 때마다 받은 글을 출력하고, \"가나다\"를 뒤집은 결과를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def flip(text):"},
+        {"key": "b", "indent": 1, "code": "print(\"받음\", text)"},
+        {"key": "c", "indent": 1, "code": "if len(text) <= 1:"},
+        {"key": "d", "indent": 2, "code": "return text"},
+        {"key": "e", "indent": 1, "code": "rest = flip(text[1:])"},
+        {"key": "f", "indent": 1, "code": "return rest + text[0]"},
+        {"key": "g", "indent": 0, "code": "result = flip(\"가나다\")"},
+        {"key": "h", "indent": 0, "code": "print(\"결과\", result)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "def flip(text):\n    print(\"받음\", text)\n    if len(text) <= 1:\n        return text\n    rest = flip(text[1:])\n    return rest + text[0]\nresult = flip(\"가나다\")\nprint(\"결과\", result)",
+      "expected_output": "받음 가나다\n받음 나다\n받음 다\n결과 다나가",
+      "explanation": "같은 문제를 한 글자 짧은 문제로 줄여 가다가 한 글자에서 멈춥니다. 멈추는 조건이 없으면 함수가 끝없이 자신을 부르게 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0768",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "recursion",
+      "title": "계단처럼 내려갔다 올라오기",
+      "description": "walk(n)은 n을 출력하고, n이 1보다 크면 walk(n - 1)을 부른 뒤, 다시 n을 \"복귀\"와 함께 출력합니다. walk(3)을 실행하고 마지막에 돌려받은 값을 출력하세요. 함수는 n이 1이면 1을, 아니면 아래 단계의 결과에 1을 더해 돌려줍니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def walk(n):"},
+        {"key": "b", "indent": 1, "code": "print(\"도착\", n)"},
+        {"key": "c", "indent": 1, "code": "if n == 1:"},
+        {"key": "d", "indent": 2, "code": "return 1"},
+        {"key": "e", "indent": 1, "code": "count = walk(n - 1) + 1"},
+        {"key": "f", "indent": 1, "code": "print(\"복귀\", n)"},
+        {"key": "g", "indent": 1, "code": "return count"},
+        {"key": "h", "indent": 0, "code": "print(\"층 수\", walk(3))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "def walk(n):\n    print(\"도착\", n)\n    if n == 1:\n        return 1\n    count = walk(n - 1) + 1\n    print(\"복귀\", n)\n    return count\nprint(\"층 수\", walk(3))",
+      "expected_output": "도착 3\n도착 2\n도착 1\n복귀 2\n복귀 3\n층 수 3",
+      "explanation": "안쪽 호출이 끝나야 다음 줄이 실행되므로 복귀는 가장 깊은 곳부터 거꾸로 나옵니다. 1에서는 바로 돌아가기 때문에 복귀가 출력되지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0769",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "recursion",
+      "title": "자릿수를 나누어 더하는 재귀",
+      "description": "digits(n)은 n이 10보다 작으면 n을, 아니면 마지막 자리와 나머지 자리의 합을 더해 돌려줍니다. 4096과 7의 결과를 출력하고, 4096의 결과가 한 자리가 될 때까지 다시 적용한 값도 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def digits(n):"},
+        {"key": "b", "indent": 1, "code": "if n < 10:"},
+        {"key": "c", "indent": 2, "code": "return n"},
+        {"key": "d", "indent": 1, "code": "rest, last = divmod(n, 10)\nreturn digits(rest) + last"},
+        {"key": "e", "indent": 0, "code": "first = digits(4096)\nprint(first, digits(7))"},
+        {"key": "f", "indent": 0, "code": "while first >= 10:"},
+        {"key": "g", "indent": 1, "code": "first = digits(first)"},
+        {"key": "h", "indent": 0, "code": "print(\"한 자리\", first)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "def digits(n):\n    if n < 10:\n        return n\n    rest, last = divmod(n, 10)\n    return digits(rest) + last\nfirst = digits(4096)\nprint(first, digits(7))\nwhile first >= 10:\n    first = digits(first)\nprint(\"한 자리\", first)",
+      "expected_output": "19 7\n한 자리 1",
+      "explanation": "divmod(n, 10)은 마지막 자리를 뗀 수와 마지막 자리를 함께 줍니다. 부를 때마다 자릿수가 하나씩 줄어들어 언젠가는 한 자리 수에 도착합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0770",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "recursion",
+      "title": "거듭제곱을 반씩 나누어 구하기",
+      "description": "power(base, n)은 n이 0이면 1을 돌려줍니다. 아니면 n을 2로 나눈 몫의 거듭제곱을 half에 구해 제곱하고, n이 홀수면 base를 한 번 더 곱하세요. 부를 때마다 n을 출력하고 power(2, 10)의 결과를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def power(base, n):"},
+        {"key": "b", "indent": 1, "code": "print(\"n\", n)"},
+        {"key": "c", "indent": 1, "code": "if n == 0:\n    return 1"},
+        {"key": "d", "indent": 1, "code": "half = power(base, n // 2)"},
+        {"key": "e", "indent": 1, "code": "result = half * half"},
+        {"key": "f", "indent": 1, "code": "if n % 2:"},
+        {"key": "g", "indent": 2, "code": "result *= base"},
+        {"key": "h", "indent": 1, "code": "return result"},
+        {"key": "i", "indent": 0, "code": "print(power(2, 10))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "def power(base, n):\n    print(\"n\", n)\n    if n == 0:\n        return 1\n    half = power(base, n // 2)\n    result = half * half\n    if n % 2:\n        result *= base\n    return result\nprint(power(2, 10))",
+      "expected_output": "n 10\nn 5\nn 2\nn 1\nn 0\n1024",
+      "explanation": "n을 하나씩 줄이면 열 번 곱해야 하지만 반씩 줄이면 네 단계로 끝납니다. half를 한 번만 구해 두 번 쓰는 것이 중요하며, 따로 두 번 부르면 이득이 사라집니다.",
+      "status": "active"
+    }
+  ]
+}

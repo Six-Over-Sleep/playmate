@@ -1,0 +1,464 @@
+.root {
+  --maze-blue: #2b5b84;
+  --maze-deep: #1d3f5e;
+  --maze-yellow: #ffd43b;
+  --maze-red: #ff5a3c;
+  --maze-ink: var(--pm-ink, #172231);
+  --maze-soft: var(--pm-muted, #71849c);
+  --maze-tile: #f3f6f9;
+  --maze-line: #d6dee6;
+  --maze-code: #0f2233;
+  --maze-dark: #14212e;
+  --maze-gap: 4px; /* 미로 칸 간격. Board.jsx 캐릭터 위치 계산도 이 값을 쓴다. */
+  display: grid;
+  gap: 20px;
+  color: var(--maze-ink);
+}
+
+.root button {
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 0 18px;
+}
+
+.root button:disabled {
+  cursor: default;
+  opacity: .6;
+}
+
+.root button:focus-visible,
+.root input:focus-visible {
+  outline: 3px solid var(--maze-yellow);
+  outline-offset: 2px;
+}
+
+.header {
+  background: var(--maze-blue);
+  color: #fff;
+  border-radius: 20px;
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 900;
+  letter-spacing: .5px;
+}
+
+.header p {
+  margin: 0;
+  opacity: .85;
+  flex: 1 1 220px;
+}
+
+.xpBox {
+  background: var(--maze-deep);
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-weight: 700;
+}
+
+.xpBox span {
+  color: var(--maze-yellow);
+}
+
+.notice {
+  margin: 0 0 14px;
+  color: var(--maze-soft);
+  font-size: 14px;
+}
+
+/* 난이도 선택 */
+.levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 18px;
+}
+
+.root .levelCard {
+  background: var(--maze-blue);
+  color: #fff;
+  border-radius: 20px;
+  padding: 22px;
+  text-align: left;
+  display: grid;
+  gap: 12px;
+  position: relative;
+  overflow: hidden;
+}
+
+.root .levelCard:hover {
+  background: var(--maze-deep);
+}
+
+.levelCard h2,
+.hud h2 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 900;
+}
+
+.levelCard h2 small,
+.hud h2 small {
+  font-size: 16px;
+  color: var(--maze-yellow);
+  margin-left: 8px;
+}
+
+.levelCard dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  font-size: 15px;
+}
+
+.levelCard dt {
+  opacity: .7;
+}
+
+.levelCard dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.badge {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  background: var(--maze-yellow);
+  color: var(--maze-dark);
+  border-radius: 99px;
+  padding: 2px 12px;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.badgeOff {
+  background: rgba(255, 255, 255, .15);
+  color: #fff;
+}
+
+.mini {
+  display: grid;
+  gap: 3px;
+  width: 110px;
+  aspect-ratio: 1;
+}
+
+.mini i {
+  border-radius: 3px;
+  background: rgba(255, 255, 255, .18);
+}
+
+.mini .miniWall {
+  background: rgba(0, 0, 0, .35);
+}
+
+.mini .miniExit {
+  background: var(--maze-yellow);
+}
+
+.mini .miniStart {
+  background: #fff;
+}
+
+/* 플레이 */
+.play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: clamp(16px, 3vw, 32px);
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  .play {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.housing {
+  background: var(--maze-blue);
+  border-radius: 24px;
+  padding: 16px;
+  box-shadow: 0 10px 0 var(--maze-deep);
+}
+
+.hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #fff;
+  margin-bottom: 12px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hud h2 {
+  font-size: 26px;
+}
+
+.hearts {
+  display: flex;
+  gap: 4px;
+}
+
+.hearts svg {
+  width: 26px;
+  height: 26px;
+}
+
+.heartOn path {
+  fill: var(--maze-red);
+  stroke: #ffb3a3;
+}
+
+.heartOff path {
+  fill: rgba(255, 255, 255, .2);
+}
+
+.board {
+  position: relative;
+  display: grid;
+  gap: var(--maze-gap);
+  aspect-ratio: 1;
+  background: var(--maze-deep);
+  border-radius: 14px;
+  padding: var(--maze-gap);
+}
+
+.cell {
+  background: var(--maze-tile);
+  border-radius: 7px;
+  position: relative;
+}
+
+.wall {
+  background: var(--maze-deep);
+  box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .25), inset 0 3px 0 rgba(255, 255, 255, .08);
+}
+
+.trail::after {
+  content: "";
+  position: absolute;
+  inset: 38%;
+  border-radius: 50%;
+  background: var(--maze-yellow);
+  opacity: .55;
+}
+
+.target {
+  box-shadow: inset 0 0 0 3px var(--maze-yellow);
+}
+
+.exit {
+  position: absolute;
+  inset: 8%;
+}
+
+.hero {
+  position: absolute;
+  box-sizing: border-box;
+  transition: left var(--maze-move) linear, top var(--maze-move) linear;
+  z-index: 2;
+  padding: 4px;
+}
+
+.hero svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.bump {
+  animation: maze-bump var(--maze-bump);
+}
+
+@keyframes maze-bump {
+  25% { transform: translateX(-8%); }
+  50% { transform: translateX(8%); }
+  75% { transform: translateX(-4%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero {
+    transition: none;
+  }
+
+  .bump {
+    animation: none;
+  }
+}
+
+.panel {
+  background: var(--pm-surface, #fff);
+  border: 1px solid var(--maze-line);
+  border-radius: 20px;
+  padding: clamp(16px, 2.4vw, 24px);
+  display: grid;
+  gap: 14px;
+}
+
+.questionHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.questionHead h3 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.stepBar {
+  display: flex;
+  gap: 6px;
+}
+
+.stepBar i {
+  width: 34px;
+  height: 8px;
+  border-radius: 9px;
+  background: var(--maze-line);
+}
+
+.stepBar .stepNow {
+  background: var(--maze-yellow);
+}
+
+.stepBar .stepDone {
+  background: var(--maze-blue);
+}
+
+.task {
+  margin: 0;
+  font-weight: 700;
+}
+
+.code {
+  margin: 0;
+  background: var(--maze-code);
+  color: #e6edf3;
+  border-radius: 14px;
+  padding: 16px 18px;
+  font: 500 15px/1.75 ui-monospace, "Cascadia Code", Consolas, monospace;
+  overflow-x: auto;
+}
+
+.codeLine {
+  white-space: pre;
+}
+
+.tKeyword { color: #ff9f6e; }
+.tString { color: #a5e07a; }
+.tNumber { color: var(--maze-yellow); }
+.tFunction { color: #79c0ff; }
+
+.blank {
+  font: 700 16px ui-monospace, Consolas, monospace;
+  background: var(--maze-yellow);
+  color: var(--maze-dark);
+  border: 0;
+  border-radius: 6px;
+  margin: 0 3px;
+  padding: 2px 6px;
+  text-align: center;
+}
+
+/* 포커스 테두리가 옆 글자(: ] 등)를 덮지 않도록 바깥 여백(margin) 안에서만 그린다. */
+.root .blank:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.root .runButton,
+.root .primaryButton {
+  background: var(--maze-yellow);
+  color: var(--maze-dark);
+  font-weight: 700;
+}
+
+.root .runButton {
+  flex: 1 1 140px;
+}
+
+.root .ghostButton {
+  background: transparent;
+  color: var(--maze-ink);
+  border: 1px solid var(--maze-line);
+}
+
+.hint {
+  margin: 0;
+  background: #fff7d1;
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+
+.output {
+  margin: 0;
+  font: 500 14px/1.6 ui-monospace, Consolas, monospace;
+  background: var(--maze-tile);
+  border-radius: 12px;
+  padding: 12px 14px;
+  min-height: 52px;
+  white-space: pre-wrap;
+}
+
+.bad { color: #d93a1f; }
+.good { color: #1d7a3d; }
+
+/* 결과 창 */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 22, 32, .66);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 50;
+}
+
+.dialog {
+  background: var(--pm-surface, #fff);
+  border-radius: 24px;
+  padding: 28px;
+  max-width: 400px;
+  width: 100%;
+  text-align: center;
+  display: grid;
+  gap: 12px;
+}
+
+.dialog h2 {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 900;
+}
+
+.dialog p {
+  margin: 0;
+  color: var(--maze-soft);
+}
+
+.big {
+  font-size: 44px;
+  font-weight: 900;
+  color: var(--maze-blue);
+}

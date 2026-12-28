@@ -5,7 +5,8 @@
 - 앱 기동: PLAYMATE_SCHEMA_CHECK=strict이면 누락 시 기동 실패(운영 기본값)
 - 기동 결과: GET /health/schema (상세 내용은 서버 로그와 위 스크립트로 확인)
 
-검사 순서: 기본 스키마(000·001) → 023 → 024 → 025 → 027 → 037 → 040 → 044 → 045 → web-notifications → 071 → 072(경고) → 073 → 074(경고).
+검사 순서: 기본 스키마(000·001) → 023 → 024 → 025 → 027 → 037 → 040 → 044 → 045 → web-notifications → 071 → 072(경고) → 073 → 074(경고)
+→ 079(경고, PLAYMATE_ANONYMOUS_MESSAGE_DM_ENABLED가 켜져 있을 때만).
 정책 값은 읽기만 한다. 누락을 고정 기본값으로 채우지 않는다.
 """
 
@@ -413,7 +414,41 @@ def check_schema(cursor) -> Report:
         if missing:
             report.issues.append(Issue("warning", "074", f"{', '.join(missing)} 없음(쪽지 대화방 API 503)",
                                        "073 적용 후 database/sql/074_anonymous_conversations.sql 적용"))
+
+    # 14. 079 익명 쪽지 DM 알림 후보(#250): 플래그가 꺼져 있으면 검사하지 않는다(079 없이도 정상 동작).
+    #     켜져 있는데 079가 없거나 다르면 쪽지는 그대로 동작하고 알림 후보만 등록하지 않으므로 경고로 남긴다.
+    from backend.app.core import anonymous_message_dm
+
+    #     마지막 단계이므로, 이 검사의 SQL 오류로 트랜잭션이 중단돼도 앞선 필수 검사 결과에는 영향이 없다.
+    if anonymous_message_dm.anonymous_message_dm_enabled():
+        report.checked.append("079")
+        fix = "074 적용 후 database/sql/079_anonymous_message_dm_notifications.sql 적용, 이후 백엔드 재시작"
+        try:
+            ready = anonymous_message_dm.query_schema_ready(cursor)
+        except Exception as exc:
+            sqlstate = _sql_error_state(exc)
+            if sqlstate is None or sqlstate[:2] not in _ISOLATED_079_ERROR_CLASSES:
+                raise  # 연결 끊김·DB 종료·내부 오류는 기존처럼 검사 실패로 처리한다
+            report.issues.append(Issue(
+                "warning", "079", f"익명 쪽지 DM 알림 스키마를 확인하지 못함(SQLSTATE {sqlstate}, 쪽지는 정상)", fix,
+            ))
+        else:
+            if not ready:
+                report.issues.append(Issue(
+                    "warning", "079",
+                    "익명 쪽지 DM 알림 스키마 없음 또는 불일치(쪽지는 정상, DM 알림 후보 미등록)", fix,
+                ))
     return report
+
+
+# 079 준비 확인에서만 경고로 낮추는 SQLSTATE 분류: 42 권한·객체·문법(예상 밖 카탈로그 차이), 0A 미지원 기능, 22 데이터 오류.
+_ISOLATED_079_ERROR_CLASSES = frozenset({"42", "0A", "22"})
+
+
+def _sql_error_state(exc: BaseException) -> str | None:
+    """psycopg(v3)·psycopg2 서버 오류의 SQLSTATE. 서버가 보낸 SQL 오류가 아니면 None."""
+    state = getattr(exc, "sqlstate", None) or getattr(exc, "pgcode", None)
+    return state if isinstance(state, str) and len(state) == 5 else None
 
 
 def run_check() -> Report:

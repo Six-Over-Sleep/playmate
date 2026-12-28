@@ -22,6 +22,7 @@ from config import (
     TEST_MODE,
     TOKEN,
 )
+from dm_share.settings import anonymous_send_enabled
 from logging_setup import setup_file_logging
 from handlers.message_handler import handle_message
 from handlers.notification_command_handler import build_notification_command
@@ -71,7 +72,10 @@ if DB_CONFIGURED:
     notification_service = NotificationService(
         client, PostgresNotificationRepository(feature_db),
         deliveries=DmDeliveryRepository(feature_db, retry_seconds=NOTIFICATION_RETRY_DELAY_SECONDS,
-                                        max_attempts=NOTIFICATION_MAX_ATTEMPTS))
+                                        max_attempts=NOTIFICATION_MAX_ATTEMPTS,
+                                        # 익명 쪽지 DM 발송 선점(#250): DM DB Lambda·EC2 Runner와 같은 함수·키로 읽는다 (기본 OFF,
+                                        # 잘못된 값은 OFF + 경고, config import(.env 로드) 뒤에 읽는다)
+                                        anonymous_send_enabled=anonymous_send_enabled()))
     hot_service = HotContentService(client, PostgresContentRepository(feature_db), HOT_CHANNEL_ID)
     tree.add_command(build_notification_command(notification_service), guild=guild_object)   # /알림설정은 항상 유지
     tree.add_command(build_promotion_command(hot_service, ADMIN_ROLE_ID), guild=guild_object)

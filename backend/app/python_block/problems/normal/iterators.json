@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0775",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "iterators",
+      "title": "반복자를 직접 꺼내며 짝짓기",
+      "description": "[\"이름\", \"민\", \"나이\", \"20\", \"취미\"]를 iter로 반복자로 만들고 next로 두 개씩 꺼내 딕셔너리에 담습니다. 값이 모자라면 next의 기본값 \"미입력\"을 쓰세요. 키가 더 없으면 멈추고 딕셔너리를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "source = iter([\"이름\", \"민\", \"나이\", \"20\", \"취미\"])"},
+        {"key": "b", "indent": 0, "code": "profile = {}"},
+        {"key": "c", "indent": 0, "code": "while True:"},
+        {"key": "d", "indent": 1, "code": "key = next(source, None)"},
+        {"key": "e", "indent": 1, "code": "if key is None:"},
+        {"key": "f", "indent": 2, "code": "break"},
+        {"key": "g", "indent": 1, "code": "profile[key] = next(source, \"미입력\")"},
+        {"key": "h", "indent": 0, "code": "print(profile)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["b", "a", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "source = iter([\"이름\", \"민\", \"나이\", \"20\", \"취미\"])\nprofile = {}\nwhile True:\n    key = next(source, None)\n    if key is None:\n        break\n    profile[key] = next(source, \"미입력\")\nprint(profile)",
+      "expected_output": "{'이름': '민', '나이': '20', '취미': '미입력'}",
+      "explanation": "반복자는 어디까지 꺼냈는지 기억하므로 next를 부를 때마다 다음 값이 나옵니다. 두 번째 인수로 기본값을 주면 값이 다 떨어져도 StopIteration이 나지 않습니다.",
+      "status": "active"
+    }
+  ]
+}

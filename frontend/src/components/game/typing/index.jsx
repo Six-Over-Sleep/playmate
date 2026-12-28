@@ -1,6 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { shuffleTypingProblems, typingLevels } from './problems'
 import { getTypingFeedback } from './typingFeedback'
+import { rewardMessage } from './typingRewards'
+import { useTypingRewards } from './useTypingRewards'
 import styles from './typing.module.css'
 
 const INDENT_WIDTH = 4
@@ -90,6 +92,8 @@ export default function TypingGame() {
   const [submitted, setSubmitted] = useState(false)
   const [startedAt, setStartedAt] = useState(null)
   const [duration, setDuration] = useState(null)
+  const [pasted, setPasted] = useState(false)
+  const pastedRef = useRef(false)
   const inputRef = useRef(null)
   const viewportRef = useRef(null)
   const targetRef = useRef(null)
@@ -104,6 +108,7 @@ export default function TypingGame() {
   const complete = submitted && !composing
   const lastProblem = problemIndex === problemOrder.length - 1
   const speed = duration > 0 ? Math.round((feedback.correct * 60_000) / duration) : null
+  const rewards = useTypingRewards({ problem, difficulty: level?.key, input, complete, pasted })
 
   useEffect(() => {
     if (complete) resultRef.current?.focus()
@@ -126,6 +131,9 @@ export default function TypingGame() {
   }, [problem, cursor, feedback])
 
   function restart() {
+    rewards.reset()
+    pastedRef.current = false
+    setPasted(false)
     setInput('')
     setCursor(0)
     setComposing(false)
@@ -154,6 +162,7 @@ export default function TypingGame() {
     const value = [...element.value.slice(0, limit * 2)].slice(0, limit).join('')
     const position = [...value.slice(0, element.selectionEnd)].length
     setInput(value)
+    setPasted(pastedRef.current)
     setCursor(position)
 
     if (inComposition || !value) return
@@ -188,11 +197,26 @@ export default function TypingGame() {
     updateInput(editor)
   }
 
+  function markPasted() {
+    if (complete) return
+    pastedRef.current = true
+    setPasted(true)
+  }
+
   return (
     <section className={`pq-card ${styles.game}`} aria-labelledby={`${id}-title`}>
       <header className={styles.header}>
         <h2 id={`${id}-title`}>파이썬 타자 게임</h2>
         <p>코드를 끝까지 입력하고 내 정확도와 타자 기록을 확인해 보세요.</p>
+        <p className={styles.rewardGuide}>
+          예제별 최초 1회, 정확도 100%로 완료하면 XP를 받아요. 붙여넣기한 판은 연습으로 처리돼요.
+        </p>
+        <div className={styles.rewardGuide} aria-live="polite">
+          {!rewards.progress ? 'XP 보상 정보를 확인하고 있어요…'
+            : rewards.progress.error || (!rewards.progress.available ? 'XP 지급을 준비하고 있어요.'
+              : `오늘 타자게임 XP ${rewards.progress.today_xp} / ${rewards.progress.daily_limit}`)}
+          {rewards.progress?.error && <button type="button" onClick={rewards.refresh}>다시 확인</button>}
+        </div>
       </header>
 
       <fieldset className={styles.difficulties}>
@@ -208,6 +232,7 @@ export default function TypingGame() {
             >
               <strong>{option.difficulty}</strong>
               <span>{option.description}</span>
+              {rewards.progress?.available && <span>예제별 최초 완료 +{rewards.progress.rewards[option.key]} XP</span>}
             </button>
           ))}
         </div>
@@ -220,6 +245,7 @@ export default function TypingGame() {
               <h3 id={`${id}-problem`}>{problem.title}</h3>
               <div className={styles.progress}>
                 <span className={styles.problemNumber}>예제 {problemIndex + 1} / {problemOrder.length}</span>
+                {rewards.progress?.cleared_problem_ids?.includes(problem.id) && <span>최초 보상 완료</span>}
                 <RoundTimer startedAt={startedAt} duration={duration} />
                 <span className={styles.count}>{Math.min(characters.length, feedback.total)} / {feedback.total}자</span>
               </div>
@@ -248,6 +274,11 @@ export default function TypingGame() {
                     wrap="off"
                     value={input}
                     onKeyDown={handleEditorKeyDown}
+                    onPaste={markPasted}
+                    onDrop={markPasted}
+                    onBeforeInput={event => {
+                      if (['insertFromPaste', 'insertFromDrop', 'insertFromPasteAsQuotation'].includes(event.nativeEvent.inputType)) markPasted()
+                    }}
                     onChange={event => updateInput(event.currentTarget, composing || event.nativeEvent.isComposing)}
                     onSelect={event => {
                       const { value, selectionEnd } = event.currentTarget
@@ -271,6 +302,7 @@ export default function TypingGame() {
               <span><kbd>Tab</kbd> 또는 <kbd>Space</kbd> {INDENT_WIDTH}번으로 들여쓰기</span>
               <span><kbd>Enter</kbd>로 줄바꿈</span>
               <span><kbd>Esc</kbd>로 입력칸 나가기</span>
+              {pasted && <span role="status">붙여넣기 감지: 이번 판은 XP 없이 연습해요.</span>}
             </p>
           </div>
 
@@ -278,6 +310,10 @@ export default function TypingGame() {
             <section className={styles.result} aria-labelledby={`${id}-result`}>
               <div>
                 <h3 id={`${id}-result`} ref={resultRef} tabIndex={-1}>예제 완료</h3>
+                <p className={styles.rewardStatus} role="status">{rewardMessage(rewards.reward)}</p>
+                {['ERROR', 'UNAVAILABLE', 'AUTH_REQUIRED'].includes(rewards.reward?.status) && (
+                  <button type="button" onClick={rewards.retry}>XP 지급 다시 확인</button>
+                )}
                 <dl className={styles.scores}>
                   <div><dt>정확도</dt><dd>{feedback.accuracy}%</dd></div>
                   <div><dt>완료 시간</dt><dd>{formatElapsedTime(duration ?? 0)}</dd></div>

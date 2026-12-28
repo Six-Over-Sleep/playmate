@@ -110,11 +110,12 @@ test('게임존: Code Shuffle 카드는 하나뿐이고 다른 게임 카드는 
   assert.match(at('/growth/game/rankings', GamePage, { tab: 'rankings' }), /서비스 준비 중/)
 })
 
-test('게임존: python-block은 화면이 연결되고 미개발 게임은 기존 안내를 유지한다', async () => {
+test('게임존: 연결된 게임은 로딩하고 미등록 게임은 기존 안내를 유지한다', async () => {
   const { default: GamePlayPage } = await load('/src/components/game/GamePlayPage.jsx')
   assert.doesNotMatch(at('/growth/game/python-block', GamePlayPage, { gameId: 'python-block' }), /게임 개발 중/)
   assert.doesNotMatch(at('/growth/game/maze', GamePlayPage, { gameId: 'maze' }), /게임 개발 중/)
-  assert.match(at('/growth/game/it-quiz', GamePlayPage, { gameId: 'it-quiz' }), /게임 개발 중/)
+  assert.doesNotMatch(at('/growth/game/it-quiz', GamePlayPage, { gameId: 'it-quiz' }), /게임 개발 중/)
+  assert.match(at('/growth/game/not-developed', GamePlayPage, { gameId: 'not-developed' }), /게임 개발 중/)
 })
 
 test('주소의 view에 맞는 화면을 연다', async () => {

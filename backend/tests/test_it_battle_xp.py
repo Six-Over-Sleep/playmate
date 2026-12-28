@@ -187,7 +187,9 @@ class IntegrationContractTests(unittest.TestCase):
             yield object()
         dummy.db_cursor=db_cursor
         service_path=Path(__file__).resolve().parents[1]/"app"/"services"/"it_battle_service.py"
-        spec=importlib.util.spec_from_file_location("it_battle_xp_contract_service",service_path)
+        # Preserve the real parent package so the service's relative XP import
+        # resolves to the same module patched by these contract tests.
+        spec=importlib.util.spec_from_file_location("app.services._it_battle_xp_contract_service",service_path)
         self.service=importlib.util.module_from_spec(spec)
         with patch.dict(sys.modules,{"app.core.db_connect":dummy}):
             spec.loader.exec_module(self.service)

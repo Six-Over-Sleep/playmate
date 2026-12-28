@@ -9,7 +9,9 @@ SCOPE = """((r.state->>'rank_scope' = %(scope)s
                 AND r.state->>'rank_scope' IS NULL
                 AND r.state->>'rank_version' IS NULL))"""
 
-LEADERBOARD_SQL = """
+# Interpolate only the static SCOPE predicate; request values stay bound parameters.
+# Keep the full CTE in one string so schema coverage can recognize its aliases.
+LEADERBOARD_SQL = f"""
 WITH candidates AS (
     SELECT r.member_id, p.score, r.finished_at, r.match_id,
            CAST(r.state->>'cleared' AS integer) AS cleared,
@@ -28,7 +30,7 @@ WITH candidates AS (
       AND gm.status='FINISHED' AND p.finalized_at IS NOT NULL
       AND p.score IS NOT NULL AND r.finished_at IS NOT NULL
       AND r.state->>'mode' = %(mode)s
-      AND """ + SCOPE + """
+      AND {SCOPE}
 ), ranked AS (
     SELECT member_id, nickname, score, cleared, best_combo, finished_at,
            RANK() OVER (ORDER BY score DESC) AS rank,

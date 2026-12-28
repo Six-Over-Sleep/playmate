@@ -6,13 +6,22 @@ import BookmarkButton from './BookmarkButton'
 import { quizApi } from './quizApi'
 import './quiz.css'
 
-const TABS = [['study','학습실'],['wrong','오답노트'],['saved','저장 문제'],['stats','학습 통계']]
+import GamePage from '../game/GamePage'
+
+import {
+  STUDY_TABS,
+  GAME_TABS,
+  getGrowthView,
+  getGrowthUrl,
+} from './growthNavigation'
+import GamePlayPage from '../game/GamePlayPage'
+
 const NAMES = { python:'Python 3.12', frontend:'Frontend', sqlite3:'SQLite3', linux:'Linux', ai:'AI', cs_devops:'CS & DevOps' }
 const difficulty = q => `pq-difficulty pq-difficulty-${({상:'high',중:'medium',하:'low'})[q.difficulty] || 'unknown'}`
 const rate = v => v == null ? '—' : `${v}%`
 
 
-function useBookmarks() {
+function useBookmarks(enabled) {
   const [ids,setIds] = useState(new Set())
   const [pending,setPending] = useState(new Set())
   const [ready,setReady] = useState(false)
@@ -21,12 +30,30 @@ function useBookmarks() {
   const locks = useRef(new Set())
   const reload = useCallback(() => { setReady(false); setError(''); setRevision(n=>n+1) },[])
   useEffect(() => {
+    if (!enabled) return
+
+    setReady(false)
+    setError('')
+
     const controller = new AbortController()
-    quizApi('/quiz/scraps/ids',{signal:controller.signal}).then(data=>{
-      if (!controller.signal.aborted) {setIds(new Set(data.question_ids)); setReady(true)}
-    }).catch(e=>{if (!controller.signal.aborted) setError(e.message)})
-    return ()=>controller.abort()
-  },[revision])
+
+    quizApi('/quiz/scraps/ids', {
+      signal: controller.signal,
+    })
+      .then(data => {
+        if (!controller.signal.aborted) {
+          setIds(new Set(data.question_ids))
+          setReady(true)
+        }
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) {
+          setError(error.message)
+        }
+      })
+
+    return () => controller.abort()
+  }, [enabled, revision])
   const toggle = async id => {
     if (!ready || locks.current.has(id)) return
     locks.current.add(id); setPending(new Set(locks.current)); setError('')
@@ -118,33 +145,315 @@ function ReviewSession({session,result,answers,setAnswers,busy,submit,back,bookm
   </section>
 }
 
+
 export default function GrowthPage() {
-  const location=useLocation(), navigate=useNavigate()
-  const requested=new URLSearchParams(location.search).get('tab')
-  const tab=TABS.some(([id])=>id===requested)?requested:'study'
-  const bookmarks=useBookmarks()
-  const [review,setReview]=useState(null), [answers,setAnswers]=useState({}), [result,setResult]=useState(null)
-  const [studyActivity,setStudyActivity]=useState({active:false,busy:false})
-  const [busy,setBusy]=useState(false), [error,setError]=useState('')
-  const pending=useRef(false)
-  const onActivityChange=useCallback((active,busy)=>setStudyActivity({active,busy}),[])
-  const clear=()=>{setReview(null);setAnswers({});setResult(null);setError('');window.scrollTo(0,0)}
-  function changeTab(id){
-    if(id===tab||busy||studyActivity.busy)return
-    if((studyActivity.active||(review&&!result))&&!window.confirm('현재 풀이를 종료할까요? 제출하지 않은 답안은 저장되지 않습니다.'))return
-    clear();setStudyActivity({active:false,busy:false});navigate(id==='study'?'/growth':`/growth?tab=${id}`)
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  const { section, tab, gameId } = getGrowthView(
+    location.pathname,
+    location.search,
+  )
+
+  const isStudy = section === 'study'
+  const bookmarks = useBookmarks(isStudy)
+
+  const [review, setReview] = useState(null)
+  const [answers, setAnswers] = useState({})
+  const [result, setResult] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const [studyActivity, setStudyActivity] = useState({
+    active: false,
+    busy: false,
+  })
+
+  const pending = useRef(false)
+
+  const navigationBusy = busy || studyActivity.busy
+
+  const onActivityChange = useCallback((active, busy) => {
+    setStudyActivity({ active, busy })
+  }, [])
+
+  const clear = () => {
+    setReview(null)
+    setAnswers({})
+    setResult(null)
+    setError('')
+    window.scrollTo(0, 0)
   }
-  // Browser back/forward must never show a review from a different tab.
-  useEffect(()=>{setReview(null);setAnswers({});setResult(null);setError('')},[tab])
-  async function run(fn){if(pending.current)return;pending.current=true;setBusy(true);setError('');try{await fn()}catch(e){setError(e.message)}finally{pending.current=false;setBusy(false)}}
-  function start(mode,category_code,question_id=null){run(async()=>{const data=await quizApi('/quiz/reviews',{method:'POST',body:{mode,category_code,question_id}});setReview(data);setAnswers({});setResult(null);window.scrollTo(0,0)})}
-  function submit(){if(!review||review.questions.some(q=>![1,2,3,4].includes(answers[q.question_id])))return;run(async()=>{setResult(await quizApi(`/quiz/reviews/${review.review_id}/submit`,{method:'POST',body:{answers:review.questions.map(q=>({question_id:q.question_id,selected_answer:answers[q.question_id]}))}}));window.scrollTo(0,0)})}
-  function back(){if(!busy&&(!review||result||window.confirm('복습을 종료할까요? 제출하지 않은 답안은 저장되지 않습니다.')))clear()}
-  return <div className="pq-growth"><header className="pq-growth-title"><h1>성장</h1><p>학습하고 복습하며 나의 개발 역량을 성장시켜 보세요.</p></header><nav className="pq-growth-tabs" aria-label="성장 메뉴">{TABS.map(([id,label])=><button type="button" key={id} aria-current={tab===id?'page':undefined} disabled={busy||studyActivity.busy} onClick={()=>changeTab(id)}>{label}</button>)}</nav>
-    {bookmarks.error&&<div className="pq-error" role="alert">저장 문제: {bookmarks.error}<button onClick={bookmarks.reload}>다시 조회</button></div>}{error&&<div className="pq-error" role="alert">{error}</div>}
-    {tab==='study'&&<QuizStudy bookmarks={bookmarks} onActivityChange={onActivityChange}/>}
-    {tab==='wrong'&&(!review?<WrongNotes start={start} busy={busy}/>:review.mode==='wrong'&&<ReviewSession {...{session:review,result,answers,setAnswers,busy,submit,back,bookmarks}}/>)}
-    {tab==='saved'&&(!review?<SavedQuestions {...{start,busy,bookmarks}}/>:review.mode==='saved'&&<ReviewSession {...{session:review,result,answers,setAnswers,busy,submit,back,bookmarks}}/>)}
-    {tab==='stats'&&<LearningStats openWrong={()=>changeTab('wrong')}/>}
-  </div>
+
+  // 학습 및 게임 화면 전환
+  function changeView(nextSection, nextTab) {
+    if (
+      navigationBusy ||
+      (
+        nextSection === section &&
+        nextTab === tab &&
+        !gameId
+      )
+    ) {
+      return
+    }
+
+    // 진행 중인 학습 및 복습 세션 보호
+    if (
+      isStudy &&
+      (studyActivity.active || (review && !result)) &&
+      !window.confirm(
+        '현재 풀이를 종료할까요? 제출하지 않은 답안은 저장되지 않습니다.',
+      )
+    ) {
+      return
+    }
+
+    clear()
+
+    setStudyActivity({
+      active: false,
+      busy: false,
+    })
+
+    navigate(getGrowthUrl(nextSection, nextTab))
+  }
+
+  function changeSection(nextSection) {
+    if (section === nextSection) return
+
+    changeView(
+      nextSection,
+      nextSection === 'study' ? 'study' : 'list',
+    )
+  }
+
+  function changeTab(id) {
+    changeView(section, id)
+  }
+
+  // URL 변경 시 이전 복습 상태 초기화
+  useEffect(() => {
+    setReview(null)
+    setAnswers({})
+    setResult(null)
+    setError('')
+  }, [section, tab])
+
+  // 중복 요청 방지
+  async function run(fn) {
+    if (pending.current) return
+
+    pending.current = true
+    setBusy(true)
+    setError('')
+
+    try {
+      await fn()
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      pending.current = false
+      setBusy(false)
+    }
+  }
+
+  function start(mode, category_code, question_id = null) {
+    run(async () => {
+      const data = await quizApi('/quiz/reviews', {
+        method: 'POST',
+        body: {
+          mode,
+          category_code,
+          question_id,
+        },
+      })
+
+      setReview(data)
+      setAnswers({})
+      setResult(null)
+
+      window.scrollTo(0, 0)
+    })
+  }
+
+  function submit() {
+    if (
+      !review ||
+      review.questions.some(
+        q => ![1, 2, 3, 4].includes(answers[q.question_id]),
+      )
+    ) {
+      return
+    }
+
+    run(async () => {
+      const data = await quizApi(
+        `/quiz/reviews/${review.review_id}/submit`,
+        {
+          method: 'POST',
+          body: {
+            answers: review.questions.map(q => ({
+              question_id: q.question_id,
+              selected_answer: answers[q.question_id],
+            })),
+          },
+        },
+      )
+
+      setResult(data)
+      window.scrollTo(0, 0)
+    })
+  }
+
+  function back() {
+    if (
+      !busy &&
+      (
+        !review ||
+        result ||
+        window.confirm(
+          '복습을 종료할까요? 제출하지 않은 답안은 저장되지 않습니다.',
+        )
+      )
+    ) {
+      clear()
+    }
+  }
+
+  return (
+    <div className="pq-growth">
+
+      {/* 성장 페이지 제목 */}
+      <header className="pq-growth-title">
+        <h1>성장</h1>
+        <p>
+          학습하고 경쟁하며 나의 개발 역량을 성장시켜 보세요.
+        </p>
+      </header>
+
+      {/* 학습 / 게임 상위 메뉴 */}
+      <nav
+        className="pq-growth-tabs pq-growth-main-tabs"
+        aria-label="성장 메뉴"
+      >
+        {[
+          ['study', '학습'],
+          ['game', '게임'],
+        ].map(([id, label]) => (
+          <button
+            type="button"
+            key={id}
+            aria-current={section === id ? 'page' : undefined}
+            disabled={navigationBusy}
+            onClick={() => changeSection(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      {/* 상위 메뉴에 따른 하위 메뉴 */}
+      <nav
+        className={
+          `pq-growth-tabs${isStudy ? '' : ' pq-growth-game-tabs'}`
+        }
+        aria-label={isStudy ? '학습 메뉴' : '게임 메뉴'}
+      >
+        {(isStudy ? STUDY_TABS : GAME_TABS).map(([id, label]) => (
+          <button
+            type="button"
+            key={id}
+            aria-current={tab === id ? 'page' : undefined}
+            disabled={navigationBusy}
+            onClick={() => changeTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      {/* 학습 영역 */}
+      {isStudy ? (
+        <>
+          {bookmarks.error && (
+            <div className="pq-error" role="alert">
+              저장 문제: {bookmarks.error}
+
+              <button onClick={bookmarks.reload}>
+                다시 조회
+              </button>
+            </div>
+          )}
+
+          {error && (
+            <div className="pq-error" role="alert">
+              {error}
+            </div>
+          )}
+
+          {tab === 'study' && (
+            <QuizStudy
+              bookmarks={bookmarks}
+              onActivityChange={onActivityChange}
+            />
+          )}
+
+          {tab === 'wrong' && (
+            !review ? (
+              <WrongNotes start={start} busy={busy} />
+            ) : (
+              review.mode === 'wrong' && (
+                <ReviewSession
+                  session={review}
+                  {...{
+                    result,
+                    answers,
+                    setAnswers,
+                    busy,
+                    submit,
+                    back,
+                    bookmarks,
+                  }}
+                />
+              )
+            )
+          )}
+
+          {tab === 'saved' && (
+            !review ? (
+              <SavedQuestions
+                {...{ start, busy, bookmarks }}
+              />
+            ) : (
+              review.mode === 'saved' && (
+                <ReviewSession
+                  session={review}
+                  {...{
+                    result,
+                    answers,
+                    setAnswers,
+                    busy,
+                    submit,
+                    back,
+                    bookmarks,
+                  }}
+                />
+              )
+            )
+          )}
+
+          {tab === 'stats' && (
+            <LearningStats
+              openWrong={() => changeTab('wrong')}
+            />
+          )}
+        </>
+      ) : gameId ? (
+        <GamePlayPage gameId={gameId} />
+      ) : (
+        <GamePage tab={tab} />
+      )}
+    </div>
+  )
 }

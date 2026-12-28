@@ -1,0 +1,579 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0071",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "안전하게 나누는 함수",
+      "description": "a를 b로 나눈 값을 돌려주는 safe_divide 함수를 만듭니다. 0으로 나누면 \"0으로 나눌 수 없음\"을 출력하고 None을 돌려주세요. 9와 3, 이어서 5와 0으로 호출한 결과를 차례로 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def safe_divide(a, b):"},
+        {"key": "b", "indent": 1, "code": "try:"},
+        {"key": "c", "indent": 2, "code": "return a / b"},
+        {"key": "d", "indent": 1, "code": "except ZeroDivisionError:"},
+        {"key": "e", "indent": 2, "code": "print(\"0으로 나눌 수 없음\")"},
+        {"key": "f", "indent": 2, "code": "return None"},
+        {"key": "g", "indent": 0, "code": "print(safe_divide(9, 3))"},
+        {"key": "h", "indent": 0, "code": "print(safe_divide(5, 0))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "def safe_divide(a, b):\n    try:\n        return a / b\n    except ZeroDivisionError:\n        print(\"0으로 나눌 수 없음\")\n        return None\nprint(safe_divide(9, 3))\nprint(safe_divide(5, 0))",
+      "expected_output": "3.0\n0으로 나눌 수 없음\nNone",
+      "explanation": "try 안에서 오류가 나면 그 자리에서 짝이 맞는 except로 넘어갑니다. 정상일 때는 except가 실행되지 않습니다. 안내는 return보다 먼저 출력해야 하며, return 뒤의 문장은 실행되지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0072",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "예외 종류에 따라 다르게 처리하기",
+      "description": "[\"10\", \"x\", None]의 값을 차례로 정수로 바꿔 출력합니다. 숫자가 아닌 글자면 \"글자:\"와 값을, 변환할 수 없는 형이면 \"형식 오류\"를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "items = [\"10\", \"x\", None]"},
+        {"key": "b", "indent": 0, "code": "for item in items:"},
+        {"key": "c", "indent": 1, "code": "try:"},
+        {"key": "d", "indent": 2, "code": "print(int(item))"},
+        {"key": "e", "indent": 1, "code": "except ValueError:"},
+        {"key": "f", "indent": 2, "code": "print(\"글자:\", item)"},
+        {"key": "g", "indent": 1, "code": "except TypeError:"},
+        {"key": "h", "indent": 2, "code": "print(\"형식 오류\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "c", "d", "g", "h", "e", "f"]
+      ],
+      "solution": "items = [\"10\", \"x\", None]\nfor item in items:\n    try:\n        print(int(item))\n    except ValueError:\n        print(\"글자:\", item)\n    except TypeError:\n        print(\"형식 오류\")",
+      "expected_output": "10\n글자: x\n형식 오류",
+      "explanation": "int(\"x\")는 ValueError, int(None)은 TypeError를 냅니다. except를 여러 개 두면 발생한 예외와 맞는 갈래만 실행됩니다. try가 반복 안에 있어 한 값에서 오류가 나도 다음 값을 계속 처리합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0684",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "목록에서 안전하게 값 꺼내기",
+      "description": "[10, 20]에서 자리 목록 [1, 5, 0]의 값을 차례로 꺼냅니다. 자리가 범위를 벗어나 IndexError가 나면 \"5번 없음\"을 출력하고 계속하세요. 꺼낸 값은 total에 더하고 마지막에 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "values, total = [10, 20], 0"},
+        {"key": "b", "indent": 0, "code": "for spot in [1, 5, 0]:"},
+        {"key": "c", "indent": 1, "code": "try:"},
+        {"key": "d", "indent": 2, "code": "value = values[spot]"},
+        {"key": "e", "indent": 2, "code": "total += value"},
+        {"key": "f", "indent": 2, "code": "print(value, total)"},
+        {"key": "g", "indent": 1, "code": "except IndexError:"},
+        {"key": "h", "indent": 2, "code": "print(f\"{spot}번 없음\")"},
+        {"key": "i", "indent": 0, "code": "print(\"합계\", total)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "values, total = [10, 20], 0\nfor spot in [1, 5, 0]:\n    try:\n        value = values[spot]\n        total += value\n        print(value, total)\n    except IndexError:\n        print(f\"{spot}번 없음\")\nprint(\"합계\", total)",
+      "expected_output": "20 20\n5번 없음\n10 30\n합계 30",
+      "explanation": "예외가 난 줄부터 try의 나머지는 건너뛰고 except로 갑니다. try가 반복 안에 있어 한 자리에서 실패해도 다음 자리로 이어집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0685",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "입력값을 다시 받을 때까지 시도하기",
+      "description": "입력 [\"둘\", \"-3\", \"7\", \"9\"]를 차례로 정수로 바꿉니다. 바꿀 수 없으면 \"숫자 아님\", 0 이하면 \"양수 아님\"을 출력하고 다음 값을 봅니다. 올바른 값을 만나면 \"확인 7\"을 출력하고 멈추세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "for text in [\"둘\", \"-3\", \"7\", \"9\"]:"},
+        {"key": "b", "indent": 1, "code": "try:"},
+        {"key": "c", "indent": 2, "code": "number = int(text)"},
+        {"key": "d", "indent": 1, "code": "except ValueError:"},
+        {"key": "e", "indent": 2, "code": "print(text, \"숫자 아님\")\ncontinue"},
+        {"key": "f", "indent": 1, "code": "if number <= 0:"},
+        {"key": "g", "indent": 2, "code": "print(text, \"양수 아님\")\ncontinue"},
+        {"key": "h", "indent": 1, "code": "print(\"확인\", number)\nbreak"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "for text in [\"둘\", \"-3\", \"7\", \"9\"]:\n    try:\n        number = int(text)\n    except ValueError:\n        print(text, \"숫자 아님\")\n        continue\n    if number <= 0:\n        print(text, \"양수 아님\")\n        continue\n    print(\"확인\", number)\n    break",
+      "expected_output": "둘 숫자 아님\n-3 양수 아님\n확인 7",
+      "explanation": "try 안에는 실패할 수 있는 변환만 두어 어떤 문제가 처리되는지 분명히 합니다. 형식이 맞는지와 값이 알맞은지는 서로 다른 검사입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0686",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "정리 작업을 반드시 실행하기",
+      "description": "[\"10\", \"x\"]를 차례로 처리합니다. 처리하기 전에 \"열기\"를 출력하고, 정수로 바꿔 두 배를 출력하세요. 바꿀 수 없으면 \"변환 실패\"를 출력합니다. 어느 경우든 마지막에 \"닫기\"를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "for text in [\"10\", \"x\"]:"},
+        {"key": "b", "indent": 1, "code": "print(\"열기\", text)"},
+        {"key": "c", "indent": 1, "code": "try:"},
+        {"key": "d", "indent": 2, "code": "print(int(text) * 2)"},
+        {"key": "e", "indent": 1, "code": "except ValueError:"},
+        {"key": "f", "indent": 2, "code": "print(\"변환 실패\")"},
+        {"key": "g", "indent": 1, "code": "finally:"},
+        {"key": "h", "indent": 2, "code": "print(\"닫기\", text)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "for text in [\"10\", \"x\"]:\n    print(\"열기\", text)\n    try:\n        print(int(text) * 2)\n    except ValueError:\n        print(\"변환 실패\")\n    finally:\n        print(\"닫기\", text)",
+      "expected_output": "열기 10\n20\n닫기 10\n열기 x\n변환 실패\n닫기 x",
+      "explanation": "finally는 오류가 있든 없든 실행되므로 꼭 해야 하는 마무리를 둡니다. except에서 처리한 뒤에도 실행된다는 것을 두 번째 값에서 확인할 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0687",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "잘못된 나이에 직접 예외 일으키기",
+      "description": "check_age(age)는 0보다 작거나 150보다 크면 ValueError를 일으키고, 아니면 \"성인\" 또는 \"미성년\"을 돌려줍니다. [25, 200, 12]를 검사하며 예외가 나면 그 설명을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def check_age(age):"},
+        {"key": "b", "indent": 1, "code": "if not 0 <= age <= 150:"},
+        {"key": "c", "indent": 2, "code": "raise ValueError(f\"범위를 벗어난 나이 {age}\")"},
+        {"key": "d", "indent": 1, "code": "return \"성인\" if age >= 19 else \"미성년\""},
+        {"key": "e", "indent": 0, "code": "for age in [25, 200, 12]:"},
+        {"key": "f", "indent": 1, "code": "try:"},
+        {"key": "g", "indent": 2, "code": "print(age, check_age(age))"},
+        {"key": "h", "indent": 1, "code": "except ValueError as error:"},
+        {"key": "i", "indent": 2, "code": "print(\"오류:\", error)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "def check_age(age):\n    if not 0 <= age <= 150:\n        raise ValueError(f\"범위를 벗어난 나이 {age}\")\n    return \"성인\" if age >= 19 else \"미성년\"\nfor age in [25, 200, 12]:\n    try:\n        print(age, check_age(age))\n    except ValueError as error:\n        print(\"오류:\", error)",
+      "expected_output": "25 성인\n오류: 범위를 벗어난 나이 200\n12 미성년",
+      "explanation": "raise는 잘못된 값을 받은 즉시 함수를 멈추고 부른 쪽에 알립니다. except의 as로 받은 error를 출력하면 예외를 만들 때 넣은 설명이 나옵니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0688",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "오류가 없을 때만 이어서 실행하기",
+      "description": "{\"가\": \"80\", \"나\": \"없음\"}에서 이름 [\"가\", \"나\", \"다\"]의 점수를 정수로 바꿉니다. 이름이 없으면 \"미등록\", 숫자가 아니면 \"점수 오류\"를 출력하세요. 문제가 없을 때만 else에서 \"저장\"을 출력하고 saved에 담습니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "scores, saved = {\"가\": \"80\", \"나\": \"없음\"}, []"},
+        {"key": "b", "indent": 0, "code": "for name in [\"가\", \"나\", \"다\"]:"},
+        {"key": "c", "indent": 1, "code": "try: score = int(scores[name])"},
+        {"key": "d", "indent": 1, "code": "except KeyError:\n    print(name, \"미등록\")"},
+        {"key": "e", "indent": 1, "code": "except ValueError:"},
+        {"key": "f", "indent": 2, "code": "print(name, \"점수 오류\")"},
+        {"key": "g", "indent": 1, "code": "else:"},
+        {"key": "h", "indent": 2, "code": "saved.append((name, score))\nprint(name, \"저장\")"},
+        {"key": "i", "indent": 0, "code": "print(saved)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "c", "e", "f", "d", "g", "h", "i"]
+      ],
+      "solution": "scores, saved = {\"가\": \"80\", \"나\": \"없음\"}, []\nfor name in [\"가\", \"나\", \"다\"]:\n    try: score = int(scores[name])\n    except KeyError:\n        print(name, \"미등록\")\n    except ValueError:\n        print(name, \"점수 오류\")\n    else:\n        saved.append((name, score))\n        print(name, \"저장\")\nprint(saved)",
+      "expected_output": "가 저장\n나 점수 오류\n다 미등록\n[('가', 80)]",
+      "explanation": "else는 try가 예외 없이 끝났을 때만 실행됩니다. 저장하는 일을 else에 두면 try에는 실패할 수 있는 줄만 남아 예외의 원인을 찾기 쉽습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0689",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "여러 오류를 한 번에 묶어 처리하기",
+      "description": "짝 [(\"8\", \"2\"), (\"5\", \"0\"), (\"a\", \"1\")]을 정수로 바꿔 나눈 몫을 출력합니다. 0으로 나누거나 숫자가 아닌 경우를 한 except에서 함께 처리해 예외의 이름을 출력하고 failed를 늘리세요. 마지막에 실패 횟수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "failed = 0"},
+        {"key": "b", "indent": 0, "code": "for a, b in [(\"8\", \"2\"), (\"5\", \"0\"), (\"a\", \"1\")]:"},
+        {"key": "c", "indent": 1, "code": "try:"},
+        {"key": "d", "indent": 2, "code": "print(int(a) // int(b))"},
+        {"key": "e", "indent": 1, "code": "except (ZeroDivisionError, ValueError) as error:"},
+        {"key": "f", "indent": 2, "code": "failed += 1\nprint(type(error).__name__)"},
+        {"key": "g", "indent": 0, "code": "print(\"실패\", failed)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "failed = 0\nfor a, b in [(\"8\", \"2\"), (\"5\", \"0\"), (\"a\", \"1\")]:\n    try:\n        print(int(a) // int(b))\n    except (ZeroDivisionError, ValueError) as error:\n        failed += 1\n        print(type(error).__name__)\nprint(\"실패\", failed)",
+      "expected_output": "4\nZeroDivisionError\nValueError\n실패 2",
+      "explanation": "처리 방법이 같은 예외는 괄호로 묶어 한 번에 받을 수 있습니다. type(error).__name__은 실제로 일어난 예외의 이름을 알려 줍니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0690",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "함수 안의 오류를 바깥에서 받기",
+      "description": "parse(line)은 \"=\" 앞뒤로 나눈 키와 정수를 돌려주며 예외를 처리하지 않습니다. 바깥에서는 줄마다 parse를 부르고, ValueError가 나면 \"건너뜀\"과 줄을 출력합니다. [\"a=1\", \"b\", \"c=3\"]을 넣어 만든 딕셔너리를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def parse(line):"},
+        {"key": "b", "indent": 1, "code": "key, value = line.split(\"=\")"},
+        {"key": "c", "indent": 1, "code": "return key, int(value)"},
+        {"key": "d", "indent": 0, "code": "result = {}\nfor line in [\"a=1\", \"b\", \"c=3\"]:"},
+        {"key": "e", "indent": 1, "code": "try:"},
+        {"key": "f", "indent": 2, "code": "key, value = parse(line)"},
+        {"key": "g", "indent": 2, "code": "result[key] = value"},
+        {"key": "h", "indent": 1, "code": "except ValueError: print(\"건너뜀\", line)"},
+        {"key": "i", "indent": 0, "code": "print(result)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "def parse(line):\n    key, value = line.split(\"=\")\n    return key, int(value)\nresult = {}\nfor line in [\"a=1\", \"b\", \"c=3\"]:\n    try:\n        key, value = parse(line)\n        result[key] = value\n    except ValueError: print(\"건너뜀\", line)\nprint(result)",
+      "expected_output": "건너뜀 b\n{'a': 1, 'c': 3}",
+      "explanation": "함수 안에서 처리하지 않은 예외는 부른 곳으로 전달됩니다. \"b\"는 두 조각으로 나누어지지 않아 풀어 담는 줄에서 ValueError가 납니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0691",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "재시도 횟수를 정해 두고 다시 하기",
+      "description": "연결 결과 [False, False, True]를 차례로 꺼내는 connect는 False면 RuntimeError를 일으킵니다. 최대 세 번 시도하며 실패하면 \"1번째 실패\"처럼 출력하고, 성공하면 \"연결됨\"을 출력한 뒤 멈추세요. 마지막에 남은 결과의 수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "results = [False, False, True]\ndef connect():"},
+        {"key": "b", "indent": 1, "code": "if not results.pop(0):"},
+        {"key": "c", "indent": 2, "code": "raise RuntimeError"},
+        {"key": "d", "indent": 0, "code": "for attempt in range(1, 4):"},
+        {"key": "e", "indent": 1, "code": "try:"},
+        {"key": "f", "indent": 2, "code": "connect()\nprint(\"연결됨\")"},
+        {"key": "g", "indent": 2, "code": "break"},
+        {"key": "h", "indent": 1, "code": "except RuntimeError: print(f\"{attempt}번째 실패\")"},
+        {"key": "i", "indent": 0, "code": "print(\"남은 결과\", len(results))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "results = [False, False, True]\ndef connect():\n    if not results.pop(0):\n        raise RuntimeError\nfor attempt in range(1, 4):\n    try:\n        connect()\n        print(\"연결됨\")\n        break\n    except RuntimeError: print(f\"{attempt}번째 실패\")\nprint(\"남은 결과\", len(results))",
+      "expected_output": "1번째 실패\n2번째 실패\n연결됨\n남은 결과 0",
+      "explanation": "connect가 예외를 일으키면 바로 아래의 \"연결됨\"과 break는 실행되지 않습니다. 횟수를 정해 두면 계속 실패하더라도 끝없이 되풀이하지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0692",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "계산을 되돌려 원래 상태 지키기",
+      "description": "이체는 잔액 {\"가\": 50, \"나\": 10}에서 보내는 쪽을 먼저 줄입니다. 받는 사람이 없어 KeyError가 나면 줄인 돈을 되돌리고 \"취소\"를 출력하세요. (\"가\", \"나\", 20)과 (\"가\", \"다\", 30)을 처리하고 매번 잔액을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "money = {\"가\": 50, \"나\": 10}"},
+        {"key": "b", "indent": 0, "code": "for source, target, amount in [(\"가\", \"나\", 20), (\"가\", \"다\", 30)]:"},
+        {"key": "c", "indent": 1, "code": "money[source] -= amount"},
+        {"key": "d", "indent": 1, "code": "try:"},
+        {"key": "e", "indent": 2, "code": "money[target] += amount"},
+        {"key": "f", "indent": 1, "code": "except KeyError:"},
+        {"key": "g", "indent": 2, "code": "money[source] += amount"},
+        {"key": "h", "indent": 2, "code": "print(\"취소\", target)"},
+        {"key": "i", "indent": 1, "code": "print(money)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "c", "d", "e", "f", "h", "g", "i"],
+        ["a", "b", "d", "e", "f", "g", "h", "c", "i"],
+        ["a", "b", "d", "e", "f", "h", "g", "c", "i"]
+      ],
+      "solution": "money = {\"가\": 50, \"나\": 10}\nfor source, target, amount in [(\"가\", \"나\", 20), (\"가\", \"다\", 30)]:\n    money[source] -= amount\n    try:\n        money[target] += amount\n    except KeyError:\n        money[source] += amount\n        print(\"취소\", target)\n    print(money)",
+      "expected_output": "{'가': 30, '나': 30}\n취소 다\n{'가': 30, '나': 30}",
+      "explanation": "여러 단계로 이루어진 일은 중간에 실패하면 앞 단계를 되돌려야 자료가 맞습니다. 되돌리지 않으면 받은 사람 없이 돈만 30 줄어듭니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0693",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "필요한 값이 빠진 주문 검사하기",
+      "description": "order_total(order)는 \"수량\"과 \"가격\"을 곱해 돌려줍니다. 수량이 0 이하면 ValueError를 일으키세요. 주문 세 개를 처리하며 KeyError는 \"빠진 항목\"과 이름을, ValueError는 설명을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def order_total(order):"},
+        {"key": "b", "indent": 1, "code": "if order[\"수량\"] <= 0:"},
+        {"key": "c", "indent": 2, "code": "raise ValueError(\"수량 오류\")"},
+        {"key": "d", "indent": 1, "code": "return order[\"수량\"] * order[\"가격\"]"},
+        {"key": "e", "indent": 0, "code": "for order in [{\"수량\": 2, \"가격\": 500}, {\"수량\": 1}, {\"수량\": 0}]:"},
+        {"key": "f", "indent": 1, "code": "try:"},
+        {"key": "g", "indent": 2, "code": "print(\"금액\", order_total(order))"},
+        {"key": "h", "indent": 1, "code": "except KeyError as error: print(\"빠진 항목\", error.args[0])"},
+        {"key": "i", "indent": 1, "code": "except ValueError as error: print(error)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "c", "d", "e", "f", "g", "i", "h"]
+      ],
+      "solution": "def order_total(order):\n    if order[\"수량\"] <= 0:\n        raise ValueError(\"수량 오류\")\n    return order[\"수량\"] * order[\"가격\"]\nfor order in [{\"수량\": 2, \"가격\": 500}, {\"수량\": 1}, {\"수량\": 0}]:\n    try:\n        print(\"금액\", order_total(order))\n    except KeyError as error: print(\"빠진 항목\", error.args[0])\n    except ValueError as error: print(error)",
+      "expected_output": "금액 1000\n빠진 항목 가격\n수량 오류",
+      "explanation": "KeyError의 args[0]에는 찾지 못한 키가 들어 있습니다. 세 번째 주문은 가격도 없지만 수량을 먼저 검사하므로 ValueError로 끝납니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0694",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "처음 성공한 방법 쓰기",
+      "description": "글자를 숫자로 바꾸는 방법 [int, float]를 차례로 시도하는 convert(text)를 만듭니다. 실패하면 다음 방법을 쓰고, 모두 실패하면 원래 글을 돌려주세요. \"12\", \"1.5\", \"책\"의 결과를 repr로 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def convert(text):"},
+        {"key": "b", "indent": 1, "code": "for method in [int, float]:"},
+        {"key": "c", "indent": 2, "code": "try:"},
+        {"key": "d", "indent": 3, "code": "return method(text)"},
+        {"key": "e", "indent": 2, "code": "except ValueError:"},
+        {"key": "f", "indent": 3, "code": "print(text, method.__name__, \"실패\")"},
+        {"key": "g", "indent": 1, "code": "return text"},
+        {"key": "h", "indent": 0, "code": "for text in [\"12\", \"1.5\", \"책\"]:"},
+        {"key": "i", "indent": 1, "code": "print(repr(convert(text)))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "def convert(text):\n    for method in [int, float]:\n        try:\n            return method(text)\n        except ValueError:\n            print(text, method.__name__, \"실패\")\n    return text\nfor text in [\"12\", \"1.5\", \"책\"]:\n    print(repr(convert(text)))",
+      "expected_output": "12\n1.5 int 실패\n1.5\n책 int 실패\n책 float 실패\n'책'",
+      "explanation": "try 안의 return이 성공하면 함수가 바로 끝나 다음 방법을 시도하지 않습니다. repr을 쓰면 숫자와 글이 따옴표로 구분되어 보입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0695",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "빈 자료의 평균을 안내로 바꾸기",
+      "description": "average(values)는 합을 개수로 나누어 돌려주되, 빈 목록이면 ZeroDivisionError를 잡아 0을 돌려줍니다. {\"국어\": [80, 90], \"음악\": []}의 평균을 구하고, 자료가 없던 과목은 \"자료 없음\"을 먼저 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def average(values):"},
+        {"key": "b", "indent": 1, "code": "try:"},
+        {"key": "c", "indent": 2, "code": "return sum(values) / len(values)"},
+        {"key": "d", "indent": 1, "code": "except ZeroDivisionError:"},
+        {"key": "e", "indent": 2, "code": "print(\"자료 없음\")"},
+        {"key": "f", "indent": 2, "code": "return 0"},
+        {"key": "g", "indent": 0, "code": "for subject, values in {\"국어\": [80, 90], \"음악\": []}.items():"},
+        {"key": "h", "indent": 1, "code": "result = average(values)"},
+        {"key": "i", "indent": 1, "code": "print(subject, result)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "def average(values):\n    try:\n        return sum(values) / len(values)\n    except ZeroDivisionError:\n        print(\"자료 없음\")\n        return 0\nfor subject, values in {\"국어\": [80, 90], \"음악\": []}.items():\n    result = average(values)\n    print(subject, result)",
+      "expected_output": "국어 85.0\n자료 없음\n음악 0",
+      "explanation": "예외를 함수 안에서 처리하면 부르는 쪽은 늘 숫자를 받습니다. 다만 0점과 자료가 없는 경우가 섞일 수 있으므로 안내를 함께 남겼습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0696",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "오류를 기록하고 다시 일으키기",
+      "description": "read(data, key)는 KeyError가 나면 log에 키를 적고 같은 예외를 다시 일으킵니다. 바깥에서는 그 예외를 받아 \"기본값 사용\"을 출력하세요. {\"색\": \"빨강\"}에서 \"색\"과 \"크기\"를 읽고 마지막에 log를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "log = []"},
+        {"key": "b", "indent": 0, "code": "def read(data, key):"},
+        {"key": "c", "indent": 1, "code": "try: return data[key]"},
+        {"key": "d", "indent": 1, "code": "except KeyError:"},
+        {"key": "e", "indent": 2, "code": "log.append(key)\nraise"},
+        {"key": "f", "indent": 0, "code": "for key in [\"색\", \"크기\"]:"},
+        {"key": "g", "indent": 1, "code": "try: print(read({\"색\": \"빨강\"}, key))"},
+        {"key": "h", "indent": 1, "code": "except KeyError: print(\"기본값 사용\")"},
+        {"key": "i", "indent": 0, "code": "print(log)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["b", "c", "d", "e", "a", "f", "g", "h", "i"]
+      ],
+      "solution": "log = []\ndef read(data, key):\n    try: return data[key]\n    except KeyError:\n        log.append(key)\n        raise\nfor key in [\"색\", \"크기\"]:\n    try: print(read({\"색\": \"빨강\"}, key))\n    except KeyError: print(\"기본값 사용\")\nprint(log)",
+      "expected_output": "빨강\n기본값 사용\n['크기']",
+      "explanation": "except 안에서 raise만 쓰면 처리하던 예외가 그대로 다시 일어납니다. 안쪽은 기록만 하고, 어떻게 대신할지는 부른 쪽이 정하게 나눌 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0733",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "목록에서 지울 수 없는 값 알려 주기",
+      "description": "참가자 [\"민\", \"서\"]에서 [\"서\", \"준\"]을 차례로 지웁니다. 없는 값을 지우려 해 ValueError가 나면 \"준 없음\"을 출력하고, 지워졌으면 else에서 남은 참가자를 출력하세요. 마지막에 남은 인원을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "people = [\"민\", \"서\"]"},
+        {"key": "b", "indent": 0, "code": "for name in [\"서\", \"준\"]:"},
+        {"key": "c", "indent": 1, "code": "try:"},
+        {"key": "d", "indent": 2, "code": "people.remove(name)"},
+        {"key": "e", "indent": 1, "code": "except ValueError:"},
+        {"key": "f", "indent": 2, "code": "print(name, \"없음\")"},
+        {"key": "g", "indent": 1, "code": "else:"},
+        {"key": "h", "indent": 2, "code": "print(\"남은 참가자\", people)"},
+        {"key": "i", "indent": 0, "code": "print(len(people), \"명\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "people = [\"민\", \"서\"]\nfor name in [\"서\", \"준\"]:\n    try:\n        people.remove(name)\n    except ValueError:\n        print(name, \"없음\")\n    else:\n        print(\"남은 참가자\", people)\nprint(len(people), \"명\")",
+      "expected_output": "남은 참가자 ['민']\n준 없음\n1 명",
+      "explanation": "remove는 값이 없을 때 조용히 넘어가지 않고 예외를 일으킵니다. else를 쓰면 지우는 데 성공했을 때만 할 일을 try와 떼어 놓을 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0734",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "형식이 다른 자료를 만났을 때",
+      "description": "값 [3, \"4\", None, 2.5]를 10배로 만들어 results에 담습니다. 문자열이면 정수로 바꿔 계산하고, 그 밖의 값에서 TypeError가 나면 \"계산 불가\"와 자료형 이름을 출력하세요. 마지막에 results를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "results = []"},
+        {"key": "b", "indent": 0, "code": "for value in [3, \"4\", None, 2.5]:"},
+        {"key": "c", "indent": 1, "code": "if isinstance(value, str):"},
+        {"key": "d", "indent": 2, "code": "value = int(value)"},
+        {"key": "e", "indent": 1, "code": "try:"},
+        {"key": "f", "indent": 2, "code": "results.append(value * 10)"},
+        {"key": "g", "indent": 1, "code": "except TypeError:"},
+        {"key": "h", "indent": 2, "code": "print(\"계산 불가\", type(value).__name__)"},
+        {"key": "i", "indent": 0, "code": "print(results)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "results = []\nfor value in [3, \"4\", None, 2.5]:\n    if isinstance(value, str):\n        value = int(value)\n    try:\n        results.append(value * 10)\n    except TypeError:\n        print(\"계산 불가\", type(value).__name__)\nprint(results)",
+      "expected_output": "계산 불가 NoneType\n[30, 40, 25.0]",
+      "explanation": "문자열에 10을 곱하면 오류 없이 \"4444444444\"처럼 되풀이되므로 미리 정수로 바꿔야 합니다. None은 곱할 수 없어 TypeError가 나고 results에도 담기지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0735",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "끝까지 모은 뒤 오류를 한꺼번에 알리기",
+      "description": "[\"10\", \"\", \"7\", \"a1\"]을 정수로 바꿔 good에 담고, 실패한 자리는 errors에 \"2번째 값\"처럼 모읍니다. 하나씩 멈추지 말고 끝까지 검사하세요. 오류가 있으면 줄마다 출력하고, 마지막에 good의 합을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "good, errors = [], []"},
+        {"key": "b", "indent": 0, "code": "for i, text in enumerate([\"10\", \"\", \"7\", \"a1\"], 1):"},
+        {"key": "c", "indent": 1, "code": "try:"},
+        {"key": "d", "indent": 2, "code": "good.append(int(text))"},
+        {"key": "e", "indent": 1, "code": "except ValueError:"},
+        {"key": "f", "indent": 2, "code": "errors.append(f\"{i}번째 값\")"},
+        {"key": "g", "indent": 0, "code": "for message in errors:"},
+        {"key": "h", "indent": 1, "code": "print(\"오류\", message)"},
+        {"key": "i", "indent": 0, "code": "print(\"합\", sum(good))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "good, errors = [], []\nfor i, text in enumerate([\"10\", \"\", \"7\", \"a1\"], 1):\n    try:\n        good.append(int(text))\n    except ValueError:\n        errors.append(f\"{i}번째 값\")\nfor message in errors:\n    print(\"오류\", message)\nprint(\"합\", sum(good))",
+      "expected_output": "오류 2번째 값\n오류 4번째 값\n합 17",
+      "explanation": "첫 오류에서 멈추면 사용자가 하나씩 고치며 여러 번 다시 해야 합니다. 오류를 모아 한 번에 알려 주면 고칠 곳을 모두 볼 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0736",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "상황에 맞는 예외 이름 고르기",
+      "description": "withdraw(balance, amount)는 금액이 0 이하면 ValueError를, 잔액보다 크면 RuntimeError를 일으킵니다. 잔액 100에서 30, -5, 90을 차례로 시도하고, ValueError는 \"입력 오류\", RuntimeError는 \"잔액 부족\"을 출력하세요. 성공하면 잔액을 바꿔 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def withdraw(balance, amount):\n    if amount <= 0: raise ValueError\n    if amount > balance: raise RuntimeError"},
+        {"key": "b", "indent": 1, "code": "return balance - amount"},
+        {"key": "c", "indent": 0, "code": "balance = 100\nfor amount in [30, -5, 90]:"},
+        {"key": "d", "indent": 1, "code": "try:"},
+        {"key": "e", "indent": 2, "code": "balance = withdraw(balance, amount)"},
+        {"key": "f", "indent": 2, "code": "print(\"잔액\", balance)"},
+        {"key": "g", "indent": 1, "code": "except ValueError: print(\"입력 오류\", amount)"},
+        {"key": "h", "indent": 1, "code": "except RuntimeError: print(\"잔액 부족\", amount)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "c", "d", "e", "f", "h", "g"]
+      ],
+      "solution": "def withdraw(balance, amount):\n    if amount <= 0: raise ValueError\n    if amount > balance: raise RuntimeError\n    return balance - amount\nbalance = 100\nfor amount in [30, -5, 90]:\n    try:\n        balance = withdraw(balance, amount)\n        print(\"잔액\", balance)\n    except ValueError: print(\"입력 오류\", amount)\n    except RuntimeError: print(\"잔액 부족\", amount)",
+      "expected_output": "잔액 70\n입력 오류 -5\n잔액 부족 90",
+      "explanation": "원인마다 다른 예외를 일으키면 부르는 쪽에서 알맞은 안내를 고를 수 있습니다. 예외가 나면 balance에 값을 담지 않으므로 잔액은 70으로 남습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0737",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "값이 맞는지 assert로 확인하기",
+      "description": "average(values)는 values가 비어 있으면 assert로 \"빈 목록\"이라는 설명과 함께 멈추고, 아니면 평균을 돌려줍니다. [4, 8], [], [5]를 넣고 AssertionError가 나면 \"확인 실패\"와 설명을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def average(values):"},
+        {"key": "b", "indent": 1, "code": "assert values, \"빈 목록\""},
+        {"key": "c", "indent": 1, "code": "return sum(values) / len(values)"},
+        {"key": "d", "indent": 0, "code": "for values in [[4, 8], [], [5]]:"},
+        {"key": "e", "indent": 1, "code": "try:"},
+        {"key": "f", "indent": 2, "code": "result = average(values)"},
+        {"key": "g", "indent": 2, "code": "print(values, result)"},
+        {"key": "h", "indent": 1, "code": "except AssertionError as error:"},
+        {"key": "i", "indent": 2, "code": "print(\"확인 실패\", error)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "def average(values):\n    assert values, \"빈 목록\"\n    return sum(values) / len(values)\nfor values in [[4, 8], [], [5]]:\n    try:\n        result = average(values)\n        print(values, result)\n    except AssertionError as error:\n        print(\"확인 실패\", error)",
+      "expected_output": "[4, 8] 6.0\n확인 실패 빈 목록\n[5] 5.0",
+      "explanation": "assert는 조건이 거짓이면 AssertionError를 일으키는 확인용 문장입니다. 개발 중의 실수를 찾는 데 쓰며, 사용자의 입력을 검사할 때는 직접 raise하는 편이 좋습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0738",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "예외가 나도 멈추지 않는 계산기",
+      "description": "식 [\"6/3\", \"6/0\", \"6?2\"]를 계산합니다. \"/\"로 나누어지지 않으면 \"식 오류\", 0으로 나누면 \"0으로 나눔\"을 출력하세요. 성공하든 실패하든 finally에서 처리한 수를 1 늘리고, 마지막에 처리한 수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "handled = 0"},
+        {"key": "b", "indent": 0, "code": "for text in [\"6/3\", \"6/0\", \"6?2\"]:"},
+        {"key": "c", "indent": 1, "code": "try:"},
+        {"key": "d", "indent": 2, "code": "left, right = text.split(\"/\")\nprint(int(left) // int(right))"},
+        {"key": "e", "indent": 1, "code": "except ValueError: print(\"식 오류\", text)"},
+        {"key": "f", "indent": 1, "code": "except ZeroDivisionError: print(\"0으로 나눔\", text)"},
+        {"key": "g", "indent": 1, "code": "finally: handled += 1"},
+        {"key": "h", "indent": 0, "code": "print(\"처리\", handled)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "c", "d", "f", "e", "g", "h"]
+      ],
+      "solution": "handled = 0\nfor text in [\"6/3\", \"6/0\", \"6?2\"]:\n    try:\n        left, right = text.split(\"/\")\n        print(int(left) // int(right))\n    except ValueError: print(\"식 오류\", text)\n    except ZeroDivisionError: print(\"0으로 나눔\", text)\n    finally: handled += 1\nprint(\"처리\", handled)",
+      "expected_output": "2\n0으로 나눔 6/0\n식 오류 6?2\n처리 3",
+      "explanation": "세는 줄을 try 안에 두면 앞줄에서 예외가 났을 때 건너뛰어 수가 맞지 않습니다. finally에 두면 결과와 관계없이 한 번씩 실행됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0739",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "exceptions",
+      "title": "겹친 자료에서 끝까지 찾아가기",
+      "description": "설정 {\"화면\": {\"색\": {\"글자\": \"흰색\"}}}에서 경로 [\"화면/색/글자\", \"화면/크기\", \"화면/색/글자/굵기\"]를 따라 값을 찾습니다. 키가 없으면 \"없음\", 더 들어갈 수 없는 값이라 TypeError가 나면 \"끝\"을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "settings = {\"화면\": {\"색\": {\"글자\": \"흰색\"}}}"},
+        {"key": "b", "indent": 0, "code": "for path in [\"화면/색/글자\", \"화면/크기\", \"화면/색/글자/굵기\"]:"},
+        {"key": "c", "indent": 1, "code": "value = settings"},
+        {"key": "d", "indent": 1, "code": "try:"},
+        {"key": "e", "indent": 2, "code": "for key in path.split(\"/\"):"},
+        {"key": "f", "indent": 3, "code": "value = value[key]"},
+        {"key": "g", "indent": 2, "code": "print(value)"},
+        {"key": "h", "indent": 1, "code": "except KeyError: print(\"없음\", key)"},
+        {"key": "i", "indent": 1, "code": "except TypeError: print(\"끝\", value)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "c", "d", "e", "f", "g", "i", "h"]
+      ],
+      "solution": "settings = {\"화면\": {\"색\": {\"글자\": \"흰색\"}}}\nfor path in [\"화면/색/글자\", \"화면/크기\", \"화면/색/글자/굵기\"]:\n    value = settings\n    try:\n        for key in path.split(\"/\"):\n            value = value[key]\n        print(value)\n    except KeyError: print(\"없음\", key)\n    except TypeError: print(\"끝\", value)",
+      "expected_output": "흰색\n없음 크기\n끝 흰색",
+      "explanation": "경로마다 value를 전체 설정으로 되돌려야 처음부터 다시 찾습니다. 문자열은 글자 이름으로 꺼낼 수 없으므로 \"굵기\"를 찾을 때 TypeError가 납니다.",
+      "status": "active"
+    }
+  ]
+}

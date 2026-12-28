@@ -1,0 +1,586 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0055",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "기본값이 있는 인사 함수",
+      "description": "이름과 인사말을 받아 \"안녕, 민준\"처럼 출력하는 greet 함수를 만듭니다. 인사말의 기본값은 \"안녕\"입니다. \"민준\"만 넘겨 한 번, \"서아\"와 \"반가워\"를 넘겨 한 번 차례로 호출하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def greet(name, word=\"안녕\"):"},
+        {"key": "b", "indent": 1, "code": "print(f\"{word}, {name}\")"},
+        {"key": "c", "indent": 0, "code": "greet(\"민준\")"},
+        {"key": "d", "indent": 0, "code": "greet(\"서아\", \"반가워\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "def greet(name, word=\"안녕\"):\n    print(f\"{word}, {name}\")\ngreet(\"민준\")\ngreet(\"서아\", \"반가워\")",
+      "expected_output": "안녕, 민준\n반가워, 서아",
+      "explanation": "매개변수에 기본값을 정해 두면 호출할 때 생략할 수 있습니다. 첫 호출은 기본값 \"안녕\"을 쓰고, 두 번째는 넘겨받은 \"반가워\"를 씁니다. 함수는 호출보다 먼저 정의되어 있어야 합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0056",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "반환값으로 다시 계산하기",
+      "description": "원가에 10%를 더해 정수로 돌려주는 add_tax 함수를 만듭니다. 2000을 넣은 결과에 3을 곱해 total에 저장하고 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def add_tax(price):"},
+        {"key": "b", "indent": 1, "code": "return int(price * 1.1)"},
+        {"key": "c", "indent": 0, "code": "total = add_tax(2000) * 3"},
+        {"key": "d", "indent": 0, "code": "print(total)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "def add_tax(price):\n    return int(price * 1.1)\ntotal = add_tax(2000) * 3\nprint(total)",
+      "expected_output": "6600",
+      "explanation": "return이 돌려준 값은 숫자처럼 계산에 바로 쓸 수 있습니다. add_tax(2000)이 2200을 돌려주므로 total은 6600입니다. print만 하고 return하지 않는 함수였다면 None이 되어 곱할 수 없습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0421",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "가장 단순한 함수 만들고 두 번 부르기",
+      "description": "\"-\" 다섯 개를 출력하는 line 함수를 만듭니다. line을 부르고, \"공지\"를 출력한 뒤, line을 다시 부르세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def line():"},
+        {"key": "b", "indent": 1, "code": "print(\"-\" * 5)"},
+        {"key": "c", "indent": 0, "code": "line()"},
+        {"key": "d", "indent": 0, "code": "print(\"공지\")"},
+        {"key": "e", "indent": 0, "code": "line()"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"]
+      ],
+      "solution": "def line():\n    print(\"-\" * 5)\nline()\nprint(\"공지\")\nline()",
+      "expected_output": "-----\n공지\n-----",
+      "explanation": "함수로 묶어 두면 같은 일을 이름만으로 되풀이할 수 있습니다. 정의만으로는 아무것도 출력되지 않고 부를 때 실행됩니다. 똑같은 호출문 두 개는 서로 바뀌어도 같습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0422",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "두 수의 평균을 돌려주는 함수",
+      "description": "두 수의 평균을 돌려주는 average 함수를 만들고, 80과 91의 평균을 result에 저장한 뒤 \"평균 85.5\"로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def average(a, b):"},
+        {"key": "b", "indent": 1, "code": "return (a + b) / 2"},
+        {"key": "c", "indent": 0, "code": "result = average(80, 91)"},
+        {"key": "d", "indent": 0, "code": "print(\"평균\", result)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "def average(a, b):\n    return (a + b) / 2\nresult = average(80, 91)\nprint(\"평균\", result)",
+      "expected_output": "평균 85.5",
+      "explanation": "매개변수 a와 b는 부를 때 넘긴 값을 차례로 받습니다. 덧셈을 먼저 하려면 괄호가 필요하고, return한 값은 부른 자리로 돌아옵니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0423",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "조건을 검사하는 함수",
+      "description": "수가 짝수인지 참·거짓으로 돌려주는 is_even 함수를 만들고, 7과 10을 넣은 결과를 한 줄에 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def is_even(n):"},
+        {"key": "b", "indent": 1, "code": "return n % 2 == 0"},
+        {"key": "c", "indent": 0, "code": "print(is_even(7), is_even(10))"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "def is_even(n):\n    return n % 2 == 0\nprint(is_even(7), is_even(10))",
+      "expected_output": "False True",
+      "explanation": "비교식의 결과가 이미 참·거짓이므로 if로 나누어 True와 False를 돌려줄 필요가 없습니다. 이름을 is_로 시작하면 참·거짓을 돌려준다는 뜻이 드러납니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0424",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "이름을 붙여 인수 넘기기",
+      "description": "너비와 높이를 받아 \"너비x높이\"를 출력하는 show_size 함수를 만듭니다. height=3, width=5처럼 이름을 붙여 부르고, 이어서 2와 9를 순서대로 넘겨 부르세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def show_size(width, height):"},
+        {"key": "b", "indent": 1, "code": "print(f\"{width}x{height}\")"},
+        {"key": "c", "indent": 0, "code": "show_size(height=3, width=5)"},
+        {"key": "d", "indent": 0, "code": "show_size(2, 9)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "def show_size(width, height):\n    print(f\"{width}x{height}\")\nshow_size(height=3, width=5)\nshow_size(2, 9)",
+      "expected_output": "5x3\n2x9",
+      "explanation": "이름을 붙이면 넘기는 순서와 상관없이 알맞은 매개변수에 들어갑니다. 이름을 붙이지 않으면 정의한 순서대로 채워집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0425",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "함수에서 함수 부르기",
+      "description": "수를 두 배로 만드는 double과, double의 결과에 1을 더하는 step 함수를 만듭니다. step(4)의 결과를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def double(n):\n    return n * 2"},
+        {"key": "b", "indent": 0, "code": "def step(n):\n    return double(n) + 1"},
+        {"key": "c", "indent": 0, "code": "print(step(4))"}
+      ],
+      "answers": [
+        ["a", "b", "c"],
+        ["b", "a", "c"]
+      ],
+      "solution": "def double(n):\n    return n * 2\ndef step(n):\n    return double(n) + 1\nprint(step(4))",
+      "expected_output": "9",
+      "explanation": "함수 안의 이름은 실행될 때 찾으므로 step을 double보다 먼저 정의해도 됩니다. 다만 step을 부르기 전에는 둘 다 정의되어 있어야 합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0426",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "리스트를 바꾸는 함수",
+      "description": "리스트를 받아 끝에 \"완료\"를 추가하는 finish 함수를 만듭니다. [\"세탁\"]을 넘겨 부른 뒤 원래 리스트를 출력하세요. 함수는 아무것도 돌려주지 않습니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def finish(tasks):"},
+        {"key": "b", "indent": 1, "code": "tasks.append(\"완료\")"},
+        {"key": "c", "indent": 0, "code": "work = [\"세탁\"]"},
+        {"key": "d", "indent": 0, "code": "finish(work)"},
+        {"key": "e", "indent": 0, "code": "print(work)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"],
+        ["c", "a", "b", "d", "e"]
+      ],
+      "solution": "def finish(tasks):\n    tasks.append(\"완료\")\nwork = [\"세탁\"]\nfinish(work)\nprint(work)",
+      "expected_output": "['세탁', '완료']",
+      "explanation": "함수에 리스트를 넘기면 같은 리스트를 함께 가리킵니다. 그래서 함수 안에서 추가한 값이 밖에서도 보입니다. 리스트를 준비하는 일은 함수 정의보다 앞이나 뒤 어디든 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0427",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "반환값이 없는 함수의 결과",
+      "description": "이름을 받아 출력만 하는 hello 함수를 만듭니다. hello(\"민\")의 결과를 answer에 저장한 뒤 answer를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def hello(name):"},
+        {"key": "b", "indent": 1, "code": "print(\"안녕\", name)"},
+        {"key": "c", "indent": 0, "code": "answer = hello(\"민\")"},
+        {"key": "d", "indent": 0, "code": "print(answer)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "def hello(name):\n    print(\"안녕\", name)\nanswer = hello(\"민\")\nprint(answer)",
+      "expected_output": "안녕 민\nNone",
+      "explanation": "return이 없는 함수는 None을 돌려줍니다. 화면에 출력하는 것과 값을 돌려주는 것은 다른 일입니다. 결과를 계산에 쓰려면 return해야 합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0428",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "바로 돌려주고 끝내기",
+      "description": "나이를 받아 8세 미만이면 \"무료\", 아니면 \"5000원\"을 돌려주는 ticket 함수를 만듭니다. 첫 조건에서 바로 return하고 else는 쓰지 않습니다. 6과 30의 결과를 한 줄에 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def ticket(age):"},
+        {"key": "b", "indent": 1, "code": "if age < 8:"},
+        {"key": "c", "indent": 2, "code": "return \"무료\""},
+        {"key": "d", "indent": 1, "code": "return \"5000원\""},
+        {"key": "e", "indent": 0, "code": "print(ticket(6), ticket(30))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"]
+      ],
+      "solution": "def ticket(age):\n    if age < 8:\n        return \"무료\"\n    return \"5000원\"\nprint(ticket(6), ticket(30))",
+      "expected_output": "무료 5000원",
+      "explanation": "return을 만나면 함수가 바로 끝나므로 아래 문장은 실행되지 않습니다. 그래서 else 없이도 두 경우가 나뉩니다. 두 return의 자리는 들여쓰기로 구분됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0429",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "함수 안의 변수는 밖과 다르다",
+      "description": "전역 변수 n에 1을 저장합니다. 안에서 n에 99를 저장하고 출력하는 change 함수를 만들어 부른 뒤, 밖의 n을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "n = 1"},
+        {"key": "b", "indent": 0, "code": "def change():"},
+        {"key": "c", "indent": 1, "code": "n = 99"},
+        {"key": "d", "indent": 1, "code": "print(\"안\", n)"},
+        {"key": "e", "indent": 0, "code": "change()\nprint(\"밖\", n)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"],
+        ["b", "c", "d", "a", "e"]
+      ],
+      "solution": "n = 1\ndef change():\n    n = 99\n    print(\"안\", n)\nchange()\nprint(\"밖\", n)",
+      "expected_output": "안 99\n밖 1",
+      "explanation": "함수 안에서 대입한 n은 그 함수에서만 쓰는 지역 변수입니다. 이름이 같아도 바깥의 n과는 다른 변수라서 밖의 값은 1로 남습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0430",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "짧은 함수를 lambda로 쓰기",
+      "description": "두 수의 차이를 절댓값으로 돌려주는 함수를 lambda로 만들어 distance에 저장하고, 3과 11을 넣은 결과와 11과 3을 넣은 결과를 한 줄에 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "distance = lambda a, b: abs(a - b)"},
+        {"key": "b", "indent": 0, "code": "forward = distance(3, 11)"},
+        {"key": "c", "indent": 0, "code": "backward = distance(11, 3)"},
+        {"key": "d", "indent": 0, "code": "print(forward, backward)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["a", "c", "b", "d"]
+      ],
+      "solution": "distance = lambda a, b: abs(a - b)\nforward = distance(3, 11)\nbackward = distance(11, 3)\nprint(forward, backward)",
+      "expected_output": "8 8",
+      "explanation": "lambda는 식 하나로 된 작은 함수를 만듭니다. 콜론 앞이 매개변수, 뒤가 돌려줄 값입니다. 절댓값을 쓰므로 어느 쪽을 먼저 넣어도 결과가 같습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0431",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "리스트의 값마다 함수 적용하기",
+      "description": "글을 받아 앞뒤 공백을 지우고 첫 글자를 대문자로 바꾸는 clean 함수를 만듭니다. [\" kim\", \"lee \"]의 각 값에 적용한 리스트를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def clean(text):"},
+        {"key": "b", "indent": 1, "code": "return text.strip().capitalize()"},
+        {"key": "c", "indent": 0, "code": "names = [\" kim\", \"lee \"]"},
+        {"key": "d", "indent": 0, "code": "print([clean(name) for name in names])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["c", "a", "b", "d"]
+      ],
+      "solution": "def clean(text):\n    return text.strip().capitalize()\nnames = [\" kim\", \"lee \"]\nprint([clean(name) for name in names])",
+      "expected_output": "['Kim', 'Lee']",
+      "explanation": "값 하나를 다루는 함수를 만들어 두면 컴프리헨션에서 모든 값에 적용할 수 있습니다. 공백을 지우지 않고 대문자로 바꾸면 \" kim\"의 첫 글자가 공백이라 바뀌지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0432",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "여러 개를 받아 합치는 함수",
+      "description": "단어를 몇 개든 받아 \"-\"로 이어 돌려주는 tag 함수를 만듭니다. 단어 세 개로 부른 결과와 한 개로 부른 결과를 차례로 출력하세요. 단어는 \"봄\", \"꽃\", \"길\"과 \"집\"입니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def tag(*words):"},
+        {"key": "b", "indent": 1, "code": "return \"-\".join(words)"},
+        {"key": "c", "indent": 0, "code": "print(tag(\"봄\", \"꽃\", \"길\"))"},
+        {"key": "d", "indent": 0, "code": "print(tag(\"집\"))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "def tag(*words):\n    return \"-\".join(words)\nprint(tag(\"봄\", \"꽃\", \"길\"))\nprint(tag(\"집\"))",
+      "expected_output": "봄-꽃-길\n집",
+      "explanation": "매개변수 앞에 별표를 붙이면 넘긴 값이 몇 개든 튜플로 모입니다. 값이 하나뿐이면 사이에 넣을 기호가 없어 단어만 나옵니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0433",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "누적한 값을 돌려주기",
+      "description": "1부터 n까지의 합을 돌려주는 sum_to 함수를 만듭니다. total을 0으로 시작해 반복으로 더하세요. sum_to(10)의 결과를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def sum_to(n):\n    total = 0"},
+        {"key": "b", "indent": 1, "code": "for i in range(1, n + 1):"},
+        {"key": "c", "indent": 2, "code": "total += i"},
+        {"key": "d", "indent": 1, "code": "return total"},
+        {"key": "e", "indent": 0, "code": "print(sum_to(10))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"]
+      ],
+      "solution": "def sum_to(n):\n    total = 0\n    for i in range(1, n + 1):\n        total += i\n    return total\nprint(sum_to(10))",
+      "expected_output": "55",
+      "explanation": "return이 반복 안에 있으면 첫 값만 더하고 끝나 버립니다. for와 같은 들여쓰기에 두어야 모두 더한 뒤에 돌려줍니다. 끝값을 포함하려면 n + 1이 필요합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0434",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "기본값을 바꿔 부르기",
+      "description": "가격과 할인율(기본 10)을 받아 할인된 가격을 정수로 돌려주는 sale 함수를 만듭니다. 5000을 기본 할인율로, 이어서 할인율 50으로 계산해 한 줄에 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def sale(price, rate=10):"},
+        {"key": "b", "indent": 1, "code": "return price * (100 - rate) // 100"},
+        {"key": "c", "indent": 0, "code": "print(sale(5000), sale(5000, rate=50))"}
+      ],
+      "answers": [
+        ["a", "b", "c"]
+      ],
+      "solution": "def sale(price, rate=10):\n    return price * (100 - rate) // 100\nprint(sale(5000), sale(5000, rate=50))",
+      "expected_output": "4500 2500",
+      "explanation": "기본값이 있는 매개변수는 생략하면 10, 넘기면 그 값을 씁니다. 이름을 붙여 넘기면 50이 무엇을 뜻하는지 바로 알 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0435",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "두 결과를 함께 돌려받기",
+      "description": "글을 받아 글자 수와 단어 수를 함께 돌려주는 count_text 함수를 만듭니다. \"책을 읽자\"의 결과를 두 변수로 풀어 받아 \"글자 5, 단어 2\"로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def count_text(text):"},
+        {"key": "b", "indent": 1, "code": "return len(text), len(text.split())"},
+        {"key": "c", "indent": 0, "code": "letters, words = count_text(\"책을 읽자\")"},
+        {"key": "d", "indent": 0, "code": "print(f\"글자 {letters}, 단어 {words}\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "def count_text(text):\n    return len(text), len(text.split())\nletters, words = count_text(\"책을 읽자\")\nprint(f\"글자 {letters}, 단어 {words}\")",
+      "expected_output": "글자 5, 단어 2",
+      "explanation": "return 뒤에 값을 쉼표로 나열하면 튜플 하나로 돌아옵니다. 받는 쪽 변수의 순서는 돌려준 순서와 같아야 하고, 글자 수에는 공백도 포함됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0436",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "함수를 다른 이름으로 부르기",
+      "description": "\"삐\"를 돌려주는 beep 함수를 만듭니다. 함수를 부르지 않고 alarm이라는 이름에 담은 뒤, alarm을 부른 결과를 세 번 이어 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def beep():"},
+        {"key": "b", "indent": 1, "code": "return \"삐\""},
+        {"key": "c", "indent": 0, "code": "alarm = beep"},
+        {"key": "d", "indent": 0, "code": "print(alarm() * 3)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "def beep():\n    return \"삐\"\nalarm = beep\nprint(alarm() * 3)",
+      "expected_output": "삐삐삐",
+      "explanation": "괄호 없이 쓰면 함수 자체를 뜻하고, 괄호를 붙이면 함수를 실행합니다. alarm = beep()이라고 쓰면 함수가 아니라 \"삐\"가 저장됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0437",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "설명을 붙인 함수",
+      "description": "세제곱을 돌려주는 cube 함수에 \"세제곱을 구한다\"라는 설명 문자열을 답니다. 함수의 __doc__을 출력하고, cube(3)의 결과를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def cube(n):"},
+        {"key": "b", "indent": 1, "code": "\"\"\"세제곱을 구한다\"\"\""},
+        {"key": "c", "indent": 1, "code": "return n ** 3"},
+        {"key": "d", "indent": 0, "code": "print(cube.__doc__)"},
+        {"key": "e", "indent": 0, "code": "print(cube(3))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"]
+      ],
+      "solution": "def cube(n):\n    \"\"\"세제곱을 구한다\"\"\"\n    return n ** 3\nprint(cube.__doc__)\nprint(cube(3))",
+      "expected_output": "세제곱을 구한다\n27",
+      "explanation": "함수의 첫 문장으로 문자열을 쓰면 그 함수의 설명이 됩니다. return 뒤에 쓰면 설명으로 인정되지 않습니다. help로 볼 때도 이 설명이 나옵니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0438",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "가장 큰 값을 받아 비율 구하기",
+      "description": "값 목록을 받아 각 값을 최댓값으로 나눈 리스트를 돌려주는 scale 함수를 만듭니다. [5, 20, 10]의 결과를 출력하세요. 최댓값은 한 번만 구합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def scale(values):"},
+        {"key": "b", "indent": 1, "code": "top = max(values)"},
+        {"key": "c", "indent": 1, "code": "return [v / top for v in values]"},
+        {"key": "d", "indent": 0, "code": "print(scale([5, 20, 10]))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "def scale(values):\n    top = max(values)\n    return [v / top for v in values]\nprint(scale([5, 20, 10]))",
+      "expected_output": "[0.25, 1.0, 0.5]",
+      "explanation": "최댓값을 먼저 변수에 담아 두면 값마다 다시 찾지 않아도 됩니다. 가장 큰 값은 자기 자신으로 나누므로 항상 1.0이 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0439",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "입력값을 바꾸지 않는 함수",
+      "description": "리스트를 받아 정렬한 새 리스트의 마지막 값을 돌려주는 biggest 함수를 만듭니다. [3, 8, 5]로 결과를 출력한 뒤 원래 리스트를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def biggest(items):"},
+        {"key": "b", "indent": 1, "code": "return sorted(items)[-1]"},
+        {"key": "c", "indent": 0, "code": "data = [3, 8, 5]"},
+        {"key": "d", "indent": 0, "code": "print(biggest(data))"},
+        {"key": "e", "indent": 0, "code": "print(data)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"],
+        ["c", "a", "b", "d", "e"]
+      ],
+      "solution": "def biggest(items):\n    return sorted(items)[-1]\ndata = [3, 8, 5]\nprint(biggest(data))\nprint(data)",
+      "expected_output": "8\n[3, 8, 5]",
+      "explanation": "sorted는 새 리스트를 만들기 때문에 함수를 부른 뒤에도 data의 순서는 그대로입니다. 함수가 받은 값을 몰래 바꾸지 않으면 안심하고 쓸 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0440",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "문자열로 된 표를 읽는 함수",
+      "description": "\"이름=값\" 형식의 글을 받아 값을 정수로 돌려주는 read_value 함수를 만듭니다. \"속도=30\"과 \"높이=12\"의 값을 더해 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def read_value(line):"},
+        {"key": "b", "indent": 1, "code": "name, value = line.split(\"=\")"},
+        {"key": "c", "indent": 1, "code": "return int(value)"},
+        {"key": "d", "indent": 0, "code": "print(read_value(\"속도=30\") + read_value(\"높이=12\"))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "def read_value(line):\n    name, value = line.split(\"=\")\n    return int(value)\nprint(read_value(\"속도=30\") + read_value(\"높이=12\"))",
+      "expected_output": "42",
+      "explanation": "나누어 받은 value는 아직 문자열이므로 돌려주기 전에 정수로 바꿉니다. 바꾸지 않으면 더하기가 아니라 이어 붙이기가 되어 \"3012\"가 나옵니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0441",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "반복해서 부른 결과 모으기",
+      "description": "시간을 받아 \"3시\"처럼 돌려주는 label 함수를 만듭니다. 1부터 3까지 불러 결과를 리스트에 담고 쉼표로 이어 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def label(hour):"},
+        {"key": "b", "indent": 1, "code": "return f\"{hour}시\""},
+        {"key": "c", "indent": 0, "code": "hours = [label(h) for h in range(1, 4)]"},
+        {"key": "d", "indent": 0, "code": "print(\", \".join(hours))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "def label(hour):\n    return f\"{hour}시\"\nhours = [label(h) for h in range(1, 4)]\nprint(\", \".join(hours))",
+      "expected_output": "1시, 2시, 3시",
+      "explanation": "함수를 부를 때마다 새로운 문자열이 돌아오므로 컴프리헨션으로 모을 수 있습니다. 결과가 모두 문자열이라 join으로 바로 이을 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0442",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "잘못된 값을 먼저 거르는 함수",
+      "description": "합계와 개수를 받아 평균을 돌려주되, 개수가 0이면 0을 돌려주는 mean 함수를 만듭니다. mean(90, 3)과 mean(0, 0)을 한 줄에 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def mean(total, count):"},
+        {"key": "b", "indent": 1, "code": "if count == 0:"},
+        {"key": "c", "indent": 2, "code": "return 0"},
+        {"key": "d", "indent": 1, "code": "return total / count"},
+        {"key": "e", "indent": 0, "code": "print(mean(90, 3), mean(0, 0))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"]
+      ],
+      "solution": "def mean(total, count):\n    if count == 0:\n        return 0\n    return total / count\nprint(mean(90, 3), mean(0, 0))",
+      "expected_output": "30.0 0",
+      "explanation": "0으로 나누면 오류가 나므로 나누기 전에 확인합니다. 특별한 경우를 먼저 돌려보내면 아래에는 정상 계산만 남습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0443",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "문자열 길이로 막대 만드는 함수",
+      "description": "라벨과 수를 받아 \"라벨 |###\"처럼 출력하는 bar 함수를 만듭니다. \"A\"와 3, \"B\"와 1을 차례로 넘겨 부르세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def bar(label, count):"},
+        {"key": "b", "indent": 1, "code": "print(label, \"|\" + \"#\" * count)"},
+        {"key": "c", "indent": 0, "code": "bar(\"A\", 3)"},
+        {"key": "d", "indent": 0, "code": "bar(\"B\", 1)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"]
+      ],
+      "solution": "def bar(label, count):\n    print(label, \"|\" + \"#\" * count)\nbar(\"A\", 3)\nbar(\"B\", 1)",
+      "expected_output": "A |###\nB |#",
+      "explanation": "곱셈이 덧셈보다 먼저라 \"#\"만 반복되고 \"|\"는 한 번 붙습니다. 모양을 바꾸고 싶으면 함수 한 곳만 고치면 되는 것이 함수의 장점입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0444",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "조건에 맞는 함수 골라 쓰기",
+      "description": "더하는 add와 곱하는 mul 함수를 만들고 {\"+\": add, \"*\": mul}에 담습니다. \"*\"로 함수를 골라 6과 7을 넣은 결과를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def add(a, b):\n    return a + b"},
+        {"key": "b", "indent": 0, "code": "def mul(a, b):\n    return a * b"},
+        {"key": "c", "indent": 0, "code": "table = {\"+\": add, \"*\": mul}"},
+        {"key": "d", "indent": 0, "code": "print(table[\"*\"](6, 7))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d"],
+        ["b", "a", "c", "d"]
+      ],
+      "solution": "def add(a, b):\n    return a + b\ndef mul(a, b):\n    return a * b\ntable = {\"+\": add, \"*\": mul}\nprint(table[\"*\"](6, 7))",
+      "expected_output": "42",
+      "explanation": "함수도 값이라 딕셔너리에 담을 수 있습니다. table[\"*\"]이 mul 함수이므로 바로 뒤에 괄호를 붙여 부릅니다. 두 함수의 정의 순서는 자유롭지만 표보다는 앞에 있어야 합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0445",
+      "version": 1,
+      "difficulty": "EASY",
+      "topic": "functions",
+      "title": "직전 결과를 다시 넣어 부르기",
+      "description": "수에 3을 곱하고 1을 빼는 grow 함수를 만듭니다. 2에서 시작해 결과를 다시 넣는 일을 세 번 반복하고 마지막 값을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def grow(n):"},
+        {"key": "b", "indent": 1, "code": "return n * 3 - 1"},
+        {"key": "c", "indent": 0, "code": "value = 2"},
+        {"key": "d", "indent": 0, "code": "for _ in range(3):\n    value = grow(value)"},
+        {"key": "e", "indent": 0, "code": "print(value)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e"],
+        ["c", "a", "b", "d", "e"]
+      ],
+      "solution": "def grow(n):\n    return n * 3 - 1\nvalue = 2\nfor _ in range(3):\n    value = grow(value)\nprint(value)",
+      "expected_output": "41",
+      "explanation": "2 → 5 → 14 → 41로 바뀝니다. 함수의 결과를 value에 다시 저장해야 다음에 새 값이 들어갑니다. 저장하지 않으면 매번 2를 넣어 5만 계산됩니다.",
+      "status": "active"
+    }
+  ]
+}

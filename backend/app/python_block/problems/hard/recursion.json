@@ -1,0 +1,932 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0084",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "중첩된 리스트의 합",
+      "description": "리스트 안에 리스트가 여러 겹 들어 있을 때 모든 숫자의 합을 구하는 deep_sum을 재귀로 작성합니다. 원소가 리스트면 자기 자신을 다시 호출한 결과를, 아니면 값을 그대로 더하세요. [1, [2, 3], [4, [5]]]와 []의 합을 차례로 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def deep_sum(items):"},
+        {"key": "b", "indent": 1, "code": "total = 0"},
+        {"key": "c", "indent": 1, "code": "for item in items:"},
+        {"key": "d", "indent": 2, "code": "if isinstance(item, list):"},
+        {"key": "e", "indent": 3, "code": "total += deep_sum(item)"},
+        {"key": "f", "indent": 2, "code": "else:"},
+        {"key": "g", "indent": 3, "code": "total += item"},
+        {"key": "h", "indent": 1, "code": "return total"},
+        {"key": "i", "indent": 0, "code": "data = [1, [2, 3], [4, [5]]]"},
+        {"key": "j", "indent": 0, "code": "print(deep_sum(data))\nprint(deep_sum([]))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+        ["i", "a", "b", "c", "d", "e", "f", "g", "h", "j"]
+      ],
+      "solution": "def deep_sum(items):\n    total = 0\n    for item in items:\n        if isinstance(item, list):\n            total += deep_sum(item)\n        else:\n            total += item\n    return total\ndata = [1, [2, 3], [4, [5]]]\nprint(deep_sum(data))\nprint(deep_sum([]))",
+      "expected_output": "15\n0",
+      "explanation": "안쪽 리스트의 합은 같은 함수로 구할 수 있으므로 몇 겹이든 한 가지 규칙으로 처리됩니다. total은 호출마다 따로 생기는 지역 변수라 안쪽 호출이 바깥 합계를 망치지 않습니다. 빈 리스트에서는 반복이 돌지 않아 0이 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0085",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "하노이 탑 옮기는 순서",
+      "description": "원판 n개를 출발 기둥에서 도착 기둥으로 옮기는 hanoi를 작성합니다. n이 0이면 바로 끝냅니다. 위의 n-1개를 보조 기둥으로 옮기고, \"A->C\"처럼 가장 큰 원판의 이동을 출력한 뒤, n-1개를 도착 기둥으로 옮기며 이동 횟수를 돌려주세요. A에서 C로, B를 보조로 2개를 옮기고 횟수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def hanoi(n, start, goal, helper):"},
+        {"key": "b", "indent": 1, "code": "if n == 0:"},
+        {"key": "c", "indent": 2, "code": "return 0"},
+        {"key": "d", "indent": 1, "code": "moves = hanoi(n - 1, start, helper, goal)"},
+        {"key": "e", "indent": 1, "code": "print(f\"{start}->{goal}\")"},
+        {"key": "f", "indent": 1, "code": "moves += 1"},
+        {"key": "g", "indent": 1, "code": "moves += hanoi(n - 1, helper, goal, start)"},
+        {"key": "h", "indent": 1, "code": "return moves"},
+        {"key": "i", "indent": 0, "code": "count = hanoi(2, \"A\", \"C\", \"B\")"},
+        {"key": "j", "indent": 0, "code": "print(\"횟수:\", count)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+        ["a", "b", "c", "d", "e", "g", "f", "h", "i", "j"],
+        ["a", "b", "c", "d", "f", "e", "g", "h", "i", "j"]
+      ],
+      "solution": "def hanoi(n, start, goal, helper):\n    if n == 0:\n        return 0\n    moves = hanoi(n - 1, start, helper, goal)\n    print(f\"{start}->{goal}\")\n    moves += 1\n    moves += hanoi(n - 1, helper, goal, start)\n    return moves\ncount = hanoi(2, \"A\", \"C\", \"B\")\nprint(\"횟수:\", count)",
+      "expected_output": "A->B\nA->C\nB->C\n횟수: 3",
+      "explanation": "큰 원판을 옮기려면 위의 원판이 모두 보조 기둥에 있어야 하므로 재귀 호출이 출력 앞뒤로 나뉩니다. 종료 조건 n == 0이 가장 먼저 있어야 호출이 끝나고, 횟수는 2ⁿ-1인 3이 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0823",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "폴더 크기를 단계별로 더하기",
+      "description": "폴더는 딕셔너리, 파일은 크기를 나타내는 정수입니다. size(folder, depth)는 안쪽 폴더의 크기를 재귀로 구해 더하고, 폴더를 만날 때마다 이름과 크기를 깊이만큼 \"-\"를 붙여 출력한 뒤 합을 돌려줍니다. {\"사진\": {\"봄\": 30, \"여행\": {\"바다\": 50}}, \"메모\": 5}의 전체 크기를 마지막에 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def size(folder, depth):"},
+        {"key": "b", "indent": 1, "code": "total = 0"},
+        {"key": "c", "indent": 1, "code": "for name, item in folder.items():"},
+        {"key": "d", "indent": 2, "code": "if isinstance(item, dict):"},
+        {"key": "e", "indent": 3, "code": "inner = size(item, depth + 1)"},
+        {"key": "f", "indent": 3, "code": "print(\"-\" * depth + name, inner)"},
+        {"key": "g", "indent": 3, "code": "total += inner"},
+        {"key": "h", "indent": 2, "code": "else:"},
+        {"key": "i", "indent": 3, "code": "total += item"},
+        {"key": "j", "indent": 1, "code": "return total"},
+        {"key": "k", "indent": 0, "code": "disk = {\"사진\": {\"봄\": 30, \"여행\": {\"바다\": 50}}, \"메모\": 5}"},
+        {"key": "l", "indent": 0, "code": "print(\"전체\", size(disk, 0))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"],
+        ["a", "b", "c", "d", "e", "g", "f", "h", "i", "j", "k", "l"],
+        ["k", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "l"],
+        ["k", "a", "b", "c", "d", "e", "g", "f", "h", "i", "j", "l"]
+      ],
+      "solution": "def size(folder, depth):\n    total = 0\n    for name, item in folder.items():\n        if isinstance(item, dict):\n            inner = size(item, depth + 1)\n            print(\"-\" * depth + name, inner)\n            total += inner\n        else:\n            total += item\n    return total\ndisk = {\"사진\": {\"봄\": 30, \"여행\": {\"바다\": 50}}, \"메모\": 5}\nprint(\"전체\", size(disk, 0))",
+      "expected_output": "-여행 50\n사진 80\n전체 85",
+      "explanation": "안쪽 폴더의 크기를 알아야 바깥 폴더의 크기를 구할 수 있으므로 가장 깊은 여행이 먼저 출력됩니다. depth는 부를 때마다 1을 더해 넘기므로 되돌아왔을 때 줄일 필요가 없습니다. total도 호출마다 따로 있어 폴더끼리 섞이지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0824",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "부분집합을 넣고 빼며 만들기",
+      "description": "subsets(items, chosen)은 항목이 없으면 고른 것을 results에 복사해 담습니다. 아니면 첫 항목을 뺀 경우를 먼저 만들고, 첫 항목을 넣은 뒤 다시 만들고, 넣은 것을 되돌립니다. [\"a\", \"b\", \"c\"]의 부분집합 수와 목록을 한 줄에 출력하고, 두 개짜리만 골라 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "results = []"},
+        {"key": "b", "indent": 0, "code": "def subsets(items, chosen):"},
+        {"key": "c", "indent": 1, "code": "if not items:"},
+        {"key": "d", "indent": 2, "code": "results.append(\"\".join(chosen))"},
+        {"key": "e", "indent": 2, "code": "return"},
+        {"key": "f", "indent": 1, "code": "subsets(items[1:], chosen)"},
+        {"key": "g", "indent": 1, "code": "chosen.append(items[0])"},
+        {"key": "h", "indent": 1, "code": "subsets(items[1:], chosen)"},
+        {"key": "i", "indent": 1, "code": "chosen.pop()"},
+        {"key": "j", "indent": 0, "code": "subsets([\"a\", \"b\", \"c\"], [])"},
+        {"key": "k", "indent": 0, "code": "print(len(results), results)"},
+        {"key": "l", "indent": 0, "code": "pairs = [text for text in results if len(text) == 2]"},
+        {"key": "m", "indent": 0, "code": "print(pairs)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"],
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "l", "k", "m"],
+        ["b", "c", "d", "e", "f", "g", "h", "i", "a", "j", "k", "l", "m"],
+        ["b", "c", "d", "e", "f", "g", "h", "i", "a", "j", "l", "k", "m"]
+      ],
+      "solution": "results = []\ndef subsets(items, chosen):\n    if not items:\n        results.append(\"\".join(chosen))\n        return\n    subsets(items[1:], chosen)\n    chosen.append(items[0])\n    subsets(items[1:], chosen)\n    chosen.pop()\nsubsets([\"a\", \"b\", \"c\"], [])\nprint(len(results), results)\npairs = [text for text in results if len(text) == 2]\nprint(pairs)",
+      "expected_output": "8 ['', 'c', 'b', 'bc', 'a', 'ac', 'ab', 'abc']\n['bc', 'ac', 'ab']",
+      "explanation": "항목마다 빼거나 넣는 두 갈래가 생겨 세 항목이면 2의 세제곱, 여덟 가지가 나옵니다. 넣은 항목을 마지막에 꺼내 되돌리지 않으면 다음 갈래에 앞의 선택이 남습니다. 결과는 바뀌지 않는 글로 담아야 나중의 변경에 영향을 받지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0825",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "순열을 한 자리씩 정해 만들기",
+      "description": "arrange(done, rest)는 남은 글자가 없으면 완성된 글을 출력하고 1을 돌려줍니다. 아니면 남은 글자를 차례로 하나 골라 done에 붙이고, 고른 글자를 뺀 나머지로 다시 부르며 개수를 더해 돌려주세요. \"abc\"의 순열을 모두 출력하고 개수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def arrange(done, rest):"},
+        {"key": "b", "indent": 1, "code": "if not rest:"},
+        {"key": "c", "indent": 2, "code": "print(done)"},
+        {"key": "d", "indent": 2, "code": "return 1"},
+        {"key": "e", "indent": 1, "code": "count = 0\nfor i in range(len(rest)):"},
+        {"key": "f", "indent": 2, "code": "picked = done + rest[i]"},
+        {"key": "g", "indent": 2, "code": "left = rest[:i] + rest[i + 1:]"},
+        {"key": "h", "indent": 2, "code": "count += arrange(picked, left)"},
+        {"key": "i", "indent": 1, "code": "return count"},
+        {"key": "j", "indent": 0, "code": "total = arrange(\"\", \"abc\")"},
+        {"key": "k", "indent": 0, "code": "print(\"개수\", total)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
+        ["a", "b", "c", "d", "e", "g", "f", "h", "i", "j", "k"],
+        ["a", "e", "f", "g", "h", "b", "c", "d", "i", "j", "k"],
+        ["a", "e", "g", "f", "h", "b", "c", "d", "i", "j", "k"]
+      ],
+      "solution": "def arrange(done, rest):\n    if not rest:\n        print(done)\n        return 1\n    count = 0\n    for i in range(len(rest)):\n        picked = done + rest[i]\n        left = rest[:i] + rest[i + 1:]\n        count += arrange(picked, left)\n    return count\ntotal = arrange(\"\", \"abc\")\nprint(\"개수\", total)",
+      "expected_output": "abc\nacb\nbac\nbca\ncab\ncba\n개수 6",
+      "explanation": "첫 자리에 올 글자를 하나 정하면 남은 글자로 같은 문제를 풀면 됩니다. 새 글을 만들어 넘기므로 되돌리는 과정이 필요 없습니다. 자리마다 고를 수 있는 글자가 하나씩 줄어 전체 개수는 3 × 2 × 1입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0826",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "섬의 크기를 번져 가며 세기",
+      "description": "지도 [\"110\", \"010\", \"001\"]에서 \"1\"은 땅입니다. spread(r, c)는 지도 밖이거나 땅이 아니거나 이미 본 칸이면 0을 돌려주고, 아니면 칸을 기록한 뒤 위·아래·왼쪽·오른쪽으로 번져 크기를 돌려줍니다. 모든 칸에서 시작해 보며 크기가 0보다 크면 시작 칸과 크기를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "land, seen = [\"110\", \"010\", \"001\"], set()"},
+        {"key": "b", "indent": 0, "code": "def spread(r, c):"},
+        {"key": "c", "indent": 1, "code": "if (r, c) in seen or not (0 <= r < 3 and 0 <= c < 3) or land[r][c] == \"0\":"},
+        {"key": "d", "indent": 2, "code": "return 0"},
+        {"key": "e", "indent": 1, "code": "seen.add((r, c))\nnear = [(r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)]"},
+        {"key": "f", "indent": 1, "code": "return 1 + sum(spread(y, x) for y, x in near)"},
+        {"key": "g", "indent": 0, "code": "for spot in range(9):"},
+        {"key": "h", "indent": 1, "code": "size = spread(spot // 3, spot % 3)"},
+        {"key": "i", "indent": 1, "code": "if size:"},
+        {"key": "j", "indent": 2, "code": "print(\"섬\", spot, size)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+        ["b", "c", "d", "e", "f", "a", "g", "h", "i", "j"]
+      ],
+      "solution": "land, seen = [\"110\", \"010\", \"001\"], set()\ndef spread(r, c):\n    if (r, c) in seen or not (0 <= r < 3 and 0 <= c < 3) or land[r][c] == \"0\":\n        return 0\n    seen.add((r, c))\n    near = [(r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)]\n    return 1 + sum(spread(y, x) for y, x in near)\nfor spot in range(9):\n    size = spread(spot // 3, spot % 3)\n    if size:\n        print(\"섬\", spot, size)",
+      "expected_output": "섬 0 3\n섬 8 1",
+      "explanation": "이미 본 칸을 기록해야 옆 칸과 서로를 끝없이 부르지 않습니다. 한 번 번지면 이어진 땅을 모두 기록하므로 같은 섬의 다른 칸에서 시작해도 크기가 0입니다. 지도 밖인지를 먼저 확인해야 없는 칸을 읽는 오류가 나지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0827",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "가장 적은 동전 수를 기억하며 구하기",
+      "description": "fewest(money)는 금액을 만드는 가장 적은 동전 수를 돌려줍니다. 동전은 [1, 4, 5]이고 0원은 0개입니다. 구한 값은 memo에 기억해 다시 쓰세요. 8원과 13원의 동전 수를 출력하고, 큰 동전부터 고를 때 8원에 필요한 수와 기억한 금액의 수도 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "coins, memo = [1, 4, 5], {0: 0}"},
+        {"key": "b", "indent": 0, "code": "def fewest(money):"},
+        {"key": "c", "indent": 1, "code": "if money in memo:"},
+        {"key": "d", "indent": 2, "code": "return memo[money]"},
+        {"key": "e", "indent": 1, "code": "options = [fewest(money - coin) for coin in coins if coin <= money]"},
+        {"key": "f", "indent": 1, "code": "memo[money] = min(options) + 1"},
+        {"key": "g", "indent": 1, "code": "return memo[money]"},
+        {"key": "h", "indent": 0, "code": "print(fewest(8), fewest(13))"},
+        {"key": "i", "indent": 0, "code": "left, greedy = 8, 0\nfor coin in reversed(coins):"},
+        {"key": "j", "indent": 1, "code": "greedy += left // coin"},
+        {"key": "k", "indent": 1, "code": "left %= coin"},
+        {"key": "l", "indent": 0, "code": "print(\"큰 것부터\", greedy, \"기억\", len(memo))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"],
+        ["a", "b", "c", "d", "e", "f", "g", "i", "j", "k", "h", "l"],
+        ["a", "i", "j", "k", "b", "c", "d", "e", "f", "g", "h", "l"],
+        ["b", "c", "d", "e", "f", "g", "a", "h", "i", "j", "k", "l"],
+        ["b", "c", "d", "e", "f", "g", "a", "i", "j", "k", "h", "l"]
+      ],
+      "solution": "coins, memo = [1, 4, 5], {0: 0}\ndef fewest(money):\n    if money in memo:\n        return memo[money]\n    options = [fewest(money - coin) for coin in coins if coin <= money]\n    memo[money] = min(options) + 1\n    return memo[money]\nprint(fewest(8), fewest(13))\nleft, greedy = 8, 0\nfor coin in reversed(coins):\n    greedy += left // coin\n    left %= coin\nprint(\"큰 것부터\", greedy, \"기억\", len(memo))",
+      "expected_output": "2 3\n큰 것부터 4 기억 14",
+      "explanation": "8원은 4원 두 개면 되지만 큰 동전부터 고르면 5원 하나와 1원 세 개로 네 개가 됩니다. 모든 첫 동전을 시도해 가장 적은 경우를 고르므로 정확합니다. 기억하지 않으면 같은 금액을 여러 번 다시 계산하게 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0828",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "리스트를 반으로 나누어 최댓값 찾기",
+      "description": "largest(data)는 값이 하나면 그 값을 돌려주고, 아니면 절반씩 나누어 각각의 최댓값을 구한 뒤 큰 쪽을 돌려줍니다. 돌려주기 전에 두 후보를 \"7 vs 9\"처럼 출력하세요. [3, 7, 9, 2]의 최댓값과 비교 횟수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "matches = 0"},
+        {"key": "b", "indent": 0, "code": "def largest(data):\n    global matches"},
+        {"key": "c", "indent": 1, "code": "if len(data) == 1:"},
+        {"key": "d", "indent": 2, "code": "return data[0]"},
+        {"key": "e", "indent": 1, "code": "half = len(data) // 2\nleft = largest(data[:half])"},
+        {"key": "f", "indent": 1, "code": "right = largest(data[half:])"},
+        {"key": "g", "indent": 1, "code": "matches += 1\nprint(left, \"vs\", right)"},
+        {"key": "h", "indent": 1, "code": "return max(left, right)"},
+        {"key": "i", "indent": 0, "code": "print(largest([3, 7, 9, 2]))"},
+        {"key": "j", "indent": 0, "code": "print(\"비교\", matches)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+        ["b", "c", "d", "e", "f", "g", "h", "a", "i", "j"]
+      ],
+      "solution": "matches = 0\ndef largest(data):\n    global matches\n    if len(data) == 1:\n        return data[0]\n    half = len(data) // 2\n    left = largest(data[:half])\n    right = largest(data[half:])\n    matches += 1\n    print(left, \"vs\", right)\n    return max(left, right)\nprint(largest([3, 7, 9, 2]))\nprint(\"비교\", matches)",
+      "expected_output": "3 vs 7\n9 vs 2\n7 vs 9\n9\n비교 3",
+      "explanation": "토너먼트처럼 작은 묶음의 승자를 먼저 정하고 승자끼리 다시 겨룹니다. 왼쪽을 끝까지 구한 다음에야 오른쪽을 시작하므로 출력 순서가 정해집니다. 네 값에서 하나만 남으려면 세 번 비교해야 하며, 이는 나누는 방법과 관계없이 같습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0829",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "병합 정렬로 나누고 합치기",
+      "description": "sort(data)는 길이가 1 이하면 그대로 돌려주고, 아니면 반씩 나누어 정렬한 두 목록을 합칩니다. 합칠 때는 두 목록의 맨 앞을 비교해 작은 것을 꺼내 result에 담고, 남은 것을 붙이세요. 합칠 때마다 결과를 출력하며 [5, 2, 4, 1]을 정렬하고, 마지막에 원본을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def sort(data):"},
+        {"key": "b", "indent": 1, "code": "if len(data) <= 1:"},
+        {"key": "c", "indent": 2, "code": "return data"},
+        {"key": "d", "indent": 1, "code": "half = len(data) // 2\nleft, right = sort(data[:half]), sort(data[half:])"},
+        {"key": "e", "indent": 1, "code": "result = []\nwhile left and right:"},
+        {"key": "f", "indent": 2, "code": "smaller = left if left[0] <= right[0] else right"},
+        {"key": "g", "indent": 2, "code": "result.append(smaller.pop(0))"},
+        {"key": "h", "indent": 1, "code": "result += left + right"},
+        {"key": "i", "indent": 1, "code": "print(result)"},
+        {"key": "j", "indent": 1, "code": "return result"},
+        {"key": "k", "indent": 0, "code": "numbers = [5, 2, 4, 1]"},
+        {"key": "l", "indent": 0, "code": "sort(numbers)\nprint(\"원본\", numbers)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"],
+        ["k", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "l"]
+      ],
+      "solution": "def sort(data):\n    if len(data) <= 1:\n        return data\n    half = len(data) // 2\n    left, right = sort(data[:half]), sort(data[half:])\n    result = []\n    while left and right:\n        smaller = left if left[0] <= right[0] else right\n        result.append(smaller.pop(0))\n    result += left + right\n    print(result)\n    return result\nnumbers = [5, 2, 4, 1]\nsort(numbers)\nprint(\"원본\", numbers)",
+      "expected_output": "[2, 5]\n[1, 4]\n[1, 2, 4, 5]\n원본 [5, 2, 4, 1]",
+      "explanation": "두 목록이 이미 정렬되어 있으므로 맨 앞끼리만 비교해도 가장 작은 값을 알 수 있습니다. 한쪽이 비면 반복이 끝나고, 다른 쪽에 남은 값은 모두 더 크므로 그대로 붙이면 됩니다. 나눌 때 슬라이스로 새 목록을 만들어 원본은 바뀌지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0830",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "기준값으로 갈라 정렬하기",
+      "description": "quick(data, name)은 비었으면 빈 리스트를 돌려줍니다. 아니면 첫 값을 기준으로 삼아 작은 값과 크거나 같은 값으로 가르고, \"처음 기준 6: [2, 5] [8]\"처럼 출력한 뒤 양쪽을 정렬해 이어 돌려주세요. name은 처음, 작은쪽, 큰쪽입니다. [6, 2, 8, 5]를 정렬합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def quick(data, name):"},
+        {"key": "b", "indent": 1, "code": "if not data:"},
+        {"key": "c", "indent": 2, "code": "return []"},
+        {"key": "d", "indent": 1, "code": "pivot, *rest = data"},
+        {"key": "e", "indent": 1, "code": "small = [n for n in rest if n < pivot]"},
+        {"key": "f", "indent": 1, "code": "large = [n for n in rest if n >= pivot]"},
+        {"key": "g", "indent": 1, "code": "print(f\"{name} 기준 {pivot}: {small} {large}\")"},
+        {"key": "h", "indent": 1, "code": "front = quick(small, \"작은쪽\")"},
+        {"key": "i", "indent": 1, "code": "back = quick(large, \"큰쪽\")"},
+        {"key": "j", "indent": 1, "code": "return front + [pivot] + back"},
+        {"key": "k", "indent": 0, "code": "print(quick([6, 2, 8, 5], \"처음\"))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
+        ["a", "b", "c", "d", "f", "e", "g", "h", "i", "j", "k"]
+      ],
+      "solution": "def quick(data, name):\n    if not data:\n        return []\n    pivot, *rest = data\n    small = [n for n in rest if n < pivot]\n    large = [n for n in rest if n >= pivot]\n    print(f\"{name} 기준 {pivot}: {small} {large}\")\n    front = quick(small, \"작은쪽\")\n    back = quick(large, \"큰쪽\")\n    return front + [pivot] + back\nprint(quick([6, 2, 8, 5], \"처음\"))",
+      "expected_output": "처음 기준 6: [2, 5] [8]\n작은쪽 기준 2: [] [5]\n큰쪽 기준 5: [] []\n큰쪽 기준 8: [] []\n[2, 5, 6, 8]",
+      "explanation": "기준보다 작은 값은 모두 앞에, 나머지는 뒤에 놓이므로 양쪽을 따로 정렬해도 전체 순서가 맞습니다. 기준값은 어느 쪽에도 넣지 않아야 문제가 매번 작아져 재귀가 끝납니다. 이미 정렬된 자료에서는 한쪽으로 치우쳐 느려진다는 약점이 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0831",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "겹친 괄호의 깊이 표시하기",
+      "description": "글 \"a(b(c)d)e\"를 앞에서부터 읽어 글자마다 깊이를 붙입니다. read(spot, depth)는 닫는 괄호를 만나거나 글이 끝나면 다음 자리를 돌려주고, 여는 괄호를 만나면 깊이를 1 늘려 자신을 불러 돌려받은 자리에서 이어 읽으세요. read가 끝까지 읽고 돌려준 자리를 출력한 뒤, 글자와 깊이를 이은 결과와 가장 깊은 값을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "text, marks = \"a(b(c)d)e\", []"},
+        {"key": "b", "indent": 0, "code": "def read(spot, depth):"},
+        {"key": "c", "indent": 1, "code": "while spot < len(text):"},
+        {"key": "d", "indent": 2, "code": "ch = text[spot]"},
+        {"key": "e", "indent": 2, "code": "spot += 1"},
+        {"key": "f", "indent": 2, "code": "if ch == \")\":"},
+        {"key": "g", "indent": 3, "code": "return spot"},
+        {"key": "h", "indent": 2, "code": "if ch == \"(\":"},
+        {"key": "i", "indent": 3, "code": "spot = read(spot, depth + 1)"},
+        {"key": "j", "indent": 2, "code": "else:"},
+        {"key": "k", "indent": 3, "code": "marks.append(f\"{ch}{depth}\")"},
+        {"key": "l", "indent": 1, "code": "return spot"},
+        {"key": "m", "indent": 0, "code": "print(\"읽은 자리\", read(0, 0))"},
+        {"key": "n", "indent": 0, "code": "print(\"\".join(marks), max(mark[1] for mark in marks))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n"],
+        ["b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "a", "m", "n"]
+      ],
+      "solution": "text, marks = \"a(b(c)d)e\", []\ndef read(spot, depth):\n    while spot < len(text):\n        ch = text[spot]\n        spot += 1\n        if ch == \")\":\n            return spot\n        if ch == \"(\":\n            spot = read(spot, depth + 1)\n        else:\n            marks.append(f\"{ch}{depth}\")\n    return spot\nprint(\"읽은 자리\", read(0, 0))\nprint(\"\".join(marks), max(mark[1] for mark in marks))",
+      "expected_output": "읽은 자리 9\na0b1c2d1e0 2",
+      "explanation": "여는 괄호를 만날 때마다 안쪽을 읽는 일을 새 호출에 맡기고, 어디까지 읽었는지를 돌려받아 이어 갑니다. 닫는 괄호는 현재 호출이 끝났다는 신호입니다. 글자를 꺼낸 다음 바로 자리를 옮겨야 안쪽 호출이 괄호를 다시 읽지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0832",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "로봇이 갈 수 있는 길의 수",
+      "description": "격자 [\"..#\", \"...\", \"#..\"]의 왼쪽 위에서 오른쪽 아래까지 오른쪽과 아래로만 움직이는 길의 수를 구합니다. paths(r, c)는 격자 밖이나 \"#\"이면 0, 도착점이면 1, 아니면 두 방향의 합을 돌려주며 memo에 기억합니다. 길의 수와 (1, 1)에서의 길의 수, 계산한 칸의 수를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "grid, memo = [\"..#\", \"...\", \"#..\"], {}"},
+        {"key": "b", "indent": 0, "code": "def paths(r, c):"},
+        {"key": "c", "indent": 1, "code": "if r > 2 or c > 2 or grid[r][c] == \"#\":"},
+        {"key": "d", "indent": 2, "code": "return 0"},
+        {"key": "e", "indent": 1, "code": "if (r, c) == (2, 2):"},
+        {"key": "f", "indent": 2, "code": "return 1"},
+        {"key": "g", "indent": 1, "code": "if (r, c) not in memo:"},
+        {"key": "h", "indent": 2, "code": "down, right = paths(r + 1, c), paths(r, c + 1)"},
+        {"key": "i", "indent": 2, "code": "memo[(r, c)] = down + right"},
+        {"key": "j", "indent": 1, "code": "return memo[(r, c)]"},
+        {"key": "k", "indent": 0, "code": "answer = paths(0, 0)"},
+        {"key": "l", "indent": 0, "code": "print(\"길\", answer)"},
+        {"key": "m", "indent": 0, "code": "print(\"가운데\", memo[(1, 1)], \"계산\", len(memo))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"],
+        ["b", "c", "d", "e", "f", "g", "h", "i", "j", "a", "k", "l", "m"],
+        ["a", "b", "e", "f", "c", "d", "g", "h", "i", "j", "k", "l", "m"],
+        ["b", "e", "f", "c", "d", "g", "h", "i", "j", "a", "k", "l", "m"]
+      ],
+      "solution": "grid, memo = [\"..#\", \"...\", \"#..\"], {}\ndef paths(r, c):\n    if r > 2 or c > 2 or grid[r][c] == \"#\":\n        return 0\n    if (r, c) == (2, 2):\n        return 1\n    if (r, c) not in memo:\n        down, right = paths(r + 1, c), paths(r, c + 1)\n        memo[(r, c)] = down + right\n    return memo[(r, c)]\nanswer = paths(0, 0)\nprint(\"길\", answer)\nprint(\"가운데\", memo[(1, 1)], \"계산\", len(memo))",
+      "expected_output": "길 4\n가운데 2 계산 6",
+      "explanation": "한 칸에서 도착점까지 가는 길의 수는 아래 칸과 오른쪽 칸에서 가는 길의 수를 더한 것입니다. 같은 칸에 여러 길로 도착하므로 한 번 구한 값을 기억해 다시 씁니다. 격자 밖인지 먼저 확인해야 없는 칸을 읽지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0833",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "조직도에서 아래 직원 모두 세기",
+      "description": "조직도 {\"대표\": [\"개발장\", \"영업장\"], \"개발장\": [\"민\", \"서\"], \"영업장\": [\"준\"]}에서 count(name, depth)는 그 사람 아래의 모든 직원 수를 돌려줍니다. 이름을 깊이만큼 들여쓰지 않고 \"2 민\"처럼 깊이와 함께 먼저 출력하고, 아래 직원이 있으면 센 결과를 teams에 담으세요. 마지막에 teams를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "chart = {\"대표\": [\"개발장\", \"영업장\"], \"개발장\": [\"민\", \"서\"], \"영업장\": [\"준\"]}\nteams = {}"},
+        {"key": "b", "indent": 0, "code": "def count(name, depth):"},
+        {"key": "c", "indent": 1, "code": "print(depth, name)"},
+        {"key": "d", "indent": 1, "code": "total = 0"},
+        {"key": "e", "indent": 1, "code": "for person in chart.get(name, []):"},
+        {"key": "f", "indent": 2, "code": "total += 1 + count(person, depth + 1)"},
+        {"key": "g", "indent": 1, "code": "if total:"},
+        {"key": "h", "indent": 2, "code": "teams[name] = total"},
+        {"key": "i", "indent": 1, "code": "return total"},
+        {"key": "j", "indent": 0, "code": "print(\"전체\", count(\"대표\", 0))"},
+        {"key": "k", "indent": 0, "code": "print(teams)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
+        ["a", "b", "d", "c", "e", "f", "g", "h", "i", "j", "k"],
+        ["b", "c", "d", "e", "f", "g", "h", "i", "a", "j", "k"],
+        ["b", "d", "c", "e", "f", "g", "h", "i", "a", "j", "k"]
+      ],
+      "solution": "chart = {\"대표\": [\"개발장\", \"영업장\"], \"개발장\": [\"민\", \"서\"], \"영업장\": [\"준\"]}\nteams = {}\ndef count(name, depth):\n    print(depth, name)\n    total = 0\n    for person in chart.get(name, []):\n        total += 1 + count(person, depth + 1)\n    if total:\n        teams[name] = total\n    return total\nprint(\"전체\", count(\"대표\", 0))\nprint(teams)",
+      "expected_output": "0 대표\n1 개발장\n2 민\n2 서\n1 영업장\n2 준\n전체 5\n{'개발장': 2, '영업장': 1, '대표': 5}",
+      "explanation": "직원 한 명마다 자신 1명과 그 아래 직원의 수를 더합니다. 이름은 들어가자마자 출력해 위에서 아래로 나오지만, 센 결과는 아래를 모두 마친 뒤에 담겨 아랫사람부터 기록됩니다. 아래 직원이 없는 사람은 반복이 돌지 않아 0을 돌려줍니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0834",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "숫자를 더하기로 나누는 방법 찾기",
+      "description": "split(rest, top, parts)는 rest를 top 이하의 수로 나누는 방법을 모두 찾습니다. rest가 0이면 parts를 \"3+1\"처럼 이어 출력하고 1을 돌려줍니다. 아니면 큰 수부터 하나 골라 parts에 이어 붙인 새 목록으로 다시 부르세요. 4를 나누는 방법을 출력하고 그 수를 출력한 뒤, 3을 2 이하의 수로만 나누는 방법도 같은 식으로 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def split(rest, top, parts):"},
+        {"key": "b", "indent": 1, "code": "if rest == 0:"},
+        {"key": "c", "indent": 2, "code": "print(\"+\".join(str(p) for p in parts))"},
+        {"key": "d", "indent": 2, "code": "return 1"},
+        {"key": "e", "indent": 1, "code": "ways = 0\nfor n in range(min(rest, top), 0, -1):"},
+        {"key": "f", "indent": 2, "code": "chosen = parts + [n]"},
+        {"key": "g", "indent": 2, "code": "ways += split(rest - n, n, chosen)"},
+        {"key": "h", "indent": 1, "code": "return ways"},
+        {"key": "i", "indent": 0, "code": "answer = split(4, 4, [])"},
+        {"key": "j", "indent": 0, "code": "print(\"방법\", answer)\nprint(\"2 이하로\", split(3, 2, []))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+        ["a", "e", "f", "g", "b", "c", "d", "h", "i", "j"]
+      ],
+      "solution": "def split(rest, top, parts):\n    if rest == 0:\n        print(\"+\".join(str(p) for p in parts))\n        return 1\n    ways = 0\n    for n in range(min(rest, top), 0, -1):\n        chosen = parts + [n]\n        ways += split(rest - n, n, chosen)\n    return ways\nanswer = split(4, 4, [])\nprint(\"방법\", answer)\nprint(\"2 이하로\", split(3, 2, []))",
+      "expected_output": "4\n3+1\n2+2\n2+1+1\n1+1+1+1\n방법 5\n2+1\n1+1+1\n2 이하로 2",
+      "explanation": "다음에 고를 수를 앞에서 고른 수 이하로 제한하면 3+1과 1+3처럼 순서만 다른 방법이 겹치지 않습니다. rest와 top 중 작은 쪽부터 시작해야 남은 수를 넘기지 않습니다. parts + [n]은 새 목록을 만들어 다른 갈래에 영향을 주지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0835",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "퀸 네 개를 서로 피해 놓기",
+      "description": "4 × 4 판의 줄마다 퀸을 하나씩 놓아 서로 공격하지 않게 합니다. place(cols)는 네 줄을 모두 정했으면 답을 담습니다. 아니면 칸마다 앞줄의 퀸과 같은 열이나 대각선이 아닌지 확인하고 놓습니다. 찾은 답을 모두 출력하고, 놓아 본 횟수와 처음 놓은 (줄, 열)을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "answers, tried = [], []"},
+        {"key": "b", "indent": 0, "code": "def place(cols):"},
+        {"key": "c", "indent": 1, "code": "if len(cols) == 4:"},
+        {"key": "d", "indent": 2, "code": "answers.append(cols)"},
+        {"key": "e", "indent": 2, "code": "return"},
+        {"key": "f", "indent": 1, "code": "row = len(cols)\nfor col in range(4):"},
+        {"key": "g", "indent": 2, "code": "safe = all(col != c and abs(col - c) != row - r for r, c in enumerate(cols))"},
+        {"key": "h", "indent": 2, "code": "if safe:"},
+        {"key": "i", "indent": 3, "code": "tried.append((row, col))"},
+        {"key": "j", "indent": 3, "code": "place(cols + [col])"},
+        {"key": "k", "indent": 0, "code": "place([])"},
+        {"key": "l", "indent": 0, "code": "print(answers)"},
+        {"key": "m", "indent": 0, "code": "print(\"놓은 횟수\", len(tried), \"처음\", tried[0])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"],
+        ["b", "c", "d", "e", "f", "g", "h", "i", "j", "a", "k", "l", "m"],
+        ["a", "b", "f", "g", "h", "i", "j", "c", "d", "e", "k", "l", "m"],
+        ["b", "f", "g", "h", "i", "j", "c", "d", "e", "a", "k", "l", "m"]
+      ],
+      "solution": "answers, tried = [], []\ndef place(cols):\n    if len(cols) == 4:\n        answers.append(cols)\n        return\n    row = len(cols)\n    for col in range(4):\n        safe = all(col != c and abs(col - c) != row - r for r, c in enumerate(cols))\n        if safe:\n            tried.append((row, col))\n            place(cols + [col])\nplace([])\nprint(answers)\nprint(\"놓은 횟수\", len(tried), \"처음\", tried[0])",
+      "expected_output": "[[1, 3, 0, 2], [2, 0, 3, 1]]\n놓은 횟수 16 처음 (0, 0)",
+      "explanation": "줄마다 하나씩 놓으므로 같은 줄은 확인할 필요가 없고, 열과 대각선만 확인합니다. 대각선은 열의 차이와 줄의 차이가 같을 때입니다. 공격받는 칸은 더 들어가지 않고 버리므로 256가지를 모두 살피지 않고 16번만 놓아 봅니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0836",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "문자열 식을 괄호부터 계산하기",
+      "description": "\"(1+(2*3))+4\"처럼 두 수의 계산을 괄호로 묶은 식을 계산합니다. number(tokens)는 앞에서 하나를 꺼내, \"(\"이면 안쪽을 계산하고 닫는 괄호를 버리며, 아니면 정수로 바꿉니다. value(tokens)는 왼쪽 수를 구하고, 연산자가 있는 동안 오른쪽 수를 구해 계산합니다. 계산할 때마다 \"2*3=6\"처럼 출력하고 결과를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def number(tokens):"},
+        {"key": "b", "indent": 1, "code": "first = tokens.pop(0)"},
+        {"key": "c", "indent": 1, "code": "if first != \"(\":"},
+        {"key": "d", "indent": 2, "code": "return int(first)"},
+        {"key": "e", "indent": 1, "code": "inner = value(tokens)\ntokens.pop(0)"},
+        {"key": "f", "indent": 1, "code": "return inner"},
+        {"key": "g", "indent": 0, "code": "def value(tokens):"},
+        {"key": "h", "indent": 1, "code": "left = number(tokens)"},
+        {"key": "i", "indent": 1, "code": "while tokens and tokens[0] in \"+*\":"},
+        {"key": "j", "indent": 2, "code": "sign, right = tokens.pop(0), number(tokens)"},
+        {"key": "k", "indent": 2, "code": "result = left + right if sign == \"+\" else left * right"},
+        {"key": "l", "indent": 2, "code": "print(f\"{left}{sign}{right}={result}\")"},
+        {"key": "m", "indent": 2, "code": "left = result"},
+        {"key": "n", "indent": 1, "code": "return left"},
+        {"key": "o", "indent": 0, "code": "print(\"결과\", value(list(\"(1+(2*3))+4\")))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o"],
+        ["g", "h", "i", "j", "k", "l", "m", "n", "a", "b", "c", "d", "e", "f", "o"]
+      ],
+      "solution": "def number(tokens):\n    first = tokens.pop(0)\n    if first != \"(\":\n        return int(first)\n    inner = value(tokens)\n    tokens.pop(0)\n    return inner\ndef value(tokens):\n    left = number(tokens)\n    while tokens and tokens[0] in \"+*\":\n        sign, right = tokens.pop(0), number(tokens)\n        result = left + right if sign == \"+\" else left * right\n        print(f\"{left}{sign}{right}={result}\")\n        left = result\n    return left\nprint(\"결과\", value(list(\"(1+(2*3))+4\")))",
+      "expected_output": "2*3=6\n1+6=7\n7+4=11\n결과 11",
+      "explanation": "number와 value가 서로를 불러 괄호가 몇 겹이든 안쪽부터 계산합니다. 안쪽을 계산하고 나면 맨 앞에 닫는 괄호가 남아 있으므로 하나를 꺼내 버립니다. 계산 결과를 left에 옮겨 담아야 이어지는 연산에 쓰입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0837",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "가방에 담을 가치가 가장 큰 조합",
+      "description": "물건 [(\"책\", 3, 40), (\"돌\", 5, 50), (\"컵\", 4, 45)]은 (이름, 무게, 가치)입니다. best(i, room)은 i번 물건부터 살펴 (가치 합, 이름 목록)을 돌려줍니다. 건너뛴 경우를 구하고, 자리가 있으면 담은 경우와 비교해 큰 쪽을 고르세요. 한도 8과 7의 결과를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "items = [(\"책\", 3, 40), (\"돌\", 5, 50), (\"컵\", 4, 45)]"},
+        {"key": "b", "indent": 0, "code": "def best(i, room):"},
+        {"key": "c", "indent": 1, "code": "if i == len(items):"},
+        {"key": "d", "indent": 2, "code": "return 0, []"},
+        {"key": "e", "indent": 1, "code": "name, weight, worth = items[i]\nskipped = best(i + 1, room)"},
+        {"key": "f", "indent": 1, "code": "if weight > room:"},
+        {"key": "g", "indent": 2, "code": "return skipped"},
+        {"key": "h", "indent": 1, "code": "value, names = best(i + 1, room - weight)\ntaken = value + worth, [name] + names"},
+        {"key": "i", "indent": 1, "code": "return max(skipped, taken)"},
+        {"key": "j", "indent": 0, "code": "for room in (8, 7):"},
+        {"key": "k", "indent": 1, "code": "print(room, best(0, room))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
+        ["b", "c", "d", "e", "f", "g", "h", "i", "a", "j", "k"],
+        ["a", "b", "c", "d", "e", "h", "f", "g", "i", "j", "k"],
+        ["b", "c", "d", "e", "h", "f", "g", "i", "a", "j", "k"]
+      ],
+      "solution": "items = [(\"책\", 3, 40), (\"돌\", 5, 50), (\"컵\", 4, 45)]\ndef best(i, room):\n    if i == len(items):\n        return 0, []\n    name, weight, worth = items[i]\n    skipped = best(i + 1, room)\n    if weight > room:\n        return skipped\n    value, names = best(i + 1, room - weight)\n    taken = value + worth, [name] + names\n    return max(skipped, taken)\nfor room in (8, 7):\n    print(room, best(0, room))",
+      "expected_output": "8 (90, ['책', '돌'])\n7 (85, ['책', '컵'])",
+      "explanation": "물건마다 담지 않는 경우와 담는 경우를 모두 구해 가치가 큰 쪽을 고릅니다. 담으려면 남은 자리에서 무게를 뺀 상태로 다음 물건을 살핍니다. 가장 비싼 돌부터 담는 방법은 한도 7에서 책과 컵을 놓치지만, 모든 경우를 비교하면 정확합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0838",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "두 글의 가장 긴 공통 순서 찾기",
+      "description": "common(a, b)는 두 글에서 순서를 지키며 함께 나오는 가장 긴 글을 돌려줍니다. 한쪽이 비면 빈 글, 첫 글자가 같으면 그 글자와 나머지의 결과를 잇고, 다르면 각각 첫 글자를 버린 두 결과 중 긴 쪽을 고르세요. \"table\"과 \"able\", \"stone\"과 \"longest\"의 결과와 길이를 출력하고, 함수를 부른 횟수를 마지막에 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "calls = 0"},
+        {"key": "b", "indent": 0, "code": "def common(a, b):\n    global calls\n    calls += 1"},
+        {"key": "c", "indent": 1, "code": "if not a or not b:"},
+        {"key": "d", "indent": 2, "code": "return \"\""},
+        {"key": "e", "indent": 1, "code": "if a[0] == b[0]:"},
+        {"key": "f", "indent": 2, "code": "return a[0] + common(a[1:], b[1:])"},
+        {"key": "g", "indent": 1, "code": "first = common(a[1:], b)"},
+        {"key": "h", "indent": 1, "code": "second = common(a, b[1:])"},
+        {"key": "i", "indent": 1, "code": "return max(first, second, key=len)"},
+        {"key": "j", "indent": 0, "code": "for a, b in [(\"table\", \"able\"), (\"stone\", \"longest\")]:"},
+        {"key": "k", "indent": 1, "code": "found = common(a, b)"},
+        {"key": "l", "indent": 1, "code": "print(found, len(found))"},
+        {"key": "m", "indent": 0, "code": "print(\"부른 횟수\", calls)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"],
+        ["a", "b", "c", "d", "e", "f", "h", "g", "i", "j", "k", "l", "m"],
+        ["b", "c", "d", "e", "f", "g", "h", "i", "a", "j", "k", "l", "m"],
+        ["b", "c", "d", "e", "f", "h", "g", "i", "a", "j", "k", "l", "m"]
+      ],
+      "solution": "calls = 0\ndef common(a, b):\n    global calls\n    calls += 1\n    if not a or not b:\n        return \"\"\n    if a[0] == b[0]:\n        return a[0] + common(a[1:], b[1:])\n    first = common(a[1:], b)\n    second = common(a, b[1:])\n    return max(first, second, key=len)\nfor a, b in [(\"table\", \"able\"), (\"stone\", \"longest\")]:\n    found = common(a, b)\n    print(found, len(found))\nprint(\"부른 횟수\", calls)",
+      "expected_output": "able 4\none 3\n부른 횟수 804",
+      "explanation": "첫 글자가 같으면 그 글자를 쓰는 것이 언제나 손해가 아니므로 한 갈래만 보면 됩니다. 다르면 둘 중 하나는 쓸 수 없으므로 하나씩 버린 두 경우를 비교합니다. 글자가 길어지면 호출이 빠르게 늘어나 결과를 기억하는 방법이 필요합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0839",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "물감을 채워 영역 바꾸기",
+      "description": "그림 [list(\"AAB\"), list(\"ABB\"), list(\"AAA\")]에서 (0, 0)과 이어진 같은 글자를 모두 \"C\"로 바꿉니다. paint(r, c, old, new)는 그림 밖이거나 old가 아니면 0을, 바꾸면 바꾼 칸의 수를 돌려줍니다. 바꾼 뒤 그림을 줄마다 출력하고 바꾼 수를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "canvas = [list(\"AAB\"), list(\"ABB\"), list(\"AAA\")]"},
+        {"key": "b", "indent": 0, "code": "def paint(r, c, old, new):"},
+        {"key": "c", "indent": 1, "code": "if not (0 <= r < 3 and 0 <= c < 3):"},
+        {"key": "d", "indent": 2, "code": "return 0"},
+        {"key": "e", "indent": 1, "code": "if canvas[r][c] != old:"},
+        {"key": "f", "indent": 2, "code": "return 0"},
+        {"key": "g", "indent": 1, "code": "canvas[r][c] = new\ncount = 1"},
+        {"key": "h", "indent": 1, "code": "for dr, dc in [(0, 1), (1, 0), (0, -1), (-1, 0)]:"},
+        {"key": "i", "indent": 2, "code": "count += paint(r + dr, c + dc, old, new)"},
+        {"key": "j", "indent": 1, "code": "return count"},
+        {"key": "k", "indent": 0, "code": "changed = paint(0, 0, \"A\", \"C\")"},
+        {"key": "l", "indent": 0, "code": "for row in canvas:"},
+        {"key": "m", "indent": 1, "code": "print(\"\".join(row))"},
+        {"key": "n", "indent": 0, "code": "print(\"칸\", changed)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n"],
+        ["b", "c", "d", "e", "f", "g", "h", "i", "j", "a", "k", "l", "m", "n"]
+      ],
+      "solution": "canvas = [list(\"AAB\"), list(\"ABB\"), list(\"AAA\")]\ndef paint(r, c, old, new):\n    if not (0 <= r < 3 and 0 <= c < 3):\n        return 0\n    if canvas[r][c] != old:\n        return 0\n    canvas[r][c] = new\n    count = 1\n    for dr, dc in [(0, 1), (1, 0), (0, -1), (-1, 0)]:\n        count += paint(r + dr, c + dc, old, new)\n    return count\nchanged = paint(0, 0, \"A\", \"C\")\nfor row in canvas:\n    print(\"\".join(row))\nprint(\"칸\", changed)",
+      "expected_output": "CCB\nCBB\nCCC\n칸 6",
+      "explanation": "칸을 먼저 바꾸고 옆으로 번져야 이미 바꾼 칸이 old와 달라 다시 처리되지 않습니다. 따로 방문 기록을 두지 않아도 바뀐 그림이 기록 역할을 합니다. 새 색과 옛 색이 같으면 끝나지 않으므로 실제로는 먼저 확인해야 합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0840",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "화살표를 따라 순환 찾기",
+      "description": "연결 {\"가\": [\"나\"], \"나\": [\"다\", \"라\"], \"다\": [], \"라\": [\"나\"]}에서 순환이 있는지 찾습니다. visit(name, path)는 path에 이미 있는 곳에 오면 순환한 부분을 돌려주고, 아니면 이어진 곳을 차례로 살펴 찾은 것이 있으면 바로 돌려줍니다. 없으면 빈 리스트입니다. \"가\"와 \"다\"에서 찾은 결과를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "links = {\"가\": [\"나\"], \"나\": [\"다\", \"라\"], \"다\": [], \"라\": [\"나\"]}"},
+        {"key": "b", "indent": 0, "code": "def visit(name, path):"},
+        {"key": "c", "indent": 1, "code": "if name in path:"},
+        {"key": "d", "indent": 2, "code": "return path[path.index(name):] + [name]"},
+        {"key": "e", "indent": 1, "code": "path = path + [name]"},
+        {"key": "f", "indent": 1, "code": "for after in links[name]:"},
+        {"key": "g", "indent": 2, "code": "found = visit(after, path)"},
+        {"key": "h", "indent": 2, "code": "if found:"},
+        {"key": "i", "indent": 3, "code": "return found"},
+        {"key": "j", "indent": 1, "code": "return []"},
+        {"key": "k", "indent": 0, "code": "for start in [\"가\", \"다\"]:"},
+        {"key": "l", "indent": 1, "code": "loop = visit(start, [])"},
+        {"key": "m", "indent": 1, "code": "print(start, \" → \".join(loop) or \"순환 없음\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"],
+        ["b", "c", "d", "e", "f", "g", "h", "i", "j", "a", "k", "l", "m"]
+      ],
+      "solution": "links = {\"가\": [\"나\"], \"나\": [\"다\", \"라\"], \"다\": [], \"라\": [\"나\"]}\ndef visit(name, path):\n    if name in path:\n        return path[path.index(name):] + [name]\n    path = path + [name]\n    for after in links[name]:\n        found = visit(after, path)\n        if found:\n            return found\n    return []\nfor start in [\"가\", \"다\"]:\n    loop = visit(start, [])\n    print(start, \" → \".join(loop) or \"순환 없음\")",
+      "expected_output": "가 나 → 라 → 나\n다 순환 없음",
+      "explanation": "지금까지 지나온 길에 같은 이름이 다시 나오면 그 사이가 순환입니다. 전체 방문 기록이 아니라 지금 가는 길만 확인하므로 여러 길이 한곳에서 만나는 것을 순환으로 잘못 보지 않습니다. 찾은 즉시 돌려주어 남은 길은 살피지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0841",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "이진 글자를 규칙대로 모두 만들기",
+      "description": "길이 4인 \"0\"과 \"1\"의 글 중 \"1\"이 이어서 나오지 않는 것을 모두 만듭니다. grow(text)는 길이가 되면 results에 담고, 아니면 \"0\"을 붙여 부르고, 마지막 글자가 \"1\"이 아닐 때만 \"1\"을 붙여 부릅니다. 개수를 출력하고, \"1\"이 두 개인 것만 골라 출력한 뒤 마지막으로 만든 글을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "results = []"},
+        {"key": "b", "indent": 0, "code": "def grow(text):"},
+        {"key": "c", "indent": 1, "code": "if len(text) == 4:"},
+        {"key": "d", "indent": 2, "code": "results.append(text)"},
+        {"key": "e", "indent": 2, "code": "return"},
+        {"key": "f", "indent": 1, "code": "grow(text + \"0\")"},
+        {"key": "g", "indent": 1, "code": "if not text.endswith(\"1\"):"},
+        {"key": "h", "indent": 2, "code": "grow(text + \"1\")"},
+        {"key": "i", "indent": 0, "code": "grow(\"\")"},
+        {"key": "j", "indent": 0, "code": "print(\"개수\", len(results))"},
+        {"key": "k", "indent": 0, "code": "two = [text for text in results if text.count(\"1\") == 2]"},
+        {"key": "l", "indent": 0, "code": "print(two)"},
+        {"key": "m", "indent": 0, "code": "print(\"마지막\", results[-1])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"],
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "k", "j", "l", "m"],
+        ["b", "c", "d", "e", "f", "g", "h", "a", "i", "j", "k", "l", "m"],
+        ["b", "c", "d", "e", "f", "g", "h", "a", "i", "k", "j", "l", "m"]
+      ],
+      "solution": "results = []\ndef grow(text):\n    if len(text) == 4:\n        results.append(text)\n        return\n    grow(text + \"0\")\n    if not text.endswith(\"1\"):\n        grow(text + \"1\")\ngrow(\"\")\nprint(\"개수\", len(results))\ntwo = [text for text in results if text.count(\"1\") == 2]\nprint(two)\nprint(\"마지막\", results[-1])",
+      "expected_output": "개수 8\n['0101', '1001', '1010']\n마지막 1010",
+      "explanation": "모든 글을 만든 뒤 거르는 대신, 규칙을 어길 글자는 처음부터 붙이지 않습니다. 이렇게 갈래를 미리 잘라 내면 살펴볼 경우가 크게 줄어듭니다. 빈 글은 \"1\"로 끝나지 않으므로 첫 글자로는 둘 다 올 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0842",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "딕셔너리를 깊이 합치기",
+      "description": "merge(base, extra)는 원본을 바꾸지 않고 두 설정을 합칩니다. 같은 키의 값이 둘 다 딕셔너리면 안쪽도 합치고, 아니면 extra의 값을 씁니다. {\"색\": {\"글\": 1, \"선\": 2}, \"크기\": 5}에 {\"색\": {\"선\": 9}, \"모드\": 3}을 합친 결과와 원본의 색을 차례로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def merge(base, extra):"},
+        {"key": "b", "indent": 1, "code": "result = dict(base)"},
+        {"key": "c", "indent": 1, "code": "for key, value in extra.items():"},
+        {"key": "d", "indent": 2, "code": "old = result.get(key)"},
+        {"key": "e", "indent": 2, "code": "if isinstance(old, dict) and isinstance(value, dict):"},
+        {"key": "f", "indent": 3, "code": "result[key] = merge(old, value)"},
+        {"key": "g", "indent": 2, "code": "else:"},
+        {"key": "h", "indent": 3, "code": "result[key] = value"},
+        {"key": "i", "indent": 1, "code": "return result"},
+        {"key": "j", "indent": 0, "code": "base = {\"색\": {\"글\": 1, \"선\": 2}, \"크기\": 5}"},
+        {"key": "k", "indent": 0, "code": "total = merge(base, {\"색\": {\"선\": 9}, \"모드\": 3})"},
+        {"key": "l", "indent": 0, "code": "print(total)"},
+        {"key": "m", "indent": 0, "code": "print(\"원본\", base[\"색\"])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"],
+        ["j", "a", "b", "c", "d", "e", "f", "g", "h", "i", "k", "l", "m"]
+      ],
+      "solution": "def merge(base, extra):\n    result = dict(base)\n    for key, value in extra.items():\n        old = result.get(key)\n        if isinstance(old, dict) and isinstance(value, dict):\n            result[key] = merge(old, value)\n        else:\n            result[key] = value\n    return result\nbase = {\"색\": {\"글\": 1, \"선\": 2}, \"크기\": 5}\ntotal = merge(base, {\"색\": {\"선\": 9}, \"모드\": 3})\nprint(total)\nprint(\"원본\", base[\"색\"])",
+      "expected_output": "{'색': {'글': 1, '선': 9}, '크기': 5, '모드': 3}\n원본 {'글': 1, '선': 2}",
+      "explanation": "update로 합치면 \"색\"의 안쪽 딕셔너리가 통째로 바뀌어 \"글\"이 사라집니다. 겹친 딕셔너리는 같은 규칙으로 다시 합치면 되므로 재귀가 알맞습니다. 부를 때마다 새 딕셔너리로 복사해 시작하기 때문에 원본의 안쪽도 바뀌지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0843",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "합이 목표가 되는 부분 목록 찾기",
+      "description": "[5, 3, 8, 2]에서 합이 10이 되는 조합을 찾습니다. find(i, rest)는 rest가 0이면 빈 리스트를, 더 볼 수가 없거나 rest가 음수면 None을 돌려줍니다. i번 수를 넣은 결과가 있으면 그 수를 앞에 붙이고, 없으면 넣지 않은 결과를 돌려주세요. 합 10, 11, 4의 결과를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "numbers = [5, 3, 8, 2]"},
+        {"key": "b", "indent": 0, "code": "def find(i, rest):"},
+        {"key": "c", "indent": 1, "code": "if rest == 0:"},
+        {"key": "d", "indent": 2, "code": "return []"},
+        {"key": "e", "indent": 1, "code": "if i == len(numbers) or rest < 0:"},
+        {"key": "f", "indent": 2, "code": "return None"},
+        {"key": "g", "indent": 1, "code": "used = find(i + 1, rest - numbers[i])"},
+        {"key": "h", "indent": 1, "code": "if used is not None:"},
+        {"key": "i", "indent": 2, "code": "return [numbers[i]] + used"},
+        {"key": "j", "indent": 1, "code": "return find(i + 1, rest)"},
+        {"key": "k", "indent": 0, "code": "for goal in [10, 11, 4]:"},
+        {"key": "l", "indent": 1, "code": "found = find(0, goal)"},
+        {"key": "m", "indent": 1, "code": "print(goal, \"없음\" if found is None else found)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"],
+        ["b", "c", "d", "e", "f", "g", "h", "i", "j", "a", "k", "l", "m"]
+      ],
+      "solution": "numbers = [5, 3, 8, 2]\ndef find(i, rest):\n    if rest == 0:\n        return []\n    if i == len(numbers) or rest < 0:\n        return None\n    used = find(i + 1, rest - numbers[i])\n    if used is not None:\n        return [numbers[i]] + used\n    return find(i + 1, rest)\nfor goal in [10, 11, 4]:\n    found = find(0, goal)\n    print(goal, \"없음\" if found is None else found)",
+      "expected_output": "10 [5, 3, 2]\n11 [3, 8]\n4 없음",
+      "explanation": "빈 리스트는 찾았다는 뜻이고 None은 찾지 못했다는 뜻이므로 참·거짓이 아니라 None인지로 구분해야 합니다. 목표를 다 채웠는지를 먼저 확인해야 마지막 수까지 쓴 경우를 놓치지 않습니다. 넣어 보고 안 되면 빼는 방법을 백트래킹이라고 합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0844",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "빈칸을 규칙에 맞게 채우기",
+      "description": "줄 [1, 0, 3, 0]의 0을 1~4로 채워 모든 수가 한 번씩 나오고, 이웃한 두 수의 차이가 3이 아니게 합니다. fill(row)는 0이 없으면 row를 돌려주고, 첫 0의 자리에 빠진 수 4, 2를 차례로 넣어 봅니다. 다 채운 줄은 이웃의 차이를 확인합니다. 막히면 None을 돌려주세요. 넣어 본 수를 출력하고 완성된 줄을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def fill(row):"},
+        {"key": "b", "indent": 1, "code": "if 0 not in row:"},
+        {"key": "c", "indent": 2, "code": "gaps = [abs(a - b) for a, b in zip(row, row[1:])]"},
+        {"key": "d", "indent": 2, "code": "return None if 3 in gaps else row"},
+        {"key": "e", "indent": 1, "code": "spot = row.index(0)"},
+        {"key": "f", "indent": 1, "code": "for n in (4, 2):"},
+        {"key": "g", "indent": 2, "code": "if n in row:"},
+        {"key": "h", "indent": 3, "code": "continue"},
+        {"key": "i", "indent": 2, "code": "print(f\"{spot}번에 {n}\")"},
+        {"key": "j", "indent": 2, "code": "done = fill(row[:spot] + [n] + row[spot + 1:])"},
+        {"key": "k", "indent": 2, "code": "if done:"},
+        {"key": "l", "indent": 3, "code": "return done"},
+        {"key": "m", "indent": 1, "code": "return None"},
+        {"key": "n", "indent": 0, "code": "print(\"완성\", fill([1, 0, 3, 0]))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n"]
+      ],
+      "solution": "def fill(row):\n    if 0 not in row:\n        gaps = [abs(a - b) for a, b in zip(row, row[1:])]\n        return None if 3 in gaps else row\n    spot = row.index(0)\n    for n in (4, 2):\n        if n in row:\n            continue\n        print(f\"{spot}번에 {n}\")\n        done = fill(row[:spot] + [n] + row[spot + 1:])\n        if done:\n            return done\n    return None\nprint(\"완성\", fill([1, 0, 3, 0]))",
+      "expected_output": "1번에 4\n3번에 2\n1번에 2\n3번에 4\n완성 [1, 2, 3, 4]",
+      "explanation": "4를 먼저 넣어 끝까지 채웠지만 1과 4의 차이가 3이라 실패하고, 되돌아가 2를 넣어 봅니다. 줄을 새로 만들어 넘기므로 되돌리는 코드가 따로 필요 없습니다. 이미 쓴 수를 건너뛰어 같은 수가 두 번 나오는 경우를 미리 막습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0845",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "나무 모양 자료의 가장 긴 가지",
+      "description": "나무는 (이름, 가지 목록)의 튜플입니다. longest(tree)는 뿌리에서 끝까지 이름을 이은 목록 중 가장 긴 것을 돌려줍니다. 가지가 없으면 자기 이름만 담아 돌려주세요. (\"뿌리\", [(\"왼\", [(\"잎\", [])]), (\"오\", [])])의 가장 긴 가지와 끝 가지의 수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def longest(tree):"},
+        {"key": "b", "indent": 1, "code": "name, branches = tree\nbest = []\nfor branch in branches:"},
+        {"key": "c", "indent": 2, "code": "path = longest(branch)"},
+        {"key": "d", "indent": 2, "code": "if len(path) > len(best):"},
+        {"key": "e", "indent": 3, "code": "best = path"},
+        {"key": "f", "indent": 1, "code": "return [name] + best"},
+        {"key": "g", "indent": 0, "code": "def leaves(tree):"},
+        {"key": "h", "indent": 1, "code": "return sum(leaves(branch) for branch in tree[1]) or 1"},
+        {"key": "i", "indent": 0, "code": "plant = (\"뿌리\", [(\"왼\", [(\"잎\", [])]), (\"오\", [])])\nprint(\"-\".join(longest(plant)))"},
+        {"key": "j", "indent": 0, "code": "print(\"끝\", leaves(plant))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+        ["a", "b", "c", "d", "e", "f", "i", "g", "h", "j"],
+        ["g", "h", "a", "b", "c", "d", "e", "f", "i", "j"]
+      ],
+      "solution": "def longest(tree):\n    name, branches = tree\n    best = []\n    for branch in branches:\n        path = longest(branch)\n        if len(path) > len(best):\n            best = path\n    return [name] + best\ndef leaves(tree):\n    return sum(leaves(branch) for branch in tree[1]) or 1\nplant = (\"뿌리\", [(\"왼\", [(\"잎\", [])]), (\"오\", [])])\nprint(\"-\".join(longest(plant)))\nprint(\"끝\", leaves(plant))",
+      "expected_output": "뿌리-왼-잎\n끝 2",
+      "explanation": "각 가지에서 가장 긴 길을 구한 다음 그중 긴 것 앞에 자기 이름을 붙입니다. 가지가 없으면 반복이 돌지 않아 best가 비어 있으므로 이름 하나만 남습니다. 끝 가지를 셀 때는 합이 0인 경우, 곧 가지가 없는 경우를 1로 바꿉니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0846",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "카드 섞기를 되풀이해 원래대로 돌리기",
+      "description": "shuffle(cards)는 앞 절반과 뒤 절반을 번갈아 한 장씩 섞은 새 목록을 돌려줍니다. repeat(cards, start, count)는 섞은 결과가 start와 같아지면 횟수를 돌려주고, 아니면 자신을 다시 부릅니다. 섞을 때마다 카드를 이어 출력하세요. \"123456\"은 몇 번 만에 돌아오는지 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def shuffle(cards):"},
+        {"key": "b", "indent": 1, "code": "half = len(cards) // 2"},
+        {"key": "c", "indent": 1, "code": "pairs = zip(cards[:half], cards[half:])"},
+        {"key": "d", "indent": 1, "code": "return \"\".join(a + b for a, b in pairs)"},
+        {"key": "e", "indent": 0, "code": "def repeat(cards, start, count):"},
+        {"key": "f", "indent": 1, "code": "mixed = shuffle(cards)"},
+        {"key": "g", "indent": 1, "code": "count += 1"},
+        {"key": "h", "indent": 1, "code": "print(count, mixed)"},
+        {"key": "i", "indent": 1, "code": "if mixed == start:"},
+        {"key": "j", "indent": 2, "code": "return count"},
+        {"key": "k", "indent": 1, "code": "return repeat(mixed, start, count)"},
+        {"key": "l", "indent": 0, "code": "times = repeat(\"123456\", \"123456\", 0)"},
+        {"key": "m", "indent": 0, "code": "print(\"횟수\", times)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"],
+        ["a", "b", "c", "d", "e", "g", "f", "h", "i", "j", "k", "l", "m"],
+        ["e", "f", "g", "h", "i", "j", "k", "a", "b", "c", "d", "l", "m"],
+        ["e", "g", "f", "h", "i", "j", "k", "a", "b", "c", "d", "l", "m"]
+      ],
+      "solution": "def shuffle(cards):\n    half = len(cards) // 2\n    pairs = zip(cards[:half], cards[half:])\n    return \"\".join(a + b for a, b in pairs)\ndef repeat(cards, start, count):\n    mixed = shuffle(cards)\n    count += 1\n    print(count, mixed)\n    if mixed == start:\n        return count\n    return repeat(mixed, start, count)\ntimes = repeat(\"123456\", \"123456\", 0)\nprint(\"횟수\", times)",
+      "expected_output": "1 142536\n2 154326\n3 135246\n4 123456\n횟수 4",
+      "explanation": "상태를 인수로 넘기며 자신을 다시 부르면 반복문과 같은 일을 할 수 있습니다. 마지막 return이 안쪽 결과를 그대로 전해 주어야 처음 부른 곳까지 횟수가 돌아옵니다. return을 빼면 두 번째 호출부터의 결과가 사라져 None이 나옵니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0973",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "빈 의자를 두고 앉는 경우 세기",
+      "description": "의자 n개에 서로 이웃하지 않게 사람을 앉히는 방법의 수를 구합니다. ways(n)은 n이 0이면 1, 1이면 2를 돌려주고, 아니면 첫 의자를 비운 경우와 앉힌 경우를 더합니다. 계산한 값은 memo에 담으며 담을 때마다 출력하세요. 의자 5개의 답을 출력하고, 모든 의자를 마음대로 쓰는 경우(2의 5제곱)와의 차이를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "memo = {}\ndef ways(n):"},
+        {"key": "b", "indent": 1, "code": "if n < 2:"},
+        {"key": "c", "indent": 2, "code": "return n + 1"},
+        {"key": "d", "indent": 1, "code": "if n in memo:\n    return memo[n]\nempty = ways(n - 1)\nseated = ways(n - 2)"},
+        {"key": "e", "indent": 1, "code": "memo[n] = empty + seated"},
+        {"key": "f", "indent": 1, "code": "print(n, memo[n])"},
+        {"key": "g", "indent": 1, "code": "return memo[n]"},
+        {"key": "h", "indent": 0, "code": "answer = ways(5)"},
+        {"key": "i", "indent": 0, "code": "print(\"답\", answer)"},
+        {"key": "j", "indent": 0, "code": "print(\"차이\", 2 ** 5 - answer)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]
+      ],
+      "solution": "memo = {}\ndef ways(n):\n    if n < 2:\n        return n + 1\n    if n in memo:\n        return memo[n]\n    empty = ways(n - 1)\n    seated = ways(n - 2)\n    memo[n] = empty + seated\n    print(n, memo[n])\n    return memo[n]\nanswer = ways(5)\nprint(\"답\", answer)\nprint(\"차이\", 2 ** 5 - answer)",
+      "expected_output": "2 3\n3 5\n4 8\n5 13\n답 13\n차이 19",
+      "explanation": "첫 의자에 앉히면 바로 옆 의자는 비워야 하므로 두 개 적은 문제가 됩니다. 비우면 하나 적은 문제입니다. 기억해 둔 값이 있으면 다시 계산하지 않아 수마다 한 번씩만 출력됩니다. 결과는 피보나치 수와 같은 모양으로 커집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0974",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "전화번호 글자 조합 만들기",
+      "description": "숫자 단추에 글자 {\"2\": \"ab\", \"3\": \"cd\", \"4\": \"e\"}가 있습니다. spell(digits)는 숫자를 차례로 눌러 만들 수 있는 글을 리스트로 돌려줍니다. 비었으면 빈 글 하나를 돌려주고, 아니면 나머지의 결과를 먼저 구해 첫 단추의 글자마다 앞에 붙이세요. \"24\"와 \"23\"의 결과를 출력하고, 사전 {\"be\", \"ad\"}에 있는 글을 골라 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "buttons = {\"2\": \"ab\", \"3\": \"cd\", \"4\": \"e\"}\ndef spell(digits):"},
+        {"key": "b", "indent": 1, "code": "if not digits:"},
+        {"key": "c", "indent": 2, "code": "return [\"\"]"},
+        {"key": "d", "indent": 1, "code": "rest = spell(digits[1:])"},
+        {"key": "e", "indent": 1, "code": "result = []\nfor letter in buttons[digits[0]]:"},
+        {"key": "f", "indent": 2, "code": "for tail in rest:"},
+        {"key": "g", "indent": 3, "code": "result.append(letter + tail)"},
+        {"key": "h", "indent": 1, "code": "return result"},
+        {"key": "i", "indent": 0, "code": "found = []\nfor digits in (\"24\", \"23\"):"},
+        {"key": "j", "indent": 1, "code": "words = spell(digits)"},
+        {"key": "k", "indent": 1, "code": "print(digits, words)"},
+        {"key": "l", "indent": 1, "code": "found += [word for word in words if word in {\"be\", \"ad\"}]"},
+        {"key": "m", "indent": 0, "code": "print(\"단어\", found)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"],
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "l", "k", "m"]
+      ],
+      "solution": "buttons = {\"2\": \"ab\", \"3\": \"cd\", \"4\": \"e\"}\ndef spell(digits):\n    if not digits:\n        return [\"\"]\n    rest = spell(digits[1:])\n    result = []\n    for letter in buttons[digits[0]]:\n        for tail in rest:\n            result.append(letter + tail)\n    return result\nfound = []\nfor digits in (\"24\", \"23\"):\n    words = spell(digits)\n    print(digits, words)\n    found += [word for word in words if word in {\"be\", \"ad\"}]\nprint(\"단어\", found)",
+      "expected_output": "24 ['ae', 'be']\n23 ['ac', 'ad', 'bc', 'bd']\n단어 ['be', 'ad']",
+      "explanation": "빈 글자를 눌렀을 때의 결과를 빈 리스트가 아니라 빈 글 하나로 두어야 마지막 글자가 붙을 자리가 생깁니다. 나머지의 결과를 한 번만 구해 모든 첫 글자에 다시 씁니다. 단추가 늘어날수록 경우가 곱으로 늘어납니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0975",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "블록 쌓기 높이를 규칙대로 구하기",
+      "description": "탑은 상자의 목록이고 상자는 높이(정수)이거나 옆으로 나란히 놓은 탑들의 튜플입니다. height(tower)는 상자마다 높이를 더하되, 튜플이면 그 안의 탑 중 가장 높은 것을 더합니다. [2, ([3], [1, 1, ([5], [4])]), 1]의 높이를 출력하고, 튜플을 만날 때마다 안쪽 높이들을 출력하세요. 빈 탑의 높이도 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def height(tower):"},
+        {"key": "b", "indent": 1, "code": "total = 0"},
+        {"key": "c", "indent": 1, "code": "for box in tower:"},
+        {"key": "d", "indent": 2, "code": "if isinstance(box, tuple):"},
+        {"key": "e", "indent": 3, "code": "sides = [height(side) for side in box]"},
+        {"key": "f", "indent": 3, "code": "print(\"나란히\", sides)"},
+        {"key": "g", "indent": 3, "code": "total += max(sides)"},
+        {"key": "h", "indent": 2, "code": "else:"},
+        {"key": "i", "indent": 3, "code": "total += box"},
+        {"key": "j", "indent": 1, "code": "return total"},
+        {"key": "k", "indent": 0, "code": "tower = [2, ([3], [1, 1, ([5], [4])]), 1]"},
+        {"key": "l", "indent": 0, "code": "answer = height(tower)"},
+        {"key": "m", "indent": 0, "code": "print(\"높이\", answer)"},
+        {"key": "n", "indent": 0, "code": "print(\"빈 탑\", height([]))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n"],
+        ["a", "b", "c", "d", "e", "g", "f", "h", "i", "j", "k", "l", "m", "n"],
+        ["k", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "l", "m", "n"],
+        ["k", "a", "b", "c", "d", "e", "g", "f", "h", "i", "j", "l", "m", "n"]
+      ],
+      "solution": "def height(tower):\n    total = 0\n    for box in tower:\n        if isinstance(box, tuple):\n            sides = [height(side) for side in box]\n            print(\"나란히\", sides)\n            total += max(sides)\n        else:\n            total += box\n    return total\ntower = [2, ([3], [1, 1, ([5], [4])]), 1]\nanswer = height(tower)\nprint(\"높이\", answer)\nprint(\"빈 탑\", height([]))",
+      "expected_output": "나란히 [5, 4]\n나란히 [3, 7]\n높이 10\n빈 탑 0",
+      "explanation": "위로 쌓인 것은 더하고 옆으로 놓인 것은 가장 큰 값을 고르는 규칙이 번갈아 나옵니다. 안쪽에 또 나란한 상자가 있어도 같은 함수가 처리합니다. 가장 안쪽의 높이가 먼저 정해져야 하므로 [5, 4]가 먼저 출력됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0976",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "거스름돈을 만드는 모든 방법 세기",
+      "description": "ways(money, coins)는 동전 목록으로 금액을 만드는 방법의 수를 돌려줍니다. 0원이면 1, 금액이 음수이거나 동전이 없으면 0입니다. 첫 동전을 쓰는 경우(동전 목록은 그대로)와 쓰지 않는 경우(첫 동전을 뺌)를 더하세요. 10원을 [5, 2, 1]로 만드는 방법과, 5를 뺀 [2, 1]로 만드는 방법을 구해 5를 쓰는 방법의 수도 출력합니다. 마지막에는 동전 없이 0원을 만드는 방법의 수를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def ways(money, coins):"},
+        {"key": "b", "indent": 1, "code": "if money == 0:"},
+        {"key": "c", "indent": 2, "code": "return 1"},
+        {"key": "d", "indent": 1, "code": "if money < 0 or not coins:\n    return 0\nused = ways(money - coins[0], coins)\nskipped = ways(money, coins[1:])"},
+        {"key": "e", "indent": 1, "code": "return used + skipped"},
+        {"key": "f", "indent": 0, "code": "total = ways(10, [5, 2, 1])"},
+        {"key": "g", "indent": 0, "code": "print(\"모두\", total)"},
+        {"key": "h", "indent": 0, "code": "small = ways(10, [2, 1])"},
+        {"key": "i", "indent": 0, "code": "print(\"5 없이\", small)"},
+        {"key": "j", "indent": 0, "code": "print(\"5 사용\", total - small)\nprint(\"0원\", ways(0, []))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+        ["a", "b", "c", "d", "e", "f", "h", "g", "i", "j"],
+        ["a", "b", "c", "d", "e", "h", "f", "g", "i", "j"]
+      ],
+      "solution": "def ways(money, coins):\n    if money == 0:\n        return 1\n    if money < 0 or not coins:\n        return 0\n    used = ways(money - coins[0], coins)\n    skipped = ways(money, coins[1:])\n    return used + skipped\ntotal = ways(10, [5, 2, 1])\nprint(\"모두\", total)\nsmall = ways(10, [2, 1])\nprint(\"5 없이\", small)\nprint(\"5 사용\", total - small)\nprint(\"0원\", ways(0, []))",
+      "expected_output": "모두 10\n5 없이 6\n5 사용 4\n0원 1",
+      "explanation": "한 동전을 쓰거나 쓰지 않는 두 갈래로 나누면 같은 조합을 두 번 세지 않습니다. 쓴 경우에 동전을 목록에 남겨 두어야 같은 동전을 여러 번 쓸 수 있습니다. 0원인지 먼저 확인해야 동전이 남지 않은 채 딱 맞은 경우를 1로 셉니다.",
+      "status": "active"
+    }
+  ]
+}

@@ -1,0 +1,820 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0061",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "원본을 지키며 리스트 고치기",
+      "description": "원래 순서 [4, 1, 3]을 복사해 복사본만 정렬하고 끝에 9를 추가합니다. 복사본과 원본을 차례로 한 줄씩 출력하고, 마지막 줄에 두 리스트의 길이 차이를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "original = [4, 1, 3]"},
+        {"key": "b", "indent": 0, "code": "copied = original[:]"},
+        {"key": "c", "indent": 0, "code": "copied.sort()"},
+        {"key": "d", "indent": 0, "code": "copied.append(9)"},
+        {"key": "e", "indent": 0, "code": "print(copied)"},
+        {"key": "f", "indent": 0, "code": "print(original)"},
+        {"key": "g", "indent": 0, "code": "print(len(copied) - len(original))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "d", "c", "e", "f", "g"]
+      ],
+      "solution": "original = [4, 1, 3]\ncopied = original[:]\ncopied.sort()\ncopied.append(9)\nprint(copied)\nprint(original)\nprint(len(copied) - len(original))",
+      "expected_output": "[1, 3, 4, 9]\n[4, 1, 3]\n1",
+      "explanation": "[:]는 같은 값을 담은 새 리스트를 만듭니다. copied = original로 쓰면 이름만 둘일 뿐 같은 리스트라 원본도 함께 바뀝니다. 9는 가장 큰 값이라 정렬 앞뒤 어디서 추가해도 결과가 같습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0062",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "이동 평균 구하기",
+      "description": "측정값 [10, 20, 60, 40]에서 이웃한 두 값의 평균을 차례로 구해 averages에 담습니다. 완성된 리스트와 그중 가장 큰 값을 차례로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "values = [10, 20, 60, 40]"},
+        {"key": "b", "indent": 0, "code": "averages = []"},
+        {"key": "c", "indent": 0, "code": "for i in range(len(values) - 1):"},
+        {"key": "d", "indent": 1, "code": "pair = values[i:i + 2]"},
+        {"key": "e", "indent": 1, "code": "averages.append(sum(pair) / 2)"},
+        {"key": "f", "indent": 0, "code": "print(averages)"},
+        {"key": "g", "indent": 0, "code": "print(max(averages))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["b", "a", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "values = [10, 20, 60, 40]\naverages = []\nfor i in range(len(values) - 1):\n    pair = values[i:i + 2]\n    averages.append(sum(pair) / 2)\nprint(averages)\nprint(max(averages))",
+      "expected_output": "[15.0, 40.0, 50.0]\n50.0",
+      "explanation": "이웃한 쌍은 값보다 하나 적으므로 range(len(values) - 1)로 돕니다. 슬라이스 values[i:i + 2]가 현재 값과 다음 값을 담고, 평균은 나눗셈 결과라 실수로 나옵니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0081",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "표의 행과 열 바꾸기",
+      "description": "2행 3열 표 [[1, 2, 3], [4, 5, 6]]의 행과 열을 바꾼 새 표를 만듭니다. 열 번호마다 각 행에서 값을 모아 새 행을 만들고, 완성된 표를 한 행씩 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "table = [[1, 2, 3], [4, 5, 6]]"},
+        {"key": "b", "indent": 0, "code": "turned = []"},
+        {"key": "c", "indent": 0, "code": "for col in range(3):"},
+        {"key": "d", "indent": 1, "code": "new_row = []"},
+        {"key": "e", "indent": 1, "code": "for row in table:"},
+        {"key": "f", "indent": 2, "code": "new_row.append(row[col])"},
+        {"key": "g", "indent": 1, "code": "turned.append(new_row)"},
+        {"key": "h", "indent": 0, "code": "for row in turned:\n    print(row)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "c", "d", "g", "e", "f", "h"],
+        ["b", "a", "c", "d", "e", "f", "g", "h"],
+        ["b", "a", "c", "d", "g", "e", "f", "h"]
+      ],
+      "solution": "table = [[1, 2, 3], [4, 5, 6]]\nturned = []\nfor col in range(3):\n    new_row = []\n    for row in table:\n        new_row.append(row[col])\n    turned.append(new_row)\nfor row in turned:\n    print(row)",
+      "expected_output": "[1, 4]\n[2, 5]\n[3, 6]",
+      "explanation": "열을 바깥 반복으로 두고 행을 안쪽으로 돌면 같은 열의 값이 모입니다. new_row는 열이 바뀔 때마다 새로 만들어야 하고, 안쪽 반복이 끝난 뒤에 turned에 넣어야 완성된 행이 담깁니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0497",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "두 리스트에서 짝이 안 맞는 물건 찾기",
+      "description": "주문 [\"펜\", \"컵\", \"펜\"]에서 받은 물건 [\"펜\", \"컵\"]을 하나씩 지워 빠진 물건을 찾습니다. 주문을 복사해 쓰고, 빠진 목록과 원래 주문 수를 차례로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "ordered = [\"펜\", \"컵\", \"펜\"]"},
+        {"key": "b", "indent": 0, "code": "arrived = [\"펜\", \"컵\"]"},
+        {"key": "c", "indent": 0, "code": "missing = ordered.copy()"},
+        {"key": "d", "indent": 0, "code": "for item in arrived:"},
+        {"key": "e", "indent": 1, "code": "if item in missing:"},
+        {"key": "f", "indent": 2, "code": "missing.remove(item)"},
+        {"key": "g", "indent": 0, "code": "print(\"빠짐\", missing)"},
+        {"key": "h", "indent": 0, "code": "print(\"주문\", len(ordered))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "c", "b", "d", "e", "f", "g", "h"],
+        ["b", "a", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "ordered = [\"펜\", \"컵\", \"펜\"]\narrived = [\"펜\", \"컵\"]\nmissing = ordered.copy()\nfor item in arrived:\n    if item in missing:\n        missing.remove(item)\nprint(\"빠짐\", missing)\nprint(\"주문\", len(ordered))",
+      "expected_output": "빠짐 ['펜']\n주문 3",
+      "explanation": "집합으로 빼면 같은 물건이 두 개인 경우를 구분하지 못합니다. remove는 하나씩만 지우므로 개수까지 맞춰 볼 수 있습니다. 복사본을 써야 원래 주문이 남습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0498",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "리스트를 정해진 크기로 묶기",
+      "description": "1부터 7까지의 수를 3개씩 묶어 groups에 담습니다. 시작 위치를 3씩 늘리며 잘라 추가하고, 묶음마다 합을 \"[1, 2, 3] 6\"처럼 한 줄씩 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "numbers = list(range(1, 8))"},
+        {"key": "b", "indent": 0, "code": "groups = []"},
+        {"key": "c", "indent": 0, "code": "for start in range(0, len(numbers), 3):"},
+        {"key": "d", "indent": 1, "code": "groups.append(numbers[start:start + 3])"},
+        {"key": "e", "indent": 0, "code": "for group in groups:"},
+        {"key": "f", "indent": 1, "code": "print(group, sum(group))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f"],
+        ["b", "a", "c", "d", "e", "f"]
+      ],
+      "solution": "numbers = list(range(1, 8))\ngroups = []\nfor start in range(0, len(numbers), 3):\n    groups.append(numbers[start:start + 3])\nfor group in groups:\n    print(group, sum(group))",
+      "expected_output": "[1, 2, 3] 6\n[4, 5, 6] 15\n[7] 7",
+      "explanation": "슬라이스는 끝을 넘어가도 오류 없이 있는 만큼만 잘라 주므로 마지막 묶음이 짧아도 따로 처리할 필요가 없습니다. 모두 묶은 다음에 출력합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0499",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "겹친 리스트 한 줄로 펴기",
+      "description": "[[3, 1], [], [2, 4]]의 값을 모두 flat에 옮겨 담고 \"모은 수 2\"처럼 지금까지 모은 개수를 출력합니다. 빈 묶음은 \"빈 묶음\"만 출력하고 넘어가세요. 마지막에 정렬한 flat을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "flat = []"},
+        {"key": "b", "indent": 0, "code": "for group in [[3, 1], [], [2, 4]]:"},
+        {"key": "c", "indent": 1, "code": "if not group:"},
+        {"key": "d", "indent": 2, "code": "print(\"빈 묶음\")\ncontinue"},
+        {"key": "e", "indent": 1, "code": "flat.extend(group)\nprint(\"모은 수\", len(flat))"},
+        {"key": "f", "indent": 0, "code": "flat.sort()"},
+        {"key": "g", "indent": 0, "code": "print(flat)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "flat = []\nfor group in [[3, 1], [], [2, 4]]:\n    if not group:\n        print(\"빈 묶음\")\n        continue\n    flat.extend(group)\n    print(\"모은 수\", len(flat))\nflat.sort()\nprint(flat)",
+      "expected_output": "모은 수 2\n빈 묶음\n모은 수 4\n[1, 2, 3, 4]",
+      "explanation": "extend는 묶음의 값을 하나씩 옮겨 담습니다. append를 쓰면 리스트가 겹친 채로 들어갑니다. 정렬은 모두 모은 다음 한 번만 하면 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0500",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "최근 기록 세 개만 유지하기",
+      "description": "검색어 [\"책\", \"옷\", \"빵\", \"차\"]를 차례로 history에 추가합니다. 세 개를 넘으면 가장 오래된 것을 꺼내 \"삭제 책\"처럼 출력하세요. 마지막에 최근 것부터 history를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "history = []"},
+        {"key": "b", "indent": 0, "code": "for word in [\"책\", \"옷\", \"빵\", \"차\"]:"},
+        {"key": "c", "indent": 1, "code": "history.append(word)"},
+        {"key": "d", "indent": 1, "code": "if len(history) > 3:"},
+        {"key": "e", "indent": 2, "code": "oldest = history.pop(0)"},
+        {"key": "f", "indent": 2, "code": "print(\"삭제\", oldest)"},
+        {"key": "g", "indent": 0, "code": "print(history[::-1])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "history = []\nfor word in [\"책\", \"옷\", \"빵\", \"차\"]:\n    history.append(word)\n    if len(history) > 3:\n        oldest = history.pop(0)\n        print(\"삭제\", oldest)\nprint(history[::-1])",
+      "expected_output": "삭제 책\n['차', '빵', '옷']",
+      "explanation": "추가한 뒤에 길이를 확인하면 최대 네 개까지만 늘었다가 바로 세 개로 돌아옵니다. 오래된 값은 항상 맨 앞에 있으므로 pop(0)으로 꺼냅니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0501",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "표에서 한 열만 꺼내 평균 내기",
+      "description": "[[\"서준\", 80, 90], [\"지유\", 70, 60]]에서 두 번째 시험(마지막 열)의 점수만 모아 평균을 구하고, 평균 이상인 학생 이름을 출력하세요. 평균을 먼저 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "rows = [[\"서준\", 80, 90], [\"지유\", 70, 60]]"},
+        {"key": "b", "indent": 0, "code": "second = []"},
+        {"key": "c", "indent": 0, "code": "for row in rows:"},
+        {"key": "d", "indent": 1, "code": "second.append(row[-1])"},
+        {"key": "e", "indent": 0, "code": "average = sum(second) / len(second)"},
+        {"key": "f", "indent": 0, "code": "print(average)"},
+        {"key": "g", "indent": 0, "code": "for name, _, score in rows:"},
+        {"key": "h", "indent": 1, "code": "if score >= average:"},
+        {"key": "i", "indent": 2, "code": "print(name)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["b", "a", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "rows = [[\"서준\", 80, 90], [\"지유\", 70, 60]]\nsecond = []\nfor row in rows:\n    second.append(row[-1])\naverage = sum(second) / len(second)\nprint(average)\nfor name, _, score in rows:\n    if score >= average:\n        print(name)",
+      "expected_output": "75.0\n서준",
+      "explanation": "평균은 모든 점수를 모은 다음에야 알 수 있어 같은 자료를 두 번 돕니다. 첫 번째 반복은 값을 모으고, 두 번째 반복은 기준과 비교합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0502",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "앞에서부터의 합으로 구간 합 구하기",
+      "description": "[4, 2, 7, 1, 5]의 누적합 리스트를 0에서 시작해 만듭니다. 누적합 두 값의 차이로 1번부터 3번까지의 합을 구해 누적합 리스트와 함께 차례로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "data = [4, 2, 7, 1, 5]"},
+        {"key": "b", "indent": 0, "code": "prefix = [0]"},
+        {"key": "c", "indent": 0, "code": "for n in data:"},
+        {"key": "d", "indent": 1, "code": "prefix.append(prefix[-1] + n)"},
+        {"key": "e", "indent": 0, "code": "print(prefix)"},
+        {"key": "f", "indent": 0, "code": "part = prefix[4] - prefix[1]"},
+        {"key": "g", "indent": 0, "code": "print(part)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "c", "d", "f", "e", "g"],
+        ["b", "a", "c", "d", "e", "f", "g"],
+        ["b", "a", "c", "d", "f", "e", "g"]
+      ],
+      "solution": "data = [4, 2, 7, 1, 5]\nprefix = [0]\nfor n in data:\n    prefix.append(prefix[-1] + n)\nprint(prefix)\npart = prefix[4] - prefix[1]\nprint(part)",
+      "expected_output": "[0, 4, 6, 13, 14, 19]\n10",
+      "explanation": "prefix[i]는 앞의 i개를 더한 값이므로, 끝까지의 합에서 시작 앞까지의 합을 빼면 구간의 합이 됩니다. 구간을 여러 번 물어볼 때 다시 더하지 않아도 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0503",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "두 정렬된 리스트에서 공통 값 찾기",
+      "description": "정렬된 [1, 4, 6, 9]와 [2, 4, 9]를 앞에서부터 비교합니다. 같으면 common에 담고 둘 다 넘어가며, 다르면 작은 쪽만 넘어가세요. 한쪽이 끝나면 common을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "a, b = [1, 4, 6, 9], [2, 4, 9]"},
+        {"key": "b", "indent": 0, "code": "common = []"},
+        {"key": "c", "indent": 0, "code": "while a and b:"},
+        {"key": "d", "indent": 1, "code": "if a[0] == b[0]:"},
+        {"key": "e", "indent": 2, "code": "common.append(a.pop(0))\nb.pop(0)"},
+        {"key": "f", "indent": 1, "code": "elif a[0] < b[0]:"},
+        {"key": "g", "indent": 2, "code": "a.pop(0)"},
+        {"key": "h", "indent": 1, "code": "else:\n    b.pop(0)"},
+        {"key": "i", "indent": 0, "code": "print(common)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["b", "a", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "a, b = [1, 4, 6, 9], [2, 4, 9]\ncommon = []\nwhile a and b:\n    if a[0] == b[0]:\n        common.append(a.pop(0))\n        b.pop(0)\n    elif a[0] < b[0]:\n        a.pop(0)\n    else:\n        b.pop(0)\nprint(common)",
+      "expected_output": "[4, 9]",
+      "explanation": "두 리스트가 정렬되어 있어 작은 쪽은 앞으로 짝을 만날 수 없으므로 버려도 됩니다. 빈 리스트는 거짓이라 while a and b는 둘 다 값이 남아 있는 동안 돕니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0504",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "값을 제자리에 끼워 넣기",
+      "description": "정렬된 [10, 20, 40]에 25를 순서에 맞게 넣습니다. 자기보다 작은 값을 지나치며 위치를 늘리다가 멈춘 자리에 끼워 넣고, 위치와 리스트를 차례로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "queue, new = [10, 20, 40], 25"},
+        {"key": "b", "indent": 0, "code": "spot = 0"},
+        {"key": "c", "indent": 0, "code": "while spot < len(queue) and queue[spot] < new:"},
+        {"key": "d", "indent": 1, "code": "spot += 1"},
+        {"key": "e", "indent": 0, "code": "queue.insert(spot, new)"},
+        {"key": "f", "indent": 0, "code": "print(spot)"},
+        {"key": "g", "indent": 0, "code": "print(queue)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "c", "d", "f", "e", "g"],
+        ["b", "a", "c", "d", "e", "f", "g"],
+        ["b", "a", "c", "d", "f", "e", "g"]
+      ],
+      "solution": "queue, new = [10, 20, 40], 25\nspot = 0\nwhile spot < len(queue) and queue[spot] < new:\n    spot += 1\nqueue.insert(spot, new)\nprint(spot)\nprint(queue)",
+      "expected_output": "2\n[10, 20, 25, 40]",
+      "explanation": "범위를 먼저 확인해야 끝까지 갔을 때 없는 위치를 읽지 않습니다. and는 왼쪽이 거짓이면 오른쪽을 계산하지 않기 때문입니다. 위치를 찾은 뒤에 끼워 넣습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0505",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "리스트를 돌려 가며 순서 바꾸기",
+      "description": "[1, 2, 3, 4, 5]를 왼쪽으로 7칸 돌린 결과를 구합니다. 길이로 나눈 나머지를 실제 이동 칸 수로 삼고, 앞부분과 뒷부분을 잘라 순서를 바꿔 이으세요. 칸 수와 결과를 차례로 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "ring = [1, 2, 3, 4, 5]"},
+        {"key": "b", "indent": 0, "code": "shift = 7 % len(ring)"},
+        {"key": "c", "indent": 0, "code": "front = ring[:shift]"},
+        {"key": "d", "indent": 0, "code": "back = ring[shift:]"},
+        {"key": "e", "indent": 0, "code": "rotated = back + front"},
+        {"key": "f", "indent": 0, "code": "print(shift)"},
+        {"key": "g", "indent": 0, "code": "print(rotated)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "c", "d", "f", "e", "g"],
+        ["a", "b", "c", "f", "d", "e", "g"],
+        ["a", "b", "d", "c", "e", "f", "g"],
+        ["a", "b", "d", "c", "f", "e", "g"],
+        ["a", "b", "d", "f", "c", "e", "g"],
+        ["a", "b", "f", "c", "d", "e", "g"],
+        ["a", "b", "f", "d", "c", "e", "g"]
+      ],
+      "solution": "ring = [1, 2, 3, 4, 5]\nshift = 7 % len(ring)\nfront = ring[:shift]\nback = ring[shift:]\nrotated = back + front\nprint(shift)\nprint(rotated)",
+      "expected_output": "2\n[3, 4, 5, 1, 2]",
+      "explanation": "다섯 칸을 돌면 제자리로 오므로 7칸은 2칸과 같습니다. 앞의 두 값을 떼어 뒤에 붙이면 한 칸씩 여러 번 옮기지 않아도 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0506",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "가장 많이 이긴 사람 찾기",
+      "description": "승자 기록 [\"하\", \"준\", \"하\", \"준\", \"준\"]에서 이름마다 개수를 세어, 지금까지의 최고보다 많을 때만 이름과 개수를 바꿉니다. 이름은 중복 없이 확인하고, 마지막에 \"준 3승\"처럼 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "winners = [\"하\", \"준\", \"하\", \"준\", \"준\"]"},
+        {"key": "b", "indent": 0, "code": "top, most = \"\", 0"},
+        {"key": "c", "indent": 0, "code": "for name in dict.fromkeys(winners):"},
+        {"key": "d", "indent": 1, "code": "wins = winners.count(name)"},
+        {"key": "e", "indent": 1, "code": "if wins > most:"},
+        {"key": "f", "indent": 2, "code": "top, most = name, wins"},
+        {"key": "g", "indent": 0, "code": "print(f\"{top} {most}승\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["b", "a", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "winners = [\"하\", \"준\", \"하\", \"준\", \"준\"]\ntop, most = \"\", 0\nfor name in dict.fromkeys(winners):\n    wins = winners.count(name)\n    if wins > most:\n        top, most = name, wins\nprint(f\"{top} {most}승\")",
+      "expected_output": "준 3승",
+      "explanation": "dict.fromkeys는 처음 나온 순서를 지키며 중복을 없애 줍니다. 이름마다 한 번씩만 세면 되고, 최고 기록을 넘을 때 이름과 승수를 함께 바꿔야 짝이 맞습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0507",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "표를 만들고 한 칸만 바꾸기",
+      "description": "0으로 채운 2행 3열 표를 만듭니다. 행마다 새 리스트를 만들어 추가하고, 1행 2열(0부터 셈)을 7로 바꾼 뒤 한 행씩 출력하세요. 마지막에 두 행이 같은 객체인지 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "board = []"},
+        {"key": "b", "indent": 0, "code": "for _ in range(2):"},
+        {"key": "c", "indent": 1, "code": "board.append([0] * 3)"},
+        {"key": "d", "indent": 0, "code": "board[1][2] = 7"},
+        {"key": "e", "indent": 0, "code": "for row in board:"},
+        {"key": "f", "indent": 1, "code": "print(row)"},
+        {"key": "g", "indent": 0, "code": "print(board[0] is board[1])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "board = []\nfor _ in range(2):\n    board.append([0] * 3)\nboard[1][2] = 7\nfor row in board:\n    print(row)\nprint(board[0] is board[1])",
+      "expected_output": "[0, 0, 0]\n[0, 0, 7]\nFalse",
+      "explanation": "행을 만들 때마다 [0] * 3이 새로 계산되어 서로 다른 리스트가 됩니다. [[0] * 3] * 2로 만들면 두 행이 같은 리스트라 한 칸을 바꿔도 두 줄이 함께 바뀝니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0508",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "앞뒤로 번갈아 꺼내기",
+      "description": "[1, 2, 3, 4, 5]에서 맨 앞, 맨 뒤를 번갈아 꺼내 result에 담습니다. 꺼낼 때마다 앞에서 꺼낼 차례인지를 뒤집고, 리스트가 빌 때까지 반복한 뒤 result를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "cards = [1, 2, 3, 4, 5]"},
+        {"key": "b", "indent": 0, "code": "result = []"},
+        {"key": "c", "indent": 0, "code": "from_front = True"},
+        {"key": "d", "indent": 0, "code": "while cards:"},
+        {"key": "e", "indent": 1, "code": "result.append(cards.pop(0 if from_front else -1))"},
+        {"key": "f", "indent": 1, "code": "from_front = not from_front"},
+        {"key": "g", "indent": 0, "code": "print(result)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "c", "b", "d", "e", "f", "g"],
+        ["b", "a", "c", "d", "e", "f", "g"],
+        ["b", "c", "a", "d", "e", "f", "g"],
+        ["c", "a", "b", "d", "e", "f", "g"],
+        ["c", "b", "a", "d", "e", "f", "g"]
+      ],
+      "solution": "cards = [1, 2, 3, 4, 5]\nresult = []\nfrom_front = True\nwhile cards:\n    result.append(cards.pop(0 if from_front else -1))\n    from_front = not from_front\nprint(result)",
+      "expected_output": "[1, 5, 2, 4, 3]",
+      "explanation": "참·거짓 변수 하나로 차례를 기억하고 꺼낼 때마다 뒤집습니다. pop에 넘길 위치를 조건식으로 고르면 두 갈래를 한 줄로 쓸 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0509",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "낮은 점수 두 개를 빼고 순위 내기",
+      "description": "점수 [70, 95, 60, 88, 60]에서 가장 낮은 점수를 찾아 지우는 일을 두 번 하며 지운 점수를 출력합니다. 남은 점수를 높은 순서로 정렬해 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "scores = [70, 95, 60, 88, 60]"},
+        {"key": "b", "indent": 0, "code": "for _ in range(2):"},
+        {"key": "c", "indent": 1, "code": "lowest = min(scores)"},
+        {"key": "d", "indent": 1, "code": "scores.remove(lowest)"},
+        {"key": "e", "indent": 1, "code": "print(\"제외\", lowest)"},
+        {"key": "f", "indent": 0, "code": "scores.sort(reverse=True)"},
+        {"key": "g", "indent": 0, "code": "print(scores)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "c", "e", "d", "f", "g"],
+        ["a", "f", "b", "c", "d", "e", "g"],
+        ["a", "f", "b", "c", "e", "d", "g"]
+      ],
+      "solution": "scores = [70, 95, 60, 88, 60]\nfor _ in range(2):\n    lowest = min(scores)\n    scores.remove(lowest)\n    print(\"제외\", lowest)\nscores.sort(reverse=True)\nprint(scores)",
+      "expected_output": "제외 60\n제외 60\n[95, 88, 70]",
+      "explanation": "같은 값이 두 개 있어도 remove는 한 번에 하나만 지웁니다. 지운 다음 다시 최솟값을 찾기 때문에 남은 점수를 기준으로 판단합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0510",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "바뀐 자리만 기록하기",
+      "description": "어제 [3, 5, 5, 8]과 오늘 [3, 6, 5, 7]의 재고를 자리별로 비교해, 달라진 자리의 번호와 변화량을 changes에 튜플로 담습니다. changes를 출력하고 변화량의 합을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "before = [3, 5, 5, 8]"},
+        {"key": "b", "indent": 0, "code": "after = [3, 6, 5, 7]"},
+        {"key": "c", "indent": 0, "code": "changes = []"},
+        {"key": "d", "indent": 0, "code": "for i, (old, new) in enumerate(zip(before, after)):"},
+        {"key": "e", "indent": 1, "code": "if old != new:"},
+        {"key": "f", "indent": 2, "code": "changes.append((i, new - old))"},
+        {"key": "g", "indent": 0, "code": "print(changes)"},
+        {"key": "h", "indent": 0, "code": "print(sum(diff for _, diff in changes))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "c", "b", "d", "e", "f", "g", "h"],
+        ["b", "a", "c", "d", "e", "f", "g", "h"],
+        ["b", "c", "a", "d", "e", "f", "g", "h"],
+        ["c", "a", "b", "d", "e", "f", "g", "h"],
+        ["c", "b", "a", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "before = [3, 5, 5, 8]\nafter = [3, 6, 5, 7]\nchanges = []\nfor i, (old, new) in enumerate(zip(before, after)):\n    if old != new:\n        changes.append((i, new - old))\nprint(changes)\nprint(sum(diff for _, diff in changes))",
+      "expected_output": "[(1, 1), (3, -1)]\n0",
+      "explanation": "zip이 만든 짝에 enumerate로 번호를 붙이면 어느 자리가 달라졌는지 알 수 있습니다. 변화량의 합이 0이라도 자리별로는 달라졌을 수 있다는 점이 드러납니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0511",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "참조를 공유하는 리스트의 함정",
+      "description": "기본 목록 base를 [1]로 만들고, 그대로 담은 first와 복사해 담은 second를 만듭니다. base에 2를 추가한 뒤 first와 second를 차례로 출력하고, first에 3을 더한 새 리스트로 first를 바꾼 뒤 base를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "base = [1]"},
+        {"key": "b", "indent": 0, "code": "first = base"},
+        {"key": "c", "indent": 0, "code": "second = list(base)"},
+        {"key": "d", "indent": 0, "code": "base.append(2)"},
+        {"key": "e", "indent": 0, "code": "print(first, second)"},
+        {"key": "f", "indent": 0, "code": "first = first + [3]"},
+        {"key": "g", "indent": 0, "code": "print(base)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "c", "d", "e", "g", "f"],
+        ["a", "c", "b", "d", "e", "f", "g"],
+        ["a", "c", "b", "d", "e", "g", "f"],
+        ["a", "c", "d", "b", "e", "f", "g"],
+        ["a", "c", "d", "b", "e", "g", "f"]
+      ],
+      "solution": "base = [1]\nfirst = base\nsecond = list(base)\nbase.append(2)\nprint(first, second)\nfirst = first + [3]\nprint(base)",
+      "expected_output": "[1, 2] [1]\n[1, 2]",
+      "explanation": "first는 base와 같은 리스트라 추가가 함께 보이지만 second는 복사본입니다. first + [3]은 새 리스트를 만들어 이름만 옮기므로 base는 그대로입니다. +=나 append였다면 base도 바뀌었을 것입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0512",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "조건에 맞는 값의 구간 찾기",
+      "description": "기온 [12, 21, 23, 22, 15, 24]에서 처음으로 20 이상이 된 위치부터 이어지는 구간을 warm에 담습니다. 구간이 시작된 뒤 20 미만을 만나면 멈추고 warm을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "temps = [12, 21, 23, 22, 15, 24]"},
+        {"key": "b", "indent": 0, "code": "warm = []"},
+        {"key": "c", "indent": 0, "code": "for t in temps:"},
+        {"key": "d", "indent": 1, "code": "if t >= 20:"},
+        {"key": "e", "indent": 2, "code": "warm.append(t)"},
+        {"key": "f", "indent": 1, "code": "elif warm:"},
+        {"key": "g", "indent": 2, "code": "break"},
+        {"key": "h", "indent": 0, "code": "print(warm, len(warm))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["b", "a", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "temps = [12, 21, 23, 22, 15, 24]\nwarm = []\nfor t in temps:\n    if t >= 20:\n        warm.append(t)\n    elif warm:\n        break\nprint(warm, len(warm))",
+      "expected_output": "[21, 23, 22] 3",
+      "explanation": "구간이 시작되기 전의 낮은 기온은 건너뛰고, 시작된 뒤의 낮은 기온에서는 멈춰야 합니다. warm이 비었는지로 시작 여부를 구분하므로 별도의 표시 변수가 필요 없습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0513",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "성적표에 총점 열 덧붙이기",
+      "description": "[[\"가온\", 3, 4], [\"누리\", 5, 1]]의 각 행 끝에 이름을 뺀 값의 합을 추가합니다. 추가가 끝난 표를 총점이 높은 순서로 정렬하고 \"가온 7\"처럼 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "table = [[\"가온\", 3, 4], [\"누리\", 5, 1]]"},
+        {"key": "b", "indent": 0, "code": "for row in table:"},
+        {"key": "c", "indent": 1, "code": "row.append(sum(row[1:]))"},
+        {"key": "d", "indent": 0, "code": "table.sort(key=lambda row: row[-1], reverse=True)"},
+        {"key": "e", "indent": 0, "code": "for row in table:"},
+        {"key": "f", "indent": 1, "code": "print(row[0], row[-1])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f"],
+        ["a", "b", "c", "e", "f", "d"],
+        ["a", "d", "b", "c", "e", "f"]
+      ],
+      "solution": "table = [[\"가온\", 3, 4], [\"누리\", 5, 1]]\nfor row in table:\n    row.append(sum(row[1:]))\ntable.sort(key=lambda row: row[-1], reverse=True)\nfor row in table:\n    print(row[0], row[-1])",
+      "expected_output": "가온 7\n누리 6",
+      "explanation": "합계를 구할 때 이름을 빼지 않으면 문자열과 수를 더하려다 오류가 납니다. 총점이 추가된 뒤에야 마지막 값을 기준으로 정렬할 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0514",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "두 줄로 나누어 앉히기",
+      "description": "이름 [\"가\", \"나\", \"다\", \"라\", \"마\"]를 번갈아 두 줄에 앉힙니다. 짝수 번호와 홀수 번호를 슬라이스로 나누고, 짧은 줄에는 \"빈자리\"를 채워 길이를 맞춘 뒤 자리별로 짝지어 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "names = [\"가\", \"나\", \"다\", \"라\", \"마\"]"},
+        {"key": "b", "indent": 0, "code": "left = names[::2]"},
+        {"key": "c", "indent": 0, "code": "right = names[1::2]"},
+        {"key": "d", "indent": 0, "code": "while len(right) < len(left):"},
+        {"key": "e", "indent": 1, "code": "right.append(\"빈자리\")"},
+        {"key": "f", "indent": 0, "code": "for a, b in zip(left, right):"},
+        {"key": "g", "indent": 1, "code": "print(a, b)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "c", "b", "d", "e", "f", "g"]
+      ],
+      "solution": "names = [\"가\", \"나\", \"다\", \"라\", \"마\"]\nleft = names[::2]\nright = names[1::2]\nwhile len(right) < len(left):\n    right.append(\"빈자리\")\nfor a, b in zip(left, right):\n    print(a, b)",
+      "expected_output": "가 나\n다 라\n마 빈자리",
+      "explanation": "zip은 짧은 쪽에 맞춰 멈추므로 길이를 맞추지 않으면 \"마\"가 사라집니다. 부족한 만큼 채운 뒤 짝지어야 모든 사람이 나타납니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0515",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "처음과 끝에서 가운데로 비교하기",
+      "description": "[1, 2, 3, 2, 1]이 앞뒤로 같은지 확인합니다. same을 True로 두고 앞 절반의 위치마다 반대쪽 값과 비교해 다르면 False로 바꾸고 멈추세요. 결과와 비교한 횟수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "data = [1, 2, 3, 2, 1]"},
+        {"key": "b", "indent": 0, "code": "same, checked = True, 0"},
+        {"key": "c", "indent": 0, "code": "for i in range(len(data) // 2):"},
+        {"key": "d", "indent": 1, "code": "checked += 1"},
+        {"key": "e", "indent": 1, "code": "if data[i] != data[-1 - i]:\n    same = False\n    break"},
+        {"key": "f", "indent": 0, "code": "print(same, checked)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f"],
+        ["a", "b", "c", "e", "d", "f"],
+        ["b", "a", "c", "d", "e", "f"],
+        ["b", "a", "c", "e", "d", "f"]
+      ],
+      "solution": "data = [1, 2, 3, 2, 1]\nsame, checked = True, 0\nfor i in range(len(data) // 2):\n    checked += 1\n    if data[i] != data[-1 - i]:\n        same = False\n        break\nprint(same, checked)",
+      "expected_output": "True 2",
+      "explanation": "i번 값의 반대쪽은 뒤에서 i + 1번째인 -1 - i번입니다. 가운데 값은 자기 자신과 같으므로 절반만 확인하면 됩니다. 뒤집은 리스트를 새로 만들지 않아도 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0516",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "비어 있는 칸 앞으로 모으기",
+      "description": "[4, 0, 7, 0, 2]에서 0이 아닌 값을 앞으로 모으고 나머지 칸은 0으로 채웁니다. 다음에 쓸 위치 write를 0에서 시작해, 값을 옮길 때마다 늘리세요. 결과와 write를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "cells = [4, 0, 7, 0, 2]"},
+        {"key": "b", "indent": 0, "code": "write = 0"},
+        {"key": "c", "indent": 0, "code": "for value in cells:"},
+        {"key": "d", "indent": 1, "code": "if value != 0:"},
+        {"key": "e", "indent": 2, "code": "cells[write] = value"},
+        {"key": "f", "indent": 2, "code": "write += 1"},
+        {"key": "g", "indent": 0, "code": "cells[write:] = [0] * (len(cells) - write)"},
+        {"key": "h", "indent": 0, "code": "print(cells, write)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["b", "a", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "cells = [4, 0, 7, 0, 2]\nwrite = 0\nfor value in cells:\n    if value != 0:\n        cells[write] = value\n        write += 1\ncells[write:] = [0] * (len(cells) - write)\nprint(cells, write)",
+      "expected_output": "[4, 7, 2, 0, 0] 3",
+      "explanation": "쓰는 위치는 읽는 위치를 앞지르지 않으므로 아직 읽지 않은 값을 덮어쓰지 않습니다. 값을 넣은 뒤에 write를 늘려야 0번 칸부터 채워집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0517",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "순서쌍을 만들어 곱의 최댓값 찾기",
+      "description": "[3, 7, 2, 5]에서 서로 다른 두 값의 곱이 가장 큰 짝을 찾습니다. 모든 짝을 확인하며 (곱, 앞 값, 뒤 값) 튜플이 기록보다 크면 바꾸고 마지막에 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "nums = [3, 7, 2, 5]"},
+        {"key": "b", "indent": 0, "code": "best = (0, 0, 0)"},
+        {"key": "c", "indent": 0, "code": "for i, a in enumerate(nums):"},
+        {"key": "d", "indent": 1, "code": "for b in nums[i + 1:]:"},
+        {"key": "e", "indent": 2, "code": "candidate = (a * b, a, b)"},
+        {"key": "f", "indent": 2, "code": "best = max(best, candidate)"},
+        {"key": "g", "indent": 0, "code": "print(best)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["b", "a", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "nums = [3, 7, 2, 5]\nbest = (0, 0, 0)\nfor i, a in enumerate(nums):\n    for b in nums[i + 1:]:\n        candidate = (a * b, a, b)\n        best = max(best, candidate)\nprint(best)",
+      "expected_output": "(35, 7, 5)",
+      "explanation": "튜플은 첫 값부터 비교하므로 곱을 맨 앞에 두면 max로 바로 고를 수 있습니다. 안쪽 반복은 i 뒤의 값만 돌아 같은 짝을 두 번 확인하지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0518",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "대기 명단에서 우선순위 앞당기기",
+      "description": "대기 명단 [\"일반1\", \"응급1\", \"일반2\", \"응급2\"]를 응급과 일반으로 나누어 담고, 응급을 앞에 이어 붙입니다. 원래 순서는 각각 유지하고, 번호를 1부터 붙여 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "waiting = [\"일반1\", \"응급1\", \"일반2\", \"응급2\"]"},
+        {"key": "b", "indent": 0, "code": "urgent, normal = [], []"},
+        {"key": "c", "indent": 0, "code": "for person in waiting:"},
+        {"key": "d", "indent": 1, "code": "target = urgent if person.startswith(\"응급\") else normal"},
+        {"key": "e", "indent": 1, "code": "target.append(person)"},
+        {"key": "f", "indent": 0, "code": "for number, person in enumerate(urgent + normal, 1):"},
+        {"key": "g", "indent": 1, "code": "print(number, person)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["b", "a", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "waiting = [\"일반1\", \"응급1\", \"일반2\", \"응급2\"]\nurgent, normal = [], []\nfor person in waiting:\n    target = urgent if person.startswith(\"응급\") else normal\n    target.append(person)\nfor number, person in enumerate(urgent + normal, 1):\n    print(number, person)",
+      "expected_output": "1 응급1\n2 응급2\n3 일반1\n4 일반2",
+      "explanation": "target에는 두 리스트 중 하나가 연결되므로 append하면 그 리스트에 들어갑니다. 나누어 담은 뒤 이으면 같은 종류끼리의 순서가 지켜집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0519",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "경사가 가장 심한 구간 찾기",
+      "description": "높이 [10, 12, 20, 19, 25]에서 이웃한 두 지점의 높이 차를 slopes에 모으고, 가장 큰 차이와 그 구간의 시작 위치를 \"1번에서 8\"처럼 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "heights = [10, 12, 20, 19, 25]"},
+        {"key": "b", "indent": 0, "code": "slopes = []"},
+        {"key": "c", "indent": 0, "code": "for low, high in zip(heights, heights[1:]):"},
+        {"key": "d", "indent": 1, "code": "slopes.append(high - low)"},
+        {"key": "e", "indent": 0, "code": "steepest = max(slopes)"},
+        {"key": "f", "indent": 0, "code": "where = slopes.index(steepest)"},
+        {"key": "g", "indent": 0, "code": "print(f\"{where}번에서 {steepest}\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["b", "a", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "heights = [10, 12, 20, 19, 25]\nslopes = []\nfor low, high in zip(heights, heights[1:]):\n    slopes.append(high - low)\nsteepest = max(slopes)\nwhere = slopes.index(steepest)\nprint(f\"{where}번에서 {steepest}\")",
+      "expected_output": "1번에서 8",
+      "explanation": "리스트와 한 칸 밀린 자기 자신을 zip하면 이웃한 값끼리 짝이 됩니다. 차이의 위치 번호가 곧 구간의 시작 위치가 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0520",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "지그재그로 숫자 늘어놓기",
+      "description": "1부터 6까지를 2칸씩 세 줄에 놓되, 홀수 번째 줄(0부터 셈)은 뒤집습니다. 줄마다 잘라 필요한 줄만 뒤집어 rows에 담고, 완성된 rows를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "rows = []"},
+        {"key": "b", "indent": 0, "code": "numbers = [1, 2, 3, 4, 5, 6]"},
+        {"key": "c", "indent": 0, "code": "for i in range(3):"},
+        {"key": "d", "indent": 1, "code": "row = numbers[i * 2:i * 2 + 2]"},
+        {"key": "e", "indent": 1, "code": "if i % 2:"},
+        {"key": "f", "indent": 2, "code": "row.reverse()"},
+        {"key": "g", "indent": 1, "code": "rows.append(row)"},
+        {"key": "h", "indent": 0, "code": "print(rows)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "c", "d", "g", "e", "f", "h"],
+        ["b", "a", "c", "d", "e", "f", "g", "h"],
+        ["b", "a", "c", "d", "g", "e", "f", "h"]
+      ],
+      "solution": "rows = []\nnumbers = [1, 2, 3, 4, 5, 6]\nfor i in range(3):\n    row = numbers[i * 2:i * 2 + 2]\n    if i % 2:\n        row.reverse()\n    rows.append(row)\nprint(rows)",
+      "expected_output": "[[1, 2], [4, 3], [5, 6]]",
+      "explanation": "줄 번호에 2를 곱하면 그 줄의 시작 위치가 됩니다. 슬라이스는 복사본이라 뒤집어도 원래 numbers는 바뀌지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0521",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "점수를 등급 인덱스로 바꾸기",
+      "description": "기준 [60, 80, 90]과 등급 \"DCBA\"를 이용해 점수 [95, 60, 45]의 등급을 구합니다. 점수마다 넘은 기준의 개수를 세어 그 위치의 등급을 result에 이어 붙이고 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "limits = [60, 80, 90]"},
+        {"key": "b", "indent": 0, "code": "result = \"\""},
+        {"key": "c", "indent": 0, "code": "for score in [95, 60, 45]:"},
+        {"key": "d", "indent": 1, "code": "passed = 0"},
+        {"key": "e", "indent": 1, "code": "for limit in limits:"},
+        {"key": "f", "indent": 2, "code": "passed += score >= limit"},
+        {"key": "g", "indent": 1, "code": "result += \"DCBA\"[passed]"},
+        {"key": "h", "indent": 0, "code": "print(result)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["b", "a", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "limits = [60, 80, 90]\nresult = \"\"\nfor score in [95, 60, 45]:\n    passed = 0\n    for limit in limits:\n        passed += score >= limit\n    result += \"DCBA\"[passed]\nprint(result)",
+      "expected_output": "ACD",
+      "explanation": "넘은 기준의 수가 0이면 D, 3이면 A가 되도록 등급을 순서대로 적어 두었습니다. passed는 점수마다 0에서 다시 세야 합니다. 비교 결과 True는 1로 더해집니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0522",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "구슬 뽑기 순서 정하기",
+      "description": "다섯 명이 원으로 앉아 세 번째 사람마다 빠집니다. 앞사람을 뒤로 두 번 옮기고 맨 앞사람을 꺼내 out에 담는 일을 한 명이 남을 때까지 반복하세요. 빠진 순서와 남은 사람을 차례로 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "circle = [1, 2, 3, 4, 5]"},
+        {"key": "b", "indent": 0, "code": "out = []"},
+        {"key": "c", "indent": 0, "code": "while len(circle) > 1:"},
+        {"key": "d", "indent": 1, "code": "for _ in range(2):"},
+        {"key": "e", "indent": 2, "code": "circle.append(circle.pop(0))"},
+        {"key": "f", "indent": 1, "code": "out.append(circle.pop(0))"},
+        {"key": "g", "indent": 0, "code": "print(out)"},
+        {"key": "h", "indent": 0, "code": "print(\"남음\", circle[0])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["b", "a", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "circle = [1, 2, 3, 4, 5]\nout = []\nwhile len(circle) > 1:\n    for _ in range(2):\n        circle.append(circle.pop(0))\n    out.append(circle.pop(0))\nprint(out)\nprint(\"남음\", circle[0])",
+      "expected_output": "[3, 1, 5, 2]\n남음 4",
+      "explanation": "맨 앞을 뒤로 보내면 원을 한 칸 도는 것과 같습니다. 두 번 돌면 세 번째 사람이 맨 앞에 오고, 그 사람을 완전히 꺼냅니다. 요세푸스 문제로 알려진 방식입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0717",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "같은 값이 이어진 구간 지우기",
+      "description": "[2, 5, 5, 5, 3, 3, 2]에서 이웃한 같은 값은 하나만 남깁니다. 남긴 값은 kept에 담고, 지운 값은 removed에 세세요. 결과와 지운 수를 출력하고, 양 끝 값이 같으면 \"양 끝 같음\"을 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "kept, removed = [], 0"},
+        {"key": "b", "indent": 0, "code": "for n in [2, 5, 5, 5, 3, 3, 2]:"},
+        {"key": "c", "indent": 1, "code": "if kept and kept[-1] == n:"},
+        {"key": "d", "indent": 2, "code": "removed += 1"},
+        {"key": "e", "indent": 1, "code": "else:"},
+        {"key": "f", "indent": 2, "code": "kept.append(n)"},
+        {"key": "g", "indent": 0, "code": "print(kept, removed)"},
+        {"key": "h", "indent": 0, "code": "if kept[0] == kept[-1]:"},
+        {"key": "i", "indent": 1, "code": "print(\"양 끝 같음\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "kept, removed = [], 0\nfor n in [2, 5, 5, 5, 3, 3, 2]:\n    if kept and kept[-1] == n:\n        removed += 1\n    else:\n        kept.append(n)\nprint(kept, removed)\nif kept[0] == kept[-1]:\n    print(\"양 끝 같음\")",
+      "expected_output": "[2, 5, 3, 2] 3\n양 끝 같음",
+      "explanation": "마지막에 남긴 값과만 비교하므로 떨어져 있는 같은 값 2는 두 번 남습니다. kept가 비었을 때 kept[-1]을 읽지 않도록 비었는지 먼저 확인합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0718",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "lists",
+      "title": "계단식 좌석표 만들기",
+      "description": "앞줄부터 3, 4, 5석이 있는 좌석에 번호를 이어서 붙입니다. 줄마다 번호 리스트를 만들어 rows에 담고, 다음 줄은 앞줄 다음 번호부터 시작하세요. 줄을 출력한 뒤 8번 좌석이 몇 번째 줄인지 찾아 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "rows, start = [], 1"},
+        {"key": "b", "indent": 0, "code": "for size in [3, 4, 5]:"},
+        {"key": "c", "indent": 1, "code": "rows.append(list(range(start, start + size)))"},
+        {"key": "d", "indent": 1, "code": "start += size"},
+        {"key": "e", "indent": 1, "code": "print(rows[-1])"},
+        {"key": "f", "indent": 0, "code": "for number, row in enumerate(rows, 1):"},
+        {"key": "g", "indent": 1, "code": "if 8 in row:"},
+        {"key": "h", "indent": 2, "code": "print(f\"8번은 {number}번째 줄\")"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "c", "e", "d", "f", "g", "h"]
+      ],
+      "solution": "rows, start = [], 1\nfor size in [3, 4, 5]:\n    rows.append(list(range(start, start + size)))\n    start += size\n    print(rows[-1])\nfor number, row in enumerate(rows, 1):\n    if 8 in row:\n        print(f\"8번은 {number}번째 줄\")",
+      "expected_output": "[1, 2, 3]\n[4, 5, 6, 7]\n[8, 9, 10, 11, 12]\n8번은 3번째 줄",
+      "explanation": "줄을 만든 다음 start를 줄의 크기만큼 늘려야 번호가 이어집니다. 먼저 늘리면 첫 줄이 4번부터 시작하게 됩니다.",
+      "status": "active"
+    }
+  ]
+}

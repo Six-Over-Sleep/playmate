@@ -108,3 +108,212 @@
 .pq-mypage-links a { color:#315f94; padding:10px 14px; border:1px solid #dbe9fa; border-radius:9px; text-decoration:none; font-weight:650; }
 .pq-mypage-links a:hover { background:#eaf2fb; }
 @media(max-width:720px){.pq-stat-four{grid-template-columns:repeat(2,minmax(0,1fr));}.pq-growth-tabs button{font-size:13px;padding:12px 4px;}.pq-daily-chart{gap:3px;}.pq-daily-column{font-size:10px;}.pq-panel button.pq-bookmark span{display:none;}}
+
+
+/* =========================
+   성장 페이지 상위 메뉴
+   ========================= */
+
+.pq-growth-main-tabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  border-bottom: 0;
+  margin-bottom: -12px;
+}
+
+.pq-growth-main-tabs button {
+  border: 1px solid var(--pm-border, #dbe9fa);
+  border-radius: 12px;
+  background: var(--pm-surface, #fff);
+  padding: 16px 12px;
+  font-size: 16px;
+  font-weight: 700;
+  transition: background 0.15s, color 0.15s;
+}
+
+.pq-growth-main-tabs button[aria-current="page"] {
+  background: #5072b6;
+  border-color: #5072b6;
+  color: #fff;
+}
+
+.pq-growth-main-tabs button[aria-current="page"]:hover:not(:disabled) {
+  background: #4565a5;
+}
+
+/* 게임 하위 메뉴 */
+
+.pq-growth-game-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.pq-growth-tabs button:focus-visible {
+  outline: 2px solid #5072b6;
+  outline-offset: 2px;
+}
+
+/* =========================
+   게임 카드
+   ========================= */
+
+.pq-game-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 320px;
+}
+.pq-game-card .pq-primary {
+  margin-top: auto;
+}
+.pq-game-extra {
+  color: #6e7f96;
+  line-height: 1.5;
+  min-height: 21px;
+}
+.pq-game-tag {
+  justify-self: start;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: #eaf2fb;
+  color: #315f94;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pq-game-card p {
+  margin: 0;
+  color: var(--pm-muted, #71849c);
+  line-height: 1.6;
+}
+
+.pq-game-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pq-game-info span {
+  padding: 5px 9px;
+  border: 1px solid var(--pm-border, #dbe9fa);
+  border-radius: 6px;
+  color: var(--pm-muted, #71849c);
+  font-size: 12px;
+}
+
+.pq-game-card button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pq-game-empty {
+  min-height: 200px;
+  place-content: center;
+  text-align: center;
+  color: var(--pm-muted, #71849c);
+}
+
+@media (max-width: 560px) {
+  .pq-growth-main-tabs {
+    gap: 8px;
+  }
+
+  .pq-growth-main-tabs button {
+    padding: 13px 8px;
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pq-growth-main-tabs button {
+    transition: none;
+  }
+}
+.pq-game-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.pq-game-card {
+  position: relative;
+  align-content: start;
+  gap: 14px;
+  min-height: 320px;
+}
+
+.pq-game-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pq-game-emoji {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.pq-game-owner {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #4b66a8;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pq-game-title-wrap h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.35;
+}
+
+.pq-game-card p {
+  margin: 0;
+  color: var(--pm-muted, #71849c);
+  line-height: 1.7;
+}
+
+.pq-game-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pq-game-info span {
+  padding: 5px 9px;
+  border: 1px solid var(--pm-border, #dbe9fa);
+  border-radius: 8px;
+  background: #fafcff;
+  color: #5f7086;
+  font-size: 12px;
+}
+
+.pq-game-extra {
+  color: #6e7f96;
+  line-height: 1.5;
+}
+
+.pq-game-card button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (max-width: 1024px) {
+  .pq-game-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .pq-game-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pq-game-card {
+    min-height: auto;
+  }
+
+  .pq-game-title-wrap h2 {
+    font-size: 21px;
+  }
+}

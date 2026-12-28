@@ -1,0 +1,732 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0075",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "잔액을 관리하는 계좌",
+      "description": "잔액 0으로 시작하는 Account 클래스를 만듭니다. deposit은 금액을 더하고, withdraw는 잔액이 부족하면 \"잔액 부족\"을 출력하고 충분하면 뺍니다. 500을 입금하고 800과 200을 차례로 출금한 뒤 잔액을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Account:"},
+        {"key": "b", "indent": 1, "code": "def __init__(self):"},
+        {"key": "c", "indent": 2, "code": "self.balance = 0"},
+        {"key": "d", "indent": 1, "code": "def deposit(self, amount):"},
+        {"key": "e", "indent": 2, "code": "self.balance += amount"},
+        {"key": "f", "indent": 1, "code": "def withdraw(self, amount):\n    if amount > self.balance:\n        print(\"잔액 부족\")\n    else:\n        self.balance -= amount"},
+        {"key": "g", "indent": 0, "code": "account = Account()"},
+        {"key": "h", "indent": 0, "code": "account.deposit(500)\naccount.withdraw(800)\naccount.withdraw(200)\nprint(account.balance)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "c", "f", "d", "e", "g", "h"],
+        ["a", "d", "e", "b", "c", "f", "g", "h"],
+        ["a", "d", "e", "f", "b", "c", "g", "h"],
+        ["a", "f", "b", "c", "d", "e", "g", "h"],
+        ["a", "f", "d", "e", "b", "c", "g", "h"]
+      ],
+      "solution": "class Account:\n    def __init__(self):\n        self.balance = 0\n    def deposit(self, amount):\n        self.balance += amount\n    def withdraw(self, amount):\n        if amount > self.balance:\n            print(\"잔액 부족\")\n        else:\n            self.balance -= amount\naccount = Account()\naccount.deposit(500)\naccount.withdraw(800)\naccount.withdraw(200)\nprint(account.balance)",
+      "expected_output": "잔액 부족\n300",
+      "explanation": "각 메서드는 self를 통해 같은 객체의 balance를 읽고 바꿉니다. 800 출금은 잔액 500보다 커서 거절되고 잔액이 그대로 남으므로, 200을 뺀 300이 최종 잔액입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0076",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "객체를 보기 좋게 출력하기",
+      "description": "제목과 쪽수를 가진 Book 클래스에 \"제목(쪽수쪽)\" 형식의 문자열을 돌려주는 __str__을 정의합니다. \"파이썬\"과 320으로 책을 만들어 출력하고, 쪽수를 350으로 고친 뒤 다시 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Book:"},
+        {"key": "b", "indent": 1, "code": "def __init__(self, title, pages):"},
+        {"key": "c", "indent": 2, "code": "self.title = title"},
+        {"key": "d", "indent": 2, "code": "self.pages = pages"},
+        {"key": "e", "indent": 1, "code": "def __str__(self):"},
+        {"key": "f", "indent": 2, "code": "return f\"{self.title}({self.pages}쪽)\""},
+        {"key": "g", "indent": 0, "code": "book = Book(\"파이썬\", 320)"},
+        {"key": "h", "indent": 0, "code": "print(book)\nbook.pages = 350\nprint(book)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "d", "c", "e", "f", "g", "h"],
+        ["a", "e", "f", "b", "c", "d", "g", "h"],
+        ["a", "e", "f", "b", "d", "c", "g", "h"]
+      ],
+      "solution": "class Book:\n    def __init__(self, title, pages):\n        self.title = title\n        self.pages = pages\n    def __str__(self):\n        return f\"{self.title}({self.pages}쪽)\"\nbook = Book(\"파이썬\", 320)\nprint(book)\nbook.pages = 350\nprint(book)",
+      "expected_output": "파이썬(320쪽)\n파이썬(350쪽)",
+      "explanation": "print는 객체의 __str__이 돌려준 문자열을 출력합니다. __str__은 출력할 때마다 호출되므로 속성을 바꾸면 다음 출력에 바로 반영됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0697",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "책의 대출 상태 관리하기",
+      "description": "Book은 제목과 대출한 사람(처음에는 None)을 가집니다. lend(name)은 이미 빌려 간 사람이 있으면 \"대출 중\"과 그 이름을, 없으면 이름을 적고 \"대출\"을 출력합니다. 목록 [\"민\", \"서\", None, \"서\"]를 차례로 처리하며, None이면 반납으로 보고 holder를 None으로 되돌리세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Book:\n    def __init__(self):\n        self.holder = None"},
+        {"key": "b", "indent": 1, "code": "def lend(self, name):"},
+        {"key": "c", "indent": 2, "code": "if self.holder:"},
+        {"key": "d", "indent": 3, "code": "print(\"대출 중\", self.holder)"},
+        {"key": "e", "indent": 2, "code": "else:"},
+        {"key": "f", "indent": 3, "code": "self.holder = name"},
+        {"key": "g", "indent": 3, "code": "print(\"대출\", name)"},
+        {"key": "h", "indent": 0, "code": "book = Book()"},
+        {"key": "i", "indent": 0, "code": "for name in [\"민\", \"서\", None, \"서\"]:\n    book.lend(name) if name else setattr(book, \"holder\", None)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "c", "d", "e", "g", "f", "h", "i"]
+      ],
+      "solution": "class Book:\n    def __init__(self):\n        self.holder = None\n    def lend(self, name):\n        if self.holder:\n            print(\"대출 중\", self.holder)\n        else:\n            self.holder = name\n            print(\"대출\", name)\nbook = Book()\nfor name in [\"민\", \"서\", None, \"서\"]:\n    book.lend(name) if name else setattr(book, \"holder\", None)",
+      "expected_output": "대출 민\n대출 중 민\n대출 서",
+      "explanation": "객체는 메서드를 여러 번 부르는 동안 자신의 상태를 기억합니다. 두 번째 요청은 상태를 바꾸지 않아야 하므로 이름을 적는 줄은 else 안에 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0698",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "할 일 목록 객체로 다루기",
+      "description": "TodoList는 이름과 완료 여부를 딕셔너리에 저장합니다. add는 새 일을 False로 넣고, left는 끝나지 않은 일의 리스트를 돌려줍니다. \"빨래\", \"청소\"를 넣은 뒤와 \"빨래\"의 값을 True로 바꾼 뒤에 남은 일을 각각 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class TodoList:"},
+        {"key": "b", "indent": 1, "code": "def __init__(self):"},
+        {"key": "c", "indent": 2, "code": "self.items = {}"},
+        {"key": "d", "indent": 1, "code": "def add(self, name):"},
+        {"key": "e", "indent": 2, "code": "self.items[name] = False"},
+        {"key": "f", "indent": 1, "code": "def left(self):"},
+        {"key": "g", "indent": 2, "code": "return [name for name, done in self.items.items() if not done]"},
+        {"key": "h", "indent": 0, "code": "todo = TodoList()\ntodo.add(\"빨래\")\ntodo.add(\"청소\")"},
+        {"key": "i", "indent": 0, "code": "print(todo.left())\ntodo.items[\"빨래\"] = True\nprint(todo.left())"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "c", "f", "g", "d", "e", "h", "i"],
+        ["a", "d", "e", "b", "c", "f", "g", "h", "i"],
+        ["a", "d", "e", "f", "g", "b", "c", "h", "i"],
+        ["a", "f", "g", "b", "c", "d", "e", "h", "i"],
+        ["a", "f", "g", "d", "e", "b", "c", "h", "i"]
+      ],
+      "solution": "class TodoList:\n    def __init__(self):\n        self.items = {}\n    def add(self, name):\n        self.items[name] = False\n    def left(self):\n        return [name for name, done in self.items.items() if not done]\ntodo = TodoList()\ntodo.add(\"빨래\")\ntodo.add(\"청소\")\nprint(todo.left())\ntodo.items[\"빨래\"] = True\nprint(todo.left())",
+      "expected_output": "['빨래', '청소']\n['청소']",
+      "explanation": "객체를 만들 때마다 __init__이 빈 딕셔너리를 새로 준비하므로 목록끼리 섞이지 않습니다. left는 저장된 자료를 바꾸지 않고 필요한 모습으로 골라 돌려줍니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0699",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "직사각형 크기 비교하기",
+      "description": "Box는 가로와 세로를 받아 저장하고, area는 넓이를, fits(other)는 상대 상자에 돌리지 않고 들어가는지를 돌려줍니다. Box(2, 5)와 Box(3, 4)의 넓이를 출력하고, 서로 들어갈 수 있는지 두 방향으로 확인하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Box:\n    def __init__(self, width, height):"},
+        {"key": "b", "indent": 2, "code": "self.width, self.height = width, height"},
+        {"key": "c", "indent": 1, "code": "def area(self):"},
+        {"key": "d", "indent": 2, "code": "return self.width * self.height"},
+        {"key": "e", "indent": 1, "code": "def fits(self, other):"},
+        {"key": "f", "indent": 2, "code": "return self.width <= other.width and self.height <= other.height"},
+        {"key": "g", "indent": 0, "code": "a, b = Box(2, 5), Box(3, 4)"},
+        {"key": "h", "indent": 0, "code": "print(a.area(), b.area())"},
+        {"key": "i", "indent": 0, "code": "print(a.fits(b), b.fits(a), Box(1, 1).fits(a))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "e", "f", "c", "d", "g", "h", "i"]
+      ],
+      "solution": "class Box:\n    def __init__(self, width, height):\n        self.width, self.height = width, height\n    def area(self):\n        return self.width * self.height\n    def fits(self, other):\n        return self.width <= other.width and self.height <= other.height\na, b = Box(2, 5), Box(3, 4)\nprint(a.area(), b.area())\nprint(a.fits(b), b.fits(a), Box(1, 1).fits(a))",
+      "expected_output": "10 12\nFalse False True",
+      "explanation": "넓이가 작아도 세로가 길면 들어가지 않습니다. 메서드는 self로 자신을, 인수 other로 다른 객체를 받아 두 객체의 값을 비교할 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0700",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "온도계의 최고 기록 남기기",
+      "description": "Thermometer는 현재 온도와 최고 온도를 기억합니다. read(value)는 현재 온도를 바꾸고, 최고를 넘으면 최고도 바꾼 뒤 \"최고 기록\"을 출력합니다. 시작 온도 20에서 18, 25, 23을 읽고 현재와 최고를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Thermometer:\n    def __init__(self, start):"},
+        {"key": "b", "indent": 2, "code": "self.now = self.high = start"},
+        {"key": "c", "indent": 1, "code": "def read(self, value):"},
+        {"key": "d", "indent": 2, "code": "self.now = value"},
+        {"key": "e", "indent": 2, "code": "if value > self.high:"},
+        {"key": "f", "indent": 3, "code": "self.high = value\nprint(\"최고 기록\", value)"},
+        {"key": "g", "indent": 0, "code": "sensor = Thermometer(20)"},
+        {"key": "h", "indent": 0, "code": "for value in [18, 25, 23]: sensor.read(value)"},
+        {"key": "i", "indent": 0, "code": "print(sensor.now, sensor.high)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "c", "e", "f", "d", "g", "h", "i"]
+      ],
+      "solution": "class Thermometer:\n    def __init__(self, start):\n        self.now = self.high = start\n    def read(self, value):\n        self.now = value\n        if value > self.high:\n            self.high = value\n            print(\"최고 기록\", value)\nsensor = Thermometer(20)\nfor value in [18, 25, 23]: sensor.read(value)\nprint(sensor.now, sensor.high)",
+      "expected_output": "최고 기록 25\n23 25",
+      "explanation": "현재 온도는 늘 바뀌지만 최고 온도는 조건을 만족할 때만 바뀝니다. 두 상태를 한 객체에 담아 두면 여러 온도계를 쓸 때도 값이 섞이지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0701",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "클래스 변수로 만든 개수 세기",
+      "description": "Ticket은 클래스 변수 issued로 지금까지 만든 표의 수를 셉니다. 만들 때마다 1을 늘리고 그 값을 자신의 번호로 삼으세요. \"민\", \"서\"의 표를 만들어 번호와 이름을 출력하고, 마지막에 전체 발행 수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Ticket:"},
+        {"key": "b", "indent": 1, "code": "issued = 0"},
+        {"key": "c", "indent": 1, "code": "def __init__(self, name):"},
+        {"key": "d", "indent": 2, "code": "Ticket.issued += 1"},
+        {"key": "e", "indent": 2, "code": "self.number = Ticket.issued"},
+        {"key": "f", "indent": 2, "code": "self.name = name"},
+        {"key": "g", "indent": 0, "code": "for ticket in [Ticket(\"민\"), Ticket(\"서\")]:"},
+        {"key": "h", "indent": 1, "code": "print(ticket.number, ticket.name)"},
+        {"key": "i", "indent": 0, "code": "print(\"발행\", Ticket.issued)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "c", "d", "f", "e", "g", "h", "i"],
+        ["a", "b", "c", "f", "d", "e", "g", "h", "i"],
+        ["a", "c", "d", "e", "f", "b", "g", "h", "i"],
+        ["a", "c", "d", "f", "e", "b", "g", "h", "i"],
+        ["a", "c", "f", "d", "e", "b", "g", "h", "i"]
+      ],
+      "solution": "class Ticket:\n    issued = 0\n    def __init__(self, name):\n        Ticket.issued += 1\n        self.number = Ticket.issued\n        self.name = name\nfor ticket in [Ticket(\"민\"), Ticket(\"서\")]:\n    print(ticket.number, ticket.name)\nprint(\"발행\", Ticket.issued)",
+      "expected_output": "1 민\n2 서\n발행 2",
+      "explanation": "issued는 클래스에 하나만 있어 모든 표가 함께 씁니다. self.issued += 1이라고 쓰면 객체마다 따로 값이 생겨 전체 개수를 셀 수 없습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0702",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "부모 클래스의 기능 물려받기",
+      "description": "Animal은 이름을 저장하고 intro에서 \"이름: 소리\"를 출력합니다. 소리는 sound 메서드가 정하며 기본은 \"...\"입니다. Dog는 sound만 바꿔 \"멍멍\"을 돌려줍니다. Animal(\"돌\")과 Dog(\"콩\")을 차례로 소개하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Animal:\n    def __init__(self, name):\n        self.name = name"},
+        {"key": "b", "indent": 1, "code": "def intro(self):"},
+        {"key": "c", "indent": 2, "code": "print(f\"{self.name}: {self.sound()}\")"},
+        {"key": "d", "indent": 1, "code": "def sound(self):"},
+        {"key": "e", "indent": 2, "code": "return \"...\""},
+        {"key": "f", "indent": 0, "code": "class Dog(Animal):"},
+        {"key": "g", "indent": 1, "code": "def sound(self): return \"멍멍\""},
+        {"key": "h", "indent": 0, "code": "for pet in [Animal(\"돌\"), Dog(\"콩\")]:"},
+        {"key": "i", "indent": 1, "code": "pet.intro()"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "d", "e", "b", "c", "f", "g", "h", "i"]
+      ],
+      "solution": "class Animal:\n    def __init__(self, name):\n        self.name = name\n    def intro(self):\n        print(f\"{self.name}: {self.sound()}\")\n    def sound(self):\n        return \"...\"\nclass Dog(Animal):\n    def sound(self): return \"멍멍\"\nfor pet in [Animal(\"돌\"), Dog(\"콩\")]:\n    pet.intro()",
+      "expected_output": "돌: ...\n콩: 멍멍",
+      "explanation": "Dog에는 intro가 없어 부모의 것을 쓰지만, 그 안의 self.sound()는 실제 객체의 클래스에서 먼저 찾습니다. 그래서 바꾼 부분만 다시 적으면 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0703",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "장바구니 객체의 합계와 길이",
+      "description": "Cart는 (이름, 가격) 짝을 리스트에 담습니다. len으로 물건 수를 알 수 있도록 __len__을 만들고, total은 합계를 돌려주되 3개 이상이면 1000원을 빼 주세요. 두 개를 담았을 때와 하나를 더 담았을 때의 수와 합계를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Cart:\n    def __init__(self, items):\n        self.items = items"},
+        {"key": "b", "indent": 1, "code": "def __len__(self):"},
+        {"key": "c", "indent": 2, "code": "return len(self.items)"},
+        {"key": "d", "indent": 1, "code": "def total(self):"},
+        {"key": "e", "indent": 2, "code": "return sum(price for name, price in self.items) - (1000 if len(self) >= 3 else 0)"},
+        {"key": "f", "indent": 0, "code": "cart = Cart([(\"빵\", 3000), (\"잼\", 4000)])"},
+        {"key": "g", "indent": 0, "code": "print(len(cart), cart.total())"},
+        {"key": "h", "indent": 0, "code": "cart.items.append((\"차\", 5000))\nprint(len(cart), cart.total())"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "d", "e", "b", "c", "f", "g", "h"]
+      ],
+      "solution": "class Cart:\n    def __init__(self, items):\n        self.items = items\n    def __len__(self):\n        return len(self.items)\n    def total(self):\n        return sum(price for name, price in self.items) - (1000 if len(self) >= 3 else 0)\ncart = Cart([(\"빵\", 3000), (\"잼\", 4000)])\nprint(len(cart), cart.total())\ncart.items.append((\"차\", 5000))\nprint(len(cart), cart.total())",
+      "expected_output": "2 7000\n3 11000",
+      "explanation": "__len__을 정의하면 내장 함수 len을 객체에 쓸 수 있습니다. 클래스 안에서도 len(self)로 같은 기능을 불러 쓰면 개수를 세는 방법이 한 곳에 모입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0704",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "음악 재생 목록 앞뒤로 넘기기",
+      "description": "Player는 곡 목록과 현재 자리를 가집니다. move(step)는 자리를 옮기되 끝을 넘으면 처음으로 돌아가도록 나머지를 쓰고, 현재 곡을 출력합니다. [\"봄\", \"비\", \"밤\"]에서 1, 1, 1, -1만큼 차례로 옮기세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Player:\n    def __init__(self, songs):"},
+        {"key": "b", "indent": 2, "code": "self.songs, self.spot = songs, 0"},
+        {"key": "c", "indent": 1, "code": "def move(self, step):"},
+        {"key": "d", "indent": 2, "code": "self.spot = (self.spot + step) % len(self.songs)"},
+        {"key": "e", "indent": 2, "code": "print(self.spot, self.songs[self.spot])"},
+        {"key": "f", "indent": 0, "code": "player = Player([\"봄\", \"비\", \"밤\"])"},
+        {"key": "g", "indent": 0, "code": "for step in [1, 1, 1, -1]:"},
+        {"key": "h", "indent": 1, "code": "player.move(step)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "class Player:\n    def __init__(self, songs):\n        self.songs, self.spot = songs, 0\n    def move(self, step):\n        self.spot = (self.spot + step) % len(self.songs)\n        print(self.spot, self.songs[self.spot])\nplayer = Player([\"봄\", \"비\", \"밤\"])\nfor step in [1, 1, 1, -1]:\n    player.move(step)",
+      "expected_output": "1 비\n2 밤\n0 봄\n2 밤",
+      "explanation": "나머지 연산은 끝을 넘은 자리를 처음으로 돌려놓습니다. 파이썬에서는 -1을 3으로 나눈 나머지가 2라서 뒤로 넘길 때도 같은 식이 통합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0705",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "같은 카드인지 비교하는 객체",
+      "description": "Card는 모양과 수를 가집니다. 두 카드의 모양과 수가 모두 같으면 ==가 True가 되도록 __eq__를 만드세요. Card(\"별\", 3) 두 장이 같은지, 같은 객체인지를 출력하고, 목록에 Card(\"달\", 1)이 있는지도 확인합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Card:\n    def __init__(self, shape, number):"},
+        {"key": "b", "indent": 2, "code": "self.key = (shape, number)"},
+        {"key": "c", "indent": 1, "code": "def __eq__(self, other):"},
+        {"key": "d", "indent": 2, "code": "return self.key == other.key"},
+        {"key": "e", "indent": 0, "code": "first, second = Card(\"별\", 3), Card(\"별\", 3)"},
+        {"key": "f", "indent": 0, "code": "print(\"같은 값\", first == second)"},
+        {"key": "g", "indent": 0, "code": "print(\"같은 객체\", first is second)"},
+        {"key": "h", "indent": 0, "code": "print(\"목록에 있음\", Card(\"달\", 1) in [first, second])"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "class Card:\n    def __init__(self, shape, number):\n        self.key = (shape, number)\n    def __eq__(self, other):\n        return self.key == other.key\nfirst, second = Card(\"별\", 3), Card(\"별\", 3)\nprint(\"같은 값\", first == second)\nprint(\"같은 객체\", first is second)\nprint(\"목록에 있음\", Card(\"달\", 1) in [first, second])",
+      "expected_output": "같은 값 True\n같은 객체 False\n목록에 있음 False",
+      "explanation": "__eq__가 없으면 ==는 같은 객체인지를 비교합니다. in 연산자도 ==를 이용하므로 이 메서드를 만들면 목록에서 찾는 일도 뜻대로 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0706",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "속성처럼 읽는 계산 결과",
+      "description": "Score는 맞은 수와 전체 문제 수를 저장합니다. rate는 @property로 만들어 정답률을 정수 퍼센트로 돌려주세요. 10문제 중 7개를 맞힌 기록의 정답률을 출력하고, 맞은 수를 9로 바꾼 뒤 다시 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Score:\n    def __init__(self, right, total):"},
+        {"key": "b", "indent": 2, "code": "self.right, self.total = right, total"},
+        {"key": "c", "indent": 1, "code": "@property\ndef rate(self):"},
+        {"key": "d", "indent": 2, "code": "return self.right * 100 // self.total"},
+        {"key": "e", "indent": 0, "code": "score = Score(7, 10)"},
+        {"key": "f", "indent": 0, "code": "print(score.rate)"},
+        {"key": "g", "indent": 0, "code": "score.right = 9\nprint(score.rate)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"]
+      ],
+      "solution": "class Score:\n    def __init__(self, right, total):\n        self.right, self.total = right, total\n    @property\n    def rate(self):\n        return self.right * 100 // self.total\nscore = Score(7, 10)\nprint(score.rate)\nscore.right = 9\nprint(score.rate)",
+      "expected_output": "70\n90",
+      "explanation": "@property를 붙이면 괄호 없이 값처럼 읽을 수 있습니다. 정답률을 따로 저장하지 않고 읽을 때마다 계산하므로 맞은 수를 바꿔도 어긋나지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0707",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "대기열을 객체로 만들기",
+      "description": "Line은 손님을 순서대로 세웁니다. join은 끝에 추가하고 앞에 있는 사람 수를 돌려주며, call은 가장 앞 사람을 꺼내 돌려줍니다. 아무도 없으면 \"대기 없음\"을 돌려주세요. \"가\", \"나\"가 차례로 선 뒤 세 번 부릅니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Line:\n    def __init__(self):"},
+        {"key": "b", "indent": 2, "code": "self.people = []"},
+        {"key": "c", "indent": 1, "code": "def join(self, name):"},
+        {"key": "d", "indent": 2, "code": "self.people.append(name)"},
+        {"key": "e", "indent": 2, "code": "return len(self.people) - 1"},
+        {"key": "f", "indent": 1, "code": "def call(self):"},
+        {"key": "g", "indent": 2, "code": "return self.people.pop(0) if self.people else \"대기 없음\""},
+        {"key": "h", "indent": 0, "code": "line = Line()"},
+        {"key": "i", "indent": 0, "code": "print(line.join(\"가\"), line.join(\"나\"), line.call(), line.call(), line.call())"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "f", "g", "c", "d", "e", "h", "i"]
+      ],
+      "solution": "class Line:\n    def __init__(self):\n        self.people = []\n    def join(self, name):\n        self.people.append(name)\n        return len(self.people) - 1\n    def call(self):\n        return self.people.pop(0) if self.people else \"대기 없음\"\nline = Line()\nprint(line.join(\"가\"), line.join(\"나\"), line.call(), line.call(), line.call())",
+      "expected_output": "0 1 가 나 대기 없음",
+      "explanation": "먼저 온 사람이 먼저 나가는 구조를 큐라고 합니다. 추가한 다음 길이에서 1을 빼면 자기 앞에 있는 사람 수가 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0708",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "문자열로 바꿔 보여 주는 시간 객체",
+      "description": "Clock은 시와 분을 저장하고, str로 바꾸면 \"09:05\" 모양이 됩니다. add(minutes)는 분을 더한 새 Clock을 돌려주며 24시를 넘으면 0시부터 셉니다. 23시 50분에 20분을 더한 시각과 원래 시각을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Clock:\n    def __init__(self, hour, minute):"},
+        {"key": "b", "indent": 2, "code": "self.hour, self.minute = hour, minute"},
+        {"key": "c", "indent": 1, "code": "def __str__(self):"},
+        {"key": "d", "indent": 2, "code": "return f\"{self.hour:02d}:{self.minute:02d}\""},
+        {"key": "e", "indent": 1, "code": "def add(self, minutes):"},
+        {"key": "f", "indent": 2, "code": "total = self.hour * 60 + self.minute + minutes"},
+        {"key": "g", "indent": 2, "code": "return Clock(total // 60 % 24, total % 60)"},
+        {"key": "h", "indent": 0, "code": "night = Clock(23, 50)"},
+        {"key": "i", "indent": 0, "code": "print(night.add(20), night, Clock(9, 5))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "e", "f", "g", "c", "d", "h", "i"]
+      ],
+      "solution": "class Clock:\n    def __init__(self, hour, minute):\n        self.hour, self.minute = hour, minute\n    def __str__(self):\n        return f\"{self.hour:02d}:{self.minute:02d}\"\n    def add(self, minutes):\n        total = self.hour * 60 + self.minute + minutes\n        return Clock(total // 60 % 24, total % 60)\nnight = Clock(23, 50)\nprint(night.add(20), night, Clock(9, 5))",
+      "expected_output": "00:10 23:50 09:05",
+      "explanation": "add가 자신을 바꾸지 않고 새 객체를 돌려주므로 원래 시각이 그대로 남습니다. 모두 분으로 바꾸어 더하면 시가 넘어가는 경우를 따로 다루지 않아도 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0709",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "객체를 정렬해 순위표 만들기",
+      "description": "Runner는 이름과 기록을 가집니다. 기록 목록 [(\"하나\", 31), (\"두리\", 28), (\"세모\", 35)]로 객체를 만들어 기록이 빠른 순으로 정렬하고, 1등과의 차이를 함께 출력하세요. 1등의 차이는 0입니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Runner:\n    def __init__(self, name, time):"},
+        {"key": "b", "indent": 2, "code": "self.name = name"},
+        {"key": "c", "indent": 2, "code": "self.time = time"},
+        {"key": "d", "indent": 0, "code": "runners = [Runner(n, t) for n, t in [(\"하나\", 31), (\"두리\", 28), (\"세모\", 35)]]"},
+        {"key": "e", "indent": 0, "code": "runners.sort(key=lambda r: r.time)"},
+        {"key": "f", "indent": 0, "code": "best = runners[0].time"},
+        {"key": "g", "indent": 0, "code": "for runner in runners:"},
+        {"key": "h", "indent": 1, "code": "print(runner.name, runner.time, runner.time - best)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "c", "b", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "class Runner:\n    def __init__(self, name, time):\n        self.name = name\n        self.time = time\nrunners = [Runner(n, t) for n, t in [(\"하나\", 31), (\"두리\", 28), (\"세모\", 35)]]\nrunners.sort(key=lambda r: r.time)\nbest = runners[0].time\nfor runner in runners:\n    print(runner.name, runner.time, runner.time - best)",
+      "expected_output": "두리 28 0\n하나 31 3\n세모 35 7",
+      "explanation": "객체는 저절로 크기를 비교할 수 없으므로 key로 비교할 값을 알려 주어야 합니다. 정렬한 다음 맨 앞의 기록을 기준으로 삼습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0710",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "자판기의 잔돈과 재고",
+      "description": "Vending은 재고 수를 가지고, buy(money)는 재고가 없으면 \"품절\", 돈이 1200보다 적으면 \"금액 부족\"을 돌려줍니다. 살 수 있으면 재고를 줄이고 잔돈을 돌려주세요. 재고 1개에서 1000, 2000, 1000, 2000을 차례로 넣습니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Vending:\n    def __init__(self, stock):\n        self.stock = stock"},
+        {"key": "b", "indent": 1, "code": "def buy(self, money):"},
+        {"key": "c", "indent": 2, "code": "if self.stock == 0:"},
+        {"key": "d", "indent": 3, "code": "return \"품절\""},
+        {"key": "e", "indent": 2, "code": "if money < 1200:"},
+        {"key": "f", "indent": 3, "code": "return \"금액 부족\""},
+        {"key": "g", "indent": 2, "code": "self.stock -= 1"},
+        {"key": "h", "indent": 2, "code": "return f\"잔돈 {money - 1200}\""},
+        {"key": "i", "indent": 0, "code": "machine = Vending(1)\nfor money in [1000, 2000, 1000, 2000]: print(machine.buy(money))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "class Vending:\n    def __init__(self, stock):\n        self.stock = stock\n    def buy(self, money):\n        if self.stock == 0:\n            return \"품절\"\n        if money < 1200:\n            return \"금액 부족\"\n        self.stock -= 1\n        return f\"잔돈 {money - 1200}\"\nmachine = Vending(1)\nfor money in [1000, 2000, 1000, 2000]: print(machine.buy(money))",
+      "expected_output": "금액 부족\n잔돈 800\n품절\n품절",
+      "explanation": "세 번째 손님은 돈도 부족하지만 재고를 먼저 확인하므로 품절 안내를 받습니다. 실패하는 경우를 먼저 돌려보내면 아래에는 성공한 경우만 남습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0711",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "학생과 학급을 두 클래스로 나누기",
+      "description": "Student는 이름과 점수를, Room은 학생 목록을 가집니다. Room의 average는 평균을, above는 평균보다 높은 학생의 이름을 돌려줍니다. 학생 세 명 (\"민\", 70), (\"서\", 90), (\"준\", 95)로 반을 만들어 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Student:\n    def __init__(self, name, score):\n        self.name, self.score = name, score"},
+        {"key": "b", "indent": 0, "code": "class Room:\n    def __init__(self, students):\n        self.students = students"},
+        {"key": "c", "indent": 1, "code": "def average(self):"},
+        {"key": "d", "indent": 2, "code": "return sum(s.score for s in self.students) / len(self.students)"},
+        {"key": "e", "indent": 1, "code": "def above(self):"},
+        {"key": "f", "indent": 2, "code": "return [s.name for s in self.students if s.score > self.average()]"},
+        {"key": "g", "indent": 0, "code": "room = Room([Student(\"민\", 70), Student(\"서\", 90), Student(\"준\", 95)])\nprint(room.average(), room.above())"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "b", "e", "f", "c", "d", "g"],
+        ["b", "c", "d", "e", "f", "a", "g"],
+        ["b", "e", "f", "c", "d", "a", "g"]
+      ],
+      "solution": "class Student:\n    def __init__(self, name, score):\n        self.name, self.score = name, score\nclass Room:\n    def __init__(self, students):\n        self.students = students\n    def average(self):\n        return sum(s.score for s in self.students) / len(self.students)\n    def above(self):\n        return [s.name for s in self.students if s.score > self.average()]\nroom = Room([Student(\"민\", 70), Student(\"서\", 90), Student(\"준\", 95)])\nprint(room.average(), room.above())",
+      "expected_output": "85.0 ['서', '준']",
+      "explanation": "한 사람의 정보와 여러 사람을 다루는 일을 나누면 각 클래스의 역할이 분명해집니다. above는 같은 객체의 average를 불러 기준을 구합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0712",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "부모의 생성자를 불러 정보 더하기",
+      "description": "Member는 이름과 포인트 0을 저장하고, save(money)로 금액의 1%를 포인트로 쌓습니다. Vip는 부모의 생성자를 부른 뒤 포인트 500으로 시작합니다. 두 회원이 각각 10000원을 쓴 뒤의 이름과 포인트를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Member:\n    def __init__(self, name):"},
+        {"key": "b", "indent": 2, "code": "self.name, self.point = name, 0"},
+        {"key": "c", "indent": 1, "code": "def save(self, money):"},
+        {"key": "d", "indent": 2, "code": "self.point += money // 100"},
+        {"key": "e", "indent": 0, "code": "class Vip(Member):"},
+        {"key": "f", "indent": 1, "code": "def __init__(self, name):"},
+        {"key": "g", "indent": 2, "code": "super().__init__(name)"},
+        {"key": "h", "indent": 2, "code": "self.point = 500"},
+        {"key": "i", "indent": 0, "code": "for member in [Member(\"가온\"), Vip(\"나래\")]:\n    member.save(10000)\n    print(member.name, member.point)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "class Member:\n    def __init__(self, name):\n        self.name, self.point = name, 0\n    def save(self, money):\n        self.point += money // 100\nclass Vip(Member):\n    def __init__(self, name):\n        super().__init__(name)\n        self.point = 500\nfor member in [Member(\"가온\"), Vip(\"나래\")]:\n    member.save(10000)\n    print(member.name, member.point)",
+      "expected_output": "가온 100\n나래 600",
+      "explanation": "super().__init__은 부모가 준비하는 이름과 포인트를 먼저 만들어 줍니다. 그다음 포인트를 바꾸어야 500이 부모의 0으로 덮어써지지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0740",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "단계별로 자라는 식물",
+      "description": "Plant는 이름과 키 0을 가지고, water(times)는 준 횟수만큼 키를 2씩 늘립니다. 키가 5 이상이면 \"꽃\", 아니면 \"새싹\"을 돌려주는 stage도 만드세요. \"해바라기\"에 물을 1번, 2번 주며 매번 키와 단계를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Plant:\n    def __init__(self, name):\n        self.name, self.height = name, 0"},
+        {"key": "b", "indent": 1, "code": "def water(self, times):"},
+        {"key": "c", "indent": 2, "code": "for _ in range(times):"},
+        {"key": "d", "indent": 3, "code": "self.height += 2"},
+        {"key": "e", "indent": 1, "code": "def stage(self):"},
+        {"key": "f", "indent": 2, "code": "return \"꽃\" if self.height >= 5 else \"새싹\""},
+        {"key": "g", "indent": 0, "code": "plant = Plant(\"해바라기\")\nfor times in [1, 2]:\n    plant.water(times)\n    print(plant.name, plant.height, plant.stage())"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g"],
+        ["a", "e", "f", "b", "c", "d", "g"]
+      ],
+      "solution": "class Plant:\n    def __init__(self, name):\n        self.name, self.height = name, 0\n    def water(self, times):\n        for _ in range(times):\n            self.height += 2\n    def stage(self):\n        return \"꽃\" if self.height >= 5 else \"새싹\"\nplant = Plant(\"해바라기\")\nfor times in [1, 2]:\n    plant.water(times)\n    print(plant.name, plant.height, plant.stage())",
+      "expected_output": "해바라기 2 새싹\n해바라기 6 꽃",
+      "explanation": "키는 객체에 저장되므로 물을 줄 때마다 이어서 늘어납니다. 단계는 저장하지 않고 키를 보고 정하기 때문에 따로 고칠 필요가 없습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0741",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "분수의 덧셈을 객체로 하기",
+      "description": "Fraction은 분자와 분모를 저장합니다. add(other)는 분모를 서로 곱해 더한 새 분수를, text는 \"5/6\" 모양의 글을 돌려줍니다. 1/2과 1/3을 더하고, 그 결과에 1/6을 더해 차례로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Fraction:\n    def __init__(self, top, bottom):"},
+        {"key": "b", "indent": 2, "code": "self.top, self.bottom = top, bottom"},
+        {"key": "c", "indent": 1, "code": "def add(self, other):"},
+        {"key": "d", "indent": 2, "code": "top = self.top * other.bottom + other.top * self.bottom"},
+        {"key": "e", "indent": 2, "code": "return Fraction(top, self.bottom * other.bottom)"},
+        {"key": "f", "indent": 1, "code": "def text(self):"},
+        {"key": "g", "indent": 2, "code": "return f\"{self.top}/{self.bottom}\""},
+        {"key": "h", "indent": 0, "code": "half = Fraction(1, 2).add(Fraction(1, 3))"},
+        {"key": "i", "indent": 0, "code": "print(half.text(), half.add(Fraction(1, 6)).text())"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "f", "g", "c", "d", "e", "h", "i"]
+      ],
+      "solution": "class Fraction:\n    def __init__(self, top, bottom):\n        self.top, self.bottom = top, bottom\n    def add(self, other):\n        top = self.top * other.bottom + other.top * self.bottom\n        return Fraction(top, self.bottom * other.bottom)\n    def text(self):\n        return f\"{self.top}/{self.bottom}\"\nhalf = Fraction(1, 2).add(Fraction(1, 3))\nprint(half.text(), half.add(Fraction(1, 6)).text())",
+      "expected_output": "5/6 36/36",
+      "explanation": "메서드가 같은 클래스의 새 객체를 돌려주면 그 결과에 다시 메서드를 쓸 수 있습니다. 36/36은 1과 같지만 약분하는 기능은 넣지 않아 그대로 나옵니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0742",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "방문 횟수를 세는 가게",
+      "description": "Shop은 손님별 방문 횟수를 딕셔너리로 가집니다. visit(name)은 횟수를 늘리고, 3번째마다 \"쿠폰\"을, 아니면 횟수를 돌려줍니다. \"유리\"가 세 번, \"보람\"이 한 번 온 결과를 출력하고 다른 가게는 기록이 비어 있는지 확인하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Shop:\n    def __init__(self):"},
+        {"key": "b", "indent": 2, "code": "self.visits = {}"},
+        {"key": "c", "indent": 1, "code": "def visit(self, name):"},
+        {"key": "d", "indent": 2, "code": "count = self.visits.get(name, 0) + 1"},
+        {"key": "e", "indent": 2, "code": "self.visits[name] = count"},
+        {"key": "f", "indent": 2, "code": "return \"쿠폰\" if count % 3 == 0 else count"},
+        {"key": "g", "indent": 0, "code": "bakery, cafe = Shop(), Shop()"},
+        {"key": "h", "indent": 0, "code": "print([bakery.visit(n) for n in [\"유리\", \"유리\", \"보람\", \"유리\"]])"},
+        {"key": "i", "indent": 0, "code": "print(bakery.visits, cafe.visits)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "class Shop:\n    def __init__(self):\n        self.visits = {}\n    def visit(self, name):\n        count = self.visits.get(name, 0) + 1\n        self.visits[name] = count\n        return \"쿠폰\" if count % 3 == 0 else count\nbakery, cafe = Shop(), Shop()\nprint([bakery.visit(n) for n in [\"유리\", \"유리\", \"보람\", \"유리\"]])\nprint(bakery.visits, cafe.visits)",
+      "expected_output": "[1, 2, 1, '쿠폰']\n{'유리': 3, '보람': 1} {}",
+      "explanation": "__init__에서 self.visits를 만들기 때문에 가게마다 자기만의 기록을 가집니다. 클래스 바로 아래에 딕셔너리를 두면 모든 가게가 같은 기록을 함께 쓰게 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0743",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "도형들의 넓이를 한 번에 더하기",
+      "description": "Square는 한 변, Circle은 반지름을 저장하고 둘 다 area를 가집니다. 원의 넓이는 반지름의 제곱에 3을 곱해 구합니다. [Square(4), Circle(2)]를 돌며 클래스 이름과 넓이를 출력하고 합을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Square:\n    def __init__(self, side): self.side = side"},
+        {"key": "b", "indent": 1, "code": "def area(self): return self.side * self.side"},
+        {"key": "c", "indent": 0, "code": "class Circle:\n    def __init__(self, radius): self.radius = radius"},
+        {"key": "d", "indent": 1, "code": "def area(self): return self.radius ** 2 * 3"},
+        {"key": "e", "indent": 0, "code": "total = 0\nfor shape in [Square(4), Circle(2)]:"},
+        {"key": "f", "indent": 1, "code": "total += shape.area()"},
+        {"key": "g", "indent": 1, "code": "print(type(shape).__name__, shape.area())"},
+        {"key": "h", "indent": 0, "code": "print(\"합\", total)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "b", "c", "d", "e", "g", "f", "h"],
+        ["c", "d", "a", "b", "e", "f", "g", "h"],
+        ["c", "d", "a", "b", "e", "g", "f", "h"]
+      ],
+      "solution": "class Square:\n    def __init__(self, side): self.side = side\n    def area(self): return self.side * self.side\nclass Circle:\n    def __init__(self, radius): self.radius = radius\n    def area(self): return self.radius ** 2 * 3\ntotal = 0\nfor shape in [Square(4), Circle(2)]:\n    total += shape.area()\n    print(type(shape).__name__, shape.area())\nprint(\"합\", total)",
+      "expected_output": "Square 16\nCircle 12\n합 28",
+      "explanation": "서로 다른 클래스라도 같은 이름의 메서드를 가지면 한 반복에서 똑같이 부를 수 있습니다. 어떤 계산을 할지는 각 객체의 클래스가 정합니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0744",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "전구를 켜고 끄며 횟수 세기",
+      "description": "Lamp는 꺼진 상태로 시작합니다. press는 상태를 뒤집고, 켜질 때만 켠 횟수를 늘린 뒤 \"켜짐\" 또는 \"꺼짐\"을 돌려줍니다. 버튼을 세 번 누르며 결과를 출력하고 켠 횟수를 마지막에 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Lamp:\n    def __init__(self):\n        self.on, self.count = False, 0"},
+        {"key": "b", "indent": 1, "code": "def press(self):"},
+        {"key": "c", "indent": 2, "code": "self.on = not self.on"},
+        {"key": "d", "indent": 2, "code": "if self.on:"},
+        {"key": "e", "indent": 3, "code": "self.count += 1"},
+        {"key": "f", "indent": 2, "code": "return \"켜짐\" if self.on else \"꺼짐\""},
+        {"key": "g", "indent": 0, "code": "lamp = Lamp()\nprint(lamp.press(), lamp.press(), lamp.press())"},
+        {"key": "h", "indent": 0, "code": "print(\"켠 횟수\", lamp.count)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"]
+      ],
+      "solution": "class Lamp:\n    def __init__(self):\n        self.on, self.count = False, 0\n    def press(self):\n        self.on = not self.on\n        if self.on:\n            self.count += 1\n        return \"켜짐\" if self.on else \"꺼짐\"\nlamp = Lamp()\nprint(lamp.press(), lamp.press(), lamp.press())\nprint(\"켠 횟수\", lamp.count)",
+      "expected_output": "켜짐 꺼짐 켜짐\n켠 횟수 2",
+      "explanation": "not은 참과 거짓을 뒤집으므로 버튼 하나로 두 상태를 오갈 수 있습니다. 상태를 뒤집은 다음에 확인해야 방금 켜졌는지 알 수 있습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0745",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "주문서에 상품을 이어서 담기",
+      "description": "Order는 add(name, price)가 상품을 담고 자기 자신을 돌려주어 점으로 이어 부를 수 있습니다. total은 합계입니다. \"면\" 5000원과 \"국\" 3000원을 이어 담고 이름 목록과 합계를 출력하세요. 빈 주문의 합계도 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Order:\n    def __init__(self):\n        self.names, self.prices = [], []"},
+        {"key": "b", "indent": 1, "code": "def add(self, name, price):"},
+        {"key": "c", "indent": 2, "code": "self.names.append(name)\nself.prices.append(price)"},
+        {"key": "d", "indent": 2, "code": "return self"},
+        {"key": "e", "indent": 1, "code": "def total(self):"},
+        {"key": "f", "indent": 2, "code": "return sum(self.prices)"},
+        {"key": "g", "indent": 0, "code": "order = Order().add(\"면\", 5000).add(\"국\", 3000)"},
+        {"key": "h", "indent": 0, "code": "print(order.names, order.total(), Order().total())"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h"],
+        ["a", "e", "f", "b", "c", "d", "g", "h"]
+      ],
+      "solution": "class Order:\n    def __init__(self):\n        self.names, self.prices = [], []\n    def add(self, name, price):\n        self.names.append(name)\n        self.prices.append(price)\n        return self\n    def total(self):\n        return sum(self.prices)\norder = Order().add(\"면\", 5000).add(\"국\", 3000)\nprint(order.names, order.total(), Order().total())",
+      "expected_output": "['면', '국'] 8000 0",
+      "explanation": "add가 self를 돌려주므로 그 결과에 다시 .add를 붙일 수 있습니다. 돌려주지 않으면 None에 add를 부르게 되어 오류가 납니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0746",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "정해진 범위를 넘지 않는 볼륨",
+      "description": "Volume의 level은 0에서 10 사이만 허용합니다. set(value)는 범위를 넘으면 가까운 끝값으로 바꾸고, 바뀌었으면 \"조정\"을 출력합니다. 7, 15, -3을 차례로 설정하고 매번 level을 출력한 뒤, 클래스에 적힌 기본값이 그대로인지 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Volume:"},
+        {"key": "b", "indent": 1, "code": "level = 5"},
+        {"key": "c", "indent": 1, "code": "def set(self, value):"},
+        {"key": "d", "indent": 2, "code": "self.level = max(0, min(10, value))"},
+        {"key": "e", "indent": 2, "code": "if self.level != value:"},
+        {"key": "f", "indent": 3, "code": "print(\"조정\", value)"},
+        {"key": "g", "indent": 0, "code": "speaker = Volume()\nfor value in [7, 15, -3]:"},
+        {"key": "h", "indent": 1, "code": "speaker.set(value)\nprint(speaker.level)"},
+        {"key": "i", "indent": 0, "code": "print(\"기본값\", Volume.level)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "c", "d", "e", "f", "b", "g", "h", "i"]
+      ],
+      "solution": "class Volume:\n    level = 5\n    def set(self, value):\n        self.level = max(0, min(10, value))\n        if self.level != value:\n            print(\"조정\", value)\nspeaker = Volume()\nfor value in [7, 15, -3]:\n    speaker.set(value)\n    print(speaker.level)\nprint(\"기본값\", Volume.level)",
+      "expected_output": "7\n조정 15\n10\n조정 -3\n0\n기본값 5",
+      "explanation": "min으로 위쪽을, max로 아래쪽을 막으면 값이 언제나 범위 안에 있습니다. self.level에 담으면 객체의 값만 바뀌고 클래스의 기본값 5는 그대로입니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0747",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "공지를 받는 구독자들",
+      "description": "Channel은 구독자 목록을 가지고, post(text)는 구독자마다 \"이름 ← 글\"을 출력한 뒤 받은 사람 수를 돌려줍니다. \"민\"과 \"서\"가 구독한 뒤 글을 올리고, \"민\"이 떠난 뒤 한 번 더 올리세요. 매번 받은 사람 수를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Channel:"},
+        {"key": "b", "indent": 1, "code": "def __init__(self, names):"},
+        {"key": "c", "indent": 2, "code": "self.names = names"},
+        {"key": "d", "indent": 1, "code": "def post(self, text):"},
+        {"key": "e", "indent": 2, "code": "for name in self.names:"},
+        {"key": "f", "indent": 3, "code": "print(name, \"←\", text)"},
+        {"key": "g", "indent": 2, "code": "return len(self.names)"},
+        {"key": "h", "indent": 0, "code": "news = Channel([\"민\", \"서\"])\nprint(news.post(\"안녕\"))"},
+        {"key": "i", "indent": 0, "code": "news.names.remove(\"민\")\nprint(news.post(\"소식\"))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "d", "e", "f", "g", "b", "c", "h", "i"]
+      ],
+      "solution": "class Channel:\n    def __init__(self, names):\n        self.names = names\n    def post(self, text):\n        for name in self.names:\n            print(name, \"←\", text)\n        return len(self.names)\nnews = Channel([\"민\", \"서\"])\nprint(news.post(\"안녕\"))\nnews.names.remove(\"민\")\nprint(news.post(\"소식\"))",
+      "expected_output": "민 ← 안녕\n서 ← 안녕\n2\n서 ← 소식\n1",
+      "explanation": "post가 끝나야 값을 돌려주므로 받은 사람이 먼저 출력되고 수가 뒤에 나옵니다. 글을 올릴 때마다 현재의 목록을 보기 때문에 떠난 사람은 받지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0748",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "classes",
+      "title": "부모 메서드의 결과에 덧붙이기",
+      "description": "Coffee의 describe는 \"커피\", price는 3000을 돌려줍니다. Latte는 super로 부모의 결과를 받아 이름에 \"+우유\"를, 가격에 500을 더합니다. 두 음료의 이름과 가격을 차례로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "class Coffee:"},
+        {"key": "b", "indent": 1, "code": "def describe(self): return \"커피\""},
+        {"key": "c", "indent": 1, "code": "def price(self): return 3000"},
+        {"key": "d", "indent": 0, "code": "class Latte(Coffee):"},
+        {"key": "e", "indent": 1, "code": "def describe(self):\n    return super().describe() + \"+우유\""},
+        {"key": "f", "indent": 1, "code": "def price(self):"},
+        {"key": "g", "indent": 2, "code": "return super().price() + 500"},
+        {"key": "h", "indent": 0, "code": "for drink in [Coffee(), Latte()]:"},
+        {"key": "i", "indent": 1, "code": "print(drink.describe(), drink.price())"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+        ["a", "b", "c", "d", "f", "g", "e", "h", "i"],
+        ["a", "c", "b", "d", "e", "f", "g", "h", "i"],
+        ["a", "c", "b", "d", "f", "g", "e", "h", "i"]
+      ],
+      "solution": "class Coffee:\n    def describe(self): return \"커피\"\n    def price(self): return 3000\nclass Latte(Coffee):\n    def describe(self):\n        return super().describe() + \"+우유\"\n    def price(self):\n        return super().price() + 500\nfor drink in [Coffee(), Latte()]:\n    print(drink.describe(), drink.price())",
+      "expected_output": "커피 3000\n커피+우유 3500",
+      "explanation": "super()로 부모의 메서드를 부르면 바뀐 부분만 덧붙일 수 있습니다. 커피의 가격이 오르면 라테의 가격도 저절로 함께 오릅니다.",
+      "status": "active"
+    }
+  ]
+}

@@ -1,0 +1,960 @@
+/* ========================================
+   공통
+   ======================================== */
+
+.root {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+  color: var(--pm-ink, #172231);
+}
+
+.eyebrow {
+  color: #5072b6;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.difficultyBadge {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #eaf1fc;
+  color: #315f94;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+/* ========================================
+   카운트다운
+   ======================================== */
+
+.countdown {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 24px;
+  min-height: 520px;
+  padding: 40px 20px;
+  border: 1px solid #dbe7fa;
+  border-radius: 20px;
+  background: linear-gradient(
+    145deg,
+    #f8faff,
+    #e9f0fc
+  );
+  text-align: center;
+}
+
+.countdown h1 {
+  margin: 0;
+  color: #263d6b;
+  font-size: clamp(23px, 4vw, 32px);
+}
+
+.countdown p {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.countdownNumber {
+  display: grid;
+  place-items: center;
+  width: 180px;
+  height: 180px;
+  border: 6px solid #dbe7fa;
+  border-radius: 50%;
+  background: #fff;
+  color: #5072b6;
+  font-size: 88px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 10px 32px #5072b61a;
+  animation: countdownPulse 0.8s ease-out;
+}
+
+@keyframes countdownPulse {
+  from {
+    opacity: 0.4;
+    transform: scale(0.85);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ========================================
+   대결 상단 상태
+   ======================================== */
+
+.battleHeader {
+  display: grid;
+  gap: 20px;
+  padding: 24px;
+  border: 1px solid #dbe9fa;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.scoreboard {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 12px;
+}
+
+.player {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-align: center;
+}
+
+.player small {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 1px;
+}
+
+.player > strong {
+  color: #263d6b;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.hearts {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  font-size: 19px;
+}
+
+.playerStatus {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #5072b6;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.timerArea {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.timerArea > small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.timer {
+  color: #315f94;
+  font-size: clamp(30px, 5vw, 48px);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.timerWarning {
+  color: #c24141;
+}
+
+.timeProgress {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: #dce6f4;
+  accent-color: #5072b6;
+}
+
+.timeProgress::-webkit-progress-bar {
+  background: #dce6f4;
+  border-radius: 999px;
+}
+
+.timeProgress::-webkit-progress-value {
+  background: #5072b6;
+  border-radius: 999px;
+  transition: width 0.3s linear;
+}
+
+.timeProgress::-moz-progress-bar {
+  background: #5072b6;
+}
+
+/* ========================================
+   대결 화면 레이아웃
+   ======================================== */
+
+.arenaGrid {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 0.95fr)
+    minmax(0, 1.25fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.problemPanel,
+.editorPanel,
+.consolePanel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #dbe9fa;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.workspace {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* ========================================
+   문제 영역
+   ======================================== */
+
+.problemPanel {
+  display: grid;
+  gap: 24px;
+  padding: 24px;
+}
+
+.problemHeader {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e1e9f5;
+}
+
+.problemHeader h2 {
+  margin: 0;
+  color: #263d6b;
+  font-size: 24px;
+}
+
+.sampleBadge {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.problemSection {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.problemSection h3 {
+  margin: 0;
+  color: #263d6b;
+  font-size: 16px;
+}
+
+.problemSection p {
+  margin: 0;
+  color: #526780;
+  font-size: 14px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.exampleList {
+  display: grid;
+  gap: 12px;
+}
+
+.example {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #e1e9f5;
+  border-radius: 12px;
+  background: #f8faff;
+}
+
+.example > strong {
+  color: #315f94;
+  font-size: 13px;
+}
+
+.exampleGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.exampleGrid > div {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.exampleGrid small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.exampleGrid pre {
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid #e1e9f5;
+  border-radius: 8px;
+  background: #fff;
+  color: #263d6b;
+  font-size: 13px;
+}
+
+/* ========================================
+   코드 에디터
+   ======================================== */
+
+.editorHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 18px;
+}
+
+.editorHeader > div {
+  display: grid;
+  gap: 5px;
+}
+
+.editorHeader h2,
+.consolePanel h2 {
+  margin: 0;
+  color: #263d6b;
+  font-size: 17px;
+}
+
+.editorHeader small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.editor {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 360px;
+  padding: 20px;
+  resize: vertical;
+  border: 0;
+  border-radius: 0;
+  background: #202938;
+  color: #e2e8f0;
+  font-family:
+    Consolas, Monaco, 'Courier New', monospace;
+  font-size: 14px;
+  line-height: 1.8;
+  tab-size: 4;
+}
+
+.editor::placeholder {
+  color: #94a3b8;
+}
+
+.editor:focus-visible {
+  outline: 2px solid #5072b6;
+  outline-offset: -3px;
+}
+
+.editorFooter {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px;
+  background: #283447;
+  color: #cbd5e1;
+  font-size: 11px;
+}
+
+/* ========================================
+   실행 결과
+   ======================================== */
+
+.consolePanel {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}
+
+.testCases {
+  display: grid;
+  gap: 8px;
+}
+
+.testCase {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #e1e9f5;
+  border-radius: 8px;
+  background: #f8faff;
+  color: #526780;
+  font-size: 13px;
+}
+
+.testCase small {
+  flex-shrink: 0;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.output {
+  min-height: 100px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+  border-radius: 10px;
+  background: #202938;
+  color: #cbd5e1;
+  font-family: Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.actionNotice {
+  color: #64748b;
+  font-size: 12px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+/* ========================================
+   버튼 및 하단 영역
+   ======================================== */
+
+.root .resetButton,
+.root .runButton,
+.root .submitButton,
+.root .leaveButton {
+  padding: 12px 16px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.root .resetButton {
+  border: 1px solid #dbe9fa;
+  background: #fff;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.root .runButton {
+  min-height: 48px;
+  border: 1px solid #dbe7fa;
+  background: #eef4ff;
+  color: #315f94;
+}
+
+.root .submitButton {
+  min-height: 48px;
+  border: 1px solid #5072b6;
+  background: #5072b6;
+  color: #fff;
+}
+
+.root button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.root button:focus-visible {
+  outline: 2px solid #5072b6;
+  outline-offset: 3px;
+}
+
+.battleFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+}
+
+.battleFooter p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.root .leaveButton {
+  border: 1px solid #efcccc;
+  background: #fff5f5;
+  color: #b94b4b;
+}
+
+.root .leaveButton:hover {
+  background: #ffe7e7;
+}
+
+/* ========================================
+   반응형
+   ======================================== */
+
+@media (max-width: 900px) {
+  .arenaGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .battleHeader,
+  .problemPanel,
+  .consolePanel {
+    padding: 14px;
+  }
+
+  .scoreboard {
+    gap: 6px;
+  }
+
+  .player > strong {
+    font-size: 13px;
+  }
+
+  .playerStatus {
+    padding: 5px 7px;
+    font-size: 10px;
+  }
+
+  .hearts {
+    gap: 2px;
+    font-size: 14px;
+  }
+
+  .difficultyBadge {
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+
+  .editor {
+    min-height: 280px;
+    padding: 14px;
+    font-size: 13px;
+  }
+
+  .countdown {
+    min-height: 420px;
+  }
+
+  .countdownNumber {
+    width: 140px;
+    height: 140px;
+    font-size: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .countdownNumber {
+    animation: none;
+  }
+
+  .timeProgress::-webkit-progress-value {
+    transition: none;
+  }
+}
+
+/* ========================================
+   대결 포기 확인 모달
+   ======================================== */
+
+.leaveDialog {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: calc(100% - 32px);
+  max-width: 440px;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #dbe7fa;
+  border-radius: 24px;
+  background: #fff;
+  color: #263d6b;
+  box-shadow: 0 20px 60px #17223133;
+}
+
+.leaveDialog::backdrop {
+  background: rgb(15 23 42 / 50%);
+  backdrop-filter: blur(4px);
+}
+
+.leaveDialog[open] {
+  animation: dialogAppear 0.2s ease-out;
+}
+
+.dialogContent {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 32px 26px;
+  text-align: center;
+}
+
+.dialogIcon {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: #fff0f0;
+  font-size: 34px;
+}
+
+.dialogContent h2 {
+  margin: 0;
+  color: #263d6b;
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.dialogContent p {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.dialogWarning {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid #f1d4d4;
+  border-radius: 10px;
+  background: #fff5f5;
+  color: #b94b4b;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.dialogActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.root .dialogCancel,
+.root .dialogConfirm {
+  min-height: 48px;
+  padding: 12px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.root .dialogCancel {
+  border: 1px solid #dbe7fa;
+  background: #eef4ff;
+  color: #5072b6;
+}
+
+.root .dialogCancel:hover {
+  background: #dfe9fa;
+}
+
+.root .dialogConfirm {
+  border: 1px solid #c55252;
+  background: #c55252;
+  color: #fff;
+}
+
+.root .dialogConfirm:hover {
+  background: #b94343;
+}
+
+@keyframes dialogAppear {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 560px) {
+  .dialogContent {
+    padding: 24px 18px;
+  }
+
+  .dialogContent h2 {
+    font-size: 20px;
+  }
+
+  .dialogIcon {
+    width: 64px;
+    height: 64px;
+    font-size: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaveDialog[open] {
+    animation: none;
+  }
+
+  .dialogCancel,
+  .dialogConfirm {
+    transition: none;
+  }
+}
+
+/* ========================================
+   Monaco Python Editor
+   ======================================== */
+
+.monacoEditor {
+  position: relative;
+  width: 100%;
+  height: 380px;
+  min-width: 0;
+  overflow: hidden;
+  background: #1e1e1e;
+}
+
+.editorLoading {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+  padding: 20px;
+  background: #1e1e1e;
+  color: #94a3b8;
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .monacoEditor {
+    height: 300px;
+  }
+}
+
+/* ========================================
+   Python Runner 실행 결과
+======================================== */
+
+.consoleHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.runtimeConnected,
+.runtimeDisconnected {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.runtimeConnected {
+  color: #16a34a;
+}
+
+.runtimeDisconnected {
+  color: #94a3b8;
+}
+
+.runTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 10px;
+  background: #f1f5f9;
+}
+
+.runTab,
+.runTabActive {
+  padding: 11px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.runTabActive {
+  background: #fff;
+  color: #5072b6;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 7%);
+}
+
+.runTab:disabled,
+.runTabActive:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.testCaseDetail {
+  min-width: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #f8fafc;
+  overflow: hidden;
+}
+
+.testCaseDetail summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 15px;
+  list-style: none;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.testCaseDetail summary::-webkit-details-marker {
+  display: none;
+}
+
+.testCaseDetail summary:hover {
+  background: #f1f5f9;
+}
+
+.testCaseDetail summary:focus-visible,
+.runTab:focus-visible,
+.runTabActive:focus-visible {
+  outline: 2px solid #5072b6;
+  outline-offset: -2px;
+}
+
+.testPending {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.testPassed {
+  color: #16a34a;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.testFailed {
+  color: #dc2626;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.caseContent {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+}
+
+.caseContent small {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.caseContent pre {
+  margin: 0;
+  padding: 12px;
+  max-height: 220px;
+  overflow: auto;
+  border-radius: 7px;
+  background: #1e293b;
+  color: #e2e8f0;
+  font-family: Consolas, Monaco, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.customInputPanel {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.customInputPanel label {
+  color: #475569;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.customInput {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 95px;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #1e293b;
+  color: #e2e8f0;
+  font-family: Consolas, Monaco, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.customInput:focus-visible {
+  outline: 2px solid #5072b6;
+  outline-offset: 2px;
+}
+
+.stopButton {
+  flex: 1;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #fecaca;
+  border-radius: 9px;
+  background: #fff1f2;
+  color: #b91c1c;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stopButton:hover {
+  background: #ffe4e6;
+}

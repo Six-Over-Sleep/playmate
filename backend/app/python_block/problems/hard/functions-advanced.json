@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0021",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "recursion",
+      "title": "메모이제이션 피보나치",
+      "description": "계산한 피보나치 값을 딕셔너리에 저장해 재사용하는 재귀 함수 fib를 만듭니다. 0부터 9까지의 값을 리스트에 모아 출력하고, 마지막으로 저장된 값의 개수를 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "memo = {0: 0, 1: 1}"},
+        {"key": "b", "indent": 0, "code": "def fib(n):"},
+        {"key": "c", "indent": 1, "code": "if n not in memo:"},
+        {"key": "d", "indent": 2, "code": "memo[n] = fib(n - 1) + fib(n - 2)"},
+        {"key": "e", "indent": 1, "code": "return memo[n]"},
+        {"key": "f", "indent": 0, "code": "results = []"},
+        {"key": "g", "indent": 0, "code": "for i in range(10):"},
+        {"key": "h", "indent": 1, "code": "results.append(fib(i))"},
+        {"key": "i", "indent": 0, "code": "print(results)"},
+        {"key": "j", "indent": 0, "code": "print(len(memo))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+        ["a", "f", "b", "c", "d", "e", "g", "h", "i", "j"],
+        ["b", "c", "d", "e", "a", "f", "g", "h", "i", "j"],
+        ["b", "c", "d", "e", "f", "a", "g", "h", "i", "j"],
+        ["f", "a", "b", "c", "d", "e", "g", "h", "i", "j"],
+        ["f", "b", "c", "d", "e", "a", "g", "h", "i", "j"]
+      ],
+      "solution": "memo = {0: 0, 1: 1}\ndef fib(n):\n    if n not in memo:\n        memo[n] = fib(n - 1) + fib(n - 2)\n    return memo[n]\nresults = []\nfor i in range(10):\n    results.append(fib(i))\nprint(results)\nprint(len(memo))",
+      "expected_output": "[0, 1, 1, 2, 3, 5, 8, 13, 21, 34]\n10",
+      "explanation": "함수 본문은 호출될 때 실행되므로 memo는 첫 호출 전에만 만들어져 있으면 됩니다. 그래서 memo·함수 정의·results 준비의 순서는 자유롭고, 한 번 계산한 값은 다시 계산하지 않아 0~9 열 개의 키가 남습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0022",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "generators",
+      "title": "카운트다운 제너레이터 소비하기",
+      "description": "n부터 1까지 하나씩 내보내는 제너레이터 함수 countdown을 만들고 3으로 시작합니다. next로 값을 두 번 꺼내 출력하고, 남은 값을 리스트로 받아 출력한 뒤, 한 번 더 리스트로 바꿔 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def countdown(n):"},
+        {"key": "b", "indent": 1, "code": "while n > 0:"},
+        {"key": "c", "indent": 2, "code": "yield n"},
+        {"key": "d", "indent": 2, "code": "n -= 1"},
+        {"key": "e", "indent": 0, "code": "gen = countdown(3)"},
+        {"key": "f", "indent": 0, "code": "print(next(gen))"},
+        {"key": "g", "indent": 0, "code": "print(next(gen))"},
+        {"key": "h", "indent": 0, "code": "rest = list(gen)"},
+        {"key": "i", "indent": 0, "code": "print(rest)"},
+        {"key": "j", "indent": 0, "code": "print(list(gen))"}
+      ],
+      "answers": [["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]],
+      "solution": "def countdown(n):\n    while n > 0:\n        yield n\n        n -= 1\ngen = countdown(3)\nprint(next(gen))\nprint(next(gen))\nrest = list(gen)\nprint(rest)\nprint(list(gen))",
+      "expected_output": "3\n2\n[1]\n[]",
+      "explanation": "yield는 값을 내보내고 그 자리에서 멈췄다가 다음 요청 때 이어서 실행합니다. 값을 내보낸 뒤 줄여야 3부터 시작하며, 한 번 모두 소비한 제너레이터는 다시 값을 만들지 않아 빈 리스트가 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0023",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "closures",
+      "title": "독립된 카운터를 만드는 클로저",
+      "description": "호출할 때마다 1씩 커진 값을 돌려주는 함수를 만들어 주는 make_counter를 작성합니다. 카운터 두 개를 만들고, 첫 번째를 한 번 호출한 뒤 첫 번째와 두 번째를 한 번씩 더 호출한 결과를 한 줄에 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def make_counter():"},
+        {"key": "b", "indent": 1, "code": "count = 0"},
+        {"key": "c", "indent": 1, "code": "def increment():"},
+        {"key": "d", "indent": 2, "code": "nonlocal count"},
+        {"key": "e", "indent": 2, "code": "count += 1"},
+        {"key": "f", "indent": 2, "code": "return count"},
+        {"key": "g", "indent": 1, "code": "return increment"},
+        {"key": "h", "indent": 0, "code": "first = make_counter()"},
+        {"key": "i", "indent": 0, "code": "second = make_counter()"},
+        {"key": "j", "indent": 0, "code": "first()"},
+        {"key": "k", "indent": 0, "code": "print(first(), second())"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
+        ["a", "b", "c", "d", "e", "f", "g", "i", "h", "j", "k"],
+        ["a", "b", "c", "d", "e", "f", "g", "h", "j", "i", "k"],
+        ["a", "c", "d", "e", "f", "b", "g", "h", "i", "j", "k"],
+        ["a", "c", "d", "e", "f", "b", "g", "i", "h", "j", "k"],
+        ["a", "c", "d", "e", "f", "b", "g", "h", "j", "i", "k"]
+      ],
+      "solution": "def make_counter():\n    count = 0\n    def increment():\n        nonlocal count\n        count += 1\n        return count\n    return increment\nfirst = make_counter()\nsecond = make_counter()\nfirst()\nprint(first(), second())",
+      "expected_output": "2 1",
+      "explanation": "nonlocal은 바깥 함수의 지역 변수 count를 바꾸겠다는 선언입니다. make_counter를 호출할 때마다 새 count가 만들어지므로 두 카운터는 서로 독립적입니다. 안쪽 함수는 호출될 때 count를 찾기 때문에 count = 0은 return 전이라면 안쪽 함수 정의 뒤에 와도 됩니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0024",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "decorators",
+      "title": "결과를 외치는 데코레이터",
+      "description": "함수의 반환 문자열을 대문자로 바꾸고 느낌표를 붙이는 데코레이터 shout를 만들어 greet에 적용합니다. \"mina\", \"jin\" 순서로 인사 결과를 출력하고, 마지막으로 greet의 함수 이름을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def shout(func):"},
+        {"key": "b", "indent": 1, "code": "def wrapper(name):"},
+        {"key": "c", "indent": 2, "code": "return func(name).upper() + \"!\""},
+        {"key": "d", "indent": 1, "code": "return wrapper"},
+        {"key": "e", "indent": 0, "code": "@shout"},
+        {"key": "f", "indent": 0, "code": "def greet(name):"},
+        {"key": "g", "indent": 1, "code": "return f\"hello {name}\""},
+        {"key": "h", "indent": 0, "code": "print(greet(\"mina\"))"},
+        {"key": "i", "indent": 0, "code": "print(greet(\"jin\"))"},
+        {"key": "j", "indent": 0, "code": "print(greet.__name__)"}
+      ],
+      "answers": [["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]],
+      "solution": "def shout(func):\n    def wrapper(name):\n        return func(name).upper() + \"!\"\n    return wrapper\n@shout\ndef greet(name):\n    return f\"hello {name}\"\nprint(greet(\"mina\"))\nprint(greet(\"jin\"))\nprint(greet.__name__)",
+      "expected_output": "HELLO MINA!\nHELLO JIN!\nwrapper",
+      "explanation": "@shout 는 greet = shout(greet) 와 같아서 데코레이터가 먼저 정의되어 있어야 합니다. greet는 이제 wrapper 함수를 가리키므로 __name__이 wrapper로 나옵니다(functools.wraps를 쓰면 원래 이름을 유지할 수 있습니다).",
+      "status": "active"
+    },
+    {
+      "id": "pb-0025",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "exceptions",
+      "title": "try·except·else·finally 실행 순서",
+      "description": "나눗셈 결과를 소수 둘째 자리로 반올림해 돌려주되, 0으로 나누면 \"error\"를 돌려주는 divide 함수를 만듭니다. 성공·실패와 관계없이 항상 \"checked\"와 두 인자를 출력해야 합니다. 7÷2와 1÷0의 결과를 차례로 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def divide(a, b):"},
+        {"key": "b", "indent": 1, "code": "try:"},
+        {"key": "c", "indent": 2, "code": "result = a / b"},
+        {"key": "d", "indent": 1, "code": "except ZeroDivisionError:"},
+        {"key": "e", "indent": 2, "code": "return \"error\""},
+        {"key": "f", "indent": 1, "code": "else:"},
+        {"key": "g", "indent": 2, "code": "return round(result, 2)"},
+        {"key": "h", "indent": 1, "code": "finally:"},
+        {"key": "i", "indent": 2, "code": "print(\"checked\", a, b)"},
+        {"key": "j", "indent": 0, "code": "print(divide(7, 2))"},
+        {"key": "k", "indent": 0, "code": "print(divide(1, 0))"}
+      ],
+      "answers": [["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"]],
+      "solution": "def divide(a, b):\n    try:\n        result = a / b\n    except ZeroDivisionError:\n        return \"error\"\n    else:\n        return round(result, 2)\n    finally:\n        print(\"checked\", a, b)\nprint(divide(7, 2))\nprint(divide(1, 0))",
+      "expected_output": "checked 7 2\n3.5\nchecked 1 0\nerror",
+      "explanation": "try 다음에는 except, else, finally 순서만 허용됩니다. finally는 return이 실행되는 경우에도 함수가 끝나기 직전에 실행되므로, 반환값을 출력하기 전에 \"checked\" 줄이 먼저 나옵니다.",
+      "status": "active"
+    }
+  ]
+}

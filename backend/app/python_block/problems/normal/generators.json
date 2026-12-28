@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0771",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "generators",
+      "title": "필요한 만큼만 값을 내는 함수",
+      "description": "countdown(n)은 n부터 1까지를 yield로 하나씩 내보내고, 모두 끝나면 \"발사\"를 출력합니다. next로 첫 값을 꺼내 출력한 뒤, 나머지를 for로 돌며 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def countdown(n):"},
+        {"key": "b", "indent": 1, "code": "while n > 0:"},
+        {"key": "c", "indent": 2, "code": "yield n"},
+        {"key": "d", "indent": 2, "code": "n -= 1"},
+        {"key": "e", "indent": 1, "code": "print(\"발사\")"},
+        {"key": "f", "indent": 0, "code": "numbers = countdown(3)"},
+        {"key": "g", "indent": 0, "code": "print(\"처음\", next(numbers))"},
+        {"key": "h", "indent": 0, "code": "for n in numbers:"},
+        {"key": "i", "indent": 1, "code": "print(\"다음\", n)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "def countdown(n):\n    while n > 0:\n        yield n\n        n -= 1\n    print(\"발사\")\nnumbers = countdown(3)\nprint(\"처음\", next(numbers))\nfor n in numbers:\n    print(\"다음\", n)",
+      "expected_output": "처음 3\n다음 2\n다음 1\n발사",
+      "explanation": "yield를 만나면 값을 내보내고 그 자리에서 멈추었다가, 다음 값을 달라고 하면 이어서 실행합니다. 그래서 for는 이미 꺼낸 3을 빼고 2부터 받습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0772",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "generators",
+      "title": "줄마다 번호를 붙여 내보내기",
+      "description": "numbered(lines)는 빈 줄을 건너뛰고 \"1: 글\" 모양의 문자열을 하나씩 내보냅니다. 번호는 내보낸 줄에만 붙입니다. [\"서론\", \"\", \"본론\", \"결론\"]을 넣어 두 줄만 출력하고 멈춘 뒤, 남은 것을 리스트로 만들어 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def numbered(lines):"},
+        {"key": "b", "indent": 1, "code": "count = 0"},
+        {"key": "c", "indent": 1, "code": "for line in lines:"},
+        {"key": "d", "indent": 2, "code": "if line:"},
+        {"key": "e", "indent": 3, "code": "count += 1"},
+        {"key": "f", "indent": 3, "code": "yield f\"{count}: {line}\""},
+        {"key": "g", "indent": 0, "code": "result = numbered([\"서론\", \"\", \"본론\", \"결론\"])"},
+        {"key": "h", "indent": 0, "code": "print(next(result), next(result))"},
+        {"key": "i", "indent": 0, "code": "print(\"남은 것\", list(result))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "def numbered(lines):\n    count = 0\n    for line in lines:\n        if line:\n            count += 1\n            yield f\"{count}: {line}\"\nresult = numbered([\"서론\", \"\", \"본론\", \"결론\"])\nprint(next(result), next(result))\nprint(\"남은 것\", list(result))",
+      "expected_output": "1: 서론 2: 본론\n남은 것 ['3: 결론']",
+      "explanation": "제너레이터는 count를 기억한 채 멈추므로 이어서 꺼내도 번호가 이어집니다. 빈 줄을 확인한 다음에 번호를 늘려야 번호가 건너뛰지 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0773",
+      "version": 1,
+      "difficulty": "NORMAL",
+      "topic": "generators",
+      "title": "앞에서부터의 합을 흘려보내기",
+      "description": "running(values)는 값을 더할 때마다 지금까지의 합을 yield합니다. [5, -2, 9, 4]의 합을 차례로 받다가 처음으로 10을 넘으면 \"도달\"과 합을 출력하고 멈추세요. 넘지 않은 합은 그대로 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def running(values):"},
+        {"key": "b", "indent": 1, "code": "total = 0"},
+        {"key": "c", "indent": 1, "code": "for value in values:"},
+        {"key": "d", "indent": 2, "code": "total += value"},
+        {"key": "e", "indent": 2, "code": "yield total"},
+        {"key": "f", "indent": 0, "code": "for total in running([5, -2, 9, 4]):"},
+        {"key": "g", "indent": 1, "code": "if total > 10:"},
+        {"key": "h", "indent": 2, "code": "print(\"도달\", total)\nbreak"},
+        {"key": "i", "indent": 1, "code": "print(total)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+      ],
+      "solution": "def running(values):\n    total = 0\n    for value in values:\n        total += value\n        yield total\nfor total in running([5, -2, 9, 4]):\n    if total > 10:\n        print(\"도달\", total)\n        break\n    print(total)",
+      "expected_output": "5\n3\n도달 12",
+      "explanation": "필요한 곳에서 break하면 뒤의 값은 계산하지 않습니다. 모두 계산해 리스트로 만드는 방법보다 자료가 아주 길 때 유리합니다.",
+      "status": "active"
+    }
+  ]
+}

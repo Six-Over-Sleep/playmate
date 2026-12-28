@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "problems": [
+    {
+      "id": "pb-0982",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "algorithms",
+      "title": "이웃 나라를 다른 색으로 칠하기",
+      "description": "이웃 표 {\"가\": \"나다\", \"나\": \"가다\", \"다\": \"가나라\", \"라\": \"다\"}의 나라를 색 번호 1, 2, 3으로 칠합니다. 이웃이 많은 나라부터, 이웃이 이미 쓴 색을 뺀 가장 작은 번호를 고르세요. 칠할 때마다 나라와 색을 출력하고, 쓴 색의 수와 이웃끼리 색이 같은 곳이 없는지 확인한 결과를 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "near = {\"가\": \"나다\", \"나\": \"가다\", \"다\": \"가나라\", \"라\": \"다\"}\ncolors = {}"},
+        {"key": "b", "indent": 0, "code": "order = sorted(near, key=lambda name: (-len(near[name]), name))"},
+        {"key": "c", "indent": 0, "code": "for name in order:"},
+        {"key": "d", "indent": 1, "code": "used = {colors.get(other) for other in near[name]}"},
+        {"key": "e", "indent": 1, "code": "number = 1"},
+        {"key": "f", "indent": 1, "code": "while number in used:"},
+        {"key": "g", "indent": 2, "code": "number += 1"},
+        {"key": "h", "indent": 1, "code": "colors[name] = number"},
+        {"key": "i", "indent": 1, "code": "print(name, number)"},
+        {"key": "j", "indent": 0, "code": "print(\"색\", len(set(colors.values())))"},
+        {"key": "k", "indent": 0, "code": "ok = all(colors[a] != colors[b] for a in near for b in near[a])"},
+        {"key": "l", "indent": 0, "code": "print(\"확인\", ok)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"],
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "k", "j", "l"],
+        ["a", "b", "c", "d", "e", "f", "g", "i", "h", "j", "k", "l"],
+        ["a", "b", "c", "d", "e", "f", "g", "i", "h", "k", "j", "l"],
+        ["a", "b", "c", "e", "d", "f", "g", "h", "i", "j", "k", "l"],
+        ["a", "b", "c", "e", "d", "f", "g", "h", "i", "k", "j", "l"],
+        ["a", "b", "c", "e", "d", "f", "g", "i", "h", "j", "k", "l"],
+        ["a", "b", "c", "e", "d", "f", "g", "i", "h", "k", "j", "l"]
+      ],
+      "solution": "near = {\"가\": \"나다\", \"나\": \"가다\", \"다\": \"가나라\", \"라\": \"다\"}\ncolors = {}\norder = sorted(near, key=lambda name: (-len(near[name]), name))\nfor name in order:\n    used = {colors.get(other) for other in near[name]}\n    number = 1\n    while number in used:\n        number += 1\n    colors[name] = number\n    print(name, number)\nprint(\"색\", len(set(colors.values())))\nok = all(colors[a] != colors[b] for a in near for b in near[a])\nprint(\"확인\", ok)",
+      "expected_output": "다 1\n가 2\n나 3\n라 2\n색 3\n확인 True",
+      "explanation": "이웃이 많은 나라는 고를 수 있는 색이 빨리 줄어들므로 먼저 칠하는 것이 유리합니다. 아직 칠하지 않은 이웃은 get이 None을 돌려주어 번호와 겹치지 않습니다. 빠른 방법이지만 언제나 가장 적은 색을 쓴다고 보장하지는 않습니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0983",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "algorithms",
+      "title": "문자열을 짧은 되풀이로 나타내기",
+      "description": "글이 어떤 조각의 되풀이인지 찾습니다. unit(text)는 길이 1부터 차례로 조각을 잘라, 길이가 나누어떨어지고 되풀이한 글이 원래 글과 같으면 조각을 돌려줍니다. 끝까지 없으면 글 자체입니다. \"abab\", \"aaa\", \"abc\"를 \"2×ab\"처럼 횟수와 함께 출력하고, 줄어든 글자 수의 합을 출력하세요.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "def unit(text):"},
+        {"key": "b", "indent": 1, "code": "for size in range(1, len(text)):"},
+        {"key": "c", "indent": 2, "code": "piece = text[:size]"},
+        {"key": "d", "indent": 2, "code": "if len(text) % size:"},
+        {"key": "e", "indent": 3, "code": "continue"},
+        {"key": "f", "indent": 2, "code": "if piece * (len(text) // size) == text:"},
+        {"key": "g", "indent": 3, "code": "return piece"},
+        {"key": "h", "indent": 1, "code": "return text"},
+        {"key": "i", "indent": 0, "code": "saved = 0\nfor text in (\"abab\", \"aaa\", \"abcab\", \"ababab\"):"},
+        {"key": "j", "indent": 1, "code": "piece = unit(text)"},
+        {"key": "k", "indent": 1, "code": "count = len(text) // len(piece)"},
+        {"key": "l", "indent": 1, "code": "print(f\"{count}×{piece}\")\nsaved += len(text) - len(piece)"},
+        {"key": "m", "indent": 0, "code": "print(\"줄어든 글자\", saved)"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"],
+        ["a", "b", "c", "f", "g", "d", "e", "h", "i", "j", "k", "l", "m"],
+        ["a", "b", "d", "e", "c", "f", "g", "h", "i", "j", "k", "l", "m"]
+      ],
+      "solution": "def unit(text):\n    for size in range(1, len(text)):\n        piece = text[:size]\n        if len(text) % size:\n            continue\n        if piece * (len(text) // size) == text:\n            return piece\n    return text\nsaved = 0\nfor text in (\"abab\", \"aaa\", \"abcab\", \"ababab\"):\n    piece = unit(text)\n    count = len(text) // len(piece)\n    print(f\"{count}×{piece}\")\n    saved += len(text) - len(piece)\nprint(\"줄어든 글자\", saved)",
+      "expected_output": "2×ab\n3×a\n1×abcab\n3×ab\n줄어든 글자 8",
+      "explanation": "짧은 조각부터 확인하므로 \"ababab\"에서 \"abab\" 같은 긴 조각이 아니라 가장 짧은 \"ab\"를 찾습니다. 길이가 나누어떨어지지 않으면 되풀이가 될 수 없어 비교하지 않고 넘어갑니다. \"abcab\"처럼 앞부분만 다시 나오는 글은 되풀이가 아닙니다.",
+      "status": "active"
+    },
+    {
+      "id": "pb-0984",
+      "version": 1,
+      "difficulty": "HARD",
+      "topic": "algorithms",
+      "title": "신호등이 모두 초록이 되는 시각 찾기",
+      "description": "신호등마다 (주기, 초록이 되는 나머지)가 있습니다. [(3, 2), (5, 3), (7, 2)]에서 시각을 각 주기로 나눈 나머지가 모두 맞는 가장 이른 시각을 구합니다. 시각을 현재 간격 step만큼 늘리며 신호 하나를 맞추고, 맞으면 step에 주기를 곱하세요. 맞출 때마다 주기, 시각, 간격을 출력하세요. 찾은 시각을 출력하고, 그다음 시각과 늘린 횟수를 출력한 뒤, 모든 나머지가 맞는지 확인해 출력합니다.",
+      "blocks": [
+        {"key": "a", "indent": 0, "code": "lights = [(3, 2), (5, 3), (7, 2)]"},
+        {"key": "b", "indent": 0, "code": "time, step = 0, 1\ntries = 0"},
+        {"key": "c", "indent": 0, "code": "for cycle, green in lights:"},
+        {"key": "d", "indent": 1, "code": "while time % cycle != green:"},
+        {"key": "e", "indent": 2, "code": "time += step\ntries += 1"},
+        {"key": "f", "indent": 1, "code": "step *= cycle"},
+        {"key": "g", "indent": 1, "code": "print(cycle, time, step)"},
+        {"key": "h", "indent": 0, "code": "print(\"시각\", time)"},
+        {"key": "i", "indent": 0, "code": "after = time + step"},
+        {"key": "j", "indent": 0, "code": "print(\"다음\", after, \"시도\", tries)"},
+        {"key": "k", "indent": 0, "code": "print(all(after % c == g for c, g in lights))"}
+      ],
+      "answers": [
+        ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
+        ["a", "b", "c", "d", "e", "f", "g", "i", "h", "j", "k"],
+        ["b", "a", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
+        ["b", "a", "c", "d", "e", "f", "g", "i", "h", "j", "k"]
+      ],
+      "solution": "lights = [(3, 2), (5, 3), (7, 2)]\ntime, step = 0, 1\ntries = 0\nfor cycle, green in lights:\n    while time % cycle != green:\n        time += step\n        tries += 1\n    step *= cycle\n    print(cycle, time, step)\nprint(\"시각\", time)\nafter = time + step\nprint(\"다음\", after, \"시도\", tries)\nprint(all(after % c == g for c, g in lights))",
+      "expected_output": "3 2 3\n5 8 15\n7 23 105\n시각 23\n다음 128 시도 5\nTrue",
+      "explanation": "앞에서 맞춘 신호의 주기를 곱한 만큼씩 옮기면 이미 맞춘 나머지는 바뀌지 않습니다. 그래서 1씩 늘리면 23번 걸릴 일이 다섯 번 만에 끝납니다. 주기들이 서로 공약수가 없을 때 쓸 수 있는 중국인의 나머지 정리입니다.",
+      "status": "active"
+    }
+  ]
+}

@@ -241,7 +241,7 @@ async def verify_connection(
     return False
 
 
-@router.websocket("/ws/coding-battle")
+@router.websocket("/api/ws/coding-battle")
 async def battle_websocket(websocket: WebSocket):
     # 세션의 회원 ID만 사용한다.
     # 클라이언트가 구독할 회원 ID를 직접 선택할 수 없다.

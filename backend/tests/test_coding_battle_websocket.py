@@ -20,7 +20,7 @@ ORIGIN = {
     "Origin": "http://localhost:5173",
 }
 
-WS_PATH = "/ws/coding-battle"
+WS_PATH = "/api/ws/coding-battle"
 
 
 @pytest.fixture

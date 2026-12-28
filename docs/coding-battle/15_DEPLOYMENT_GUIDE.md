@@ -39,10 +39,10 @@ Python 코드는 사용자 브라우저의 Pyodide Worker에서
 
 | 항목 | 설정 |
 |---|---|
-| Version | Redis 7.4 |
+| Version | Redis 7.0.15 |
 | Bind | 127.0.0.1 |
-| Port | 6380 |
-| Maxmemory | 128 MiB |
+| Port | 6379 |
+| Maxmemory | 64 MiB |
 | Maxclients | 64 |
 | Eviction | noeviction |
 | Persistence | Disabled |
@@ -55,7 +55,7 @@ Redis는 임시 상태를 관리한다.
 
 ## 5. WebSocket
 
-- Path: /ws/coding-battle
+- Path: /api/ws/coding-battle
 - Upstream: 127.0.0.1:8000
 - HTTP/1.1 Upgrade
 - Read/send timeout: 75초
@@ -120,7 +120,7 @@ AWS 인증 및 배포 권한을 부여하지 않는다.
 |---|---|---|
 | EC2 CPU | 70% | 85% |
 | EC2 Memory | 70% | 85% |
-| Redis Memory | 90 MiB | 115 MiB |
+| Redis Memory | 45 MiB | 57 MiB |
 | Redis Connections | 40 | 55 |
 | WebSocket Connections | 8 | 12 |
 | API P95 | 500ms | 1000ms |

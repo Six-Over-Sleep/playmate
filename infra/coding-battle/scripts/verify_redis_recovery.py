@@ -348,7 +348,7 @@ def main():
     created = False
 
     try:
-        docker("image", "inspect", "redis:7.4-alpine")
+        docker("image", "inspect", "redis:7.0.15-alpine")
 
         docker(
             "run",
@@ -356,11 +356,11 @@ def main():
             "--name", CONTAINER,
             "--memory", "256m",
             "--publish", "127.0.0.1::6379",
-            "redis:7.4-alpine",
+            "redis:7.0.15-alpine",
             "redis-server",
             "--save", "",
             "--appendonly", "no",
-            "--maxmemory", "128mb",
+            "--maxmemory", "64mb",
             "--maxmemory-policy", "noeviction",
         )
 

@@ -292,12 +292,21 @@
 
 .result h3 {
   width: fit-content;
+  line-height: 1.5;
 }
 
 .result h3:focus {
-  outline: 2px solid #40867b;
-  outline-offset: 3px;
-  border-radius: 2px;
+  outline: none;
+}
+
+.game .result[data-exact='false'] {
+  border-color: #e2c995;
+  background: #fff9ed;
+}
+
+.game .result[data-exact='false'] h3,
+.game .result[data-exact='false'] .rewardStatus {
+  color: #79521c;
 }
 
 .scores {
@@ -339,4 +348,7 @@
   margin: 0.6rem 0;
   color: #183b34;
   font-weight: 700;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }

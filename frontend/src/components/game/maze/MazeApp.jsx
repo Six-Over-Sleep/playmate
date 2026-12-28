@@ -363,9 +363,12 @@ function ResultDialog({ dialog, hearts, onRetry, onSelect, onResend }) {
     <>
       <h2 id="maze-dialog-title">탈출 성공!</h2>
       <div className={styles.big}>{status === 'AWARDED' ? `+${earned} XP` : '클리어'}</div>
-      <p>{message}<br />남은 하트 {hearts}개</p>
-      <button type="button" className={styles.primaryButton} onClick={onSelect}>난이도 선택으로</button>
-      <button type="button" className={styles.ghostButton} onClick={onRetry}>한 번 더 하기</button>
+      <p className={styles.resultMessage}>{message}</p>
+      <p className={styles.resultHearts}>남은 하트 <strong>{hearts}개</strong></p>
+      <div className={styles.resultActions}>
+        <button type="button" className={styles.primaryButton} onClick={onSelect}>난이도 선택으로</button>
+        <button type="button" className={styles.ghostButton} onClick={onRetry}>한 번 더 하기</button>
+      </div>
     </>
   )
 }

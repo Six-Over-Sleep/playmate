@@ -492,6 +492,11 @@
   line-height: 1.5;
 }
 
+.root .dialog .primaryButton {
+  background: var(--pm-blue-strong, #3478c7);
+  color: #fff;
+}
+
 .big {
   font-size: 44px;
   font-weight: 900;

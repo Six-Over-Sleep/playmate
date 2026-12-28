@@ -307,9 +307,9 @@ export default function TypingGame() {
           </div>
 
           {complete ? (
-            <section className={styles.result} data-exact={input === code} aria-labelledby={`${id}-result`}>
-              <div>
-                <h3 id={`${id}-result`} ref={resultRef} tabIndex={-1}>{input === code ? '예제 완료' : '입력 결과 · 다시 도전해보세요'}</h3>
+            <section className={styles.result} aria-labelledby={`${id}-result`}>
+              <div className={styles.resultSummary}>
+                <h3 id={`${id}-result`} ref={resultRef} tabIndex={-1}>예제 완료</h3>
                 <p className={styles.rewardStatus} role="status">{rewardMessage(rewards.reward)}</p>
                 {['ERROR', 'UNAVAILABLE', 'AUTH_REQUIRED'].includes(rewards.reward?.status) && (
                   <button type="button" onClick={rewards.retry}>XP 지급 다시 확인</button>

@@ -299,14 +299,10 @@
   outline: none;
 }
 
-.game .result[data-exact='false'] {
-  border-color: #e2c995;
-  background: #fff9ed;
-}
-
-.game .result[data-exact='false'] h3,
-.game .result[data-exact='false'] .rewardStatus {
-  color: #79521c;
+.resultSummary {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
 }
 
 .scores {

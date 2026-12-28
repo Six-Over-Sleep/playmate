@@ -355,15 +355,15 @@ function ResultDialog({ dialog, hearts, onRetry, onSelect, onResend }) {
   }
   const { status, earned_xp: earned } = dialog.result
   const message = {
-    AWARDED: `${levelName} 최초 클리어 보상이 Python 스킬 XP에 더해졌어요.`,
-    ALREADY: '이미 보상을 받은 난이도예요. 다시 깨도 XP는 지급되지 않아요.',
-    UNAVAILABLE: 'XP 지급 준비 중이라 이번 클리어에는 XP가 없어요.',
+    AWARDED: [`${levelName} 최초 클리어 보상이 Python 스킬 XP에 더해졌어요.`],
+    ALREADY: ['이미 보상을 받은 난이도예요.', '다시 깨도 XP는 지급되지 않아요.'],
+    UNAVAILABLE: ['XP 지급 준비 중이라 이번 클리어에는 XP가 없어요.'],
   }[status]
   return (
     <>
       <h2 id="maze-dialog-title">탈출 성공!</h2>
       <div className={styles.big}>{status === 'AWARDED' ? `+${earned} XP` : '클리어'}</div>
-      <p className={styles.resultMessage}>{message}</p>
+      <p className={styles.resultMessage}>{message?.map(sentence => <span key={sentence}>{sentence}</span>)}</p>
       <p className={styles.resultHearts}>남은 하트 <strong>{hearts}개</strong></p>
       <div className={styles.resultActions}>
         <button type="button" className={styles.primaryButton} onClick={onSelect}>난이도 선택으로</button>

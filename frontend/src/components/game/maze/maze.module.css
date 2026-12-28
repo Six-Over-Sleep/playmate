@@ -464,7 +464,11 @@
 }
 
 .root .dialog .resultMessage {
-  color: var(--maze-deep);
+  color: var(--maze-soft);
+}
+
+.resultMessage > span {
+  display: block;
 }
 
 .root .dialog .resultHearts {

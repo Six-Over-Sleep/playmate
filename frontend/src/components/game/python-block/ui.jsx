@@ -61,7 +61,7 @@ export const PythonCode = memo(function PythonCode({ code }) {
 
 export function Code({ children, label, python = false }) {
   return (
-    <pre className={styles.code} aria-label={label} tabIndex={0}>
+    <pre className={styles.code} aria-label={label}>
       {python ? <PythonCode code={children} /> : <code>{children}</code>}
     </pre>
   )

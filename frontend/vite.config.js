@@ -74,20 +74,20 @@ export default defineConfig(({ mode, command }) => {
 
       proxy: proxyTarget
         ? {
-            '/api': {
-              target: proxyTarget,
-              changeOrigin: true,
-            },
-
             ...(liveBattle
               ? {
-                  '/ws/coding-battle': {
+                  '/api/ws/coding-battle': {
                     target: proxyTarget,
                     changeOrigin: true,
                     ws: true,
                   },
                 }
               : {}),
+            '/api': {
+              target: proxyTarget,
+              changeOrigin: true,
+            },
+
 
             '/auth': {
               target: proxyTarget,

@@ -1,6 +1,6 @@
 {
   "purpose": "Deployment reference only",
-  "path_pattern": "/ws/coding-battle",
+  "path_pattern": "/api/*",
   "target_origin": "EXISTING_BACKEND_ORIGIN",
   "viewer_protocol_policy": "redirect-to-https",
   "allowed_methods": [

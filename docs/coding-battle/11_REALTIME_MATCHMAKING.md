@@ -13,7 +13,7 @@
 |---|---|
 | Backend | FastAPI, Python 3.13 |
 | Frontend | React 19, Vite 8 |
-| 매칭 | Redis 7.4, redis-py 6.4 |
+| 매칭 | Redis 7.0.15, redis-py 6.4 |
 | 동시성 | Redis Lua Script, PostgreSQL Lock |
 | 실시간 통신 | WebSocket, Redis Pub/Sub |
 | 경기 저장 | PostgreSQL |
@@ -63,7 +63,7 @@
 
 ## 5. WebSocket
 
-Endpoint: /ws/coding-battle
+Endpoint: /api/ws/coding-battle
 
 | Event | Direction |
 |---|---|

@@ -45,9 +45,9 @@ def verify_redis():
 
     for setting in (
         "bind 127.0.0.1",
-        "port 6380",
+        "port 6379",
         "protected-mode yes",
-        "maxmemory 128mb",
+        "maxmemory 64mb",
         "maxmemory-policy noeviction",
         "maxclients 64",
         "appendonly no",
@@ -89,7 +89,7 @@ def verify_proxy():
     config = read("nginx/websocket.conf")
 
     for setting in (
-        "location = /ws/coding-battle",
+        "location = /api/ws/coding-battle",
         "proxy_http_version 1.1;",
         "proxy_set_header Upgrade $http_upgrade;",
         'proxy_set_header Connection "upgrade";',
@@ -111,7 +111,7 @@ def verify_proxy():
     )
 
     require(
-        behavior["path_pattern"] == "/ws/coding-battle",
+        behavior["path_pattern"] == "/api/*",
         "CLOUDFRONT WEBSOCKET ROUTE",
     )
 

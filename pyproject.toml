@@ -19,3 +19,8 @@ dependencies = [
     "lxml>=5.0.0",
     "redis>=6.4,<7",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+]

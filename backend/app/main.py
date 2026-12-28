@@ -28,7 +28,6 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-
 # =========================================================
 # 1. 프로젝트 경로 설정
 # =========================================================
@@ -123,6 +122,7 @@ from backend.app.routers.maze import router as maze_router  # noqa: E402
 
 # 게임존 Code Shuffle(python-block) 라우터 (블록 순서 판정, 코드 실행 없음)
 from app.routers.python_block import router as python_block_router  # noqa: E402
+from app.routers.it_battle import router as it_battle_router  # noqa: E402
 
 
 # =========================================================
@@ -296,6 +296,9 @@ app.include_router(linux_quest_router)
 # 게임존 Code Shuffle API
 # 최종 주소: /api/gamezone/python-block/...
 app.include_router(python_block_router)
+
+#게임존 IT Battle
+app.include_router(it_battle_router)
 
 # 게임존 미로찾기 API
 # 최종 주소: /api/gamezone/maze/...

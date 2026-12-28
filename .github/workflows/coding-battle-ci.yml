@@ -92,6 +92,10 @@ jobs:
         run: |
           uv run --no-sync python -m pytest backend/tests/test_coding_battle*.py -q
 
+      - name: IT Battle and API entrypoint regression tests
+        run: |
+          uv run --no-sync python -m pytest backend/tests/test_it_battle*.py backend/tests/test_app_entrypoint.py -q
+
   frontend:
     name: Frontend and Runner Tests
     runs-on: ubuntu-24.04
@@ -124,7 +128,7 @@ jobs:
 
       - name: Frontend regression tests
         run: |
-          find src -type f -name '*.test.js' -print0 |
+          find src -type f \( -name '*.test.js' -o -name '*.test.mjs' \) -print0 |
             xargs -0 node --test
 
       - name: Runner export tests

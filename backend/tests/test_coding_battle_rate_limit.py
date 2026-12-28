@@ -223,3 +223,29 @@ def test_redis_failure_returns_503(environment):
 
     assert response.status_code == 503
     assert "PRIVATE" not in response.text
+
+
+def test_production_beta_rest_access_denied(environment, monkeypatch):
+    client, limiter = environment
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("PLAYMATE_BATTLE_ENABLED", "1")
+    monkeypatch.setenv("PLAYMATE_BATTLE_BETA_MEMBERS", "10,20")
+
+    response = client.get("/api/coding-battle/queue")
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "BATTLE_BETA_ACCESS_DENIED"
+    limiter.consume.assert_not_awaited()
+
+
+def test_production_beta_rest_access_allowed(environment, monkeypatch):
+    client, limiter = environment
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("PLAYMATE_BATTLE_ENABLED", "1")
+    monkeypatch.setenv("PLAYMATE_BATTLE_BETA_MEMBERS", "1,2")
+
+    response = client.get("/api/coding-battle/queue")
+
+    assert response.status_code == 200

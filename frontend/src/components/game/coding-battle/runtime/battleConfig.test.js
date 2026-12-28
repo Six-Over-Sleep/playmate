@@ -22,3 +22,31 @@ for (const [name, dev, live, expected] of cases) {
     )
   })
 }
+
+
+test('production beta with isolated HTTPS runner', () => {
+  assert.equal(resolveBattleMode({
+    dev: false,
+    live: '1',
+    runnerOrigin: 'https://runner.example.net',
+    appOrigin: 'https://playmate.example.com',
+  }), 'live')
+})
+
+test('production same-origin runner blocked', () => {
+  assert.equal(resolveBattleMode({
+    dev: false,
+    live: '1',
+    runnerOrigin: 'https://playmate.example.com',
+    appOrigin: 'https://playmate.example.com',
+  }), 'disabled')
+})
+
+test('production HTTP runner blocked', () => {
+  assert.equal(resolveBattleMode({
+    dev: false,
+    live: '1',
+    runnerOrigin: 'http://runner.example.net',
+    appOrigin: 'https://playmate.example.com',
+  }), 'disabled')
+})

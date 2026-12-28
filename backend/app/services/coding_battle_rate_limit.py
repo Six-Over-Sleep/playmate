@@ -7,6 +7,7 @@ from fastapi import Depends, HTTPException, Request
 from redis.exceptions import RedisError
 
 from app.core.auth import get_current_member_id
+from app.core.coding_battle_config import is_battle_member_allowed
 
 
 logger = logging.getLogger(__name__)
@@ -115,6 +116,13 @@ async def enforce_battle_rate_limit(
     request: Request,
     member_id: int = Depends(get_current_member_id),
 ):
+    if not is_battle_member_allowed(member_id):
+        raise HTTPException(
+            status_code=403,
+            detail="BATTLE_BETA_ACCESS_DENIED",
+            headers={"Cache-Control": "no-store"},
+        )
+
     client = getattr(
         request.app.state,
         "battle_redis",

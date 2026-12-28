@@ -21,6 +21,7 @@ from fastapi.concurrency import run_in_threadpool
 from redis.exceptions import RedisError
 
 from app.core.auth import get_current_member_id
+from app.core.coding_battle_config import is_battle_member_allowed
 
 from app.repositories.coding_battle_disconnect_repository import (
     register_connection,
@@ -259,6 +260,10 @@ async def battle_websocket(websocket: WebSocket):
 
     except (RuntimeError, psycopg2.Error):
         await websocket.close(code=1013)
+        return
+
+    if not is_battle_member_allowed(member_id):
+        await websocket.close(code=1008)
         return
 
     client = getattr(

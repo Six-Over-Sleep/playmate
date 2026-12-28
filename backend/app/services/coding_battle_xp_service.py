@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -199,6 +200,12 @@ def award(
     at: datetime,
 ) -> XpResult:
     """Award XP inside the caller's transaction."""
+
+    # 브라우저 채점 신뢰성 검증 전에는 운영 XP를 지급하지 않는다.
+    if os.getenv("APP_ENV", "production").lower() not in {
+        "development", "test"
+    }:
+        return XpResult("DISABLED", 0)
 
     cursor.execute(f"SAVEPOINT {SAVEPOINT}")
 

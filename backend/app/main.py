@@ -21,6 +21,7 @@ import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from redis.exceptions import RedisError
 from fastapi import Depends, FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
@@ -151,20 +152,42 @@ async def lifespan(application: FastAPI):
     try:
         application.state.schema_check = await run_in_threadpool(startup_check)
 
-        # 개발 환경에서 명시적으로 활성화한 경우만 연결한다.
+        # 운영 베타는 명시적으로 지정된 회원만 허용한다.
         if is_battle_enabled(
             APP_ENV,
             os.getenv("PLAYMATE_BATTLE_ENABLED"),
+            os.getenv("PLAYMATE_BATTLE_BETA_MEMBERS"),
         ):
-            application.state.battle_redis = create_battle_redis()
+            client = None
 
-            cleanup_task = asyncio.create_task(
-                run_cleanup_loop(
-                    application.state.battle_redis,
-                    cleanup_stop,
-                ),
-                name="coding-battle-cleanup",
-            )
+            try:
+                client = create_battle_redis()
+
+                if not await client.ping():
+                    raise RuntimeError("Redis ping failed")
+
+                application.state.battle_redis = client
+
+            except (RedisError, RuntimeError, ValueError) as exc:
+                logger.warning(
+                    "Coding battle startup blocked: %s",
+                    type(exc).__name__,
+                )
+
+                if client is not None:
+                    try:
+                        await client.aclose()
+                    except RedisError:
+                        logger.warning("Battle Redis close failed")
+
+            if application.state.battle_redis is not None:
+                cleanup_task = asyncio.create_task(
+                    run_cleanup_loop(
+                        application.state.battle_redis,
+                        cleanup_stop,
+                    ),
+                    name="coding-battle-cleanup",
+                )
 
         yield
     finally:

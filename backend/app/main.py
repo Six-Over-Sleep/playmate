@@ -121,6 +121,8 @@ from backend.app.routers.linux_quest import router as linux_quest_router  # noqa
 # 게임존 미로찾기 라우터 (파이썬 미로 탈출, 문제은행 shared/mazeBank.json)
 from backend.app.routers.maze import router as maze_router  # noqa: E402
 from app.routers.typing import router as typing_router  # noqa: E402
+from app.routers.solo_records import router as solo_records_router  # noqa: E402
+from app.routers.game_overview import router as game_overview_router  # noqa: E402
 
 # 게임존 Code Shuffle(python-block) 라우터 (블록 순서 판정, 코드 실행 없음)
 from app.routers.python_block import router as python_block_router  # noqa: E402
@@ -329,6 +331,8 @@ app.include_router(it_battle_router)
 # 최종 주소: /api/gamezone/maze/...
 app.include_router(maze_router)
 app.include_router(typing_router)
+app.include_router(solo_records_router)
+app.include_router(game_overview_router)
 
 # 마이페이지 API
 # 최종 주소: /api/mypage/...

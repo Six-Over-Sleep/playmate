@@ -1,4 +1,9 @@
 """Discord OAuth2 로그인, 회원 상태, 로그아웃, 추가 회원가입 API."""
+import os
+
+from fastapi.responses import JSONResponse
+from itsdangerous import BadSignature, TimestampSigner
+from app.core.config import SESSION_SECRET_KEY
 
 import logging
 import secrets
@@ -26,12 +31,46 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 DB_ERRORS = (psycopg2.Error, RuntimeError)
 
+OAUTH_COOKIE_NAME = "playmate_oauth_state"
+OAUTH_COOKIE_MAX_AGE = 600
+OAUTH_COOKIE_PATH = "/auth/discord"
+
+def oauth_cookie_secure() -> bool:
+    return os.getenv(
+        "APP_ENV", "production"
+    ).lower() not in {"development", "test"}
+
+oauth_signer = TimestampSigner(
+    SESSION_SECRET_KEY,
+    salt="playmate-discord-oauth-state-v1",
+)
+
+
+def clear_oauth_cookie(response):
+    response.headers["Cache-Control"] = "no-store"
+    response.delete_cookie(
+        key=OAUTH_COOKIE_NAME,
+        path=OAUTH_COOKIE_PATH,
+        secure=oauth_cookie_secure(),
+        httponly=True,
+        samesite="lax",
+    )
+    return response
+
+
+def oauth_error(status_code, detail, *, consume=False):
+    response = JSONResponse(
+        status_code=status_code,
+        content={"detail": detail},
+        headers={"Cache-Control": "no-store"},
+    )
+
+    return clear_oauth_cookie(response) if consume else response
 
 @router.get("/discord/login")
 async def discord_login(request: Request):
-    request.session.clear()
     state = secrets.token_urlsafe(32)
-    request.session["oauth_state"] = state
+
     params = {
         "client_id": DISCORD_CLIENT_ID,
         "redirect_uri": DISCORD_REDIRECT_URI,
@@ -39,10 +78,28 @@ async def discord_login(request: Request):
         "scope": "identify",
         "state": state,
     }
-    return RedirectResponse(
-        url="https://discord.com/oauth2/authorize?" + urlencode(params),
+
+    response = RedirectResponse(
+        url="https://discord.com/oauth2/authorize?"
+        + urlencode(params),
         status_code=302,
+        headers={"Cache-Control": "no-store"},
     )
+
+    # 일반 로그인 세션과 OAuth State를 분리합니다.
+    response.set_cookie(
+        key=OAUTH_COOKIE_NAME,
+        value=oauth_signer.sign(state).decode("ascii"),
+        max_age=OAUTH_COOKIE_MAX_AGE,
+        path=OAUTH_COOKIE_PATH,
+        secure=oauth_cookie_secure(),
+        httponly=True,
+        samesite="lax",
+    )
+
+    logger.info("Discord OAuth login initiated")
+
+    return response
 
 
 @router.get("/discord/callback")
@@ -53,51 +110,117 @@ async def discord_callback(
     error: str | None = None,
 ):
     if error:
-        raise HTTPException(status_code=400, detail="Discord 인증이 취소되거나 실패했습니다.")
+        logger.warning("Discord OAuth rejected: provider_error")
 
-    saved_state = request.session.pop("oauth_state", None)
-    if not saved_state or not state or not secrets.compare_digest(saved_state, state):
-        raise HTTPException(status_code=400, detail="유효하지 않은 OAuth 인증 요청입니다.")
+        return oauth_error(
+            400,
+            "Discord 인증이 취소되거나 실패했습니다.",
+        )
+
+    signed_state = request.cookies.get(OAUTH_COOKIE_NAME)
+    failure_reason = None
+    saved_state = None
+
+    if not signed_state:
+        failure_reason = "missing_cookie"
+
+    elif not state or not state.isascii():
+        failure_reason = "invalid_state"
+
+    else:
+        try:
+            saved_state = oauth_signer.unsign(
+                signed_state,
+                max_age=OAUTH_COOKIE_MAX_AGE,
+            ).decode("ascii")
+
+        except (BadSignature, UnicodeError):
+            failure_reason = "invalid_or_expired_cookie"
+
+    if failure_reason is None:
+        if not secrets.compare_digest(saved_state, state):
+            failure_reason = "state_mismatch"
+
+    if failure_reason:
+        logger.warning(
+            "Discord OAuth rejected: %s",
+            failure_reason,
+        )
+
+        return oauth_error(
+            400,
+            "유효하지 않은 OAuth 인증 요청입니다.",
+        )
+
     if not code:
-        raise HTTPException(status_code=400, detail="Discord 인증 코드가 없습니다.")
+        logger.warning("Discord OAuth rejected: missing_code")
+
+        return oauth_error(
+            400,
+            "Discord 인증 코드가 없습니다.",
+            consume=True,
+        )
 
     try:
         access_token = await exchange_code_for_token(code)
         discord_user = await get_discord_user(access_token)
         discord_id = str(discord_user["id"])
+
     except (httpx.HTTPError, KeyError, ValueError) as exc:
-        logger.exception("Discord OAuth 처리 중 오류 발생")
-        raise HTTPException(status_code=502, detail="Discord 인증 처리에 실패했습니다.") from exc
+        logger.error(
+            "Discord OAuth token exchange failed: %s",
+            type(exc).__name__,
+        )
+
+        return oauth_error(
+            502,
+            "Discord 인증 처리에 실패했습니다.",
+            consume=True,
+        )
 
     try:
-        member = await run_in_threadpool(get_member, discord_id)
-    except DB_ERRORS as exc:
-        logger.exception("로그인 회원 DB 조회 중 오류 발생")
-        raise HTTPException(status_code=503, detail="회원 DB 조회에 실패했습니다.") from exc
+        member = await run_in_threadpool(
+            get_member,
+            discord_id,
+        )
 
+    except DB_ERRORS:
+        logger.exception("Discord OAuth member lookup failed")
 
+        return oauth_error(
+            503,
+            "회원 DB 조회에 실패했습니다.",
+            consume=True,
+        )
+
+    # 인증 성공 시 기존 로그인 세션을 초기화합니다.
     request.session.clear()
+
     request.session["user"] = {
         "discord_id": discord_id,
         "username": discord_user["username"],
         "avatar": discord_user.get("avatar"),
     }
 
-    # 기존 회원: 로그인 성공
     if member:
         request.session["member_id"] = member["member_id"]
-        request.session["session_version"] = int(member["session_version"])
-
-        return RedirectResponse(
-            url=f"{FRONTEND_URL}/?auth=success",
-            status_code=302,
+        request.session["session_version"] = int(
+            member["session_version"]
         )
 
-    # 신규 회원: 회원가입 페이지로 이동
-    return RedirectResponse(
-        url=f"{FRONTEND_URL}/?signup=required",
+        target = f"{FRONTEND_URL}/?auth=success"
+
+    else:
+        target = f"{FRONTEND_URL}/?signup=required"
+
+    logger.info("Discord OAuth completed successfully")
+
+    response = RedirectResponse(
+        url=target,
         status_code=302,
     )
+
+    return clear_oauth_cookie(response)
 
 
 

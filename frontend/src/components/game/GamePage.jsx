@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { getGrowthUrl } from '../quiz/growthNavigation'
+import { GameRankings, GameHistory } from './GameOverview'
 
 const GAME_ITEMS = [
   {
@@ -55,22 +56,8 @@ const GAME_ITEMS = [
 
 export default function GamePage({ tab = 'list' }) {
   const navigate = useNavigate()
-    if (tab === 'rankings' || tab === 'history') {
-        const title = tab === 'rankings' ? '랭킹' : '게임 기록'
-
-        return (
-        <section className="pq-panel" aria-label={title}>
-            <header className="pq-heading">
-            <h1>{title}</h1>
-            </header>
-
-            <div className="pq-card pq-game-empty">
-            <h2>서비스 준비 중</h2>
-            <p>게임 서비스 오픈 후 이용할 수 있습니다.</p>
-            </div>
-        </section>
-        )
-    }
+  if (tab === 'rankings') return <GameRankings />
+  if (tab === 'history') return <GameHistory />
 
   return (
     <section className="pq-panel" aria-label="게임 목록">

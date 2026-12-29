@@ -114,6 +114,9 @@ def save_state(cur,run,state,now):
          WHERE match_id=%s AND member_id=%s AND finalized_at IS NULL""",
          ("LEFT" if result=="ABANDONED" else "FINISHED",state["score"],duration,accuracy,now,run["match_id"],run["member_id"]))
         _require_one(cur)
+        if result in ("VICTORY", "DEFEAT"):
+            from app.core.game_overview_live import mark_changed
+            mark_changed(cur)
     return {**run,"state":state,"status":status,"finished_at":now if result else None}
 
 def records(cur,member_id,limit):

@@ -128,6 +128,10 @@ def finish_locked_match(
             at=now,
         )
 
+    if final_status == "FINISHED":
+        from app.core.game_overview_live import mark_changed
+        mark_changed(cursor)
+
     return {
         **match,
         "status": final_status,

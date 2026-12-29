@@ -411,3 +411,89 @@ def test_activity_labels():
     assert result[0]["activity_label"] == "코딩 배틀 상 난이도 승리"
     assert result[1]["activity_label"] == "Existing label"
     assert result[2]["activity_label"] is None
+
+
+@pytest.mark.parametrize(
+    "app_env,flag,expected",
+    [
+        ("development", None, True),
+        ("test", None, True),
+        ("production", None, False),
+        ("production", "0", False),
+        ("production", "1", True),
+        ("production", "true", False),
+        ("unknown", "1", False),
+    ],
+)
+def test_production_xp_feature_flag(
+    monkeypatch, app_env, flag, expected
+):
+    monkeypatch.setenv("APP_ENV", app_env)
+
+    if flag is None:
+        monkeypatch.delenv(
+            "PLAYMATE_BATTLE_XP_ENABLED", raising=False
+        )
+    else:
+        monkeypatch.setenv(
+            "PLAYMATE_BATTLE_XP_ENABLED", flag
+        )
+
+    cursor = Mock()
+    award = Mock(return_value=xp.XpResult("AWARDED", 30, 2))
+
+    monkeypatch.setattr(xp, "_award", award)
+
+    result = xp.award(cursor, **AWARD_ARGS)
+
+    if expected:
+        assert result.status == "AWARDED"
+        assert result.amount == 30
+        award.assert_called_once_with(cursor, **AWARD_ARGS)
+    else:
+        assert result.status == "DISABLED"
+        assert result.amount == 0
+        award.assert_not_called()
+        cursor.execute.assert_not_called()
+
+
+def test_add_python_skill_xp():
+    cursor = Mock()
+    cursor.fetchone.return_value = {"xp": 30}
+
+    rows = [
+        {
+            "category_code": "python",
+            "total_xp": 100,
+            "today_xp": 20,
+        },
+        {
+            "category_code": "sql",
+            "total_xp": 50,
+            "today_xp": 10,
+        },
+    ]
+
+    result = xp.add_skill_xp(cursor, 10, rows)
+
+    assert result[0]["total_xp"] == 130
+    assert result[0]["today_xp"] == 20
+    assert result[1]["total_xp"] == 50
+    assert result[1]["today_xp"] == 10
+
+
+def test_add_skill_xp_without_python():
+    cursor = Mock()
+    rows = [{"category_code": "sql", "total_xp": 50}]
+
+    assert xp.add_skill_xp(cursor, 10, rows) == rows
+    cursor.execute.assert_not_called()
+
+
+def test_add_skill_xp_without_awards():
+    cursor = Mock()
+    cursor.fetchone.return_value = {"xp": 0}
+
+    rows = [{"category_code": "python", "total_xp": 100}]
+
+    assert xp.add_skill_xp(cursor, 10, rows)[0]["total_xp"] == 100

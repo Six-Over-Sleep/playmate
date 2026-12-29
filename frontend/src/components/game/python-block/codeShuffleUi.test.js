@@ -171,7 +171,13 @@ test('게임존: Code Shuffle 카드는 하나뿐이고 다른 게임 카드는 
   assert.equal(markup.match(/Code Shuffle/g).length, 1)
   assert.match(markup, /Python 코드 블록을 올바른 순서로 배열하는 게임/)
   for (const title of ['파이썬 타자 게임', '미로찾기', '리눅스 게임', 'IT 상식 퀴즈', '실시간 코딩 배틀']) assert.ok(markup.includes(title), title)
-  assert.match(at('/growth/game/rankings', GamePage, { tab: 'rankings' }), /서비스 준비 중/)
+  const rankings = at('/growth/game/rankings', GamePage, { tab: 'rankings' })
+  assert.match(rankings, /<h1>게임 랭킹<\/h1>/)
+  assert.match(rankings, /기록을 불러오는 중/)
+
+  const history = at('/growth/game/history', GamePage, { tab: 'history' })
+  assert.match(history, /<h1>나의 게임 기록<\/h1>/)
+  assert.match(history, /기록을 불러오는 중/)
 })
 
 test('게임존: 연결된 게임은 로딩하고 미등록 게임은 기존 안내를 유지한다', async () => {

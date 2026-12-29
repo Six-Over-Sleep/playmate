@@ -30,20 +30,25 @@ def progress(member_id: int) -> dict:
     ]}
 
 
+def award_clear(cursor, member_id: int, difficulty: str) -> dict:
+    """Award a server-validated clear inside the caller's transaction."""
+    try:
+        xp = read_xp_amount(cursor, bank.policy_key(difficulty))
+    except HTTPException:
+        xp = 0
+    if xp <= 0:
+        # 정책 행이 없거나 0 이하면(082 미적용·롤백) 클리어는 인정하고 XP만 미지원으로 알린다.
+        return {"difficulty": difficulty, "status": "UNAVAILABLE", "earned_xp": 0, "total_xp": None, "level": None}
+    result = award_once(cursor, member_id, activity_type=bank.policy_key(difficulty),
+                        source_type=bank.SOURCE_TYPE, event_key=bank.event_key(difficulty), xp=xp)
+    return {"difficulty": difficulty, "status": "AWARDED" if result["awarded"] else "ALREADY",
+            "earned_xp": result["earned_xp"], "total_xp": result["total_xp"], "level": result["level"]}
+
+
 def clear(member_id: int, difficulty: str, answers: list[tuple[str, str]]) -> dict:
     try:
         bank.grade(difficulty, answers)
     except bank.GradeError as exc:
         raise HTTPException(422, str(exc)) from exc
     with db_cursor(commit=True) as cursor:
-        try:
-            xp = read_xp_amount(cursor, bank.policy_key(difficulty))
-        except HTTPException:
-            xp = 0
-        if xp <= 0:
-            # 정책 행이 없거나 0 이하면(082 미적용·롤백) 클리어는 인정하고 XP만 미지원으로 알린다.
-            return {"difficulty": difficulty, "status": "UNAVAILABLE", "earned_xp": 0, "total_xp": None, "level": None}
-        result = award_once(cursor, member_id, activity_type=bank.policy_key(difficulty),
-                            source_type=bank.SOURCE_TYPE, event_key=bank.event_key(difficulty), xp=xp)
-    return {"difficulty": difficulty, "status": "AWARDED" if result["awarded"] else "ALREADY",
-            "earned_xp": result["earned_xp"], "total_xp": result["total_xp"], "level": result["level"]}
+        return award_clear(cursor, member_id, difficulty)

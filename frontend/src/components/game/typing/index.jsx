@@ -112,8 +112,8 @@ export default function TypingGame() {
 
   useEffect(() => {
     if (complete) resultRef.current?.focus()
-    else if (problem) inputRef.current?.focus()
-  }, [complete, problem])
+    else if (problem && rewards.ready) inputRef.current?.focus()
+  }, [complete, problem, rewards.ready])
 
   useEffect(() => {
     const viewport = viewportRef.current
@@ -131,6 +131,7 @@ export default function TypingGame() {
   }, [problem, cursor, feedback])
 
   function restart() {
+    if (rewards.locked) return
     rewards.reset()
     pastedRef.current = false
     setPasted(false)
@@ -144,7 +145,7 @@ export default function TypingGame() {
   }
 
   function selectDifficulty(nextLevel) {
-    if (nextLevel === level) return
+    if (rewards.locked || nextLevel === level) return
     setLevel(nextLevel)
     setProblemOrder(shuffleTypingProblems(nextLevel.problems))
     setProblemIndex(0)
@@ -152,12 +153,14 @@ export default function TypingGame() {
   }
 
   function nextProblem() {
+    if (rewards.locked) return
     if (lastProblem) setProblemOrder(shuffleTypingProblems(level.problems, problem))
     setProblemIndex(lastProblem ? 0 : problemIndex + 1)
     restart()
   }
 
   function updateInput(element, inComposition = false) {
+    if (!rewards.ready || complete) return
     const limit = feedback.total * 2
     const value = [...element.value.slice(0, limit * 2)].slice(0, limit).join('')
     const position = [...value.slice(0, element.selectionEnd)].length
@@ -176,12 +179,13 @@ export default function TypingGame() {
   }
 
   function finishRound() {
+    if (!rewards.ready) return
     setSubmitted(true)
     setDuration(startedAt === null ? 0 : performance.now() - startedAt)
   }
 
   function handleEditorKeyDown(event) {
-    if (complete || composing || event.nativeEvent.isComposing) return
+    if (!rewards.ready || complete || composing || event.nativeEvent.isComposing) return
 
     if (event.key === 'Escape') {
       event.preventDefault()
@@ -198,7 +202,7 @@ export default function TypingGame() {
   }
 
   function markPasted() {
-    if (complete) return
+    if (!rewards.ready || complete) return
     pastedRef.current = true
     setPasted(true)
   }
@@ -228,6 +232,7 @@ export default function TypingGame() {
               type="button"
               aria-pressed={level === option}
               className={styles.option}
+              disabled={rewards.locked}
               onClick={() => selectDifficulty(option)}
             >
               <strong>{option.difficulty}</strong>
@@ -240,6 +245,20 @@ export default function TypingGame() {
 
       {problem && (
         <div className={styles.round}>
+          {!rewards.ready && (
+            <div className={styles.rewardGuide}>
+              <button type="button" className="pq-primary" onClick={rewards.start}
+                disabled={rewards.session.phase === 'starting'}>
+                {rewards.session.phase === 'starting' ? '게임 준비 중…' : '기록 게임 시작'}
+              </button>
+              <p>기록용 시간은 게임 시작부터 서버에서 측정해요.</p>
+              {rewards.session.phase === 'error' && <>
+                <p role="alert">전적 저장을 준비하지 못했어요. {rewards.session.message}</p>
+                <button type="button" onClick={rewards.playUntracked}>기록 없이 플레이</button>
+              </>}
+            </div>
+          )}
+          {rewards.session.untracked && <p role="status">이번 판은 전적에 저장되지 않아요.</p>}
           <div className={styles.editor}>
             <div className={styles.editorHeader}>
               <h3 id={`${id}-problem`}>{problem.title}</h3>
@@ -289,7 +308,7 @@ export default function TypingGame() {
                       setComposing(false)
                       updateInput(event.currentTarget)
                     }}
-                    readOnly={complete}
+                    readOnly={complete || !rewards.ready}
                     spellCheck={false}
                     autoCapitalize="off"
                     autoCorrect="off"
@@ -311,8 +330,9 @@ export default function TypingGame() {
               <div className={styles.resultSummary}>
                 <h3 id={`${id}-result`} ref={resultRef} tabIndex={-1}>예제 완료</h3>
                 <p className={styles.rewardStatus} role="status">{rewardMessage(rewards.reward)}</p>
-                {['ERROR', 'UNAVAILABLE', 'AUTH_REQUIRED'].includes(rewards.reward?.status) && (
-                  <button type="button" onClick={rewards.retry}>XP 지급 다시 확인</button>
+                {rewards.reward?.recorded && <p role="status">{rewards.reward.practice ? '연습 기록' : '게임 전적'} 저장 완료 · 서버 기록 {formatElapsedTime(rewards.reward.duration_ms ?? 0)}</p>}
+                {!rewards.reward?.recorded && ['ERROR', 'UNAVAILABLE', 'AUTH_REQUIRED'].includes(rewards.reward?.status) && (
+                  <button type="button" onClick={rewards.retry}>{rewards.session.phase === 'active' ? '게임 결과 다시 전송' : 'XP 지급 다시 확인'}</button>
                 )}
                 <dl className={styles.scores}>
                   <div><dt>정확도</dt><dd>{feedback.accuracy}%</dd></div>
@@ -324,16 +344,16 @@ export default function TypingGame() {
                 </dl>
               </div>
               <div className={styles.actions}>
-                <button type="button" onClick={restart}>같은 예제 다시 하기</button>
-                <button type="button" className="pq-primary" onClick={nextProblem}>
+                <button type="button" disabled={rewards.locked} onClick={restart}>같은 예제 다시 하기</button>
+                <button type="button" className="pq-primary" disabled={rewards.locked} onClick={nextProblem}>
                   {lastProblem ? '새 순서로 시작' : '다음 예제'}
                 </button>
               </div>
             </section>
           ) : (
             <div className={styles.actions}>
-              <button ref={restartRef} type="button" onClick={restart}>다시 시작</button>
-              <button type="button" className="pq-primary" disabled={!input || composing} onClick={finishRound}>
+              <button ref={restartRef} type="button" disabled={rewards.locked} onClick={restart}>다시 시작</button>
+              <button type="button" className="pq-primary" disabled={!rewards.ready || !input || composing} onClick={finishRound}>
                 결과 보기
               </button>
             </div>

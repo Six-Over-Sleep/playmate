@@ -274,6 +274,9 @@ def finish_run(cursor, run: dict, *, status: str, finished_at: datetime, count_s
          finalized_at, run["match_id"], run["member_id"]),
     )
     _require_one(cursor)
+    if status in ("CLEARED", "FAILED", "EXPIRED"):
+        from app.core.game_overview_live import mark_changed
+        mark_changed(cursor)
 
 
 def set_xp(cursor, run_id: int, status: str, amount: int) -> None:

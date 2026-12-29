@@ -7,6 +7,8 @@ import {
   DIRECTIONS, clearPayload, evaluate, formatSteps, judge, parseLevel, pickProblems, simulate,
 } from './maze'
 import { mazeApi } from './mazeApi'
+import { SOLO_RECORDS_ENABLED, soloRecordsApi } from '../soloRecordsApi'
+import { createSoloRound, resolveMazeProblems } from '../soloRound'
 import styles from './maze.module.css'
 
 const LEVELS = Object.fromEntries(DIFFICULTIES.map(key => [key, { ...bank.levels[key], ...parseLevel(bank.levels[key]) }]))
@@ -27,16 +29,18 @@ const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.
 const wait = ms => new Promise(resolve => setTimeout(resolve, reducedMotion() ? Math.min(ms, TIMING.reducedMax) : ms))
 const segmentStart = (level, index) => (index === 0 ? level.start : level.targets[index - 1])
 
-function newGame(difficulty) {
+function newGame(difficulty, session = null) {
   const level = LEVELS[difficulty]
   return {
     difficulty,
-    problems: pickProblems(level),
+    problems: session ? resolveMazeProblems(level, session.challenge, bank.version, bank.hearts) : pickProblems(level),
     index: 0,
     hearts: bank.hearts,
     pos: level.start,
     trail: [],
     solved: [],
+    events: [],
+    matchId: session?.match_id ?? null,
   }
 }
 
@@ -52,12 +56,17 @@ export default function MazeApp({ onUnauthorized }) {
   const inputRef = useRef(null)
   const dialogRef = useRef(null)
   const alive = useRef(true)
+  const round = useMemo(() => createSoloRound(soloRecordsApi.maze), [])
+  const [startState, setStartState] = useState({ phase: 'idle' })
+  const startLock = useRef(false)
+  const runLock = useRef(false)
+  const finishLock = useRef(false)
 
   // StrictMode(개발)는 마운트→해제→재마운트하므로 마운트 때마다 다시 true로 둔다.
   useEffect(() => {
     alive.current = true
-    return () => { alive.current = false }
-  }, [])
+    return () => { alive.current = false; round.reset() }
+  }, [round])
 
   // 진행 현황은 화면에 들어올 때 한 번만 읽고, 이후에는 클리어 응답으로 갱신한다.
   useEffect(() => {
@@ -76,33 +85,69 @@ export default function MazeApp({ onUnauthorized }) {
   }, [onUnauthorized])
 
   useEffect(() => {
-    if (dialog && !(dialog.kind === 'clear' && dialog.state === 'sending')) {
+    if (dialog && dialog.state !== 'sending') {
       dialogRef.current?.querySelector('button')?.focus()
     }
   }, [dialog])
 
-  const startLevel = useCallback(difficulty => {
-    setGame(newGame(difficulty))
-    setInput('')
-    setHint(false)
-    setBump(false)
-    setDialog(null)
-    setOutput([{ text: IDLE_MESSAGE }])
-    requestAnimationFrame(() => inputRef.current?.focus())
-  }, [])
-
-  const toSelect = useCallback(() => {
+  const startLevel = useCallback(async (difficulty, untracked = false) => {
+    if (startLock.current || runLock.current || finishLock.current) return
+    startLock.current = true
+    // A retry from the result dialog starts a new round. A retry after a start error reuses its UUID.
+    if (game || untracked) round.reset()
     setGame(null)
     setDialog(null)
-  }, [])
-
-  const sendClear = useCallback(async (difficulty, solved) => {
-    setDialog({ kind: 'clear', state: 'sending', difficulty, solved })
+    setStartState({ phase: 'starting', difficulty })
     try {
-      const result = await mazeApi.clear(clearPayload(difficulty, solved))
+      const session = SOLO_RECORDS_ENABLED && !untracked ? await round.start({ difficulty }) : null
       if (!alive.current) return
-      setDialog({ kind: 'clear', state: 'done', difficulty, solved, result })
-      if (result.status !== 'UNAVAILABLE') {
+      if (session && session.difficulty !== difficulty) {
+        round.reset()
+        throw new Error('게임 난이도가 변경되었습니다. 다시 시작해주세요.')
+      }
+      let next
+      try { next = newGame(difficulty, session) } catch (error) { round.reset(); throw error }
+      setGame(next)
+      setInput('')
+      setHint(false)
+      setBump(false)
+      setOutput([{ text: IDLE_MESSAGE }])
+      setStartState({ phase: 'idle' })
+      requestAnimationFrame(() => inputRef.current?.focus())
+    } catch (error) {
+      if (!alive.current) return
+      if (error.status === 401) onUnauthorized?.()
+      setStartState({ phase: 'error', difficulty, message: error.message })
+    } finally { startLock.current = false }
+  }, [game, round, onUnauthorized])
+
+  const toSelect = useCallback(() => {
+    if (startLock.current || runLock.current || finishLock.current) return
+    round.reset()
+    setGame(null)
+    setDialog(null)
+    setStartState({ phase: 'idle' })
+  }, [round])
+
+  const sendResult = useCallback(async (current, solved, events, success) => {
+    if (!alive.current || finishLock.current) return
+    const { difficulty, matchId } = current
+    const kind = success ? 'clear' : 'fail'
+    const context = { kind, difficulty, solved, events, success }
+    if (!matchId && !success) {
+      setDialog({ ...context, state: 'done' })
+      return
+    }
+    finishLock.current = true
+    setDialog({ ...context, state: 'sending' })
+    try {
+      const saved = matchId ? await round.finish(matchId, { events }) : null
+      const result = saved ? { status: saved.details?.reward_status, earned_xp: saved.xp_awarded, recorded: true }
+        : await mazeApi.clear(clearPayload(difficulty, solved))
+      if (!alive.current) return
+      const cleared = saved ? saved.outcome === 'SUCCESS' : success
+      setDialog({ ...context, kind: cleared ? 'clear' : 'fail', state: 'done', result })
+      if (cleared && result.status !== 'UNAVAILABLE') {
         setProgress(prev => ({
           ...prev,
           items: { ...prev.items, [difficulty]: { ...prev.items[difficulty], difficulty, cleared: true } },
@@ -111,15 +156,15 @@ export default function MazeApp({ onUnauthorized }) {
     } catch (error) {
       if (!alive.current) return
       if (error.status === 401) onUnauthorized?.()
-      setDialog({ kind: 'clear', state: 'error', difficulty, solved, message: error.message })
-    }
-  }, [onUnauthorized])
+      setDialog({ ...context, state: 'error', message: error.message })
+    } finally { finishLock.current = false }
+  }, [onUnauthorized, round])
 
-  const loseHeart = useCallback(async (current) => {
+  const loseHeart = useCallback(async (current, events) => {
     const hearts = current.hearts - 1
     setGame(g => ({ ...g, hearts }))
     if (hearts <= 0) {
-      setDialog({ kind: 'fail' })
+      await sendResult(current, current.solved, events, false)
       return
     }
     await wait(TIMING.heartReset)
@@ -127,10 +172,10 @@ export default function MazeApp({ onUnauthorized }) {
     setBump(false)
     setGame(g => ({ ...g, pos: segmentStart(LEVELS[g.difficulty], g.index), trail: [] }))
     requestAnimationFrame(() => inputRef.current?.select())
-  }, [])
+  }, [sendResult])
 
   const run = useCallback(async () => {
-    if (busy || !game || dialog) return
+    if (runLock.current || busy || !game || dialog) return
     const level = LEVELS[game.difficulty]
     const problem = game.problems[game.index]
     const [direction] = level.segments[game.index]
@@ -142,11 +187,15 @@ export default function MazeApp({ onUnauthorized }) {
       ])
       return
     }
+    // Record normalized answers for both correct and heart-consuming attempts; syntax errors never count.
+    const events = [...game.events, { problem_id: problem.id, answer: result.answer }]
+    runLock.current = true
+    setGame(g => ({ ...g, events }))
     setBusy(true)
     try {
       if (result.type === 'runtime') {
         setOutput([{ text: result.message, tone: 'bad' }, { text: '실행 중 오류가 나서 하트 1개를 잃었어요.', tone: 'bad' }])
-        await loseHeart(game)
+        await loseHeart(game, events)
         return
       }
       const from = game.pos
@@ -161,8 +210,9 @@ export default function MazeApp({ onUnauthorized }) {
       if (verdict === 'bump') {
         setBump(true)
         await wait(TIMING.bump)
+        if (!alive.current) return
         setOutput([{ text: result.log }, { text: '쾅! 벽에 부딪혔어요. 하트 1개를 잃어요.', tone: 'bad' }])
-        await loseHeart(game)
+        await loseHeart(game, events)
         return
       }
       if (verdict !== 'correct') {
@@ -171,13 +221,14 @@ export default function MazeApp({ onUnauthorized }) {
           : '목표 칸에 도착하지 못했어요. 하트 1개를 잃어요.'
         setOutput([{ text: result.log }, { text: reason, tone: 'bad' }])
         await wait(TIMING.missed)
-        await loseHeart(game)
+        if (!alive.current) return
+        await loseHeart(game, events)
         return
       }
       const solved = [...game.solved, { id: problem.id, answer: result.answer }]
       if (game.index === level.segments.length - 1) {
         setGame(g => ({ ...g, solved, trail: [...g.trail, g.pos] }))
-        await sendClear(game.difficulty, solved)
+        await sendResult(game, solved, events, true)
         return
       }
       setOutput([{ text: result.log }, { text: '정답! 다음 문제로 넘어가요.', tone: 'good' }])
@@ -189,9 +240,10 @@ export default function MazeApp({ onUnauthorized }) {
       setOutput([{ text: IDLE_MESSAGE }])
       requestAnimationFrame(() => inputRef.current?.focus())
     } finally {
+      runLock.current = false
       if (alive.current) setBusy(false)
     }
-  }, [busy, game, dialog, input, loseHeart, sendClear])
+  }, [busy, game, dialog, input, loseHeart, sendResult])
 
   const totals = useMemo(() => DIFFICULTIES.reduce((acc, key) => {
     const item = progress.items[key]
@@ -207,6 +259,7 @@ export default function MazeApp({ onUnauthorized }) {
       <header className={styles.header}>
         <h1>{bank.title}</h1>
         <p>Python 코드 빈칸을 채워 캐릭터를 움직이고 미로를 탈출하세요.</p>
+        {SOLO_RECORDS_ENABLED && game && !game.matchId && <p role="status">이번 판은 전적에 저장되지 않아요.</p>}
         {progress.status === 'ready' && totals.max > 0 && (
           <div className={styles.xpBox}>{bank.title} XP <span>{totals.earned}</span> / {totals.max}</div>
         )}
@@ -227,14 +280,14 @@ export default function MazeApp({ onUnauthorized }) {
           inputRef={inputRef}
         />
       ) : (
-        <LevelSelect progress={progress} onStart={startLevel} />
+        <LevelSelect progress={progress} onStart={startLevel} startState={startState} />
       )}
 
       {dialog && (
         <div className={styles.overlay}>
           <div className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="maze-dialog-title" ref={dialogRef}>
             <ResultDialog dialog={dialog} hearts={game?.hearts} onRetry={() => startLevel(game.difficulty)}
-              onSelect={toSelect} onResend={() => sendClear(dialog.difficulty, dialog.solved)} />
+              onSelect={toSelect} onResend={() => sendResult(game, dialog.solved, dialog.events, dialog.success)} />
           </div>
         </div>
       )}
@@ -242,11 +295,19 @@ export default function MazeApp({ onUnauthorized }) {
   )
 }
 
-function LevelSelect({ progress, onStart }) {
+function LevelSelect({ progress, onStart, startState }) {
   return (
     <section aria-label="난이도 선택">
       {progress.status === 'error' && (
         <p className={styles.notice} role="status">클리어 기록을 불러오지 못했어요. 게임은 할 수 있어요. ({progress.message})</p>
+      )}
+      {startState.phase === 'starting' && <p role="status">게임을 준비하고 있어요…</p>}
+      {startState.phase === 'error' && (
+        <div className={styles.notice} role="alert">
+          <p>게임 기록을 준비하지 못했어요. {startState.message}</p>
+          <button type="button" onClick={() => onStart(startState.difficulty)}>다시 연결</button>
+          <button type="button" onClick={() => onStart(startState.difficulty, true)}>기록 없이 플레이</button>
+        </div>
       )}
       <div className={styles.levels}>
         {DIFFICULTIES.map(key => {
@@ -255,7 +316,7 @@ function LevelSelect({ progress, onStart }) {
           const reward = { loading: '불러오는 중', error: '보상 정보를 불러오지 못했어요' }[progress.status]
             ?? (item?.xp ? `최초 클리어 +${item.xp} XP` : 'XP 준비 중')
           return (
-            <button key={key} type="button" className={styles.levelCard} onClick={() => onStart(key)}>
+            <button key={key} type="button" className={styles.levelCard} disabled={startState.phase === 'starting'} onClick={() => onStart(key)}>
               <span className={`${styles.badge} ${item?.cleared ? '' : styles.badgeOff}`}>
                 {item?.cleared ? '클리어' : '미클리어'}
               </span>
@@ -324,21 +385,11 @@ function PlayScreen({ game, input, setInput, output, hint, setHint, busy, bump, 
 }
 
 function ResultDialog({ dialog, hearts, onRetry, onSelect, onResend }) {
-  if (dialog.kind === 'fail') {
-    return (
-      <>
-        <h2 id="maze-dialog-title">탈출 실패</h2>
-        <p>하트를 모두 잃었어요.<br />미로를 처음부터 다시 도전해요.</p>
-        <button type="button" className={styles.primaryButton} onClick={onRetry}>다시 도전</button>
-        <button type="button" className={styles.ghostButton} onClick={onSelect}>난이도 선택</button>
-      </>
-    )
-  }
-  const levelName = LEVELS[dialog.difficulty].name
+  const heading = dialog.kind === 'fail' ? '탈출 실패' : '탈출 성공!'
   if (dialog.state === 'sending') {
     return (
       <>
-        <h2 id="maze-dialog-title">탈출 성공!</h2>
+        <h2 id="maze-dialog-title">{heading}</h2>
         <p role="status">결과를 확인하는 중이에요...</p>
       </>
     )
@@ -346,13 +397,25 @@ function ResultDialog({ dialog, hearts, onRetry, onSelect, onResend }) {
   if (dialog.state === 'error') {
     return (
       <>
-        <h2 id="maze-dialog-title">탈출 성공!</h2>
+        <h2 id="maze-dialog-title">{heading}</h2>
         <p role="alert">결과를 저장하지 못했어요. {dialog.message}</p>
         <button type="button" className={styles.primaryButton} onClick={onResend}>다시 전송</button>
         <button type="button" className={styles.ghostButton} onClick={onSelect}>난이도 선택</button>
       </>
     )
   }
+  if (dialog.kind === 'fail') {
+    return (
+      <>
+        <h2 id="maze-dialog-title">탈출 실패</h2>
+        <p>하트를 모두 잃었어요.<br />미로를 처음부터 다시 도전해요.</p>
+        {dialog.result?.recorded && <p role="status">게임 전적 저장 완료</p>}
+        <button type="button" className={styles.primaryButton} onClick={onRetry}>다시 도전</button>
+        <button type="button" className={styles.ghostButton} onClick={onSelect}>난이도 선택</button>
+      </>
+    )
+  }
+  const levelName = LEVELS[dialog.difficulty].name
   const { status, earned_xp: earned } = dialog.result
   const message = {
     AWARDED: [`${levelName} 최초 클리어 보상이 Python 스킬 XP에 더해졌어요.`],
@@ -364,6 +427,7 @@ function ResultDialog({ dialog, hearts, onRetry, onSelect, onResend }) {
       <h2 id="maze-dialog-title">탈출 성공!</h2>
       <div className={styles.big}>{status === 'AWARDED' ? `+${earned} XP` : '클리어'}</div>
       <p className={styles.resultMessage}>{message?.map(sentence => <span key={sentence}>{sentence}</span>)}</p>
+      {dialog.result?.recorded && <p role="status">게임 전적 저장 완료</p>}
       <p className={styles.resultHearts}>남은 하트 <strong>{hearts}개</strong></p>
       <div className={styles.resultActions}>
         <button type="button" className={styles.primaryButton} onClick={onSelect}>난이도 선택으로</button>

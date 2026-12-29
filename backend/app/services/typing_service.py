@@ -62,20 +62,25 @@ def _award(cursor, member_id, problem_id, difficulty):
     return response("AWARDED", earned=xp, total=total + xp, level=level)
 
 
+def award_completion(cursor, member_id, problem_id, difficulty):
+    """Award a server-validated completion inside the caller's transaction."""
+    cursor.execute("SAVEPOINT typing_xp")
+    try:
+        result = _award(cursor, member_id, problem_id, difficulty)
+    except RECOVERABLE as exc:
+        cursor.execute("ROLLBACK TO SAVEPOINT typing_xp")
+        logger.warning("Typing XP unavailable (%s)", type(exc).__name__)
+        result = response("UNAVAILABLE")
+    cursor.execute("RELEASE SAVEPOINT typing_xp")
+    return result
+
+
 def complete(member_id, *, problem_id, version, difficulty, code, pasted):
     bank.validate_submission(problem_id, version, difficulty, code)
     if pasted:
         return response("PASTED")
     with db_cursor(commit=True) as cursor:
-        cursor.execute("SAVEPOINT typing_xp")
-        try:
-            result = _award(cursor, member_id, problem_id, difficulty)
-        except RECOVERABLE as exc:
-            cursor.execute("ROLLBACK TO SAVEPOINT typing_xp")
-            logger.warning("Typing XP unavailable (%s)", type(exc).__name__)
-            result = response("UNAVAILABLE")
-        cursor.execute("RELEASE SAVEPOINT typing_xp")
-    return result
+        return award_completion(cursor, member_id, problem_id, difficulty)
 
 
 def progress(member_id):

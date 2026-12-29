@@ -43,9 +43,19 @@ def _tables_used_by_code() -> set[str]:
     used = set()
 
     for path in APP.rglob("*.py"):
+        source = path.read_text(encoding="utf-8")
+
+        # CTE shared by concatenated GameZone SQL constants.
+        shared_ctes = (
+            {"entries"}
+            if path.relative_to(APP).as_posix()
+            == "repositories/game_overview_repository.py"
+            and re.search(r",\s*entries\s+AS\s*\(", source)
+            else set()
+        )
         for block in re.findall(
             r'"""(.*?)"""',
-            path.read_text(encoding="utf-8"),
+            source,
             re.S,
         ):
             # 같은 SQL 안에서 정의한 CTE는 실제 테이블이 아니다.
@@ -62,7 +72,7 @@ def _tables_used_by_code() -> set[str]:
             used.update(
                 name.lower()
                 for name in names
-                if name not in ctes
+                if name not in (ctes | shared_ctes)
             )
 
     # PostgreSQL 시스템 카탈로그는 마이그레이션 대상이 아니다.

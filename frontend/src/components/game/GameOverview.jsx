@@ -1,28 +1,52 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { apiRequest } from '../../services/apiClient'
+import { getApiUrl } from '../../config/api'
+import { createLiveFeed, createRefreshGate } from './gameOverviewLive'
 import { GAMES, findGame, difficultyLabel, number, rate, duration, rankValue, resultLabels, outcomeLabel, pageInfo, rankingPath, recordsPath } from './gameOverviewModel'
 import './gameOverview.css'
 
-// Every request is scoped to its URL and retry revision. Never display an earlier filter's data.
-function useOverviewData(path) {
-  const [revision, setRevision] = useState(0)
-  const key = `${path}:${revision}`
-  const [state, setState] = useState(null)
-  useEffect(() => {
-    const controller = new AbortController()
-    apiRequest(path, { signal: controller.signal, cache: 'no-store' })
-      .then(data => { if (!controller.signal.aborted) setState({ key, data }) })
-      .catch(error => { if (!controller.signal.aborted) setState({ key, error: error.message }) })
-    return () => controller.abort()
-  }, [path, key])
-  return { ...(state?.key === key ? state : { loading: true }), retry: () => setRevision(n => n + 1) }
+// Created lazily in the browser, and released when the last dashboard hook unmounts.
+let feed
+function overviewFeed() {
+  if (!feed) feed = createLiveFeed({ document, window,
+    open: () => new EventSource(getApiUrl('/gamezone/events'), { withCredentials: true }),
+  })
+  return feed
 }
 
+function useOverviewData(path) {
+  const [state, setState] = useState(null)
+  const retryRef = useRef(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    let authFailed = false
+    const gate = createRefreshGate(async () => {
+      if (authFailed || document.visibilityState === 'hidden') return
+      try {
+        const data = await apiRequest(path, { signal: controller.signal, cache: 'no-store' })
+        if (!controller.signal.aborted) setState({ path, data, updatedAt: Date.now() })
+      } catch (error) {
+        if (controller.signal.aborted) return
+        authFailed = error.status === 401 || error.status === 403
+        setState(previous => ({ ...(previous?.path === path && !authFailed ? previous : {}), path, error: error.message }))
+      }
+    }, { gap: 3000 + Math.floor(Math.random() * 1000) })
+    retryRef.current = () => { authFailed = false; gate.refresh(true) }
+    const unsubscribe = overviewFeed().subscribe(() => {
+      if (!authFailed && document.visibilityState !== 'hidden') gate.refresh()
+    })
+    gate.refresh(true)
+    return () => { unsubscribe(); gate.stop(); controller.abort(); retryRef.current = null }
+  }, [path])
+  return { ...(state?.path === path ? state : { loading: true }), retry: () => retryRef.current?.() }
+}
+
+const updatedTime = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
 function DataState({ state }) {
   if (state.loading) return <div className="pq-card go-empty" role="status">기록을 불러오는 중입니다…</div>
-  if (state.error) return <div className="pq-card pq-error" role="alert"><span>{state.error}</span><button type="button" onClick={state.retry}>다시 조회</button></div>
-  return null
+  if (state.error) return <div className="pq-card pq-error" role="alert"><span>{state.data ? '갱신 실패 · 마지막으로 조회한 기록을 표시합니다. ' : ''}{state.error}</span><button type="button" onClick={state.retry}>다시 조회</button></div>
+  return <div className="go-live-bar"><span>자동 갱신 · 마지막 조회 {state.updatedAt ? updatedTime.format(new Date(state.updatedAt)) : '—'}</span><button type="button" onClick={state.retry}>새로고침</button></div>
 }
 
 function useGameSelection() {

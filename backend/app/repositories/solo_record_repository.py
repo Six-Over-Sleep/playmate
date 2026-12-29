@@ -244,6 +244,8 @@ def finalize(cursor, *, run: dict, member_id: int, request_id: UUID,
     """, (run["db_now"], run["match_id"]))
     if cursor.rowcount != 1:
         raise SoloRecordError("RUN_FINALIZATION_CONFLICT", 409)
+    from app.core.game_overview_live import mark_changed
+    mark_changed(cursor)
     response = {"status": "FINISHED", "match_id": str(run["match_id"]),
                 "outcome": result.outcome, "duration_ms": duration,
                 "accuracy_pct": result.accuracy_pct, "xp_awarded": xp_awarded}

@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0982",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "bf6efabbf62326ea207b764cad4ad191bcf8fab3f9e198cf730be54b7bdc55c6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이웃끼리 색이 다르면 멀리 떨어진 곳에는 같은 색을 써도 돼요."
+        },
+        {
+          "level": 2,
+          "text": "number가 used에 있는 동안만 후보 번호를 바꾸는 범위를 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0983",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6841aa3bdef17211ece41d6045ab2aeb8ab04bcbaa18c6ee79c521e894586a02",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반복 단위의 길이는 전체 길이를 나누어떨어지게 해야 해요."
+        },
+        {
+          "level": 2,
+          "text": "길이 조건을 만족한 piece도 실제로 되풀이했을 때 text와 같은지 따져 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0984",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5af0125b0f388bdb28f7e110356c0059351037225475a8d4bef408638d40c580",
+      "levels": [
+        {
+          "level": 1,
+          "text": "주기만큼 시각을 옮기면 그 신호의 상태가 유지돼요."
+        },
+        {
+          "level": 2,
+          "text": "이미 맞춘 주기를 모두 지키려면 step에 어떤 정보를 담아야 할까요?"
+        }
+      ]
+    }
+  ]
+}

@@ -10,6 +10,14 @@ import styles from './codeShuffle.module.css'
 const loadSummary = (signal) => codeShuffleApi.records({ limit: 1 }, signal)
 const loadRankings = (signal) => codeShuffleApi.rankings('ALL', signal)
 
+function tutorialStatus(current, starting) {
+  if (starting) return '경기를 시작하고 있어요.'
+  if (current.loading) return '진행 중인 경기 확인 중…'
+  if (current.error || current.data?.run === undefined) return '경기 조회를 다시 시도해주세요.'
+  if (current.data.run) return '진행 중인 경기를 마친 후 이용할 수 있어요.'
+  return null
+}
+
 /** 화면을 열 때는 조회만 한다. 경기는 시작 버튼을 눌렀을 때만 만들어진다. */
 export default function StartScreen({ go, onSession, notice }) {
   const config = useRequest(codeShuffleApi.config, 'config', onSession)
@@ -32,6 +40,7 @@ export function StartView({
   config, current, records, rankings, difficulty, starting, message, notice, go, onSelect, onStart,
 }) {
   const running = current.data?.run ?? null
+  const tutorialBlock = tutorialStatus(current, starting)
   const expiredRunId = current.data?.expired_run_id ?? null
   const progress = records.data?.progress?.available ? records.data.progress.difficulties : []
   const progressOf = (level) => progress.find((item) => item.difficulty === level)
@@ -105,6 +114,13 @@ export function StartView({
         )}
         {current.error && <ErrorBox message="진행 중인 경기를 확인하지 못했어요." onRetry={current.reload} />}
         {message && <p className={styles.errorText} role="alert">{message}</p>}
+        <div className={styles.tutorialEntry}>
+          <div>
+            <strong>처음이라면 · 3단계 실습</strong>
+            <p className={styles.muted}>{tutorialBlock ?? '시간 제한과 기록 없이 블록 이동부터 배워요.'}</p>
+          </div>
+          <button type="button" disabled={Boolean(tutorialBlock)} onClick={() => go('tutorial')}>튜토리얼 시작</button>
+        </div>
       </section>
 
       <div className={styles.columns}>

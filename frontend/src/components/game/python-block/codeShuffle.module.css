@@ -1313,3 +1313,96 @@
     position: static;
   }
 }
+
+/* 선택형 실습 */
+.tutorialEntry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #dce4ee;
+}
+
+.game .lesson {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.lesson h1 {
+  font-size: clamp(20px, 3vw, 26px);
+  scroll-margin-top: 90px;
+  width: fit-content;
+}
+
+.lesson h1:focus-visible {
+  outline: 2px solid #365f99;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.lesson h2 { font-size: 16px; }
+.lesson .heading strong { color: #23568c; }
+.lesson .actions button,
+.lesson .heading button,
+.tutorialEntry button { min-height: 44px; }
+
+.lessonSuccess,
+.lessonRetry {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #e4f6ef;
+  color: #126350;
+}
+
+.lessonRetry { background: #fff4df; color: #784308; }
+
+@media (max-width: 520px) {
+  .game .lesson { gap: 8px; padding: 12px; font-size: 14px; }
+  .tutorialEntry button { width: 100%; }
+  .lesson .actions button { flex: 1 1 auto; }
+}
+
+.hint {
+  min-width: 0;
+  border: 1px solid #cadcf1;
+  border-radius: 12px;
+  background: #f5f9ff;
+  color: #263c57;
+  overflow-wrap: anywhere;
+}
+.game .hint button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  color: #194e8b;
+  background: transparent;
+  border: 0;
+  font-size: 14px;
+}
+.game .hint > button { width: 100%; justify-content: flex-start; }
+.hint button span { margin-left: auto; }
+.game .hint button:enabled:hover { background: #e3efff; }
+.hint p { margin: 0; padding: 6px 14px 12px; font-size: 15px; line-height: 1.65; }
+.hint strong { display: block; color: #194e8b; font-size: 14px; }
+.hint p + p { border-top: 1px solid #cadcf1; }
+.game .hint div > button { text-decoration: underline; text-underline-offset: 3px; }
+.hintClock { display: none; }
+.hint button { scroll-margin-block: 155px 100px; }
+@media (max-height: 520px) {
+  .hintClock { display: inline; font-variant-numeric: tabular-nums; }
+  .hint > button { flex-wrap: wrap; }
+  .hint button { scroll-margin-block: 80px 12px; }
+}
+@media (max-width: 420px), (max-height: 520px) {
+  .hint p { padding: 4px 10px 8px; font-size: 14px; line-height: 1.5; }
+}

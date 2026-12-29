@@ -1,0 +1,645 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0052",
+      "problem_version": 1,
+      "problem_hash": "f3d4b3f0cc1b97b95d2fac1456e053250c4604a5271afa318cf06240abd60aa1",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "합계를 담는 변수는 앞에서 더한 값을 기억해야 해요. 더하기 직전에 매번 0으로 되돌리면 마지막 걸음 수만 남겠죠."
+        },
+        {
+          "level": 2,
+          "text": "들여쓴 줄은 걸음 수마다 실행돼요. 합계를 갱신하는 일과 완성된 합계를 보여 주는 일 중 무엇을 반복해야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0053",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3106992cd4b6c4c980d31bf2ffcae44aa46102a088d577b42ecaed5b2c2c4a9f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "range에 음수 간격을 주면 숫자를 줄여 가며 반복해요."
+        },
+        {
+          "level": 2,
+          "text": "n은 매번 달라지지만 발사 신호는 한 번이에요. 들여쓰기 차이를 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0054",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ca76c1579b0a6dfc6b1900c52a7baec99a774346307fb6dd2950436cf49951d5",
+      "levels": [
+        {
+          "level": 1,
+          "text": "while은 조건이 참인 동안 본문을 반복해요."
+        },
+        {
+          "level": 2,
+          "text": "value가 100과 정확히 같아지지 않아도 멈출 수 있는지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0383",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8a3bec67e36340c5a4d3559f57324ce0e99dd780b322d0783134b8375623541d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "range는 시작값에 정해진 간격을 계속 더해요."
+        },
+        {
+          "level": 2,
+          "text": "even이 홀수를 피해 가는 이유를 찾고 total에 더해지는 수를 짚어 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0384",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "4916ef210891df1c5f061b5373c7af62619cde558f633a654810ffb58d71c331",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열 반복 횟수를 바꾸면 줄마다 폭이 달라져요."
+        },
+        {
+          "level": 2,
+          "text": "size에 따라 row를 새로 만들어야 해요. 완성 안내도 매번 필요할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0385",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "cc7ad06c94fd21bbd691a6fdcc32526ec319ec2948278808a063a680ad15730b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "길이를 비교하는 값과 기억해 둘 단어는 자료형이 달라요."
+        },
+        {
+          "level": 2,
+          "text": "더 긴 word를 만났을 때 longest에는 글자 수와 원문 중 무엇을 남길까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0386",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "541a6bbdb529be0ebf898a596d8875ea4432e049746e61d17c6267cd022ece56",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 변수가 같은 반복에서 서로 다른 양만큼 늘어날 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "하루가 지날 때마다 money와 days가 각각 얼마나 늘어나는지 짝지어 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0387",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6912f772c6320ef69fa4628913a727f0ebf40553fd803bb8e96dbaa52fe328b4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "양의 정수를 10으로 나눈 몫에서는 일의 자리가 사라져요."
+        },
+        {
+          "level": 2,
+          "text": "끝자리가 0인 n도 한 자리를 줄이는 동안 digits를 늘려야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0388",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8794d17bb8d40a3263eff87eec9e601603e03e3609de4d23924bf2cb29d7e37d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "continue는 이번 회차의 남은 일을 건너뛰어요."
+        },
+        {
+          "level": 2,
+          "text": "n이 3인 회차에만 숫자 출력까지 도달하지 못하게 하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0389",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ccaa2f379f38d243a748c3834182beb5542cfbd28fb55365c36ac5031c6521b6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "break는 조건을 만족한 시점에 반복을 끝낼 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "이번 n을 포함한 total이 20을 초과하는 순간을 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0390",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0eb94348ef441e88b3faa7fa38607138c2e142034eafddb76999838816d9db06",
+      "levels": [
+        {
+          "level": 1,
+          "text": "바깥 반복 한 번마다 안쪽 반복이 새로 진행돼요."
+        },
+        {
+          "level": 2,
+          "text": "row 하나에 number가 여러 개 대응해요. 좌석별 출력은 몇 겹 안에 있어야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0391",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f3a5bb71085c0a87a520632aac81f6f6e27e7c8ff521fa528574c2c9ed2efe78",
+      "levels": [
+        {
+          "level": 1,
+          "text": "숫자를 문자열로 바꾸면 덧셈 기호로 이어 붙일 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "간격이 -2인 n을 숫자 합이 아니라 하나의 text로 모으는 부분을 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0392",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "75eae33bf90e8098965bff76b6a09e7572e682211c442f736c0ae9f1f63f46b8",
+      "levels": [
+        {
+          "level": 1,
+          "text": "최솟값 후보는 현재 후보와 새 기록 중 작은 쪽이에요."
+        },
+        {
+          "level": 2,
+          "text": "times의 첫 기록을 best로 잡았어요. 반복 범위가 1번 위치부터인 이유는 뭘까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0393",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b14db2660e95a766821e4fc2bdf41972f6555f3523daa14931b8c1546d906536",
+      "levels": [
+        {
+          "level": 1,
+          "text": "복리 계산은 이전 해의 원금과 이자를 함께 기준으로 삼아요."
+        },
+        {
+          "level": 2,
+          "text": "year별 금액에 그해 증가분이 들어가도록 money를 읽는 시점을 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0394",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9abe6856978143ea11c3981ebd683807bee946c659b465f7d0b12682cfb5ffe8",
+      "levels": [
+        {
+          "level": 1,
+          "text": "처음 만족한 값만 원한다면 그 뒤의 탐색은 필요 없어요."
+        },
+        {
+          "level": 2,
+          "text": "양수가 둘이어도 found가 두 번째 양수로 바뀌지 않게 하는 장치를 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0395",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "45d4453a9f5919910b094271d03ed3f21f8c3771169e192a04b967bc123df44c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 수의 최대공약수는 나누는 수와 나머지의 최대공약수와 같아요."
+        },
+        {
+          "level": 2,
+          "text": "b가 0이면 나머지를 계산할 수 없어요. while의 종료 조건과 연결해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0396",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "70b423ad63bcce9d7c9df7c38f2e8eab4e29207060149c4c72591c05b1bbfa67",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열을 더할 때 왼쪽 조각이 앞에 놓여요."
+        },
+        {
+          "level": 2,
+          "text": "새 ch를 기존 result의 앞에 붙이면 지금까지 읽은 글자들의 순서가 어떻게 되나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0397",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6c3e0ff36f9a537f8426535ddbec2d1c2b9c8e6bf0c8454ad1909d0706fd1dc4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열을 매 회 새로 만들면 이전 회차에 붙인 정보가 남지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "label의 층 표시는 공통이에요. 옥상이라는 말만 어느 조건에 묶어야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0398",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f40b343664b64f4c0884705c4eb93bb3658cadb867ea1c8d73ae1cc17c9ace7d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "비교 결과를 더하면 참일 때만 합이 하나 늘어요."
+        },
+        {
+          "level": 2,
+          "text": "before를 이번 score로 바꿔 버리면 직전 점수와 비교할 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0399",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6281906baebf611279c2d1d856b1e7a0f13625fc6e235b0be5292ccd9a780343",
+      "levels": [
+        {
+          "level": 1,
+          "text": "while 조건은 다음 회차를 시작할 때 다시 판단해요."
+        },
+        {
+          "level": 2,
+          "text": "pills가 이미 한 번 먹을 양보다 적은 상태라면 새 회차가 시작될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0400",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ecb41ca1c77e08620aeb1565d5ec052bb254d65840a6691f91f1baf1c689b968",
+      "levels": [
+        {
+          "level": 1,
+          "text": "range에 끝값만 주면 0부터 세요."
+        },
+        {
+          "level": 2,
+          "text": "table의 첫 칸을 양의 짝수로 채우려면 i에 왜 1을 더할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0401",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1760772060c879d74de7b22b81d14366a1834064ef5f01344a8353f940a94f9f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열을 반복하면 글자 하나씩 꺼낼 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "같은 winner가 연속으로 나와도 매 경기 승수를 올릴 키를 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0402",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b13d7804396be3222aa3821d079e2d59ac1764ba8343c2d71f4d346330d283ac",
+      "levels": [
+        {
+          "level": 1,
+          "text": "같은 반복 변수를 출력과 누적에 모두 쓸 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "3단 식마다 계산한 곱이 total에도 빠짐없이 들어가는지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0403",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "97ea738980f78eddf72c3359881b2e2202e792a3c63f869aa9f6edcb2904eb37",
+      "levels": [
+        {
+          "level": 1,
+          "text": "if와 elif가 모두 거짓이면 else가 실행돼요."
+        },
+        {
+          "level": 2,
+          "text": "guess가 기준보다 작지도 크지도 않은 경우에는 어떤 안내가 맞을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0404",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "39925b71020c08fb7cd0aa83f5a19585e4e612a0e913b1b80717469a012f0e59",
+      "levels": [
+        {
+          "level": 1,
+          "text": "2로 나눈 나머지는 한 칸씩 갈 때 두 값 사이를 오가요."
+        },
+        {
+          "level": 2,
+          "text": "i가 colors의 길이보다 커져도 인덱스가 범위 안에 머무는 원리를 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0405",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1d4b60d903cb1db67ad613e27e3a4fddccf6f506ed83cfec83c7e23f4d058183",
+      "levels": [
+        {
+          "level": 1,
+          "text": "나머지가 0이 되는 순간 나누어떨어진 거예요."
+        },
+        {
+          "level": 2,
+          "text": "n을 한 칸씩 올리면 어떤 방향에서 7의 배수를 찾게 될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0406",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b5d539a452e198cbab3ddfdfd3d77df6324852a59dcb2fa7a6bfa8bdb1a1d42e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 번째 위치를 첫 위치보다 크게 잡으면 거꾸로 된 중복 쌍을 피해요."
+        },
+        {
+          "level": 2,
+          "text": "j의 시작점이 i와 같다면 people에서 누가 누구와 짝이 될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0407",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f8942e75b53ec611676e4f63a13c0084f54ff67fdd136d2c213d644b15813aa2",
+      "levels": [
+        {
+          "level": 1,
+          "text": "종료 표시를 만난 위치는 슬라이스의 끝 경계로 쓸 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "i가 가리키는 끝 표시가 parts에서 잘라낸 문장에 들어가지 않는 이유를 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0408",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0922f459e4f59521429e344de02cfa853bec6b6dcc3978b5039c77ff06c3a03e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "음수인 변화량을 더하면 온도는 내려가요."
+        },
+        {
+          "level": 2,
+          "text": "change를 적용할 때마다 바뀌는 temp와 반복 밖의 최종 표시를 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0409",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "cba59aa448f3898373753fd2513880bda34a7857ae8682a699aa66289c1d3b42",
+      "levels": [
+        {
+          "level": 1,
+          "text": "enumerate에 시작 번호를 지정해도 리스트 위치는 그대로예요."
+        },
+        {
+          "level": 2,
+          "text": "메뉴판의 2번과 menu의 인덱스 2는 같은 요리를 가리킬까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0410",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d442568500dde11e1caeb8d8c70798ab39acf4accf7be1ea5862d35cc59e8c04",
+      "levels": [
+        {
+          "level": 1,
+          "text": "조건식의 결과로 고른 글자를 문자열에 계속 붙일 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "i가 1에서 출발해요. 홀수와 짝수 자리에 붙이는 기호를 구분해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0411",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e108bc5f47ccb7fbc3fb8dac6a366cc79cab22316cf2e832a5f9bacf930081ea",
+      "levels": [
+        {
+          "level": 1,
+          "text": "딕셔너리를 그대로 순회하면 키가 하나씩 나와요."
+        },
+        {
+          "level": 2,
+          "text": "예산과 비교할 것은 name 자체가 아니라 그 이름으로 찾은 가격이에요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0412",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a4dacef2aa87a1a0accd5d8b3adf72da3ee365eaed9955f9c760dd4a7c4f6d33",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반복 조건에서 다음 항까지 더해 봐야 한도 초과를 막을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "조건을 검사할 때의 n과 실제로 total에 더할 제곱의 밑이 같아야 해요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0413",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "44c45923cd2409ccdcd9ef76777df48a24b8b2d3afffd551637de0389f313b6f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "enumerate로 글자의 위치에 따라 보여 줄 내용을 고를 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "i가 0일 때만 ch를 살려 두면 masked의 길이도 원문과 같을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0414",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "67e9c05cd27ec44d71d6933489c4ea39333ae263e5800f0bf434e42bfa39bddb",
+      "levels": [
+        {
+          "level": 1,
+          "text": "일정한 간격의 분 단위를 range로 나타낼 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "minute이 0인 출발도 buses에 세야 해요. 60분도 같은 시간대에 들어갈까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0415",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b7c9ea8b00111a8bfdccc89dd771f57fd5863cd824c6212b963b3d8d57aac4c9",
+      "levels": [
+        {
+          "level": 1,
+          "text": "변화를 기록한 목록에는 시작 상태도 한 칸을 차지해요."
+        },
+        {
+          "level": 2,
+          "text": "sizes의 마지막 수가 더 줄일 수 있는 상태인지 보고 길이와 횟수를 구분하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0416",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "46beb50a0be705c634194831f919baf3521ac2ed1d08cadf2e93f0690b5de90f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "print의 end를 바꾸면 줄바꿈 없이 이어서 보여 줄 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "n을 보여 주는 print가 끝날 때 커서가 다음 줄로 옮겨 갈까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0417",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "cf54a526e933854fab8139a240d0f483eeb66d98bbe91b19e4cdf52aa739a1fc",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 반복문을 겹치면 서로 다른 목록의 모든 조합을 살필 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "두 목록에서 공통으로 보이는 수가 있어요. a와 b가 같을 때도 pairs가 늘까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0418",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "39acd49d1853efc58ee34c73dec994639b53e86fa387ef162bac8d458d5b1e6d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "뒤에서부터 지우면 아직 검사하지 않은 앞쪽 위치는 그대로예요."
+        },
+        {
+          "level": 2,
+          "text": "i의 값이 0인 경우와 data의 i번째 값이 0인 경우를 구분하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0419",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ad4a0908b4bbb0e1d6df11413aa379632c875fea4f1def85f2b9dde5e1203ffb",
+      "levels": [
+        {
+          "level": 1,
+          "text": "최고 기록과 그 주인을 한 쌍으로 기억할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "best의 두 칸 중 count와 비교할 곳을 찾고, 기록이 깨지면 요일도 바뀌는지 보세요."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0753",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "453a9856907e1bef7282ca73d67cdbb0ef03995d5f03d6b7f07876895b0fddc3",
+      "levels": [
+        {
+          "level": 1,
+          "text": "별표를 붙인 변수에 남은 점수를 모으면 사람마다 점수의 개수가 달라도 돼요."
+        },
+        {
+          "level": 2,
+          "text": "scores의 길이가 하나라면 최고점을 보여 주는 갈래에 들어갈까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0754",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "31182a9dc4293c526ba4315b2c8e9cd0c29643af627b973d10711339c719d830",
+      "levels": [
+        {
+          "level": 1,
+          "text": "양 끝 변수를 따로 두면 가운데 값만 목록으로 받을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "low와 high가 양극단 점수가 되는 이유를 정렬과 연결하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0755",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3da629f4311fd857718ce208d3a483582eb3fcfc20f751b4ca1a2e9b5e0243c8",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 변수를 함께 갱신하면 연속된 두 항으로 수열을 이어 갈 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "evens에 모으는 기준이 반복 횟수의 홀짝인지 a 자체의 홀짝인지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0756",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "374db14c4450e4f03975e83026b9540d7cc6b72012e80c76131d80c2fedd020b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "목록을 펼치면 중복이 남지만 사전에서 겹친 키는 뒤의 값이 우선해요."
+        },
+        {
+          "level": 2,
+          "text": "menu에서 국의 개수를 셀 때 base 외에 어디에서 같은 이름이 들어오나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0757",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "dfab7bfdcac5923515a15e960d1d4f8517cb87ee7d3161ebef204ba333213e8c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "열 이름과 한 사람의 값을 짝지어 사전을 만들 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "person의 나이를 숫자 기준으로 비교하려면 쉼표로 나눈 값을 어떻게 읽어야 할까요?"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,645 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0049",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ed97a7072e72beb1e266b19e335accaf0373ed260ebf9cfba51c0911e681b6f4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 갈래가 선택되면 나머지 elif와 else는 건너뛰어요."
+        },
+        {
+          "level": 2,
+          "text": "90점도 80점 이상이에요. 높은 점수가 낮은 등급에 걸리지 않게 해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0050",
+      "problem_version": 1,
+      "problem_hash": "fe6f8246f454d195050e44cc14bda30832bb279b838eee04cdeb5c4d4bc5b150",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "and로 연결한 조건은 양쪽이 모두 참이어야 해요. 한쪽 기준만 넘었다고 통과할 수는 없어요."
+        },
+        {
+          "level": 2,
+          "text": "조건식에서 읽는 두 값이 준비됐나요? 들여쓴 출력까지 묶인 각 블록이 조건을 만족할 때와 아닐 때 중 어디에 해당하는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0051",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "34c9929570ff7a3512944d77153cfe75af18666d6ed9fd5bdb8bd489a033fd32",
+      "levels": [
+        {
+          "level": 1,
+          "text": "if 안의 대입은 조건이 참일 때만 값을 바꿔요."
+        },
+        {
+          "level": 2,
+          "text": "할인 대상이 아닌 경우에도 결제 금액은 보여야 해요. 출력의 들여쓰기를 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0346",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "39e4a3f73988e6a0cdbcb9cd36f02ab9610430987a90241c07cd9379ae343c6e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "elif는 앞선 조건이 거짓일 때 검사해요."
+        },
+        {
+          "level": 2,
+          "text": "temp가 양수도 0도 아닌 경우를 생각해 보세요. 측정 완료는 온도와 관계없어요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0347",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "14d47e6b37e414c2ab22b58534f888fde5ba71be65a77243099070bd1361e0f5",
+      "levels": [
+        {
+          "level": 1,
+          "text": "무료 배송 조건을 or로 묶으면 첫 조건을 만족할 때 나머지 조건을 확인하지 않아도 돼요."
+        },
+        {
+          "level": 2,
+          "text": "금액 기준을 못 채운 회원도 배송비 혜택을 받을까요? fee가 정해지는 갈래를 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0348",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a66ac473d1d51b6e3753ec72dd7a40fd2bc512651077b72ca071dc4713b19664",
+      "levels": [
+        {
+          "level": 1,
+          "text": "느낌표와 등호를 붙이면 두 값이 다른지 비교해요."
+        },
+        {
+          "level": 2,
+          "text": "saved와 typed에 들어 있는 숫자의 종류가 같아도 자리까지 같을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0349",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c4df0d20ce271741b88851bff171e8ae08628ebed8b725aafc4d9a473c0d0f8c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "안쪽 if는 바깥 조건을 통과해야 실행돼요."
+        },
+        {
+          "level": 2,
+          "text": "잔액 검사가 로그인한 사람에게만 적용되도록 두 if의 들여쓰기를 비교해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0350",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "596ac3c6f2f3b58da87524a44fc081c7783d93d14e6c813f64af27a55e79a90a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "최댓값 후보는 더 큰 값을 만날 때만 바꾸면 돼요."
+        },
+        {
+          "level": 2,
+          "text": "bigger가 a를 가리킬 때 b를 채택하는 조건은 무엇인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0351",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0a8b8f1dc14013b729522e44759924166ba9c9c5fc70580a6faafee1fe28e33f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열에 +=를 쓰면 기존 내용에 새 글자가 붙어요."
+        },
+        {
+          "level": 2,
+          "text": "두 수의 공배수에서는 word에 이미 있던 글자도 살아남아야 해요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0352",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "05afd13994bbccc51e8c0069469242b8b99629f7910c89fc0e3becd76bd6ba61",
+      "levels": [
+        {
+          "level": 1,
+          "text": "괄호가 없다면 and가 or보다 강하게 묶여요."
+        },
+        {
+          "level": 2,
+          "text": "400으로 나누어지는 해는 100의 배수라는 제한을 어떻게 벗어날까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0353",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "086e6e44613485d583cc6df3d47c8b43781cacfa1ce0c646df3e28695bdc3fa2",
+      "levels": [
+        {
+          "level": 1,
+          "text": "in은 목록에 같은 값이 있는지 물어요."
+        },
+        {
+          "level": 2,
+          "text": "today는 한 요일이고 closed는 요일 모음이에요. 포함되면 가게가 열릴까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0354",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "470dc0c249deb56dc4f95bcdd344c5b1ead4d3c75ab87a4fc5b49dd90c35d96f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "시간대별 상한만 검사해도 이전 갈래에서 하한이 정해져요."
+        },
+        {
+          "level": 2,
+          "text": "오후 인사에 맞는 hour는 18 미만이면서 오전 조건을 통과하지 못한 값이에요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0355",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "53c186c0fc8273ee9909a4568fc17567a8f8ab127b6c7309511b045343239db7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "범위를 벗어난 쪽의 경곗값으로 바꾸면 범위 안에 머물러요."
+        },
+        {
+          "level": 2,
+          "text": "volume이 너무 큰 경우와 음수인 경우에 각각 어떤 한계를 적용할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0356",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ec862694ea9969c709004136b16a89d23ecf00f59b0cdd6c8a7047e87e289e1c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "not은 바로 뒤 조건의 참과 거짓을 뒤집어요."
+        },
+        {
+          "level": 2,
+          "text": "비가 오는 상황에서 umbrella가 거짓이면 우산이 필요하다는 판단과 맞나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0357",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5f7d26ff3493f4236077863101a6553cccc11b6053fe9de52898229f058a47bc",
+      "levels": [
+        {
+          "level": 1,
+          "text": "중첩 조건식에서는 선택되지 않은 쪽을 계산하지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "rate는 백분율이고 total은 할인 전 금액이에요. 할인액을 구할 때 둘을 어떻게 쓰나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0358",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5cc329302bdcb8f760fe25451b70752304012f8a1912035485c7efd5fcd31f81",
+      "levels": [
+        {
+          "level": 1,
+          "text": "빈 문자열도 반복문이 꺼내는 하나의 값이에요."
+        },
+        {
+          "level": 2,
+          "text": "answer가 이미 채워진 경우와 비어 있는 경우 중 어느 쪽만 값을 바꿀까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0359",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "4093a3e95e6286875d5b644ee01a060adb18085c1c8acf1624f2e171eed66687",
+      "levels": [
+        {
+          "level": 1,
+          "text": "세 변의 길이를 오름차순으로 정렬하면 가장 긴 변을 따로 찾지 않아도 돼요."
+        },
+        {
+          "level": 2,
+          "text": "c가 a와 b의 합과 같다면 세 변이 일직선이 돼요. 어떤 비교 기호가 이 경우를 제외할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0360",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e4bb4f12c089f022d4d857d000666f40662bc01702fe5b9893cac198d42724ed",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열의 isdigit과 isalpha는 각각 숫자 문자와 글자 여부를 검사해요."
+        },
+        {
+          "level": 2,
+          "text": "ch가 두 검사 모두에 해당하지 않을 때 kind를 정해 주는 갈래를 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0361",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "baedfc312a8f7fe0c9620ba6bec94abdb597f5ad962ae22c57e1d6774edf4e26",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 점수는 같거나 한쪽이 더 큰 세 경우로 나뉘어요."
+        },
+        {
+          "level": 2,
+          "text": "동점과 우리 쪽이 앞선 경우를 제외하면 상대 팀 점수는 어떤가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0362",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ff0ad7b304d93b893795e807c744baa738cb0e85b7c6d0dba4b4bbc5e4b99261",
+      "levels": [
+        {
+          "level": 1,
+          "text": "기본값을 두면 예외 조건에만 새 값을 대입할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "어린 나이와 보호자 부재가 함께 성립할 때 result가 달라지는지 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0363",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "10155bce2e74c968ecd0fc5db21c08370d91d81d53116b20d8d1f9dbc1d66842",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정수 나눗셈 대입은 몫으로 원래 수를 바꿔요."
+        },
+        {
+          "level": 2,
+          "text": "n의 짝수 검사가 두 곳에 있어요. 각각 검사하는 수가 같은가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0364",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8964b696e66a74727e2a641eff00898f9d0e469e3a51807b4c7a17a76e2f53f9",
+      "levels": [
+        {
+          "level": 1,
+          "text": "튜플에 속하는 여러 값에 같은 혜택을 줄 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "grade를 대문자로 보이는 일과 소문자 등급 목록에서 찾는 일을 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0365",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f98861c65c4b24cda27441b4d74dab39126defaa8152a5c9b4f96836b7676451",
+      "levels": [
+        {
+          "level": 1,
+          "text": "양수끼리의 몫은 남는 돈을 빼고 살 수 있는 개수예요."
+        },
+        {
+          "level": 2,
+          "text": "돈 자체와 비교하지 말고 count가 한 개 이상인지 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0366",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "009e3de3bc284462e07f6d745c95943e96cd0b99508b035f0d716703d47106a9",
+      "levels": [
+        {
+          "level": 1,
+          "text": "추가 요금은 기본료에 더하는 금액이에요."
+        },
+        {
+          "level": 2,
+          "text": "minutes 중 처음 30분을 뺀 부분에서 온전한 10분 구간만 세어 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0367",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "677349e8486f3b79a467ef77f617660633b444f1046a4fcfbf6cf39a0d278183",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정수를 조건으로 쓸 때 0은 거짓이에요."
+        },
+        {
+          "level": 2,
+          "text": "tickets가 하나도 없을 때 골라야 할 안내와 항상 하는 안내를 나눠 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0368",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "02bc8c65218fa65e658f9a609899bbe5c19fd5ca46e7e91475b9522557d2422c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "min은 상한을, max는 하한을 정하는 데 쓸 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "usage가 20보다 작아도 extra가 음수가 되지 않는 이유를 생각해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0369",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "57c0fcffc0e9177c542e6b316c336ac948947bcda9654c1fad5f2487925398a2",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열을 슬라이스하면 원하는 부분만 잘라낼 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "한 글자 이름에 호칭을 붙이는 경우와 두 글자로 줄이는 경우를 구분해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0370",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6430a42702fa0d30ff3543d4770a16d17968f48374932b3f5bd8cc355afb73a1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "조건부 누적은 조건에 맞지 않는 값을 합계에서 제외해요."
+        },
+        {
+          "level": 2,
+          "text": "change가 음수일 때 total이 줄어들지 않으려면 덧셈이 어느 범위에 있어야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0371",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b2a7206649fe56868730acd37e14c3355388e0b4ad26912ec33306384d84ae58",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 영문 답안을 소문자로 통일하면 대소문자 때문에 틀리는 일을 피할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "submitted와 answer의 차이가 글자 자체인지 대소문자뿐인지 비교해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0372",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "099a4f526daa9568f06f6e0a0b7ca93ea6e1fa5b089ed3d098419d70ec80a3d3",
+      "levels": [
+        {
+          "level": 1,
+          "text": "일곱 가지 요일 번호는 7로 나눈 나머지로 순환시킬 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "plan은 오늘의 일정이에요. day에 1을 더하는 계산은 어느 날을 나타낼까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0373",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c68f8a36b6b4b4e23687e7baaea5e1f604c68c46a36580c6a89249a5c1b67b40",
+      "levels": [
+        {
+          "level": 1,
+          "text": "숫자를 나타내는 문자열도 그대로는 정수와 더할 수 없어요."
+        },
+        {
+          "level": 2,
+          "text": "text가 한글인 경우에는 int를 거치지 않도록 조건의 범위를 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0374",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c11be465090919eef99e97d9f16fe8abd31b746af5c9b31f316e5090b18ae2b6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "수직선에서는 큰 좌표에서 작은 좌표를 빼면 거리가 돼요."
+        },
+        {
+          "level": 2,
+          "text": "두 거리가 같을 때도 포함하는 비교 기호가 어느 쪽을 선택하는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0375",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "fa67f363d67a248473abdc1065bea55e7da6b12b6d149e3e3113c7cc7b1842c6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "0이 아닌 두 수의 부호가 같으면 곱이 양수예요."
+        },
+        {
+          "level": 2,
+          "text": "a와 b가 둘 다 음수여도 product가 음수일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0376",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "22ee87238f7d18965589d662b451c6bca0664a504520e86eedeb05a5a484ae63",
+      "levels": [
+        {
+          "level": 1,
+          "text": "재고를 초과한 주문은 실제로 줄 수 있는 양으로 조정해요."
+        },
+        {
+          "level": 2,
+          "text": "stock에서 빼는 수가 최초 요청량인지 조정된 order인지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0377",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f33dd885177c18f7861cdde98425485748d352bf40dafa0d8a16bd6b839c3556",
+      "levels": [
+        {
+          "level": 1,
+          "text": "튜플의 두 항목을 풀어 서로 다른 조건에서 쓸 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "기한이 넉넉해도 level이 높다면 즉시 처리해야 하는지 or를 읽어 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0378",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b73e9b5de5c7ae6462dbbb75983208bbc2cb31054b667b6fd8ff562f80d01603",
+      "levels": [
+        {
+          "level": 1,
+          "text": "거듭제곱은 나눗셈보다 먼저 계산돼요."
+        },
+        {
+          "level": 2,
+          "text": "height만 제곱하는지, label의 기준에 경곗값도 포함되는지 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0379",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "25c190bb223ef0ba72d628008296f9886f3177eb0986e65171a8863621ba5713",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 불리언이 다르면 정확히 하나만 참이에요."
+        },
+        {
+          "level": 2,
+          "text": "different가 뜻하는 것은 두 스위치가 모두 켜져 있다는 뜻일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0380",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0bce748e909838e3846e76127e59d83eea0fbb498d69a1df218728dbb6083b4e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "새 값을 대입하면 같은 이름으로는 예전 값을 읽을 수 없어요."
+        },
+        {
+          "level": 2,
+          "text": "변경 메시지에 초안도 보이려면 어느 순간까지 saved가 유지돼야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0381",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "59700307174d1e94747444611f8dc5039d833917f926b75cbd2e48e0005a964c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "기본값을 생략한 get은 키가 없으면 None을 돌려줘요."
+        },
+        {
+          "level": 2,
+          "text": "rank가 메달 표에 없는 경우 medal을 조건으로 쓰면 어떤 갈래를 탈까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0382",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f1dae5cc8e01bf9826ace6e219e99b92e483fc7ffdd7ebd996bd5d468a0f370c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "break는 가장 가까운 반복문을 빠져나가요."
+        },
+        {
+          "level": 2,
+          "text": "guest가 퇴장 신호라면 그 뒤의 손님에게도 환영 인사를 하게 될까요?"
+        }
+      ]
+    }
+  ]
+}

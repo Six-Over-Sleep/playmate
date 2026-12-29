@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0095",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "2964d632ccdfe6bf982e648034545915e54fddde5c8cced60052f524d5d6c6f7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "사용자 정의 예외에도 부족한 수량을 담아 전달할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "lack이 양수일 때 stock에서 주문량을 빼면 어떤 문제가 생길까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0946",
+      "problem_version": 1,
+      "problem_hash": "26fa62f81bc6d19deb22eaaa4ac3528f44a4540333d16baae0820e4d21e02dfa",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "예외는 위에서부터 처음 맞는 처리 구문으로 들어가요. 부모 예외를 받는 구문은 자식 예외까지 받을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "금액 부족 정보는 PayError에만 있어요. 넓은 범위의 주문 오류가 이 예외까지 먼저 잡으면 어떤 정보를 따로 다룰 기회를 잃을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0947",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d7cad2ac3bda5bb8cdd70db7de8d12ce9e2b2533a8a711530fa4d333d26abd88",
+      "levels": [
+        {
+          "level": 1,
+          "text": "예외를 변환해도 from으로 원인을 연결할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "load 안에서 잡을 오류와 people에 추가할 때 잡을 오류의 이름을 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0948",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "69ea2ceaf63835c439ae036751c1f69f55ae90d37507986d19a289a8fcdab9f9",
+      "levels": [
+        {
+          "level": 1,
+          "text": "완료한 일만 목록에 쌓으면 실패 때 거꾸로 취소할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "broken과 일치한 step도 done에 포함해야 하는지 따져 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0949",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c9cf7860511a2affec4b01c3a2e14b608fc5fd8df9c9d013ea80b6a57310f934",
+      "levels": [
+        {
+          "level": 1,
+          "text": "partition은 구분자가 없어도 세 부분을 반환해요."
+        },
+        {
+          "level": 2,
+          "text": "comma가 비었을 때와 score가 숫자가 아닐 때 오류를 구별할 단서를 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0950",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5eb78603e0ebb2cdee026af968dbf16d8d41eecd59708724e6b575c859792ad9",
+      "levels": [
+        {
+          "level": 1,
+          "text": "예외 객체의 args에는 생성할 때 넘긴 값이 담겨요."
+        },
+        {
+          "level": 2,
+          "text": "시간이 모자란 작업도 미완료예요. spot이 가리키는 항목을 남길지 판단하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0951",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6efaaf5f04edf75765972a0e44ff8ebf66645f9ef86ac9472cfd3cdf34dfabf1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "현재 재귀 경로에서 이름이 다시 등장하면 순환일 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "path에서 발견한 이름과 memo에 저장된 이름이 각각 어떤 상태인지 비교하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0952",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "548b6c4c63b671f91c617f9fbe8433531703f8792f4864f5c8d973540521f647",
+      "levels": [
+        {
+          "level": 1,
+          "text": "여러 오류를 보고하려면 개별 검사 실패가 반복 전체를 멈추지 않아야 해요."
+        },
+        {
+          "level": 2,
+          "text": "필드마다 잡을 AssertionError와 problems를 모아 보낼 FormError의 범위를 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0953",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "37416f9778c735d513838e23d96c90a5c2b5dd15c3fa7d12a06652563c6b29be",
+      "levels": [
+        {
+          "level": 1,
+          "text": "예외 종류에 따라 재시도 여부를 다르게 정할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "Gone을 만났을 때 replies에 값이 더 남아 있어도 다시 꺼내야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0954",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "01ab4f1279b097abe05d8f6c44eed58be933b929ccc201cea20c94a3c434d591",
+      "levels": [
+        {
+          "level": 1,
+          "text": "finally는 계산이 실패하거나 값이 반환돼도 실행돼요."
+        },
+        {
+          "level": 2,
+          "text": "잘못된 식도 calls에 센다면 증가시키는 동작은 어느 경로에 공통일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0955",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "73ab11726c28e1d0b52f064c0743ddf940ce6ca81a93f9361d8941e4447e4979",
+      "levels": [
+        {
+          "level": 1,
+          "text": "형 변환이 성공하면 더 이상 입력을 고칠 필요가 없어요."
+        },
+        {
+          "level": 2,
+          "text": "fix가 만든 better를 다음 변환 시도에도 쓰려면 어떤 변수에 남겨야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0956",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "4e9664ddf57b506acc6a4709e1aebb9add698c99a1a05beda84bc30b9fc4a2bd",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정리 작업 자체에서 생긴 오류도 별도로 잡을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "work가 성공했어도 clean이 실패할 수 있어요. events에서 두 종류의 기록을 구분하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0990",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b164b5a4dd8cb7867ef557e587ce1acdce22dfa409503e398732e99181fbb114",
+      "levels": [
+        {
+          "level": 1,
+          "text": "자기 차례보다 일찍 도착한 사건은 번호를 키로 삼아 보관할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "done이 한 건 늘 때마다 later에서 바로 처리할 수 있는 번호가 달라지는지 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0991",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f979850235ac0bf23ef54368400d3789458d45aec01012ec4ab6d5c1edceebdb",
+      "levels": [
+        {
+          "level": 1,
+          "text": "연속 실패를 세려면 성공한 순간 이전 실패 기록을 지워야 해요."
+        },
+        {
+          "level": 2,
+          "text": "차단된 입력도 tried에 들어가는지 read를 호출하는 조건으로 확인하세요."
+        }
+      ]
+    }
+  ]
+}

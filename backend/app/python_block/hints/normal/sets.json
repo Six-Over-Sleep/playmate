@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0065",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "69d5014f61815c81a3abfa383a83a1ece9a0c78a5331b7735e45ea4aaa85b7df",
+      "levels": [
+        {
+          "level": 1,
+          "text": "차집합은 두 집합을 바꾸면 뜻도 달라져요."
+        },
+        {
+          "level": 2,
+          "text": "joined는 오늘 보이지만 어제는 없던 이름을 찾아야 해요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0586",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "69228709f7cdfc3b024c21d7eca4045c25a7c5c75e06d5d427e25d6eac082f03",
+      "levels": [
+        {
+          "level": 1,
+          "text": "합집합은 두 곳에 속한 사람도 한 번만 세요."
+        },
+        {
+          "level": 2,
+          "text": "동아리별 인원 합에서 total을 빼면 누구를 더 센 횟수가 남나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0587",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c83ca1a630d6c377811e9256e88f480ce95c0aaa086e8fa6f7e1c176722e73db",
+      "levels": [
+        {
+          "level": 1,
+          "text": "좌표를 튜플로 묶으면 방문 여부를 집합으로 확인할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "visited와 비교할 좌표는 이동량일까요, 이동한 위치일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0588",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e3bace97590d7fa9b514a246709a00fb6af335a91c0723df583e424367a6c3cf",
+      "levels": [
+        {
+          "level": 1,
+          "text": "집합은 같은 번호를 다시 넣어도 크기가 늘지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "중복을 알아내려면 returned에 이번 번호를 넣는 시점에 주의하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0589",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "62172340dd34b18f2c9577f85d1b829702fec728bcb9fb8d5ab61c3a752c65b4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "여러 집합의 교집합을 이어 구하면 모두 통과한 사람만 남아요."
+        },
+        {
+          "level": 2,
+          "text": "아직 첫 단계인 상태와 left가 빈 집합인 상태를 왜 구별할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0590",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "791e4765d8e75663f7e07711f1caab770a3ea89aaeb3c92654187a4e8bc93a2b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "끝말잇기에서는 단어 중복과 첫 글자 오류가 동시에 생길 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "두 번째 차표를 만날 때 used와 last 중 무엇을 우선 확인하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0591",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "bd67d7a55b7e8db50fb7c9b9d4af2d86ae5c5b45e497bee73c52a4b905856fde",
+      "levels": [
+        {
+          "level": 1,
+          "text": "대소문자를 한쪽으로 맞추면 확장자를 일관되게 검사할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "accepted에 넣는 원래 이름과 rejected에 넣는 extension을 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0592",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f3ca59d268dfa34c01d78cddd9ea70584e1e3b0f38dba8b2a267c322ff9714f9",
+      "levels": [
+        {
+          "level": 1,
+          "text": "필수 권한이 가진 권한의 부분집합이면 작업할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "lacking을 구할 때 required에서 어느 권한을 제외해야 하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0593",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "33192c322b8cc703630f4263a1c74a7807930aa148a0824094078bde72c63ef8",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이전 날과 오늘의 차집합 두 개로 출입을 구별해요."
+        },
+        {
+          "level": 2,
+          "text": "before를 오늘 값으로 바꿀 때 이미 두 방향의 차이를 구했나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0594",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "bbdef9a9bfc0dc653646f298d63c33c3ca10433dd9ab427d9284e8cd2e38fef4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "frozenset은 바뀌지 않아서 사전 키로 쓸 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "letters는 단어의 글자 순서까지 구별할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0595",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a858fcfaa40216c8e51af96df8e8bece0c4f5f619216f974d6cef1031987ef27",
+      "levels": [
+        {
+          "level": 1,
+          "text": "공통 태그가 많을수록 관심사와 더 가까워요."
+        },
+        {
+          "level": 2,
+          "text": "score가 0인 경우와 most를 넘는 경우가 동시에 일어날 수 있나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0596",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "4c840971c23f76b0a7f6f8a1d51e97650f20314a15418e45199ac9599e152e45",
+      "levels": [
+        {
+          "level": 1,
+          "text": "짝이 없는 색만 집합에 남겨 두면 같은 색을 다시 만났을 때 짝을 만들 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "검정이 세 번째 등장했을 때 alone에 이미 검정이 있는지 생각해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0597",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b7d99735db879e8d54282dd05916864a055960bfa663657328d822a9e172b915",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 집합이 겹치지 않는지 검사한 결과를 뒤집으면 금지 재료가 하나라도 있는 경우를 찾을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "avoid와 재료가 겹치는 메뉴만 blocked에 담기는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0598",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "32a65c67a4d3644226c5a3e1911654e4a35f3703d22935ea8e35d16c8dab7544",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 번 본 수가 다시 나오면 같은 계산이 반복돼요."
+        },
+        {
+          "level": 2,
+          "text": "seen은 중복을 찾고 order는 무엇을 기억하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0599",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c9e935eec24c07e8ed8a8bd6c82b279747ebe11859fd40be1dc2931b12fab68c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "번호가 일치하는 개수는 순서와 무관해요."
+        },
+        {
+          "level": 2,
+          "text": "matched의 길이가 prizes에 없을 때 어떤 처리 방식이 쓰이나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0600",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "18a4253fecbd1a4d208a22d97211ee0f3cb667c36cdc901b190b666459fb5b52",
+      "levels": [
+        {
+          "level": 1,
+          "text": "update로 묶음의 원소들을 집합에 한꺼번에 넣을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "fresh를 고를 때 seen에 현재 묶음까지 넣어 버리면 어떤 문제가 생길까요?"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,437 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0075",
+      "problem_version": 1,
+      "problem_hash": "303dc8baff74bc9f33dd8e4899004cb714d43c408afc1781b184affc94ad3243",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "self는 지금 다루는 계좌 자신을 가리켜요. 서로 다른 메서드도 같은 계좌의 잔액을 읽고 바꿀 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "출금이 거절됐을 때 다음 출금에 쓸 잔액이 줄어들면 안 돼요. 긴 출금 블록에서 실제 차감이 어느 조건에 묶였는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0076",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "211610adf2919a77aa8350cdb1be84c5e639cf9d0a622386de28f985237b7886",
+      "levels": [
+        {
+          "level": 1,
+          "text": "객체를 출력할 때 __str__이 표시할 문자열을 만들어요."
+        },
+        {
+          "level": 2,
+          "text": "pages가 바뀌면 어떤 메서드가 새 쪽수를 읽을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0697",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7f7ab5ddf6217a5531c713a1e8182309b6baead5bcf808cab36b8a9ce4f74846",
+      "levels": [
+        {
+          "level": 1,
+          "text": "None은 조건식에서 거짓으로 취급해요."
+        },
+        {
+          "level": 2,
+          "text": "holder에 이름이 있을 때 새 대출을 막는 갈래를 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0698",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ac7285aa7929855767eecf7db092bfb8af208f5b89b8343ef141cef2089f4452",
+      "levels": [
+        {
+          "level": 1,
+          "text": "딕셔너리의 각 이름에 저장한 참이나 거짓 값으로 그 일의 완료 여부를 구분해요."
+        },
+        {
+          "level": 2,
+          "text": "left가 돌려주는 이름은 done이 어떤 값일 때 남을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0699",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "955841cc921c0e8f93ec60e83fdf4d2c884087e74c516e7650ea9692b0b5434a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "넓이가 작아도 한 변이 길면 들어가지 못해요."
+        },
+        {
+          "level": 2,
+          "text": "fits에서 self와 other의 두 변을 각각 비교하는 식을 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0700",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d06867051a281a2199fc638534a70d9f212e6ad643ea21bf9cbf953acbd63b87",
+      "levels": [
+        {
+          "level": 1,
+          "text": "현재 온도와 최고 기록은 갱신 조건이 달라요."
+        },
+        {
+          "level": 2,
+          "text": "새 온도가 낮아져도 now에는 반영되는 들여쓰기인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0701",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "74db37802f57e06a839688911627918096f8ff2dd65274734dc6eed518ee1b1a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "클래스 변수는 여러 표가 공유하고 인스턴스 변수는 표마다 따로 있어요."
+        },
+        {
+          "level": 2,
+          "text": "number가 이번 표까지 포함한 issued를 받는지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0702",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8f50aca289f5b26cb36811c6b7c0f94ef3ad2eab62b5fc7cd3e78038249c7943",
+      "levels": [
+        {
+          "level": 1,
+          "text": "자식 클래스는 물려받은 메서드를 다시 정의할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "intro 안에서 self가 Dog일 때 어느 sound가 호출될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0703",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f06448a1c4459d5e4a839c0619ca6b9d5108b78bc7b1637c8f39e3b6fc24e309",
+      "levels": [
+        {
+          "level": 1,
+          "text": "len은 객체의 __len__을 이용해 길이를 구해요."
+        },
+        {
+          "level": 2,
+          "text": "total의 할인 조건은 상품 가격과 상품 개수 중 무엇을 쓰나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0704",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "fd10ce953196a98b70d5fcfc1d1ed9b4583229a331d8e4ea17a70a658eda13f6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "양수로 나눈 나머지는 음수 이동도 유효한 인덱스로 감싸 줘요."
+        },
+        {
+          "level": 2,
+          "text": "spot이 0일 때 한 곡 뒤로 가면 어떤 위치를 읽을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0705",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "456cfbfc2a946fb14da1c178d8b4b8ab16073717d05c3ef104a64b6045c2a1d1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "값의 동등성과 객체의 동일성은 달라요."
+        },
+        {
+          "level": 2,
+          "text": "__eq__가 비교할 key에는 카드의 어떤 두 속성이 담기나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0706",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c9ded6a359195879fc668b8bf87ea74065dfedcdccd439bc4ad585b70f546c64",
+      "levels": [
+        {
+          "level": 1,
+          "text": "property로 지정한 메서드는 속성을 읽을 때 계산돼요."
+        },
+        {
+          "level": 2,
+          "text": "right를 고치면 rate 계산에 쓰이는 값 중 무엇이 달라질까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0707",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "92318ffa17feadecbc2a02804391ffb91492bb069868ed4e825cab21af016cdf",
+      "levels": [
+        {
+          "level": 1,
+          "text": "대기열은 먼저 들어온 사람부터 내보내요."
+        },
+        {
+          "level": 2,
+          "text": "join이 길이에서 하나를 빼는 이유를 새로 들어온 사람까지 세어 생각해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0708",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5a86a05798342e5c6941742d2e27f0bdcdbc7d54e78625cfe4411f81f1d124dd",
+      "levels": [
+        {
+          "level": 1,
+          "text": "분 단위로 합치면 시간의 올림을 몫으로 구할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "add가 새 Clock을 돌려줄 때 total에서 날짜를 넘긴 시간을 어떻게 처리하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0709",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "365117082471c6402c0f72241df7916fa149e9eb7d794348b6ce762bdef2fc15",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정렬의 key는 각 객체에서 비교할 값을 꺼내요."
+        },
+        {
+          "level": 2,
+          "text": "best가 가장 짧은 기록이 되려면 맨 앞 선수는 어떤 기준으로 정해져야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0710",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9462449a2784afa69076bdc1a09eb4227abf1dd69b4ddf0a671bf51cbc19f2eb",
+      "levels": [
+        {
+          "level": 1,
+          "text": "return을 만나면 해당 호출이 즉시 끝나요."
+        },
+        {
+          "level": 2,
+          "text": "재고도 없고 돈도 모자란 경우 어느 안내가 우선인지 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0711",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "77b331a43ef26743d4079e342be2c124bd1076018aafba1158914bb34bba27fe",
+      "levels": [
+        {
+          "level": 1,
+          "text": "객체를 담은 목록에서 각 원소의 속성을 읽을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "above에서 비교할 때는 학생의 점수를, 결과에는 어떤 속성을 쓰나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0712",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e39d6026f654b836802695e688e68f0f0dff1497dc3ac94cfbc1cc6685498919",
+      "levels": [
+        {
+          "level": 1,
+          "text": "super로 부모의 초기화 동작을 재사용할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "부모가 point를 0으로 설정해요. Vip의 혜택이 지워지지 않게 하려면 어떻게 해야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0740",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c736ce876636e4dfa184bfc16b57ddd0af6a9527ac782571e644895b01329ef9",
+      "levels": [
+        {
+          "level": 1,
+          "text": "객체의 속성은 메서드 호출이 끝나도 남아요."
+        },
+        {
+          "level": 2,
+          "text": "water에 전달된 횟수만큼 height를 키우는 줄의 깊이를 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0741",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "18f7faaa7b2bd8d206ed65018c1f20f0e6b38f50481e0a82efae7749be2f96d7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "분모가 다른 두 분수는 같은 분모로 바꿔 더해요."
+        },
+        {
+          "level": 2,
+          "text": "새 Fraction의 분자에 들어갈 top은 각 분자에 어느 쪽 분모를 곱해 구하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0742",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "08b7407cb4bebe4870fb41e425dcad4125cedf16e9c70a78b5d34eea59bf3929",
+      "levels": [
+        {
+          "level": 1,
+          "text": "생성할 때 만든 딕셔너리는 가게마다 별개예요."
+        },
+        {
+          "level": 2,
+          "text": "visit에서 구한 count가 다음 방문 때도 반영되려면 어디에 저장해야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0743",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6b9e27df9b739570d936aae300a3e17d75aa7ee52f2d64ab6f501d2f5ad3431e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "같은 이름의 메서드도 객체 종류에 따라 다른 계산을 해요."
+        },
+        {
+          "level": 2,
+          "text": "shape가 원일 때 area에 필요한 속성은 side일까요, radius일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0744",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "96f78d14b37ed6dad598c79c23e27dfd626dfaab5ea159f0349e7af51a209497",
+      "levels": [
+        {
+          "level": 1,
+          "text": "not은 켜짐과 꺼짐을 서로 뒤집어요."
+        },
+        {
+          "level": 2,
+          "text": "press로 바뀐 상태가 참인 경우에만 count가 증가하는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0745",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6e15fed2c8d707f03bb86a79e617331be0802267265925cfa13a5469fdf29246",
+      "levels": [
+        {
+          "level": 1,
+          "text": "메서드가 자기 자신을 반환하면 호출을 이어 갈 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "add에서 곧바로 반환하면 이번 메뉴의 이름과 가격은 언제 기록할 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0746",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "770482ccf1107ba6e57ea00117d24f2f5bf46497b4e9811bb1ee9693cf7605af",
+      "levels": [
+        {
+          "level": 1,
+          "text": "인스턴스에 값을 쓰면 같은 이름의 클래스 속성은 그대로 남아요."
+        },
+        {
+          "level": 2,
+          "text": "조정 안내는 입력값과 범위 안으로 제한한 level이 다를 때만 필요해요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0747",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "cb8530a12d9ea920c2e04b723dd25ff077d7f8acbb1f66c15167f83a0b8b37a0",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반복 도중에 반환하면 남은 사람은 메시지를 받지 못해요."
+        },
+        {
+          "level": 2,
+          "text": "post의 수신자 수를 돌려주는 줄과 이름별 출력 줄의 깊이를 비교하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0748",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1cf5c2a0001fd829596686ed2a60b3d262f93ab228a1ec69de68d75ff37ef115",
+      "levels": [
+        {
+          "level": 1,
+          "text": "상속받은 기능에 자식 클래스만의 동작을 더할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "Latte의 price에서 추가 요금의 기준이 되는 메서드를 찾아보세요."
+        }
+      ]
+    }
+  ]
+}

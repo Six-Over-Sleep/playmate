@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0094",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "79393a0b281c72649de58318226ea2955244df1130b3d5f172bccfe5288d00b7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수를 연결하면 각 반환값이 다음 함수의 입력이 돼요."
+        },
+        {
+          "level": 2,
+          "text": "functions가 비었을 때도 run이 value를 반환할 수 있는 깊이를 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0957",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3f4a7f2d6d9dd493275e87a2e394ff9c875e2d21340b933478356ab6300b2684",
+      "levels": [
+        {
+          "level": 1,
+          "text": "규칙이 적용되면 다음 검사는 달라진 점수를 기준으로 해요."
+        },
+        {
+          "level": 2,
+          "text": "test가 거짓인 경우에도 used에 규칙 이름을 담아야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0958",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "389d1c92ea2642acbfe0bff42c9ccd253178fc45589b6865dd5c63c5cd029653",
+      "levels": [
+        {
+          "level": 1,
+          "text": "처리할 값이 없다는 신호로 None을 이용할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "numbers가 숫자를 찾지 못했을 때 sum까지 실행하면 None을 더할 수 있을까요? 중단 조건을 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0959",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "92a06966b78bdb8960d5c601d732e8b5c2517417fb6e039a69bd426907836a66",
+      "levels": [
+        {
+          "level": 1,
+          "text": "키워드 인수를 모은 사전은 키만 꺼내 집합으로 비교할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "needs에 없는 color를 area로 넘기지 않으려면 chosen의 기준을 무엇으로 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0960",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "62c1360e065566163a37beb6db2e6c03881b1085544249978d3127be05515b01",
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수를 인수로 받으면 묶는 기준과 집계 방법을 따로 지정할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "key는 한 행을 보고 tools의 함수는 한 묶음을 봐요. values에 무엇을 모을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0961",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b431872c4f2d458ef57a5c60f45539cb012bb28775ce1c59093189de4917eec4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "조건식은 선택된 쪽만 계산해요."
+        },
+        {
+          "level": 2,
+          "text": "short가 양수라면 stock을 바꾸는 ship 호출이 일어나야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0962",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0f0adf9b6a0c4e5683ea0ee46031552a3ee2dd077e3ed56415c5c97bac2a1771",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이 구간에서 함수값이 증가하므로 부호로 근이 있는 쪽을 좁힐 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "middle에서 함수값이 양수라면 low와 high 중 어느 경계를 낮출까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0963",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "83ea13aad58f75b6901c488150ee2e00350003781e9a4c75d096bd9a68530793",
+      "levels": [
+        {
+          "level": 1,
+          "text": "사전 두 개를 펼쳐 합치면 뒤쪽의 같은 키가 앞의 값을 덮어요."
+        },
+        {
+          "level": 2,
+          "text": "options에서 base에 없는 이름을 거르는 일과 style을 만드는 일을 구분하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0964",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c005d8b743931fdc086a97930720a0fe8b04940c88ede49a86e7f5f143f85739",
+      "levels": [
+        {
+          "level": 1,
+          "text": "명령어에 함수를 연결하면 같은 방식으로 여러 연산을 실행할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "show는 table에 없어요. data를 바꾸지 않고 out에 담을 값을 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0965",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d00bc07f552e1ce2c94ec537923c11c2c1ddfca836b0b6a263cc62c9550aacc1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "작업을 시각순으로 관리하면 새로 넣은 일도 알맞은 차례에 실행돼요."
+        },
+        {
+          "level": 2,
+          "text": "이번 실행을 포함해 times가 한 번뿐이라면 later로 다시 예약할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0966",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1b5db4ba9e5eee243531efc91af79f23ebbe025b14e0769abaffcc5607ac11a4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "여러 함수의 결과를 비교할 때 이름도 함께 보관하면 선택을 기록할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "offers의 한 쌍에서 최저가 판단에 쓸 항목과 chosen의 키를 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0987",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f1ada0a814cd53ab1361a00fcb2ca88a3dce91aebeaa6270e9d4bf9d7e462cf1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "순서 없는 두 사람의 조합은 frozenset으로 비교할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "options의 후보를 평가할 때 clashes가 돌려주는 위치 목록에서 무엇을 잴까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0988",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a99f11a56ee4daa509e97e8be217c2b7e89413dc5e18d56c54a34caa6f670786",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 칸 어긋난 두 목록을 묶으면 이웃한 점들이 짝을 이뤄요."
+        },
+        {
+          "level": 2,
+          "text": "score가 구간의 어디쯤인지 생각하며 rise를 나눌 가로 길이를 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0989",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "17b591fd0a5b1ce7e0b2482fa2c6b07111bf31f8f0acf1fa1f9f0e980f584a17",
+      "levels": [
+        {
+          "level": 1,
+          "text": "조건 문자열을 나누면 항목 이름과 비교할 값을 따로 얻을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "나이와 도시에 쓸 goal의 자료형이 다르니 isdigit의 역할을 확인하세요."
+        }
+      ]
+    }
+  ]
+}

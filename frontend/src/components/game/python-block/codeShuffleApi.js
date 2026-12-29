@@ -41,6 +41,7 @@ export const codeShuffleApi = {
   }),
   current: (signal) => request(`${BASE}/runs/current`, { signal }),
   run: (runId, signal) => request(`${BASE}/runs/${runId}`, { signal }),
+  hint: (runId, level, signal) => request(`${BASE}/runs/${runId}/hints?${query({ level })}`, { signal }),
   submit: (runId, { requestId, order }) => post(`${BASE}/runs/${runId}/submissions`, {
     request_id: requestId,
     order,

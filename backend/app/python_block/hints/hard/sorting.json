@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0099",
+      "problem_version": 1,
+      "problem_hash": "d90982537f3e8e79e2561076df44a28751f2013ea36807a49dda85f72931fc0e",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열은 한 글자씩 비교하지만 정수 튜플은 같은 자리의 수끼리 비교해요. 처음으로 다른 자리가 순서를 결정해요."
+        },
+        {
+          "level": 2,
+          "text": "버전의 한 조각이 두 자리일 때를 떠올려 보세요. key로 넘기는 함수가 점으로 자른 조각을 문자로 둘지 숫자로 바꿀지 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0971",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6d222a3eb910c51b4e2e3c39b521986471dc3871b2a114e1449e9899427ccba5",
+      "levels": [
+        {
+          "level": 1,
+          "text": "파이썬 정렬은 기준값이 같을 때 기존 순서를 유지해요."
+        },
+        {
+          "level": 2,
+          "text": "점수가 같을 때 이름순을 살리려면 rules를 왜 거꾸로 적용할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0972",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a72f367ef2e4f62116929d63b9a82626c7f83b2efd2de31bdb70d78bb678c966",
+      "levels": [
+        {
+          "level": 1,
+          "text": "각 카드가 갈 자리를 따라가면 원래 자리로 돌아오는 고리가 생겨요."
+        },
+        {
+          "level": 2,
+          "text": "ring이 한 칸뿐인 경우에도 swaps가 늘어야 하는지 생각하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-1000",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "cd78cb02e07faf96b9d3cc2b9d0c986117a16d9452057f4bc00ffe7f2d36c988",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문제별 실패 횟수는 팀과 문제를 함께 키로 써야 구분돼요."
+        },
+        {
+          "level": 2,
+          "text": "이미 푼 task에 대한 추가 제출이 wrong이나 벌점에 영향을 줘도 될까요?"
+        }
+      ]
+    }
+  ]
+}

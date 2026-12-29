@@ -1,0 +1,597 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0046",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "179d6e245264e422f8558a5ab2385f2c7fd414f8418a585931637f9ca998050a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "get의 기본값은 없는 항목을 등록하지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "똑같은 조회라도 김밥 가격이 등록된 상태와 아닌 상태에서 차이가 나요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0047",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "bbc3a7a99d3c373ba823f6ccfc8e4bdf0179422ff3ab2779bf27a632904081cb",
+      "levels": [
+        {
+          "level": 1,
+          "text": "pop은 키를 지우면서 그 값을 돌려줘요."
+        },
+        {
+          "level": 2,
+          "text": "removed에 수량이 남아 있는 것과 stock에 배가 있는 것은 별개예요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0299",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "4580f57daa6ecbadb0406cd2c3923fca3c75ed2347a0db1f1928686dd0d552f4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "items는 키와 값을 한 쌍씩 꺼내게 해 줘요."
+        },
+        {
+          "level": 2,
+          "text": "도시별 기온은 여러 번 보여도 지역 수는 한 번만 보여야 해요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0300",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "84fefe582084560ffc484dbce1aa1d08375bbc1ed6230844adb8b5eff4d2b1ba",
+      "levels": [
+        {
+          "level": 1,
+          "text": "딕셔너리의 values로 과목명 대신 점수만 모을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "total을 무엇으로 나눌까요? scores의 항목 수가 과목 수와 같아요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0301",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9be1c7b1f7163f67832193f90844124472a2dd6da151dda6a111f4332da42271",
+      "levels": [
+        {
+          "level": 1,
+          "text": "딕셔너리의 키는 넣은 순서대로 나와요."
+        },
+        {
+          "level": 2,
+          "text": "book을 리스트로 만들 때 전화번호가 나올까요, 기관 이름이 나올까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0302",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e69e67aa26de701ea9ca73379546532ed89b2f0df62f5a737df8b8f278ba6c78",
+      "levels": [
+        {
+          "level": 1,
+          "text": "딕셔너리에 in을 쓰면 키의 존재를 확인해요."
+        },
+        {
+          "level": 2,
+          "text": "joon은 처음에 points에 없어요. 없는 점수에 더하려는 일이 없도록 하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0303",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "15ae223254319ab713a7b6886616d1aa38b94d9551ee04c7b476d7311139c83c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "max의 key는 최댓값을 판단할 기준을 정해요."
+        },
+        {
+          "level": 2,
+          "text": "가격으로 비교하더라도 top에 남는 것은 상품명일까요, 금액일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0304",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "fd2c4cf4f1c2a017c655d09c8937d88366ac7183acdb63b1c8cc20fec48a8a33",
+      "levels": [
+        {
+          "level": 1,
+          "text": "update는 겹치는 키의 값은 바꾸고 새 키는 추가해요."
+        },
+        {
+          "level": 2,
+          "text": "B의 기존 수량과 새 수량을 합산하는 실수를 피하세요. 합계에 C도 들어가나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0305",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f4c62745714d41ffbfc18a7ccaf14cb12691d7290da526a260264d3cd008cb88",
+      "levels": [
+        {
+          "level": 1,
+          "text": "딕셔너리 값이 리스트라면 그 리스트에 직접 추가할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "classes의 길이와 미술 수강생 목록의 길이 중 어느 쪽이 인원수일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0306",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9405bd097887e2996e7256df8cf8c00ad2ad87e3d6f27f1880cae80c1b4436d0",
+      "levels": [
+        {
+          "level": 1,
+          "text": "zip은 두 목록의 같은 위치에 있는 원소를 짝지어요."
+        },
+        {
+          "level": 2,
+          "text": "감으로 가격을 찾으려면 fruits와 costs 중 어느 쪽이 키 역할을 해야 하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0307",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8a60d5a40c8cf55c3fef9dc256238291b7354cc691ef573415f815fd7eeb354f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "del은 항목을 지우고 get은 값을 읽기만 해요."
+        },
+        {
+          "level": 2,
+          "text": "소리 설정을 찾지 못해 대신 보여 준 값이 settings에도 들어갈까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0308",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "300d35e52b6843a782a5217f5c902958e003275efe62a219cf857518ad4b5ec0",
+      "levels": [
+        {
+          "level": 1,
+          "text": "딕셔너리를 sorted에 넘기면 정렬된 키 목록이 나와요."
+        },
+        {
+          "level": 2,
+          "text": "반복하는 key 자체와 data에서 그 키로 찾는 숫자를 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0309",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "bd1b4f43c63b407e6a4eaec10de3c09c4912b729d0ba6d6bf6cd3367e4012509",
+      "levels": [
+        {
+          "level": 1,
+          "text": "키를 못 찾으면 get의 두 번째 인수가 대체 답이 돼요."
+        },
+        {
+          "level": 2,
+          "text": "dog와 fox 중 words에 뜻이 실리지 않은 단어는 어느 것인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0310",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "440335be6e0711e6110a933ebc5ec2aa417cb9ae79c1a0145cb7d78fb62f3b28",
+      "levels": [
+        {
+          "level": 1,
+          "text": "같은 딕셔너리를 두 이름으로 가리킬 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "info에서 바꾼 도시가 users 안에도 반영되는지 복사 여부를 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0311",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3902023bbd45f64ceab8757c64347316ccca7796208e70a80c9512ff76bc881c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "값이 조건에 맞는 항목의 키를 따로 저장할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "수아와 비교할 것은 owner지만 locker에 필요한 것은 이름이 아닌 번호예요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0312",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "72b8024e8a2d44713f369d9ef0072be8c76c14691263b8b2fe96223c9f1c573a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "setdefault는 이미 있던 값을 덮어쓰지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "홈 방문 수는 보존하면서 설정 방문 수에 덧셈할 바탕이 마련되는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0313",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ef1a3909ab0668569070aaa2e1f5fb699aac39a57f82a3050a7537c7785d56b6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "dict로 사전을 복사하면 한쪽의 가격을 별도로 바꿀 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "책의 원래 가격은 regular에 남아야 해요. 할인액은 어디서 빼야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0314",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "748804b1eaa4d5c61b9127fddb04cbb0eae845e6f09a34252a5c6b7e68ce2c48",
+      "levels": [
+        {
+          "level": 1,
+          "text": "참과 거짓을 합산하면 참인 항목 수를 알 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "attend의 전체 인원에서 present를 제외하면 어떤 사람들이 남나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0315",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "14e4b5b5d89c1c2290232ea6c89b280a52f6876da2d72a3d8aa11b022445870b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "popitem은 가장 최근에 추가한 키와 값의 쌍을 꺼내며 삭제해요."
+        },
+        {
+          "level": 2,
+          "text": "종료 작업도 jobs에 들어온 상태인지, 꺼낸 작업이 길이에 포함되는지 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0316",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "47fcbf06ea33decddfca56d8540fa6273fa57e94eee19b2680b9f03b242ea99c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "구분자가 두 종류라면 각 구분자가 나누는 단위를 살펴보세요."
+        },
+        {
+          "level": 2,
+          "text": "쉼표는 항목 사이에, 콜론은 한 part 안에 있어요. 숫자 부분의 자료형도 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0317",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8cbb3a498ede5475eeb680525e0a5de94959744e561fe1c45b68eb31bb8e2ea8",
+      "levels": [
+        {
+          "level": 1,
+          "text": "딕셔너리 전체가 같으려면 모든 키와 값이 일치해야 해요."
+        },
+        {
+          "level": 2,
+          "text": "빵 재고만 비교할 때 떡의 유무도 영향을 줄까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0318",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b65910c64779ab3b7f68436fd975a7c33b5a91dd2de33e78d45e8ced1647a989",
+      "levels": [
+        {
+          "level": 1,
+          "text": "딕셔너리 내포식 끝의 조건은 새로 담을 항목을 걸러요."
+        },
+        {
+          "level": 2,
+          "text": "수량 v가 0인 상품이 빠진다면 stock과 available의 길이 차이가 무엇을 뜻할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0319",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "770d8e493a8013d17a5e6a9937520f29615255acefa2f26b36701d5bc04cff9c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "숫자 모양의 문자열과 정수는 서로 다른 키예요."
+        },
+        {
+          "level": 2,
+          "text": "choice의 자료형이 달라지는 지점을 찾아 두 조회의 차이를 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0320",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5553e7b4234ba2f65ed8f01bcc5935f62d66195b261c5572bb75d82fcbe1ab64",
+      "levels": [
+        {
+          "level": 1,
+          "text": "values에는 사전에 저장된 모든 금액이 포함돼요."
+        },
+        {
+          "level": 2,
+          "text": "total을 계산할 때 합계 항목까지 더해 버리면 비용이 중복되지 않을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0321",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ba0c91dd2cd2db943682a344b1abb77438b9dbc16730f86dac5dc5b825180788",
+      "levels": [
+        {
+          "level": 1,
+          "text": "리스트 내포식은 입력을 따라 같은 변환을 반복해요."
+        },
+        {
+          "level": 2,
+          "text": "중복된 국가 코드도 결과에 남으려면 names와 codes 중 무엇을 순회해야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0322",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "aa3b1d7b00af0fb02136cb166a284592ee7c8730d1679c6950aa9f970816b255",
+      "levels": [
+        {
+          "level": 1,
+          "text": "min에 비교 기준을 주면 항목의 일부만 비교할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "요일과 방문 수로 묶인 item에서 인덱스 1이 가리키는 쪽을 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0323",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d1a9346e480b30f1775ecf2fc1dfe8b733a1310255410b16bc2f318af9615708",
+      "levels": [
+        {
+          "level": 1,
+          "text": "키 이름을 고칠 때 pop으로 기존 값을 잃지 않고 꺼낼 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "profile에서 철자가 틀린 쪽과 새로 쓸 쪽을 자세히 비교하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0324",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6af6c835c0036a5f747a0a6bf4b7c3b1208ee0b77228bb9eee530f0121e05035",
+      "levels": [
+        {
+          "level": 1,
+          "text": "키 하나에 최저와 최고를 튜플로 함께 저장할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "춘천의 low가 음수예요. high에서 음수를 빼면 차이가 어떻게 될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0325",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "bef43ebef2f29076cdbb355507715e95c448b6212a9a7ce23afb71afad076c2e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "항목별 백분율은 같은 전체 표 수를 기준으로 계산해요."
+        },
+        {
+          "level": 2,
+          "text": "total은 공통이지만 n은 label마다 달라져요. 반복할 부분을 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0326",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "77a8d5c75ae05b68e557b967b288989c6941314fae7670778ec2ff9fffee3f3e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "not in은 찾는 키가 없을 때 참이 돼요."
+        },
+        {
+          "level": 2,
+          "text": "필수 항목마다 확인할 안내와 모든 확인이 끝났다는 안내의 들여쓰기를 비교하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0327",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "71b46b9df2462b0e39d2e6c7ce4f273144786e3ca860cddcd0f062b476e974c6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "딕셔너리 자체를 sum에 넘기면 숫자 키를 더해요."
+        },
+        {
+          "level": 2,
+          "text": "squares의 키는 원래 수, 값은 제곱수예요. 대괄호로 읽는 쪽은 어느 쪽일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0328",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "de9e9959053d4c430f996715a3c3e62413bc51ade064cd2e35bdd58facc62466",
+      "levels": [
+        {
+          "level": 1,
+          "text": "빈 사전은 거짓이고 항목이 하나라도 있으면 참이에요."
+        },
+        {
+          "level": 2,
+          "text": "cache에 k가 생기면서 불리언 판단이 달라져요. not의 영향도 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0329",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d2e6e6ca86ddeb213e22e8715091231f013e3133b19daa934caba72bf2d43cbd",
+      "levels": [
+        {
+          "level": 1,
+          "text": "서로 다른 키의 잔액을 각각 증감할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "내가 준 금액만큼 동생이 받으면 wallet 속 두 잔액의 합은 어떻게 되나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0446",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "bb81dd57220f48713630477731d639d7b37c6a9403760b470d8d87fb6cee7dc6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "min은 사전에서 기본적으로 가장 작은 키를 찾아요."
+        },
+        {
+          "level": 2,
+          "text": "students에 적힌 이름순과 학생 번호순 중 first가 뜻하는 기준을 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0447",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f9bf0806b913004f31b88a68b49329bc0a58efee1dda04cc9624b42e0274ed43",
+      "levels": [
+        {
+          "level": 1,
+          "text": "단위별 배율을 사전에 담으면 단위 문자열로 배율을 찾을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "쪼갠 amount와 unit은 모두 문자열이에요. 곱셈용 숫자로 바꿀 쪽은 무엇일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0448",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0bfe7bab630906139c01563dc4c1aa2148765e8a8886c3a6b57224596758b9f5",
+      "levels": [
+        {
+          "level": 1,
+          "text": "빠진 번호는 전체 범위와 등록된 키를 대조하면 보여요."
+        },
+        {
+          "level": 2,
+          "text": "submitted의 키만 순회해도 제출하지 않은 사람을 찾을 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0449",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a97ac17cec46f4fc7e541a9ee26ea552efca1ca7432e474d8ab5d868e8da2d0e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "값을 0으로 바꿔도 키가 자동으로 사라지지는 않아요."
+        },
+        {
+          "level": 2,
+          "text": "취소로 줄어든 likes의 수가 0일 때만 해당 post를 지우도록 살펴보세요."
+        }
+      ]
+    }
+  ]
+}

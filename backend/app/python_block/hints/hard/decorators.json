@@ -1,0 +1,293 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0089",
+      "problem_version": 1,
+      "problem_hash": "d3531a03a65b5a388c3019c4aea40955795696da89f5784d7b896475419b2bde",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "데코레이터는 원래 함수를 다른 함수로 감싸요. wraps는 감싼 함수에서도 원래 이름 같은 정보를 유지하게 해 줘요."
+        },
+        {
+          "level": 2,
+          "text": "호출 결과를 돌려주는 곳과 감싸는 함수 자체를 돌려주는 곳을 구별하세요. 각각 어느 함수의 본문에 속해야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0916",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "15496babe6d9581297df428b7c9308989a6fff263aea7fa8149f817368789c16",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반복 안의 return은 성공한 순간 함수 호출을 끝내요."
+        },
+        {
+          "level": 2,
+          "text": "fetch가 계속 실패하면 wrapper가 끝까지 가요. 실패를 기록하는 except의 깊이를 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0917",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "91fad5f63a86ae5e91eb60571cf7e88a47408ac4473e28472f9debe7c09abe94",
+      "levels": [
+        {
+          "level": 1,
+          "text": "zip은 인수와 기대 자료형을 짝지어요."
+        },
+        {
+          "level": 2,
+          "text": "모든 spot을 검사하려면 func 호출이 검사 반복 안에 있어도 될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0918",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "64a57ff00e197cd937ec697839e3484200cc7a2932f4c82adf500c65dea57b9a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "겹친 데코레이터는 함수와 가까운 쪽이 안쪽을 감싸요."
+        },
+        {
+          "level": 2,
+          "text": "say의 느낌표가 태그 안에 들어가려면 tag와 shout 중 누가 바깥 역할일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0919",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "012a9347dcab2814f2c441009185e54e66ecbe63817aefb2d88b22cac7c9466a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수를 사전에 넣으면 문자열로 찾아 실행할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "line을 나눈 첫 단어는 commands에서 무엇을 찾고 args는 어디에 쓰일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0920",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8a1403aecacd9fc33071177f4b1ddcb64b26d51b48831b187b9670db624b6fb1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "재귀 호출도 감싼 함수 이름을 통하면 저장한 답을 활용해요."
+        },
+        {
+          "level": 2,
+          "text": "table에 이미 있는 n에 대해 func를 또 실행해야 하는지 생각하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0921",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "208cc1b1d445011a399853024e69c4adfd90e6e169e34430d15befceea7cdf67",
+      "levels": [
+        {
+          "level": 1,
+          "text": "wraps는 감싼 원래 함수의 이름 같은 정보를 보존해요."
+        },
+        {
+          "level": 2,
+          "text": "호출할 때마다 count를 초기화하면 누적될까요? wrapper의 안팎을 구분하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0922",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8631f2a6b57a58b272f71dd3983e1a51f8a0dfd73b008cbf44d3118baae9d39a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "권한 검사를 담당하는 함수가 원래 함수의 실행 여부를 정할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "user의 역할에 필요한 role이 포함돼도 denied에 이름을 남겨야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0923",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f80f301bf8a328ad2ac4009f2256dfd482a9741ea3cce0b8d480143f30fb6ed3",
+      "levels": [
+        {
+          "level": 1,
+          "text": "데코레이터는 원래 함수의 반환값을 받아 그 모양에 맞게 처리할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "stops가 여러 거리를 돌려줄 때 한 번에 한 거리만 계산하는 change를 어떻게 활용할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0924",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9740afd3c9fa27a4c6413d9041cef9f6d8949b8f6daea541482dd751b7f757ac",
+      "levels": [
+        {
+          "level": 1,
+          "text": "클래스에도 데코레이터로 특별한 메서드를 붙일 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "User의 모든 속성 대신 names로 지정한 것만 읽는 getattr의 역할을 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0925",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9438d64fc6911a61ec5eaaac95cffd0bb950cf07ac132be7eddb00d1b614e0fa",
+      "levels": [
+        {
+          "level": 1,
+          "text": "재귀 호출은 안으로 들어간 깊이만큼 다시 돌아와요."
+        },
+        {
+          "level": 2,
+          "text": "같은 n에 대한 시작과 종료 표시의 점 개수가 같도록 depth의 변화를 따라가세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0926",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c5738ec7d4ab0d8a95fc6f4832375f41fff2640d29255ca668e355f81192ed77",
+      "levels": [
+        {
+          "level": 1,
+          "text": "최솟값과 최댓값 함수를 겹치면 수를 일정 범위 안에 가둘 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "fixed를 늘 반환하되 보정 안내만 가끔 나오려면 조건의 범위가 어디까지일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0927",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "83c65733ff2c6f6056874e6dc47ea6c80fabb2886ed33a71eb831ff31827e57a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수를 번호와 함께 모으면 등록 순서와 실행 순서를 다르게 정할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "state가 None이 되면 다음 func에 넘길 입력이 남았는지 생각하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0928",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0d164237f4c39fe6dd498ed6dac13bbd94e40843f2011cb55e85d45da82f95fd",
+      "levels": [
+        {
+          "level": 1,
+          "text": "집합은 이미 안내한 이름을 기억하는 데 쓸 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "new가 warned에 있어도 계산은 필요해요. 조건에 속할 동작을 골라 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0929",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7ec2464d42bdd925eea84f1598a5e51d2101150863fdf615f0c9c98958ce7a65",
+      "levels": [
+        {
+          "level": 1,
+          "text": "제너레이터가 내놓은 항목을 모아 다른 자료형으로 바꿀 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "kind가 dict라면 lengths가 한 번에 몇 가지 정보를 내놓아야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0930",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "12a0cfbd1d3bf40dac07fe8b1e34f3039c761465136e0c627cedb0e6f22e45d6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "메서드를 감싼 함수도 호출한 객체를 self로 받아요."
+        },
+        {
+          "level": 2,
+          "text": "상자가 닫혔을 때 items가 변하지 않도록 is_open 검사가 막는 호출을 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0931",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "66ff4b00a2f09c256ce8ec7492d0c1496db71ec58de3a1ce3eb797e69edaeaaa",
+      "levels": [
+        {
+          "level": 1,
+          "text": "예외를 처리하다가 같은 오류를 다시 일으키면 호출한 쪽에서도 그 오류를 잡을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "나눗셈에 실패하면 result가 없어요. log에 오류 이름을 넣는 경로를 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0996",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "27fae48a3146b2d6bd4cfba45a1dd5f31f921722db336a83333d702788d16ed8",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이전 결과와 현재 결과가 있어야 변화를 판단할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "처음에는 saved가 비어 있어요. 마지막 값에 접근해도 되는 조건을 확인하세요."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,485 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0059",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "299e0a905dccfcac83efefd7ee6b9b164e9c7ff8eeadaf6ebede97af3b299391",
+      "levels": [
+        {
+          "level": 1,
+          "text": "중첩 반복에서 바깥 값 하나에 안쪽 값들이 차례로 대응돼요."
+        },
+        {
+          "level": 2,
+          "text": "product가 10의 배수일 때만 count도 바뀌는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0060",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "38a6a3600a33331ba97c88ec2f06a3c3fbbcd80984a1dc746ccd83f575858368",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반복을 중간에 끝내면 그 회차의 남은 동작도, 이후 회차도 실행되지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "음수인 amount에 정상 안내까지 나오지 않게 하는 동작은 무엇인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0079",
+      "problem_version": 1,
+      "problem_hash": "7d5cf2c0c9f5bc3b5584bb163df63f068ff3ffe75d56c1c1df05b09a02f78743",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "zip은 같은 위치의 답끼리 짝짓고, enumerate는 그 짝마다 번호를 붙여 줘요. 번호와 맞힌 개수는 다른 값이에요."
+        },
+        {
+          "level": 2,
+          "text": "틀린 답을 만났을 때도 문항 번호는 이어져요. 두 글자를 비교하는 분기에서 어느 쪽만 맞힌 개수를 바꿔야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0100",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "cfcf498a4463c8eb1c3e981a5fd188e985017948d44e8b892b628323f2c596f1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반복문에 붙은 else는 항목을 모두 살핀 뒤에 실행되며, 중간에 반복을 탈출하면 건너뛰어요."
+        },
+        {
+          "level": 2,
+          "text": "각 target의 검색 실패를 판단할 반복은 안쪽과 바깥쪽 중 어디인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0463",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "67b47e5be54e5d4bbae9903783d9eaa2d21710817367afe6fad5c72326724f9e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "구분값을 만나면 한 묶음의 누적을 끝낼 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "amount가 0일 때 day_total을 비우기 전에 남겨야 할 정보는 무엇인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0464",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b32bb43767ea74a03ce6281fb2eef25030c730b2759e28707bdbe598904ad901",
+      "levels": [
+        {
+          "level": 1,
+          "text": "현재 연속 길이와 지금까지의 최장은 따로 기억해요."
+        },
+        {
+          "level": 2,
+          "text": "ch가 before와 달라져도 새 구간에는 이미 한 글자가 있죠."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0465",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "14dffe38b4031695ceca47bd30400e2043f8121bdbbfa5cd00ea73d65abe6503",
+      "levels": [
+        {
+          "level": 1,
+          "text": "1과 자기 자신 사이의 수로 나누어떨어지면 소수가 아니에요."
+        },
+        {
+          "level": 2,
+          "text": "검사할 d를 모두 살펴도 나누어떨어진 적이 없다면 반복문에 붙은 else가 어떤 역할을 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0466",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ba561694be4f17826ab3639902b3e87a2319bfa073d976ec44313de9641da907",
+      "levels": [
+        {
+          "level": 1,
+          "text": "동시 대입은 바뀌기 전의 두 수로 다음 두 수를 만들어요."
+        },
+        {
+          "level": 2,
+          "text": "이번 반복에서 found에 넣을 a가 50 미만인지 어느 시점에 보장되나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0467",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5d3a11a639c499985f62cfc592d32912902da1caee8637724c5ad29b596da378",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열에 숫자를 이어 붙일 때는 문자로 바꿔야 해요."
+        },
+        {
+          "level": 2,
+          "text": "level에 해당하는 가운데 숫자를 두 번 쓰지 않도록 감소 구간의 시작을 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0468",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3fb1401cc339f76acb8bf8be4c9fa051543694d9443a88d903a8961f59b360bc",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정렬된 목록에서 작은 쪽을 안쪽으로 옮기면 합이 커질 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "목표 9에 못 미쳤을 때 low와 high 중 어느 쪽을 움직일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0469",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "2e60f0415a37d85aaae557ea7a2de03d075625d15b770818bd2fb6c3d0365c20",
+      "levels": [
+        {
+          "level": 1,
+          "text": "누적 인원과 새로 도착한 한 팀의 인원은 서로 다른 값이에요."
+        },
+        {
+          "level": 2,
+          "text": "출발할 때 riding을 표시한 뒤 왜 비워야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0470",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "901a32e69dee71bb25a0d50030761c12a14fad8121d85889d6bffd668e4f0ddc",
+      "levels": [
+        {
+          "level": 1,
+          "text": "완전수는 자신을 제외한 양의 약수 합과 같아요."
+        },
+        {
+          "level": 2,
+          "text": "각 n을 검사할 때 이전 후보의 total이 섞이지 않아야 해요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0471",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "328532a60f9c5f4afdb4ee2241c146af8f29e6ef0001cf52cfe2ed64a8058fd5",
+      "levels": [
+        {
+          "level": 1,
+          "text": "중첩된 enumerate로 행과 열의 번호를 모두 얻을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "stars의 좌표 쌍에서 r과 c는 각각 무엇을 세나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0472",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5c93fb86323caf5d3bc3e36b59453f17509102f3cd7e4d99e53821fa97430334",
+      "levels": [
+        {
+          "level": 1,
+          "text": "2로 나눈 나머지는 이진수의 낮은 자리부터 나와요."
+        },
+        {
+          "level": 2,
+          "text": "새로 얻은 나머지를 binary의 어느 쪽에 붙일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0473",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d2e0e9a42f7a4032794ce30879d261c08463becdc543c032cb89bacf26ad5180",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 종류의 동전으로 낼 수 있는 최대 개수는 몫이에요."
+        },
+        {
+          "level": 2,
+          "text": "더 작은 coin으로 넘어갈 때 left에는 어떤 금액만 남아야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0474",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "beac286c247e226226a500e2153edb4a5ec9c49b07295608f9c429d6129c4ef7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이동량에 부호를 곱하면 방향을 나타낼 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "distance는 커지는데 place가 오르내리도록 direction을 어떻게 바꾸나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0475",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "583647befea934f1a8c65282f0d28590b5332d1cbcba254abf10f91d58f7cd50",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 대각선은 행과 열이 같고 다른 대각선은 두 번호의 합이 일정해요."
+        },
+        {
+          "level": 2,
+          "text": "i가 하나 늘어날 때 up에 더할 칸의 열은 어떻게 바뀌나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0476",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1fe017577b68a45cffb6f2f77351d565c90113f15821a67ad3044a952a6678ce",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반복 중 break를 만나면 그 아래 처리는 실행되지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "attempt가 일치한 경우에도 chances를 깎는지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0477",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "04d4dae5cec809e719e80c15a2d0876289806e014929e583738ed6d3d40e4582",
+      "levels": [
+        {
+          "level": 1,
+          "text": "2로 나눈 나머지는 차례가 바뀔 때마다 두 값을 번갈아 가져요."
+        },
+        {
+          "level": 2,
+          "text": "첫 turn의 번호가 어느 player의 손을 가리키나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0478",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3510d8e52ea5be2cc657b5c8bc3010039f0f07b24d90373b4a6ed9e7d10d30e2",
+      "levels": [
+        {
+          "level": 1,
+          "text": "무한 반복도 종료 신호를 만나면 빠져나올 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "끝 명령은 count를 바꾸는 대상인지, 아직 읽지 않은 명령은 남는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0479",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "17b8234a219df24b14b93dfd172de6e1661f6235cfb453672f7aa4ce5ada56d6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "첫날에는 전날 기록이 없어서 온도 차이를 구할 수 없어요."
+        },
+        {
+          "level": 2,
+          "text": "change가 처음 음수가 될 때 멈추면 for의 else도 실행될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0480",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d5237ebf8a9ae75593f42cfbd6e261dc793d1fa5b86f955f419c750d462d7c62",
+      "levels": [
+        {
+          "level": 1,
+          "text": "divmod의 두 결과를 나눠 받으면 원래 수를 바꾸지 않고 자릿수를 뒤집은 값을 따로 만들 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "swapped를 만들 때 10을 곱할 쪽은 tens와 ones 중 무엇일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0481",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "fc6e8ed7bd16127b614166d22ac87265831cc5fc0e3fb7fe5f880754a998965f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "막대그래프를 가로 한 줄씩 그리면 같은 높이를 한꺼번에 비교해요."
+        },
+        {
+          "level": 2,
+          "text": "현재 level에 h가 닿을 때 line에 어떤 표시가 붙나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0482",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e6c389bdf2709bb9e954a254f91e38cf8f5b04075ad8ef8300ac7165c41fd79c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이번 주문의 나머지 처리만 건너뛰는 것과 주문 접수 자체를 멈추는 것은 달라요."
+        },
+        {
+          "level": 2,
+          "text": "보류한 order가 stock과 done 양쪽에 영향을 주지 않는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0483",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e2bd2a278fcab5ac3f228a527f098aff7956ff187901ee3608850b0d0a78169e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이웃한 두 수를 바꾸면 다음 비교의 왼쪽 값이 달라질 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "swaps는 비교할 때마다 늘까요, 실제 순서가 뒤집힌 경우만 늘까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0484",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0def93c0d78625d7676ff04be1fcbd397ac0763a51021fbe1c39e5d55a33035e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "동시에 움직이는 두 사람은 한 번의 반복에서 모두 위치가 달라져요."
+        },
+        {
+          "level": 2,
+          "text": "minsu와 jia가 한 번씩 움직일 때 time은 얼마나 늘어야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0485",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b99554db23b577d267449af9f6c0830847bce7c92883eed4b238b73d67e80474",
+      "levels": [
+        {
+          "level": 1,
+          "text": "새로운 최댓값이 등장하면 기존 최댓값은 두 번째가 돼요."
+        },
+        {
+          "level": 2,
+          "text": "first를 덮어쓰기 전에 어느 변수로 기록을 옮길까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0486",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ee89f02332d75329faf860e8298a89a8e1b4f6e31c29a7009961574e3843869f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "구두점을 문장의 경계로 보면 글자 수를 구간별로 모을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "공백은 세지 않으면서 length를 sizes에 남기는 조건을 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0713",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0be23b87de0fdf694b05c32290434971d94edee20bad1b755340df4cce2db3ed",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정해진 개수보다 돌이 적으면 남은 수만 가져갈 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "남은 돌이 한 개일 때 turn에 따라 실제로 가져가는 양도 달라질까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0714",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "dd2a46cc6476ff42ab5c18f387179fa780184920daff4875882b55c12d6da79e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "바깥 반복은 목적지를 바꾸고 안쪽 반복은 한 층씩 이동해요."
+        },
+        {
+          "level": 2,
+          "text": "path에는 출발 층과 한 칸 움직인 floor 중 무엇이 담기나요?"
+        }
+      ]
+    }
+  ]
+}

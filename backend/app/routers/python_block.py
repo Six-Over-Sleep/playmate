@@ -2,9 +2,13 @@
 
 모든 응답에 Cache-Control: no-store를 붙여 공용 캐시·브라우저 저장을 막는다(경기 상태·정답 공개 응답 포함).
 """
-from fastapi import APIRouter, Depends, Path, Query, Response
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 
 from app.core.auth import get_current_member_id
 from app.schemas.python_block import (
@@ -12,6 +16,7 @@ from app.schemas.python_block import (
     ConfigOut,
     CurrentRunOut,
     DifficultyFilter,
+    HintOut,
     ModeFilter,
     RECORDS_LIMIT_DEFAULT,
     RECORDS_LIMIT_MAX,
@@ -48,6 +53,38 @@ async def _call(fn, *args):
 
 
 RunId = Path(gt=0, le=BIGINT_MAX)
+
+
+class _HintRoute(APIRoute):
+    """의존성 인증 및 파라미터 검증 실패도 캐시되지 않게 한다."""
+
+    def get_route_handler(self):
+        handler = super().get_route_handler()
+
+        async def handle(request: Request):
+            try:
+                response = await handler(request)
+            except HTTPException as exc:
+                exc.headers = {**(exc.headers or {}), **NO_STORE}
+                raise
+            except RequestValidationError:
+                return JSONResponse(status_code=422, headers=NO_STORE,
+                                    content={"detail": [{"msg": "잘못된 경기 번호 또는 힌트 단계입니다."}]})
+            response.headers.update(NO_STORE)
+            return response
+
+        return handle
+
+
+async def get_hint(request: Request, level: Literal["1", "2"], run_id: int = RunId,
+                   member_id: int = Depends(get_current_member_id)):
+    if len(request.query_params.getlist("level")) != 1:
+        raise HTTPException(422, detail=[{"msg": "힌트 단계는 한 번만 지정하세요."}])
+    return await _call(service.get_hint, member_id, run_id, int(level))
+
+
+router.add_api_route("/runs/{run_id}/hints", get_hint, methods=["GET"],
+                     response_model=HintOut, route_class_override=_HintRoute)
 
 
 @router.get("/config", response_model=ConfigOut)

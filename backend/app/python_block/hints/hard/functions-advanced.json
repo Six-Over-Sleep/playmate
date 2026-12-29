@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0021",
+      "problem_version": 1,
+      "problem_hash": "a03f11e2677fbf751926e1bc791f6ae365fb3cb4b275394cae6714b6fc253cb8",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "메모이제이션은 이미 구한 값을 저장해 같은 계산을 되풀이하지 않는 방법이에요. 처음부터 들어 있는 값은 재귀를 멈춰 줘요."
+        },
+        {
+          "level": 2,
+          "text": "이미 저장된 번호로 fib를 불러도 값이 돌아와야 해요. 새로 계산하는 조건 안에 반환까지 넣으면 어떤 경우를 놓칠까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0022",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0e32412c776cf24d02c13b0b1718fc0f994ffc562416b1401320690f4e8d9899",
+      "levels": [
+        {
+          "level": 1,
+          "text": "제너레이터는 멈춘 지점에서 이어져요. 같은 객체를 다시 순회해도 저절로 처음으로 돌아가지는 않아요."
+        },
+        {
+          "level": 2,
+          "text": "두 번의 next가 같은 gen을 써요. rest에 담을 때 어디서 이어질까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0023",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "be31647d69f6a555b19875bbb5abdf4cab49c0dfc4f647e71a89b90fc2690c63",
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수를 만드는 호출마다 별개의 변수를 가질 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "first를 여러 번 불러도 second가 기억한 count에 영향을 줄까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0024",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e86e9d2cfb58d8c9ca94c52468705c0cb4d0daacc0a38bc17f2036905a5bc395",
+      "levels": [
+        {
+          "level": 1,
+          "text": "데코레이터가 돌려준 함수가 원래 이름에 연결돼요."
+        },
+        {
+          "level": 2,
+          "text": "greet의 __name__을 읽는 것과 greet에 이름을 건네 호출하는 것은 어떻게 다를까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0025",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f682b8c3aa0f9e17118c70307ba9a130667489acf3f5c0afba37a88e0d7a05d9",
+      "levels": [
+        {
+          "level": 1,
+          "text": "finally는 반환을 앞둔 경우에도 실행돼요."
+        },
+        {
+          "level": 2,
+          "text": "divide에서 result를 얻은 경로만 반올림할 수 있어요. else의 짝을 찾으세요."
+        }
+      ]
+    }
+  ]
+}

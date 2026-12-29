@@ -36,6 +36,12 @@ class _Out(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
 
+class HintOut(_Out):
+    run_id: int
+    level: Literal[1, 2]
+    text: str = Field(min_length=1, max_length=120)
+
+
 class BlockOut(_Out):
     id: str
     indent: int

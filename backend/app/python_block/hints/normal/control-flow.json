@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0011",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b4e9fa51a5d9736ba3ba61a5b21e468bcf500f3aef00c67bf5c60a26d2b6cee6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 조건에 여러 동작을 묶으려면 같은 깊이로 들여써요."
+        },
+        {
+          "level": 2,
+          "text": "짝수일 때 total은 얼마나 늘고 count는 얼마나 늘까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0012",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "43869326c4b682ed3a0ba0c0653ec873de1369337a33c44864121c65c555875e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "지금까지 본 값 중 가장 큰 수 하나만 기억해도 돼요."
+        },
+        {
+          "level": 2,
+          "text": "score가 best와 같을 때도 기록을 바꿀 필요가 있나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0015",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b63b1c0955c7f0917e7125cc25d7432db689bdfc6340423e200ce8aa94940146",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정수로 읽을 수 없는 문자열은 ValueError를 일으켜요."
+        },
+        {
+          "level": 2,
+          "text": "v를 정수로 바꿀 수 없는 경우에 total을 그대로 두는 처리 범위를 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0016",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e0d9ee6858e5e3d9979fd7410bb89ca15725fef6b35c6295287ec182c6c4f2f8",
+      "levels": [
+        {
+          "level": 1,
+          "text": "while은 조건이 거짓이 될 때까지 반복해요."
+        },
+        {
+          "level": 2,
+          "text": "n의 홀짝에 따라 계산은 달라도 steps는 매번 한 번만 늘어나나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0019",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d5a3cd56fda3b48f0d197cf2ee36a4f23b5f8f97f6e0272623d2c04ada41c7de",
+      "levels": [
+        {
+          "level": 1,
+          "text": "제자리 정렬은 목록 자체의 순서를 바꿔요."
+        },
+        {
+          "level": 2,
+          "text": "youngest의 두 인덱스가 각각 사람과 이름을 어떻게 선택하나요?"
+        }
+      ]
+    }
+  ]
+}

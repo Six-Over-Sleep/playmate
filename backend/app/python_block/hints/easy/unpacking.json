@@ -1,0 +1,277 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0045",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1d15b45264fe615a7de5c759d6d7d53d059155318577da92752b760c8969bff1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "대입할 때 별표가 붙은 이름은 남은 항목을 리스트로 받아요."
+        },
+        {
+          "level": 2,
+          "text": "best에 한 기록을 따로 배정했다면 others의 길이는 전체와 어떻게 다를까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0284",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "863a7e56f8c6e6c667bb4519c1eebef4a31efea019301f69a93eb1bea0ed2916",
+      "levels": [
+        {
+          "level": 1,
+          "text": "양쪽에 고정된 이름이 있으면 별표는 사이의 원소들을 모아요."
+        },
+        {
+          "level": 2,
+          "text": "middle에 모일 수와 양 끝끼리 더할 수가 서로 겹칠까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0285",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "307d58adad7380be29c401c07a948e13ad4fc75f911aad74d8ce1ba735f2dfc7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "중첩된 튜플은 받는 쪽도 같은 모양으로 묶어 풀 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "place의 안쪽은 위도와 경도예요. 값을 받는 순서와 보여 주는 순서를 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0286",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3ea5eb07322d69672fe9844e6537354ca4f4f1666f6c48d3421cf5ae6bc92c01",
+      "levels": [
+        {
+          "level": 1,
+          "text": "밑줄도 값을 받는 이름이지만 쓰지 않을 자리에 흔히 사용해요."
+        },
+        {
+          "level": 2,
+          "text": "row에서 나이 칸을 무시하더라도 도시가 세 번째 조각이라는 점은 같아요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0287",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "71321c08aff7e285d2cb2f39ea70c6b77623e2035a21f74585120bafd7d3f74d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "리스트 앞의 별표는 호출할 때 각 원소를 별개의 인수로 넘겨요."
+        },
+        {
+          "level": 2,
+          "text": "settings 세 칸이 range의 시작값과 끝 경계와 간격 중 어디에 대응하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0288",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ea83b4be68e591b3ce5a978b96c3d5dcdd067571e25608b174b78b333997056a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "목록을 만들 때 별표로 다른 목록의 원소들을 펼칠 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "merged에서 가운데 0의 양옆에 들어가는 것은 목록 자체일까요, 각각의 숫자일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0289",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f1febbdb4e111aa8f212a7b769adeced6657ffc7465323a287b14c6ff1045946",
+      "levels": [
+        {
+          "level": 1,
+          "text": "여러 쌍을 zip의 개별 인수로 넘기면 같은 자리끼리 모여요."
+        },
+        {
+          "level": 2,
+          "text": "pairs의 글자 열과 숫자 열을 나눠 보세요. sum에 적합한 묶음은 어느 쪽인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0290",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "756afab626a181aaa0400964e9e493197bea587f0b8cf8f9304e8188e73e20cb",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열도 글자 수에 맞게 여러 이름으로 풀 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "code의 글자를 받을 때와 구분 기호를 넣어 보여 줄 때 방향이 같은가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0291",
+      "problem_version": 1,
+      "problem_hash": "fa3998a87827424ec7d9de679c707be1f6c60243dba1e30563aaf27b4696442b",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "딕셔너리를 그대로 풀면 키가 나오고, values로 얻은 묶음을 풀면 그 키에 담긴 값이 나와요."
+        },
+        {
+          "level": 2,
+          "text": "두 변수에 나눠 담는 줄마다 변수에 들어갈 것이 글자인지 숫자인지 표시해 보세요. 어느 쌍을 더해야 수의 합이 될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0292",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "63fa6266d74625e5856ef92a4b822c83cb7e81afc56ceca9d2f274f7f605cae8",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반복 항목마다 쓰지 않을 자리를 밑줄로 받을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "과목 이름은 계산에서 빠져요. total에는 score 자체와 unit을 반영한 값 중 무엇을 더할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0293",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "12bbbfcc3450c30ad977124b8965ea411ade68c83dcc2cbda5b1376c86cd7422",
+      "levels": [
+        {
+          "level": 1,
+          "text": "별표가 붙지 않은 이름은 각각 항목 하나를 맡아요."
+        },
+        {
+          "level": 2,
+          "text": "ranking에서 두 메달을 따로 꺼내면 rest에는 메달만 남을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0294",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "54680d995146dbc2fa6c0e7140437a8154c0880eed9059288ea21f0037f05e3d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "점수 차이는 큰 수에서 작은 수를 빼면 항상 0 이상이에요."
+        },
+        {
+          "level": 2,
+          "text": "콜론으로 나뉜 home과 away를 뺄셈할 수 있는 자료형으로 바꾸는 부분을 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0295",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6e0f7506033a2cbd3b43fc573c0b69768f7360a4485e446200e5bff64b54ca77",
+      "levels": [
+        {
+          "level": 1,
+          "text": "사전을 펼쳐 합칠 때 같은 키에는 나중에 펼친 값이 남아요."
+        },
+        {
+          "level": 2,
+          "text": "base와 custom을 만드는 순서보다 merged 안에서 크기가 어디서 덮이는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0296",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0296efa92a580fab2a8229287095427821cddd2c0c96f941553fd050df5c62a3",
+      "levels": [
+        {
+          "level": 1,
+          "text": "몫과 나머지를 나눠 받을 때 같은 변수 이름을 다시 쓸 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "q는 몫을 두 번 받아요. r과 s는 각각 어느 나눗셈의 흔적일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0297",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "572967de1b6b8b2c0564a898b047e91bef196549d42c187028ce1b38002ed779",
+      "levels": [
+        {
+          "level": 1,
+          "text": "print의 구분자는 여러 인수 사이에서 작동해요."
+        },
+        {
+          "level": 2,
+          "text": "seasons 자체를 한 개로 건네는 경우와 원소를 펼쳐 건네는 경우를 비교하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0298",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f239dad21ab2c14d2d2aa2f14cf06e1927709bf020e099a69979c71210f56a51",
+      "levels": [
+        {
+          "level": 1,
+          "text": "구분자로 나눈 두 조각에 각각 키와 값의 역할을 줄 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "options에서 설정 이름으로 쓸 쪽과 실제 선택 내용으로 넣을 쪽을 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0461",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "fd44bff28ec740c98e3245fde8909593761bdf6c63fdf8eea3c725fe67e94aa1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "바깥 쌍만 풀면 그 안의 이름 목록은 한 덩어리로 남아요."
+        },
+        {
+          "level": 2,
+          "text": "pets의 길이와 특정 kind에 딸린 names의 길이 중 어느 쪽이 마릿수인가요?"
+        }
+      ]
+    }
+  ]
+}

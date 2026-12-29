@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0096",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "2a154d36b20b8d9d2fc29454930a94964d4dcfe839ca485364d101f526e4991b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "사전을 정렬할 때 값으로 순서를 정해도 결과는 키 목록일 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "share의 분모가 단어 종류 수인지 전체 등장 횟수인지 구분하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0967",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1ada7e37e3392df26a27f1e1184baedf4381b105a6d638c266bc773ee257b0e1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "단어별 사전의 키를 교집합으로 모으면 공통 문서를 찾아요."
+        },
+        {
+          "level": 2,
+          "text": "검색어 하나가 index에 없다면 그 단어의 tables 항목에는 어떤 번호가 남을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0968",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c7e20d7960b97cd5f2b2441042f17cbbb85f6ed5248f75966d17d9fba6a031d0",
+      "levels": [
+        {
+          "level": 1,
+          "text": "재귀 호출이 같은 사전을 공유하면 필요한 양을 한곳에 모을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "recipes에 없는 재료가 나오면 need가 더 쪼갤 필요가 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0969",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d6ebbfcd66f02536cbfd5b6137d80c2283c007c7ae227de2808c2abceb9c7e8c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "사전의 pop은 값도 가져오고 해당 키도 제거해요."
+        },
+        {
+          "level": 2,
+          "text": "members에 있는 번호를 처리한 뒤 orders에 어떤 주문만 남을지 생각하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0999",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "83e56b44f63bac855da790e9b7c6bd3226c75dbf85f4ddbf964cf476997f1888",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 수정본이 다르더라도 한쪽이 원본 그대로라면 충돌이 아닐 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "날짜의 두 수정값이 서로 다르고 둘 다 origin과도 다를 때 conflicts에 무엇을 남길까요?"
+        }
+      ]
+    }
+  ]
+}

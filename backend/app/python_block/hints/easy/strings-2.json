@@ -1,0 +1,389 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0166",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7195714828786ee053fad361530a2b7d7bb892db1ff823d2bb213096ff28f3ff",
+      "levels": [
+        {
+          "level": 1,
+          "text": "len은 띄어쓰기도 한 글자로 세요."
+        },
+        {
+          "level": 2,
+          "text": "size가 많아질수록 left가 줄어드는지 두 수를 합쳐 제한과 비교해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0167",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "373c832093b4a7e9abdb43efb2ee97f9f1ad6642ba80d89b648a6a619e25d768",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문장 전체를 뒤집으면 낱말의 자리와 내부 글자 순서가 모두 뒤집혀요."
+        },
+        {
+          "level": 2,
+          "text": "flipped에서 단어별 글자 방향은 유지하고 단어 위치만 되돌리는 방법을 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0168",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "58ea59c4051e58b3900ce72af17701350b3ca9634b257659e066934020b742df",
+      "levels": [
+        {
+          "level": 1,
+          "text": "ord는 글자 하나에 해당하는 유니코드 숫자를 돌려줘요."
+        },
+        {
+          "level": 2,
+          "text": "name에서 고른 두 글자의 위치 차이가 아니라 문자 번호 차이를 구하는지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0169",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "bd0841e60c155248ec3f89b20536a81874bf587635b244b2577602a90c8fd109",
+      "levels": [
+        {
+          "level": 1,
+          "text": "겹치지 않게 자르려면 시작점 이동 폭과 조각 길이를 맞춰요."
+        },
+        {
+          "level": 2,
+          "text": "start에 2를 더한 끝 경계가 다음 조각의 어디와 이어질까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0170",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d21478310edd31f96bf10423c0c585c75e330f754cc1767dfba83d9bf8c0843d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "단어 사이만 한 칸씩 띄웠다면 공백 수가 단어 수보다 하나 적어요."
+        },
+        {
+          "level": 2,
+          "text": "line에서 공백으로 추정한 words를 어떤 실제 목록의 길이와 대조하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0171",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "91b9002d73a290c908e90c82d234acc265302f59e7267b18a4bc8dd5f4fb255e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "find는 일치하는 부분이 없으면 특별한 음수로 알려 줘요."
+        },
+        {
+          "level": 2,
+          "text": "position이 0인 경우와 -1인 경우 중 못 찾았다는 뜻은 어느 쪽일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0172",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c6e6896571397a659e87fbb4c51f15afc8d5f4286e98129a20e81904fb0e480c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "rjust는 내용을 오른쪽에 맞추고 왼쪽에 여백을 둬요."
+        },
+        {
+          "level": 2,
+          "text": "text의 자릿수가 달라도 aligned가 같은 길이가 되려면 점 개수는 어떻게 달라지나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0173",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8318d53e80021e024d617fa2d727856677af055e785a2e2cc57db122d47a0dae",
+      "levels": [
+        {
+          "level": 1,
+          "text": "빈 문자열로 교체하면 해당 기호를 없앨 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "user_id에 섞인 두 기호 중 하나만 지워도 영문자만 남을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0174",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "06a271f668cd030dadc8c4eddfd10df5ad3443875ce6e88798816b11057f91cf",
+      "levels": [
+        {
+          "level": 1,
+          "text": "끝의 문장 부호를 지우면 그 부호로 판단할 정보도 사라져요."
+        },
+        {
+          "level": 2,
+          "text": "kind를 정할 때 line의 마지막 칸에 물음표가 여전히 있는지 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0175",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f622e5b99fa1973dfbee917af164b1cc649cc50dcb4996ab890a6872a0820ec3",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열을 순회해 얻은 숫자 한 자리도 자료형은 문자열이에요."
+        },
+        {
+          "level": 2,
+          "text": "total은 정수예요. digit을 숫자로 더하려면 어떤 자료형으로 바꿀까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0176",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6bd981cfc942ceab31cd3d344c276829d4304bb037a7afd2c543dc157fdf7011",
+      "levels": [
+        {
+          "level": 1,
+          "text": "UTF-8에서 글자 하나가 차지하는 바이트 수는 일정하지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "english와 korean은 철자 수를 센 값일까요, 인코딩한 데이터의 길이일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0177",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8a6ad607d62d04c9692de2859b3e2175bfda89cbfd0f86733542321f9722c17e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "리스트에서 index는 찾은 항목의 위치를 0부터 알려 줘요."
+        },
+        {
+          "level": 2,
+          "text": "colors에서 사람이 세는 순번과 위치 번호 사이의 차이를 떠올리세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0178",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5704cadbf8e97228a3aece321387f50f9f1bb0595a51afaa8b5b38a052644d73",
+      "levels": [
+        {
+          "level": 1,
+          "text": "strip으로 기호를 벗겨도 원본은 유지돼요."
+        },
+        {
+          "level": 2,
+          "text": "word와 stars 모두 banner를 이용해요. 별을 세려면 어떤 문자열을 봐야 하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0179",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "36c2a11fb9caadccf3986eb3388da278eadb29ec7e00cb9f682ad21d29274593",
+      "levels": [
+        {
+          "level": 1,
+          "text": "슬라이스의 끝 번호는 그 구간 바로 다음 글자 위치예요."
+        },
+        {
+          "level": 2,
+          "text": "a와 b의 공통 부분을 비교할 때 4번 글자까지 포함되는지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0180",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8622376250a429cc66f01a45a273a1dcbed62b9bbfd93289b53a167109c3614e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열을 글자 리스트로 바꾸면 한 칸만 수정할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "typo의 오타가 끝에 있으니 letters에서 길이를 몰라도 가리킬 수 있는 위치를 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0181",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "85c7fa741198dcceccd421386c143ef14082f71be4c9056ed6f3ff14378004fc",
+      "levels": [
+        {
+          "level": 1,
+          "text": "시와 분의 자릿수를 맞춘 형식에서는 문자열 순서가 같은 날 시각 순서와 맞아요."
+        },
+        {
+          "level": 2,
+          "text": "start의 시 부분에 0이 붙어 있는 이유를 end와 비교해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0182",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "edb0a0ca9c5e066f22469d300bec7ab3c5fc256a4127700f10c74fa0d097ba7c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "rstrip은 지정한 문자들 중 하나가 끝에 있는 동안 계속 떼어 내요."
+        },
+        {
+          "level": 2,
+          "text": "name의 길이가 원래 tag에서 숫자가 시작되는 위치와 어떤 관계인지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0183",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a1692295532ecf11cd90a59bba1102f893dcc1564fbb88257fce7eabecb93401",
+      "levels": [
+        {
+          "level": 1,
+          "text": "공백만 든 문자열과 길이가 0인 문자열은 참거짓이 달라요."
+        },
+        {
+          "level": 2,
+          "text": "not으로 검사하는 name에 빈칸이 여전히 남아 있다면 대체 이름이 들어갈까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0184",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "310fb1614347921b44a8373a247382275e48f0660afd56fae4f46430b760c6a7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "가릴 글자 수만큼 기호를 반복하면 길이를 유지할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "hidden을 정할 때 secret에서 그대로 보여 줄 앞부분까지 세지 않았는지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0185",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "18ca6aae8ddba8dbf305695901296e7294db898e3aaf55f467c048108294da5e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자 하나의 반복 횟수로 수량을 눈에 보이게 만들 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "votes의 각 쌍에서 label은 무엇을 나타내고 count는 bar의 어디에 쓰이나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0450",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c7bab8267b3144b8552d9f1c756664c1a004c87ad1e18f27989d366d269b790c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "완성형 한글 음절은 받침 없는 경우까지 28가지 종성 형태가 묶여 있어요."
+        },
+        {
+          "level": 2,
+          "text": "마지막 음절의 code를 28로 나눈 나머지가 0이라면 받침이 없어요. 어떤 조사가 어울리나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0451",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "87fb18b191c396518fe6f4edb343cd7c3575a7a148b78783367c8043e61d66cc",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 문자열을 같은 길이로 줄일 때는 짧은 쪽이 기준이 돼요."
+        },
+        {
+          "level": 2,
+          "text": "size를 정할 때 글자의 사전 순서와 실제 글자 수 중 무엇을 비교하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0452",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1d2fae0648966feada495f1e0813e7df1be75a9e1276cfbfa8255445f917fe28",
+      "levels": [
+        {
+          "level": 1,
+          "text": "인수 없는 split은 연속된 공백을 한 덩어리로 취급해요."
+        },
+        {
+          "level": 2,
+          "text": "messy의 단어 사이에 공백 하나씩만 되살리면 tidy와의 길이 차이는 무엇을 뜻하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0453",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a10f2a3d37cb2a71fed62bc1e2595e49426e506b62961440d9e97d22680f672f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "식 전체를 한 글자씩 읽으면 여러 자리인 수도 쪼개져요. 연산 기호를 구분자로 쓰면 항 단위로 읽을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "expression의 두 자리 수가 한 항목으로 numbers에 담기는지 살펴보세요."
+        }
+      ]
+    }
+  ]
+}

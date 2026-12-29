@@ -1,0 +1,549 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0031",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b47b085e5d611728a8472b62a011fb2158b7651d1c5808e887e4aa1f6a35bd51",
+      "levels": [
+        {
+          "level": 1,
+          "text": "같은 변수에 다시 대입할 때 오른쪽에서는 현재 값을 사용해요."
+        },
+        {
+          "level": 2,
+          "text": "보너스 15점도 두 배로 계산돼야 하는지 확인하면 두 갱신의 관계가 보여요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0032",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8e383097105e3703f6c88e5365275442832e9974c06e34e1ff34939c102e9a14",
+      "levels": [
+        {
+          "level": 1,
+          "text": "1분에 해당하는 60초씩 묶으면 온전한 묶음과 남는 양이 생겨요."
+        },
+        {
+          "level": 2,
+          "text": "total을 나눈 몫과 나머지 중 60보다 작아야 하는 seconds에 맞는 것은 무엇일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0033",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b95d3a4afcb75d57c947b8381a4f80eb3bd5561c6e64adc05a3ace68448aa661",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정수에 다른 이름을 붙여도 한쪽의 재대입을 따라 바뀌지는 않아요."
+        },
+        {
+          "level": 2,
+          "text": "b가 기억해야 할 a는 5가 더해지기 전의 수인지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0034",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "41e4817a575387c481b2d540dbd15807228c30bbc4ca2185864bc815c3da4bd6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "더하기 기호는 문자열끼리라면 연결하고 숫자끼리라면 더해요."
+        },
+        {
+          "level": 2,
+          "text": "text와 number는 비슷하게 보여도 같은 연산에서 다른 결과를 낼 수 있어요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0101",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "19a52e34c1e709701c5e2120960681b48bf22a50d010eca328d1196e7e48107a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "소수 부분이 0이어도 소수점이 붙은 수는 실수예요."
+        },
+        {
+          "level": 2,
+          "text": "같은 value라는 이름에서 int 변환을 경계로 자료형 이름이 달라지는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0102",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "df560ea109ce58191f3a04a6ae0fe65da9fb838868a1c7331969246144ff394c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "직사각형의 넓이와 둘레는 같은 두 변으로 구할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "width와 height를 곱하는 계산과 길이를 두 번씩 더하는 계산을 구분하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0103",
+      "problem_version": 1,
+      "problem_hash": "271fbec47ead79dc418f5f32c03eb8845b27a2ed3dbf862d938a8ff57ceadab3",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "거듭제곱은 같은 수를 거듭 곱하는 연산이에요. %는 나눗셈의 몫 대신 나머지를 구해요."
+        },
+        {
+          "level": 2,
+          "text": "나머지를 구하는 식이 두 곳에 있어요. 각 식에서 나누는 대상이 원래 큰 수인지, 이미 줄어든 값인지 구별해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0104",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "589e03f0c0faae9c6be484577ff19f7ecc77fbf38d36e8b5bb0d7575cd01f9a2",
+      "levels": [
+        {
+          "level": 1,
+          "text": "비교한 결과도 변수에 담고 not으로 뒤집을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "cost와 budget이 같을 때도 살 수 있다면 affordable은 어떤 값이어야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0105",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "618065d81bbf4d8928f12da6931f4c406794f2eb1f4080eb5c65442ec7a2b531",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 변수를 하나씩 덮어쓸 때는 사라질 값을 잠시 보관해야 해요."
+        },
+        {
+          "level": 2,
+          "text": "left에 책이 들어가면 원래 왼쪽 물건을 어디서 되찾을 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0106",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c73b88a57f627471d5a051645e0eaf4ce18e750d0dcc818f9764c6c2b8326862",
+      "levels": [
+        {
+          "level": 1,
+          "text": "divmod는 똑같이 나눠 줄 몫과 남는 수를 함께 알려 줘요."
+        },
+        {
+          "level": 2,
+          "text": "나눠 줄 사탕 수가 바뀌어도 여덟 명에게 똑같이 나누고 남는 수가 8 이상일 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0107",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8342de5bc760d84f37ea390a4a3f23ba7eb389e397900cc69ffb9ce0ea9063a2",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정수 변환은 반올림과 달리 소수 부분을 버려요."
+        },
+        {
+          "level": 2,
+          "text": "rounded와 whole은 모두 원래 pi를 이용해요. 어느 쪽이 소수 자리를 남기나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0108",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "467bedf70917da85a62285054af341b54c98eb8c61ee81d70e1b46074051d005",
+      "levels": [
+        {
+          "level": 1,
+          "text": "온도 단위가 달라지면 눈금 간격과 기준점이 모두 달라져요."
+        },
+        {
+          "level": 2,
+          "text": "scaled에는 눈금 간격만 반영돼요. 기준점 차이 32도 비율과 함께 곱해질까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0109",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "cdc0c4a3726712558fbb58bcd6974b56add6dc66a064fdd0c801b93a9bc3817d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "복합 대입의 오른쪽에 같은 변수가 나오면 그때 남은 양으로 계산해요."
+        },
+        {
+          "level": 2,
+          "text": "battery의 절반을 뺄 때 기준은 완충 상태일까요, 30을 쓴 상태일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0110",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d2fc4739b88f57d28dbe2a42d4fb53a97dae1c7717b1c9d38008f38d2c8cf5c3",
+      "levels": [
+        {
+          "level": 1,
+          "text": "불리언 목록에서 참 하나는 합에 1을 보태요."
+        },
+        {
+          "level": 2,
+          "text": "finished를 done의 길이와 비교하면 완료 개수 외에 어떤 사실을 알 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0111",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7158ecbc42d25f7588428317a248340fa7b3ade2d6192453c4c6df0ae30b2385",
+      "levels": [
+        {
+          "level": 1,
+          "text": "비어 있는 문자열은 거짓이지만 공백도 글자 하나예요."
+        },
+        {
+          "level": 2,
+          "text": "values에서 따옴표 사이에 아무것도 없는 경우와 한 칸 있는 경우를 비교하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0112",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "66f1d99ae2be9950f5283b2cd4f5d79b38efc40087e7aa18573205e8425b91a7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "ord는 문자 번호를, chr은 번호에 해당하는 문자를 줘요."
+        },
+        {
+          "level": 2,
+          "text": "다음 알파벳을 찾을 때 1을 더할 대상은 letter와 number 중 무엇인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0113",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7f0dd251f89e43df84544e64723cf16a6dbaec1ed4e17f572feb2555947a7e05",
+      "levels": [
+        {
+          "level": 1,
+          "text": "int의 두 번째 인수로 숫자 문자열의 진법을 지정할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "bits를 읽는 쪽과 증가한 수를 이진 표기로 보여 주는 쪽을 나눠 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0114",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9f2f511f1be9a6f1c0f2dcc8b4e05123a11f995dc56d0f60db9604396c6b222b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 위치의 차에는 방향이 담기지만 거리는 음수가 아니에요."
+        },
+        {
+          "level": 2,
+          "text": "target이 current보다 작을 때 gap의 부호가 distance에도 남아야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0115",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "cc524e83d4a34a87ce571c7a87734ffc74c3a183228a0c631e1333c0d19bc978",
+      "levels": [
+        {
+          "level": 1,
+          "text": "일부 소수는 이진 실수로 정확히 표현되지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "같은 비교에서 total을 소수 첫째 자리까지 반올림한 효과를 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0116",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3d74bfa3c05a8c2d51aee98715f97aedf9c34659926e4ac24bd4ddb48e03ab0f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자가 섞인 가격표 전체는 그대로 정수로 읽을 수 없어요."
+        },
+        {
+          "level": 2,
+          "text": "label의 마지막 글자를 빼는 이유와 세 배 계산에서 숫자가 필요한 이유를 연결하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0117",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "bad3d949ffaee52e94ed5fa5f0a67219dd1fba4cb92b37c6e7d43aa0b5ee8c15",
+      "levels": [
+        {
+          "level": 1,
+          "text": "None은 아직 정해진 값이 없음을 나타낼 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "winner가 결정된 시점을 경계로 같은 질문에 대한 답이 달라지는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0118",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5515e70c38efd42b6a70f529ff8c067ea88c2c53bd05d9d10af91e1ac21905fe",
+      "levels": [
+        {
+          "level": 1,
+          "text": "연속 비교에서도 양끝을 포함할지 따로 정할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "normal의 하한과 상한 중 temperature가 경계에 딱 닿아도 허용되는 쪽은 어디인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0119",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0ad6e1a0d454824aeddd8017262ab036f343e1f1ce68ee8bcc8c7ebc3a672c41",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 자리 수를 10으로 나누면 몫과 나머지로 각 자리를 구별해요."
+        },
+        {
+          "level": 2,
+          "text": "자리를 바꿔 합칠 때 tens와 ones 중 어느 쪽에 열 배의 무게를 줄까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0120",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "53231bc03d035a5d6a5bd4eb2d877e784ff83496ed916c7575a8cb3c6e654faf",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정수 안의 밑줄은 읽기를 도울 뿐 숫자 값에는 영향을 주지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "half의 비교 대상에는 밑줄이 없어요. 자릿수 구분을 빼고 population의 절반과 비교하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0121",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a2e0e2388eaf7be8509982681c69cfa39bda64ffd4c614ae9f6b2e662831ffbc",
+      "levels": [
+        {
+          "level": 1,
+          "text": "비율로 늘리는 것과 고정된 양을 더하는 것은 계산 기준이 달라요."
+        },
+        {
+          "level": 2,
+          "text": "after와 before의 차이에 비율 증가분 외에 추가된 5도 포함되는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0122",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8621325d419b937ad31dde7d3f388a3a4f65728084fb90c9a266f984a5c30e6f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "여러 이름에 동시에 대입하면 오른쪽에서 원래 값들을 읽을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "세 값이 한 칸씩 이동할 때 한쪽 끝을 벗어난 값은 어느 자리로 돌아가나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0123",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "fd05991369587ce7cc72f3fb6e73c8c69c1e80ac1c6a7819d0bdeaa3504a76d8",
+      "levels": [
+        {
+          "level": 1,
+          "text": "할인율은 백분율이고 할인액은 실제 금액이에요."
+        },
+        {
+          "level": 2,
+          "text": "price에서 빼야 하는 것은 rate와 discount 중 어느 쪽일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0124",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "999efc0ad5d1f93dc4dfab8c8b6e5db035b41276085417f34868c5044898026c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "시각을 분 단위로 통일하면 한 시간을 넘기는 덧셈도 쉬워요."
+        },
+        {
+          "level": 2,
+          "text": "now에 분을 더해 시각이 다음 시간대로 넘어가면, 어떤 수를 기준으로 시와 분을 나눌까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0125",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a48611d671619dc7be8b8dbfc1fdf137e360f7f49846e02fa38f92e86b1ffc8e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "내용이 같다는 것과 같은 객체라는 것은 다른 질문이에요."
+        },
+        {
+          "level": 2,
+          "text": "list로 새 목록을 만든 뒤 b에 항목을 추가하면 a의 길이도 달라질까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0126",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e0d644eb464ccf45500526c090402ac6aebd12c2e40078e6d77d9356a091905b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "실수와 정수를 더하면 결과는 실수가 돼요."
+        },
+        {
+          "level": 2,
+          "text": "exact와 quotient에서 나눗셈 기호 개수가 달라요. 어느 쪽이 소수 부분을 유지하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0127",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ecbe6c29de46cd2aec21762d9b6af1a22ea82ee19836a89c938d2070dc41c8d4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "or는 왼쪽 값이 참으로 평가되면 그 값을, 아니면 오른쪽 값을 돌려줘요."
+        },
+        {
+          "level": 2,
+          "text": "nickname이 빈 문자열인 경우 shown에 대신 쓸 수 있는 값은 무엇인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0128",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "fece99c86a1d424aad3d52138d16da418c0142c9fcbadd9edeb896608b9dfa4c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "조건 표현식의 if는 두 후보 중 어느 값을 쓸지 정해요."
+        },
+        {
+          "level": 2,
+          "text": "hour가 정확히 18인 상황까지 같은 시간대로 묶는지 비교 기호를 읽어 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0129",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8ded8c1b18418d84b467f02f051d2a8c0ff52228cb159295f5ed5cc6718804ea",
+      "levels": [
+        {
+          "level": 1,
+          "text": "max로 0과 비교하면 음수로 내려가는 것을 막을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "피해량이 현재 hp보다 커요. 뺄셈 그대로의 값과 실제 남길 값을 구분하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0130",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1deff2a393269d06b274764f1bbef4c0ce84ee99412c7a061b49320865f163d1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "연결 대입은 같은 출발값을 주지만 두 이름을 영구적으로 묶지는 않아요."
+        },
+        {
+          "level": 2,
+          "text": "y에 3을 더하면 x도 함께 증가해야 하는지 생각해 보세요."
+        }
+      ]
+    }
+  ]
+}

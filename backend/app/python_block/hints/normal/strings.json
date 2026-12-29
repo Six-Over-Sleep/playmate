@@ -1,0 +1,501 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0077",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c63ef86a7706d5cb5277d3917b354ff1f49314a4df0c264d77b3bdabc66c1a92",
+      "levels": [
+        {
+          "level": 1,
+          "text": "서로 독립적인 검사는 여러 문제를 동시에 찾아낼 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "숫자도 없고 짧은 비밀번호라면 problems에 이유가 몇 개 쌓일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0078",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ea1ed54f066aaae4b8c9a44c210a174ad1e3c184818b5f5ea187cf9ba65d7c0c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "ord와 chr로 문자와 문자 번호 사이를 오갈 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "공백을 만났을 때도 shifted 계산을 해야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0523",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "47cf5a609277a7ca5d4b4e76f7a5601227afbe0e64405b88a49e358dd38d34f6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자를 정수만큼 곱하면 같은 글자가 반복돼요."
+        },
+        {
+          "level": 2,
+          "text": "packed에서 i가 글자 위치일 때 times에 필요한 숫자는 어디에 있나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0524",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "23422d05a1d3fb8783c8b5a9a446736efe1d2133fe749ac5df1cbae3bcc7f843",
+      "levels": [
+        {
+          "level": 1,
+          "text": "연속한 문자가 달라지는 순간 앞 묶음의 길이가 확정돼요."
+        },
+        {
+          "level": 2,
+          "text": "반복이 끝나면 current에 남은 마지막 묶음은 어디서 처리할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0525",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1ecb9f67bc169c00dc41e5d4f26c3e821559e02d1d7909b9bb63c2427fd1279a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열을 두 번 이어 쓰면 끝에서 처음으로 이어지는 부분도 검색할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "만약 candidate가 원래 단어보다 짧아도 doubled에 들어 있다면 same_size는 어떤 역할을 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0526",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b44c4842a5598a0cb9b77d2b997508b0b3d7213f0b3a04b9119b9b71a8ff3766",
+      "levels": [
+        {
+          "level": 1,
+          "text": "대문자를 단어 경계의 신호로 쓸 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "name 속 대문자가 snake에 들어갈 때 앞에 무슨 표시가 붙나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0527",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b50e39103d75bd79daaf72a14b32f0eb1836de72314d2acdda8b6d113224c456",
+      "levels": [
+        {
+          "level": 1,
+          "text": "집합으로 단어 후보를 줄여도 빈도는 중복을 보존한 목록에서 세야 해요."
+        },
+        {
+          "level": 2,
+          "text": "top을 고르는 key가 unique와 words 중 어디를 참조하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0528",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "efbc00859da3d2058e670315c18a9ac614f20033062880e0a447dcce1004dfc7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "find는 검색에 실패하면 음수 위치를 돌려줘요."
+        },
+        {
+          "level": 2,
+          "text": "현재 괄호의 end를 다음 여는 괄호 탐색에 어떻게 쓰나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0529",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "35dd9ca12d85c352dcf90adabb5fffff15f1b5d261b1ecdfb3a5235af4fa3ea8",
+      "levels": [
+        {
+          "level": 1,
+          "text": "capitalize는 문자열의 첫 글자를 대문자로 만들고 나머지는 소문자로 바꿔요."
+        },
+        {
+          "level": 2,
+          "text": "모든 단어가 아니라 문장의 첫 단어만 특별히 처리할 i 조건을 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0530",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b5a870447b116d298321521a1d18fae3793bbc9cf642465da574d0e4b97b0cec",
+      "levels": [
+        {
+          "level": 1,
+          "text": "같은 자리의 두 문자를 짝지으면 서로 다른 위치를 표시할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "marks에서 두 문자가 같을 때 붙일 기호와 셀 기호를 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0531",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3a0c4b59a4d971ee304a53e340d2946ebd50a979ad6399882548fa667211567f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "오른쪽에서 세 자리씩 떼면 큰 자리 묶음은 나중에 생겨요."
+        },
+        {
+          "level": 2,
+          "text": "parts 맨 앞에 새 묶음을 넣어야 원래 순서를 지킬 수 있는 이유는 무엇인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0532",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "26728447c343783130b6d8e990a075e2f01b9c03d0197d51ded05ce5c6e78db7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "replace는 일치하는 부분을 새 문자열로 바꿔 돌려줘요."
+        },
+        {
+          "level": 2,
+          "text": "line에 없는 word까지 hits에 세지 않도록 들여쓰기를 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0533",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "626907a974cafecd4a41af7070dafdb370589512e90043c537ac5c9f40b1687e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "여러 자리 수는 숫자 문자를 모아 한꺼번에 변환해요."
+        },
+        {
+          "level": 2,
+          "text": "공백을 만났을 때 current가 비어 있으면 정수로 바꿔야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0534",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "83f554ff104a5eb3f43b7038c41e06c6f760d3dd959ae927f9eb8d61efee1853",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정렬한 글자 목록은 원래 순서가 달라도 글자별 개수를 보존해요."
+        },
+        {
+          "level": 2,
+          "text": "word에 글자가 하나 더 있다면 letters가 target과 같을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0535",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "bd332a6201b9220328320a582a7129eba76ee892def1c3b3edf1713512b66d2e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "별표를 붙인 변수는 나머지 항목을 목록으로 받아요."
+        },
+        {
+          "level": 2,
+          "text": "header와 rows 중 어디서 실제 값에 붙일 두 이름표를 얻나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0536",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d1f8be77d2a3dabb6a275f6eb41b5467832f5012522f6a3cd23406bf45b5a6c7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "공통 접두사는 첫 불일치에서 끝나요."
+        },
+        {
+          "level": 2,
+          "text": "a와 b가 다른 자리의 글자까지 prefix에 더하지 않도록 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0537",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b93385a97f39701efcfaf8eb54ef4380ddd20a6fa620394af67ba5c0dd817f83",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반복을 끝까지 마쳤는지는 for의 else로 구분할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "각 word마다 seen을 비워야 다른 단어의 글자가 섞이지 않아요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0538",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9be0e8ddfe7375367204ce934b895ee7f4a0c66427c8ae10ea26aa31f7de2df8",
+      "levels": [
+        {
+          "level": 1,
+          "text": "폴더의 경로를 목록에 쌓으면 가장 최근 폴더부터 되돌아갈 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "상위 이동 표시를 만난 경우 folders에서 어느 항목을 꺼낼까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0539",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "fa908630d7474b201e091d6ede3c4d1e814e2c2f28966254639e4c48dae64d1c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열에서 분리한 점수는 아직 글자예요."
+        },
+        {
+          "level": 2,
+          "text": "best_score와 비교할 때 score를 어떤 자료형으로 맞춰야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0540",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "cc89e15568921dd3703f68b2b6d11b35fd26d60b981033f2274ca391115ee71f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "등장 횟수가 하나인 문자를 순서대로 찾으면 첫 후보에서 멈춰도 돼요."
+        },
+        {
+          "level": 2,
+          "text": "탐색을 멈추기 전에 answer에 무엇을 남겨야 나중에 해당 글자의 위치도 찾을 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0541",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b3a845562009b918ce9330ff2c6f736fdec9e4ce0796ab4a6c78029326f3fd8f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "lstrip은 왼쪽 공백을 제거해요."
+        },
+        {
+          "level": 2,
+          "text": "line과 name의 길이 차를 2로 나누는 이유를 들여쓰기 폭과 연결하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0542",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ddf2649fa2c460a19a81504fd31c57abce9528cb33978231cffd91ea2c32af06",
+      "levels": [
+        {
+          "level": 1,
+          "text": "길이가 홀수라면 짝수 인덱스의 문자가 하나 더 많아요."
+        },
+        {
+          "level": 2,
+          "text": "zip에서 마지막 a를 잃지 않도록 odd에 무엇을 보충했나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0543",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "38c908e24b2e6502e1f45ae1cc1ff9cb714257940031c7a3983a526f42c9110e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이름의 첫 글자로 성씨별 그룹을 만들 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "family에 맞는 사람을 골랐다면 names에는 이름의 어느 부분을 담나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0544",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "2ab685498552daa1fc30f690df0b4d1e3a4c49d06506297cba414079b409bd97",
+      "levels": [
+        {
+          "level": 1,
+          "text": "구분자로 나눈 조각 사이에 원하는 표시를 넣을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "pieces의 개수와 keyword가 등장한 횟수는 왜 하나 차이 날까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0545",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f98e2c7cc4f6522220062782e327f90103092e3ab3d39a399a9e6c273a252e02",
+      "levels": [
+        {
+          "level": 1,
+          "text": "수식의 공백을 기준으로 연산자와 두 값을 분리할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "sign은 문자열로 남기고 left와 right만 숫자로 바꾸는 이유가 무엇인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0546",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d4d256e21495178a2cde49b54e0e13d073ed27fbbe7837d1fddbdfa0b691c93a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 줄의 길이 제한을 검사할 때 단어 사이 공백도 길이에 포함돼요."
+        },
+        {
+          "level": 2,
+          "text": "새 word를 넣으면 길이 제한을 넘을 때 기존 line을 비우기 전에 무엇을 해야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0547",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "17f1e6a6a2e1333aec28a0d93d5915af8e4d0a2d3ace46e659936d53ddbf796a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "연월일을 같은 자릿수로 이어 쓰면 숫자로 시간순을 비교할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "numbers에서 최솟값의 위치를 알아내면 dates에서도 같은 위치를 쓸 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0548",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "947536cc80cb30e6fcc9ae6237cb502ee4128ade72665bd708d8f4377abf8af2",
+      "levels": [
+        {
+          "level": 1,
+          "text": "검사용 한 자리를 본문과 분리해 계산 결과와 비교해요."
+        },
+        {
+          "level": 2,
+          "text": "total에 더할 때 마지막 check까지 포함하면 안 되는 이유를 생각하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0549",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a9dc1456848373bde24f4a47de998132aa0d5b007792c111e45af7f1edaa5acc",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자만 골라 소문자로 맞추면 공백과 대소문자를 무시할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "letters를 역방향 슬라이스와 비교하면 어떤 성질을 알 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0715",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f654f18893530921a4a47f2c62ab5422e517f2aba332085fd193f709091b191d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "숫자를 인덱스로 쓰면 해당 한글 이름을 꺼낼 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "number가 0인 경우에는 unit도 함께 건너뛰는지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0716",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7e6cebe188ffe8081c6083c6327dd401b3d21dc8732e82c1b94db586d3bea205",
+      "levels": [
+        {
+          "level": 1,
+          "text": "첫 글자를 남기면 숨길 글자는 단어 길이보다 하나 적어요."
+        },
+        {
+          "level": 2,
+          "text": "hidden을 늘리는 조건과 result에 단어를 담는 조건은 같을까요?"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0001",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "14a9809abf61baabadde8e690208e39a1c10226a3008f46db784cd1a8a8c4621",
+      "levels": [
+        {
+          "level": 1,
+          "text": "서로 다른 변수의 값을 바꿀 때 양쪽의 원래 값이 모두 필요해요."
+        },
+        {
+          "level": 2,
+          "text": "x와 y를 함께 받는 대입문에서 등호 오른쪽의 두 이름은 어떤 값을 가지고 있어야 하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0002",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d51e39d983022a8d6d375331fd642d67e55e0def32ed795f22039e909a55cbb0",
+      "levels": [
+        {
+          "level": 1,
+          "text": "upper는 영문을 대문자로 바꾼 새 문자열을 줘요."
+        },
+        {
+          "level": 2,
+          "text": "보여 줄 대문자와 길이를 재는 word가 각각 어디에 쓰였나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0003",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "99f77384a21c0c4972b850c85d7e58bd23f3c9b1bbb7fdfa67a199db52e5c004",
+      "levels": [
+        {
+          "level": 1,
+          "text": "append는 목록 끝에 값을 하나 보태요."
+        },
+        {
+          "level": 2,
+          "text": "sum으로 만든 total에 새 항목까지 반영되려면 언제 합을 구해야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0004",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ae95aa415cd8dd2e40499adf7a1ee8bcc023420445c4de57d23e39618e7b0663",
+      "levels": [
+        {
+          "level": 1,
+          "text": "곱을 누적할 때는 곱해도 값이 그대로인 수에서 출발해요."
+        },
+        {
+          "level": 2,
+          "text": "result를 0으로 시작한다고 가정해 보세요. n이 바뀌어도 곱이 달라질까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0005",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "40149fe26d18df5d27c19edc928b9fa5cea8052aa8f2522a2d04102a81896d0c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "짝수는 2로 나누어떨어져요."
+        },
+        {
+          "level": 2,
+          "text": "number의 나머지가 0인 경우에 어울리는 말은 무엇일까요?"
+        }
+      ]
+    }
+  ]
+}

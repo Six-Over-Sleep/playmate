@@ -1,0 +1,645 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0092",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9f22af9cc3290c6228766b358c73dc1bede4600637027e2d3040fa787a2d214d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "선택 정렬은 남은 구간에서 가장 작은 값의 자리를 찾아요."
+        },
+        {
+          "level": 2,
+          "text": "smallest는 값이 아닌 위치예요. 교환 중 kept가 지키는 카드를 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0093",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5e1fda95b1bb031c4ce0ae507682e2e3d7b985ccc5d2595946b009a058b1d860",
+      "levels": [
+        {
+          "level": 1,
+          "text": "괄호는 가장 최근에 연 것과 먼저 짝을 이뤄요."
+        },
+        {
+          "level": 2,
+          "text": "닫는 문자가 올 때 stack이 비었다면 pop을 해도 될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0097",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "914f66b4283345409eb7b8bf4058fa3eb0794f7c7b51a1a802b78e4f82291567",
+      "levels": [
+        {
+          "level": 1,
+          "text": "마지막 걸음의 크기에 따라 출발 계단이 둘로 나뉘어요."
+        },
+        {
+          "level": 2,
+          "text": "following에 필요한 두 경우의 수를 before와 now에서 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0847",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a5747d96b8194db8eab106739eb6a1e2c8ad6a8d701ecaa4f429386ad3f65a56",
+      "levels": [
+        {
+          "level": 1,
+          "text": "먼저 들어온 경로부터 꺼내면 가까운 곳부터 살필 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "path의 끝이 here예요. 새 길을 만들 때 seen에 있는 장소도 넣어야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0848",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a432be508513871996d41ea4878ea209e53bb8421c04802008f33cb015e003d3",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이분 탐색에서 같은 값을 만나도 더 왼쪽에 같은 값이 있을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "high가 탐색에서 제외되는 경계라면 middle이 후보일 때 어떻게 좁힐까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0849",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ca3371feb470196f097c6830e6539cc9c5a67fe149ae62d2d157906eadbdd7d3",
+      "levels": [
+        {
+          "level": 1,
+          "text": "소수의 작은 배수는 더 작은 소수로 이미 걸러질 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "marks에서 살아 있는 n의 배수를 왜 제곱부터 볼까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0850",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7f25746a6f4879bd42397ad5ad0fc660267e3aab2340737face73edb63640d83",
+      "levels": [
+        {
+          "level": 1,
+          "text": "음수인 누적합을 이어받으면 새로 시작할 때보다 불리해요."
+        },
+        {
+          "level": 2,
+          "text": "total을 버릴 때 새 구간의 start는 어느 인덱스가 될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0851",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e265e7a2121a7444f38b2d840c9cb9e5fd46b4d796d4dba302a2bb668a09be78",
+      "levels": [
+        {
+          "level": 1,
+          "text": "경유 비용은 출발지에서 현재 위치까지의 비용도 포함해요."
+        },
+        {
+          "level": 2,
+          "text": "through가 기존 cost보다 비쌀 때도 목적지 값을 바꿀지 판단하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0852",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b84a015529e7d03519c024f6a287d806fda543e6a198a421fac2ed7955cdce1e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "선행 작업이 없는 일은 같은 차례에 처리할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "needs가 남았는데 ready가 비었다면 포장과 배송의 관계를 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0853",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "098986cdd43db328b09b099d916b52354c280a436b2642612921db6e59b5bdd9",
+      "levels": [
+        {
+          "level": 1,
+          "text": "담기는 물의 높이는 낮은 벽이 제한해요."
+        },
+        {
+          "level": 2,
+          "text": "높은 쪽만 안으로 옮기면 폭이 줄어요. area가 더 커질 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0854",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "90107eb9cbbf755857ad0d74eea453b24088a26541c7d8abb74c69aff3d3d1c5",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 자리에서 9를 더하고 10으로 나눈 나머지는 한 칸 뒤로 돌린 것과 같아요."
+        },
+        {
+          "level": 2,
+          "text": "한 번에 한 자리만 바뀌어요. after의 후보 중 seen과 겹치는 것은 어떻게 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0855",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "585e32390de7bb3e3d1ab13f1b195001bccada1be24bee3137f5cf7d10068fee",
+      "levels": [
+        {
+          "level": 1,
+          "text": "스택은 마지막에 넣은 수부터 꺼내요."
+        },
+        {
+          "level": 2,
+          "text": "뺄셈에서 먼저 꺼낸 수가 left와 right 중 어느 쪽인지 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0856",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "01c32c0a7c61750722a78e27845446af04c89866988a6bac3e36dd7418aede3f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "간격을 둔 삽입 정렬은 같은 간격에 있는 원소끼리 비교해요."
+        },
+        {
+          "level": 2,
+          "text": "value가 들어갈 틈을 낼 때 큰 값은 gap만큼 어느 방향으로 밀릴까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0857",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "87e8d96ae78992869b6c284edf9b2330a62b0dbbd31ace3dbbfe31ce9282133e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "최소 힙에 튜플을 넣으면 작은 등급 번호가 우선해요."
+        },
+        {
+          "level": 2,
+          "text": "진료 요청 때 waiting이 비었다면 heappop 대신 어떤 분기가 필요할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0858",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b08836c240861fb1328350ab1ebd3633d116639803f5a694e5518fda1e142c30",
+      "levels": [
+        {
+          "level": 1,
+          "text": "양수 구간은 왼쪽을 줄일수록 합이 작아져요."
+        },
+        {
+          "level": 2,
+          "text": "goal에 도달한 상태에서 right를 고정하고 left를 더 움직여 볼 이유가 뭘까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0859",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ead04a33a7b450d258e50717b913dee7bdfd8ee03c4e52f8795e74869a04b9fc",
+      "levels": [
+        {
+          "level": 1,
+          "text": "대칭 구간의 중심은 글자 사이에도 있을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "center의 홀짝에 따라 left와 right의 간격이 어떻게 달라질까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0860",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b2968eff7047225f35690fb2cd7b59fccfe77b3c78357961aa8df1a1fccefb69",
+      "levels": [
+        {
+          "level": 1,
+          "text": "약수에 쓸 소인수의 지수는 0부터 원래 지수까지 선택할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "power에 하나를 더하는 이유를 생각하며 count의 초깃값을 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0861",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "325ef2bae197b1f78061366de818553c8dda8c2f5a66800f56c345af9d8e4097",
+      "levels": [
+        {
+          "level": 1,
+          "text": "편집 거리 표의 대각선은 두 글자를 대응시키는 경우예요."
+        },
+        {
+          "level": 2,
+          "text": "x와 y가 같을 때 change에 추가되는 비용을 생각해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0862",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "fd243979059a440334050bb33ad615a853aa94af8744d0823e62156383cb5cdb",
+      "levels": [
+        {
+          "level": 1,
+          "text": "같은 무리의 원소는 대표를 따라가면 같은 곳에 닿아요."
+        },
+        {
+          "level": 2,
+          "text": "boss가 자기 자신을 가리키면 root가 더 올라갈 필요가 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0863",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "304bb1aa7127c48bf4318842a646911af233180454eb52a6f47b3eb2a93ecad9",
+      "levels": [
+        {
+          "level": 1,
+          "text": "덱은 양쪽 끝에서 사람을 넣고 뺄 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "앞에서 빠진 사람이 people로 돌아가는 경우와 out에 남는 경우를 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0864",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "017153b8d144c86bdc507e2f46fdd7370869a7d4e510565fffab9e517a9bfd65",
+      "levels": [
+        {
+          "level": 1,
+          "text": "증가 수열은 앞쪽의 더 작은 수에 현재 수를 이을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "길이뿐 아니라 경로도 복원하려면 before에 어떤 위치를 남겨야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0865",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "96dc5e97fa091066f40797a6948bc118367dffc412e44fe20304cc4f23b0cdc3",
+      "levels": [
+        {
+          "level": 1,
+          "text": "다른 값끼리 한 쌍씩 지워도 과반인 값은 남아요."
+        },
+        {
+          "level": 2,
+          "text": "score는 실제 빈도가 아니에요. candidate가 과반인지 확인하는 계산을 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0866",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c7cfb94b9abb304f98aafeef0bdf0eae2069a8bbd1e4a5756a805cfc62bf8c11",
+      "levels": [
+        {
+          "level": 1,
+          "text": "묶음 하나를 고르면 남은 수량의 최소 비용을 재사용할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "size만큼 샀을 때 best에서 참조할 수량을 생각해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0867",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "2731a859160f5b24a7c7d8af15720d17b89af89decacaf65553130900bac85d7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "행과 열을 맞바꾸고 행 순서를 뒤집으면 왼쪽으로 돌아요."
+        },
+        {
+          "level": 2,
+          "text": "top을 떼어 낸 grid의 오른쪽 열이 어느 행으로 옮겨지는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0868",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "db9c85289d9fc052496f67d1b497c0b9eaa6366e19d276329914a4859ac217b3",
+      "levels": [
+        {
+          "level": 1,
+          "text": "스택에 값 대신 위치를 넣으면 나중에 답을 적을 칸을 알 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "n보다 작은 값이 여러 개 기다린다면 spot을 한 번만 꺼내도 될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0869",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "de4e0f6558284209d2e8e8d14eef47dcb223b6307151a3b4a64b82681a8a921e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "교환으로 들어온 공은 아직 색을 확인하지 않았을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "high 쪽에서 온 공을 놓치지 않으려면 mid를 움직여도 될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0870",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e9a36143d605175ae86dc3537e201d083a86ec6a8456a833fc64eb7bfbd772b3",
+      "levels": [
+        {
+          "level": 1,
+          "text": "글자 번호의 합은 순서가 달라도 같을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "value가 goal과 같을 때 실제로 일치하는지 확인할 text의 범위를 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0871",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e78d42b68139610998eb8865cf62c1d51a4675c47aeaabcfa4530e50eff397fa",
+      "levels": [
+        {
+          "level": 1,
+          "text": "같은 시각의 사건은 튜플의 두 번째 항목이 순서를 정해요."
+        },
+        {
+          "level": 2,
+          "text": "종료와 시작이 겹칠 때 change가 now에 미치는 영향을 생각하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0872",
+      "problem_version": 1,
+      "problem_hash": "6cdbdf4306eda20edbede6edcfdd99519eaf1a881035a160dc1418707a68f18c",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "한쪽에서 본 최고 높이는 그쪽 끝부터 지금 칸까지의 기록이에요. 두 방향의 기록을 비교하려면 같은 칸끼리 만나야 해요."
+        },
+        {
+          "level": 2,
+          "text": "오른쪽 기록을 만드는 식에 뒤집기가 두 번 있어요. 두 번째 뒤집기가 없다면 zip에서 원래 벽과 어느 칸의 기록이 짝지어질까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0873",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "559bd5daca3db2832b766ee8decc153d1c83b1e61293d98b2648007ff62c1968",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 이웃의 표시가 다르면 그중 하나만 채워져 있어요."
+        },
+        {
+          "level": 2,
+          "text": "끝 칸도 양옆을 살피려면 padded가 원래 row보다 얼마나 길어야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0874",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "567c57f16c6602f66702416c431f5ac9494bfbb69eea36f07ec550e0cfeea83b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "내림차순에서는 높은 점수가 작은 인덱스에 있어요."
+        },
+        {
+          "level": 2,
+          "text": "board의 가운데가 score와 같다면 동점자 중 앞자리를 찾기 위해 어느 경계를 좁힐까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0875",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a23b308b10da721b5844c2ad1dabe35bc7d05f04a70112a3c19daaa99f67da77",
+      "levels": [
+        {
+          "level": 1,
+          "text": "팀마다 지금까지 배정된 무게의 합을 비교하면 더 가벼운 팀을 고를 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "sums는 계산 시점의 합이에요. teams에 사람을 넣으면 합도 저절로 바뀔까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0876",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c1d029c9588acdf9dfaa60680a81924e733dc36476d6340568c216bc55c1d5f7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "같은 자릿값끼리 기존 순서를 지켜야 작은 자리의 정렬이 보존돼요."
+        },
+        {
+          "level": 2,
+          "text": "place로 나눈 몫에서 boxes 번호로 쓸 한 자리만 골라 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0877",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c00c4b7c216e0a702d9a63112345e3f3faadf02ba955f6badd69f83c593d9eed",
+      "levels": [
+        {
+          "level": 1,
+          "text": "드물게 쓰는 문자를 묶어 두면 그 묶음에 공통 부호를 붙일 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "letters 전체에 같은 bit가 필요해요. 두 반복문의 범위를 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0878",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "bfcf98b9eff367e77253211b43b209c11d48f5a23a9baeec7d6b86f4703234fa",
+      "levels": [
+        {
+          "level": 1,
+          "text": "간선 하나를 건너면 거리가 한 칸 늘어요."
+        },
+        {
+          "level": 2,
+          "text": "한 번 찾은 방까지 다시 queue에 담지 않으려면 distance의 무엇을 검사할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0977",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6cac2833799a26b8981045dfe9576ab732bd362b83ece711ef64e079c541b80d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "목표에서 거꾸로 보면 홀수는 두 배 연산으로 만들 수 없어요."
+        },
+        {
+          "level": 2,
+          "text": "goal을 줄여 가며 쌓은 steps가 출발 방향과 같은지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0978",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ef4cdf2d02442cf734bf9c5db4c21909d41ca56ced9faf73ff77016d5bf854ba",
+      "levels": [
+        {
+          "level": 1,
+          "text": "묶음 전체가 검색 범위에 들면 대표 최댓값만 봐도 돼요."
+        },
+        {
+          "level": 2,
+          "text": "start가 세 칸 묶음의 경계여도 end까지 두 칸만 남으면 어떻게 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0979",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5271b1afb740b6164fcddd8517a12ccb486edcca0407e7d8032563e861ecc0c1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "로마 숫자에는 두 글자가 한 값을 나타내는 기호도 있어요."
+        },
+        {
+          "level": 2,
+          "text": "read에서 sign 하나를 읽으면 roman의 앞부분을 몇 글자 잘라야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0980",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1a23d701e402bb1f1292deccec3250dd71326e33b6cb3ae2c56d4c545321f8a5",
+      "levels": [
+        {
+          "level": 1,
+          "text": "최소 힙의 맨 앞에는 담긴 값 중 최솟값이 있어요."
+        },
+        {
+          "level": 2,
+          "text": "세 자리가 다 찼을 때 views가 top의 어떤 값과 경쟁하는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0981",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "dd85aa8507cf0ddebc1278a4be6ad029b4d80b5cfe03a983df2ec9f0e386e5ea",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반복문에 딸린 else는 이 예제에서 중간에 탈출하지 않고 끝까지 돈 경우에만 실행돼요."
+        },
+        {
+          "level": 2,
+          "text": "spot이 reach보다 멀어졌을 때 성공 횟수를 늘려도 될까요?"
+        }
+      ]
+    }
+  ]
+}

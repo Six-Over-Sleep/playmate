@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0026",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9651f6252bbaece126f7847a608fee5d5a75552d64dcad895aeced7808ccd415",
+      "levels": [
+        {
+          "level": 1,
+          "text": "자식은 부모의 초기화 기능을 물려받고 특정 동작만 바꿀 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "Dog에 별도 초기화가 없어도 speak에서 name을 읽을 수 있는 이유를 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0027",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c5248f32aa786aafd08f20e434d920746cae41e6e18e9c790176a82032b46098",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이진 탐색에서 양 끝을 포함하면 한 칸만 남아도 확인해야 해요."
+        },
+        {
+          "level": 2,
+          "text": "items의 가운데 값이 target보다 작을 때 후보로 남는 쪽을 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0028",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "2292ec9a9844e511b683217b991d00734cefd3ce20de6e733c2b6a2d501bd84b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "같은 고객의 주문량을 사전 한 칸에 누적할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "ranking의 한 항목은 이름과 수량의 쌍이에요. 정렬 기준이 어느 자리인지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0029",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5a3fc4199792b31cde5fb824edc62b295ce44bb762f0f4e54840d5f1790ae843",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반복용 메서드가 매번 제너레이터를 만들면 같은 객체도 다시 읽을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "list가 한 번 순회해도 sum이 사용할 range는 어디서 새로 만들어질까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0030",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d7f5b5f98ac12761349a9e4813ec557edbbd40f72c1ef4c79f7b2cf87ad004c9",
+      "levels": [
+        {
+          "level": 1,
+          "text": "역순 비교에서 대문자와 소문자가 다르면 같은 글자도 다르게 보여요."
+        },
+        {
+          "level": 2,
+          "text": "cleaned로 검사해도 found에는 원래 표기를 담으려면 어느 변수를 써야 할까요?"
+        }
+      ]
+    }
+  ]
+}

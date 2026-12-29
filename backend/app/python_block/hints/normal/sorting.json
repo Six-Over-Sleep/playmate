@@ -1,0 +1,453 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0073",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "aa5f786f50a2cad4fcefcd280efbbe9da31d52be56b725003f650a0d41c13a86",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정렬 기준을 튜플로 주면 동점일 때 다음 항목을 비교해요."
+        },
+        {
+          "level": 2,
+          "text": "rank_key에서 score에만 음수 부호를 붙이는 이유를 생각하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0074",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ac71e4f54d3747285ecc8d219ce8527e595b8cff197d586404aa242098f785f6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "sorted는 원본을 남겨 두고 정렬한 목록을 반환해요."
+        },
+        {
+          "level": 2,
+          "text": "first와 longest가 서로 다른 목록의 첫 단어인지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0630",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "eb028f83302bfdaa623ee894a39f6069aba11f78f43a943a8b8b7050e2636ef9",
+      "levels": [
+        {
+          "level": 1,
+          "text": "같은 나이가 이웃하도록 정렬하면 직전 값만으로 동갑을 찾을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "age와 비교할 때 before가 아직 이전 사람의 나이인지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0631",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3651a3aea9ee7ad2251dc6498c05be4ba238641ad44f2659eeeb88c2cbfa77e3",
+      "levels": [
+        {
+          "level": 1,
+          "text": "나열 순번과 공동 등수는 다를 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "score가 before와 같을 때도 rank를 order로 바꿔야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0632",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a003b9aa38a6bec11c59ce6e0ed0d79ff304f18c8b42ed3fa3e43a75a6387875",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이웃을 비교하며 큰 값을 뒤로 보내면 검사 구간을 줄일 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "end가 줄어들 때 i와 짝이 되는 오른쪽 인덱스를 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0633",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0fe3d33b1dc53d0ddad5301f97d3c17e7a265192b6fc4345b4b3692cd2d56b2c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "빨리 끝나는 회의를 선택하면 뒤의 시간을 더 확보할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "start가 free와 같을 때도 chosen에 넣을 수 있나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0634",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "65a21994d01a332c57d125eb3c5ba8d7184d203fd401737724f032562cbada50",
+      "levels": [
+        {
+          "level": 1,
+          "text": "숫자로 보이는 파일명도 문자열로 비교하면 한 글자씩 판단해요."
+        },
+        {
+          "level": 2,
+          "text": "number 안에서 digits를 정수로 바꾸면 두 자리 번호의 비교가 어떻게 달라지나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0635",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "dec9f0bf4be4303492bf499d68ef96d7c4660319a56c1a8fa3e353b83a7bd742",
+      "levels": [
+        {
+          "level": 1,
+          "text": "사전에 우선순위를 담으면 글자순과 다른 정렬도 가능해요."
+        },
+        {
+          "level": 2,
+          "text": "current와 size를 비교해 같은 제목이 거듭 나오지 않게 해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0636",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7c3b6f7daf6c1f35fa4b0a4ec26a064115ab409d142e6aa299877ed9ff051e96",
+      "levels": [
+        {
+          "level": 1,
+          "text": "기록과 원래 번호를 한 쌍으로 정렬하면 기록순을 원래 자리에 표시할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "ranks에 쓸 때 i에서 1을 빼는 이유는 무엇일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0637",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "fde4c5630b7fadf48999beaf7169c22662c162c28bcd9de05a4d1ea768496f9b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정렬된 손패의 끝부터 비교하면 새 카드의 자리를 찾을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "왼쪽 카드가 더 클 때 spot을 어느 방향으로 움직일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0638",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f23c3dc50fe7264338fcd4ef55d049ae03b08ce2ca6499b538114c6016f786a0",
+      "levels": [
+        {
+          "level": 1,
+          "text": "중앙값은 정렬한 자료의 개수가 홀수인지 짝수인지에 따라 달라져요."
+        },
+        {
+          "level": 2,
+          "text": "짝수일 때 half 하나만으로 가운데 두 값이 모두 선택될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0639",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "bfc88fb5f77adfb14c0078b7237f46019b4849371b54faffbbd541b2e04841a5",
+      "levels": [
+        {
+          "level": 1,
+          "text": "안정 정렬은 같은 기준값을 가진 항목끼리 기존 순서를 지켜요."
+        },
+        {
+          "level": 2,
+          "text": "반별로 다시 묶어도 같은 반 안에서는 점수가 어떤 순서로 남을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0640",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7f58e41c73602a98afe046d867d9b6bad6eb2c437dfb3f1dbe2c1db2b4a73077",
+      "levels": [
+        {
+          "level": 1,
+          "text": "겹친 구간을 합칠 때 끝점은 더 멀리 있는 쪽이에요."
+        },
+        {
+          "level": 2,
+          "text": "merged가 비었다면 마지막 구간을 읽을 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0641",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "374c87c43e2fa10c8bbc639824be784df3ff7970f6c0f209dcb701e075682cce",
+      "levels": [
+        {
+          "level": 1,
+          "text": "좌표 차의 절댓값은 방향을 뺀 거리예요."
+        },
+        {
+          "level": 2,
+          "text": "here를 새 장소로 바꾸기 전에 어느 두 지점의 거리를 total에 반영할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0642",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "eca8c4c35927d2acd3877574a242c728f0183647c9fb2580ea3e3eed705f58c6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "빈도를 기준으로 정렬하면서 글자를 동점 기준으로 쓸 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "ordered를 만들 때 pair의 어느 항목에 음수 부호를 붙이나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0643",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3aa9f8ba5d9a4ab247609c355271b889dcc53ae8caf78226b73e924c094f73a6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "월과 일을 정수 쌍으로 비교하면 자릿수가 달라도 날짜순을 정할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "parts에서 월이 같을 때 비교할 두 번째 값은 무엇인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0644",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9ba58501f89251cb1938ee795172c0d517b97bc99446afcf23bd29aa71b0b303",
+      "levels": [
+        {
+          "level": 1,
+          "text": "무게가 오름차순이면 지금 못 싣는 짐보다 뒤의 짐도 실을 수 없어요."
+        },
+        {
+          "level": 2,
+          "text": "weight가 left를 초과할 때 break로 막아야 하는 변화를 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0645",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "42f178ab81331c11dba5c4389c9ef36491ec9e5dac1de897ca8fabca90551ab5",
+      "levels": [
+        {
+          "level": 1,
+          "text": "내림차순 목록에서는 새 점수 이상인 항목 수가 삽입 위치가 돼요."
+        },
+        {
+          "level": 2,
+          "text": "board가 정원을 넘으면 pop은 어느 쪽 점수를 꺼낼까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0646",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8f968cfbe976eccc1eb2a9567f205cd02e5b80b5509c5b4f7e4a36ed153062d2",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정렬에서 거짓은 참보다 앞서요."
+        },
+        {
+          "level": 2,
+          "text": "짝수 검사 결과로 묶인 numbers에서 border는 어떤 수를 만나면 멈추나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0647",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7c7cafaaa0af1946298df2987832bc68b562c771fdfb1bb6ffb2c3e86b517c80",
+      "levels": [
+        {
+          "level": 1,
+          "text": "원래 줄과 정렬한 줄을 나란히 보면 어긋난 위치를 찾을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "now와 right가 다를 때만 wrong을 올려야 해요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0648",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "73cbe4646c05ed61e5e21fbaebd8c52654698ea7443572f269dbaacdf01b33c4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이웃한 값의 차이가 크면 새 묶음을 시작할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "groups의 맨 끝 묶음에서 직전 가격을 어떻게 꺼내나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0649",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f69628656b16af1755ce7a326b494142722fa76a0c5127baaf95a57297af29b5",
+      "levels": [
+        {
+          "level": 1,
+          "text": "비교용 글자만 소문자로 바꾸면 원래 표기는 유지돼요."
+        },
+        {
+          "level": 2,
+          "text": "plain과 natural에서 처음 다른 이름을 찾았을 때 멈추는 동작은 무엇인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0650",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1c9dfd166e81faad98c0b6d66e6d594f77a1381144332e2dbb84b453a42a4f92",
+      "levels": [
+        {
+          "level": 1,
+          "text": "사전을 정렬한 키 목록은 사전에서 항목을 삭제해도 그대로예요."
+        },
+        {
+          "level": 2,
+          "text": "stock을 줄이는 동안 반복 대상이 order인지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0651",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "07b37a951d3360e9b6d12c5e3bb2ffa4c919e6dd5372b1a11a984798130cd662",
+      "levels": [
+        {
+          "level": 1,
+          "text": "경기 결과 문자열에서 승리와 무승부 횟수로 승점을 만들 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "table에는 팀 이름이 담겨요. 최고점과 최저점은 어디서 읽어야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0652",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "2844c25b74f3199ab5b229fbb0627c47f28b8d57728f0e3acc656568ae0ca54f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "작업이 끝난 날은 이전 일수에 이번 작업 시간을 더한 값이에요."
+        },
+        {
+          "level": 2,
+          "text": "late를 구할 때 today에 현재 작업의 days가 반영됐나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0653",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f0ab8f3a7981d9caa405d3b3c87a01792c4e92f38c709c16c508cb6409b7a381",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 목록을 짝지어 정렬하면 대응 관계가 유지돼요."
+        },
+        {
+          "level": 2,
+          "text": "pairs의 각 쌍에서 무게가 앞에 오면 이름을 다시 모은 목록의 어느 끝에 가장 무거운 물건이 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0654",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "aab1ef6330ee9edebdf5adb02d02b7ee09a6b93f96ebab8c0ab90a6122e042cb",
+      "levels": [
+        {
+          "level": 1,
+          "text": "작은 정수의 등장 횟수를 세면 직접 비교하지 않고도 정렬할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "counts를 순회할 때 별점과 반복 횟수 중 어떤 쪽이 인덱스에 해당할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0655",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ee4c46d0e56b09575712c6964764986e19845dcf4a1e0104a03934e090b0b23b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열 곱셈은 숫자 계산 대신 같은 글자를 반복해요."
+        },
+        {
+          "level": 2,
+          "text": "이 카드들에서 3과 30을 반복해 비교하면 단순 비교와 어느 자리가 달라질까요?"
+        }
+      ]
+    }
+  ]
+}

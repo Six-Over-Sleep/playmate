@@ -1,0 +1,309 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0044",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "dfc12230783ee87851a7cdaf2087922c308f96496049e96c17f2f23c22434ff7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "count는 횟수를 알려 주고 index는 첫 일치 위치를 알려 줘요."
+        },
+        {
+          "level": 2,
+          "text": "rolls에서 3은 여러 번 등장해요. threes와 first_six가 묻는 내용을 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0268",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ba787738ef14ac2b11c3feb62cff4a11f5e5c50e577ffed06f7164c7eff0bf2c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "항목 하나짜리 튜플은 괄호만이 아니라 쉼표가 중요해요."
+        },
+        {
+          "level": 2,
+          "text": "week의 길이를 잴 때 월요일과 화요일이 이미 들어 있는지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0269",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0e5570a6cba4789696d7e99195e4e007c214293ca55e853ca49ce1bcc4bf0a19",
+      "levels": [
+        {
+          "level": 1,
+          "text": "튜플은 항목을 직접 고칠 수 없지만 리스트는 가능해요."
+        },
+        {
+          "level": 2,
+          "text": "size에서 너비만 바꾸고 싶어요. editable의 어느 칸에 새 너비가 들어가나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0270",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0554a09b614582a449cc6ed7ef390ee64823e6724e1c11ab7899950cc47af494",
+      "levels": [
+        {
+          "level": 1,
+          "text": "좌표 한 축이 같아도 두 점이 꼭 일치하지는 않아요."
+        },
+        {
+          "level": 2,
+          "text": "same_x에서 살피는 위치와 here 전체를 goal과 비교하는 범위의 차이를 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0271",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "66ee18c323594d68bab824cfd8af859f03bd3c6c8be8ccc452259d021430e746",
+      "levels": [
+        {
+          "level": 1,
+          "text": "튜플끼리는 앞 항목부터 차이가 날 때까지 비교해요."
+        },
+        {
+          "level": 2,
+          "text": "records에서 시간으로 가장 빠른 쌍을 고르면 종목 이름은 그 쌍의 어느 칸에 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0272",
+      "problem_version": 1,
+      "problem_hash": "02de66e9acb0ce9065fac8b0bb26785b0e321385cf7c2c55128115a18ebb1247",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "튜플에서 구간을 자를 때 시작 위치는 포함하고 끝 위치는 제외해요. 위치는 0부터 세요."
+        },
+        {
+          "level": 2,
+          "text": "같은 경계 숫자가 콜론의 왼쪽과 오른쪽에 각각 있어요. 시각의 첫 값이 어느 조각에 들어가는지 짚어 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0273",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3d3de39bf8c8b177e9c1a1b20fc3cd720178089f0ded09f59dcaa905e2c715f6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "튜플이 고정돼 있어도 그 안의 리스트 내용은 바꿀 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "새 점수를 더했을 때 student 자체의 길이와 점수 목록 길이 중 무엇이 달라질까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0274",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "26833c71ca565f2f61db2811fc8bc89eeff353aeaf1c3792fc07f9e655ceb7b5",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정수 두 개로 만든 튜플은 하나의 사전 키로 사용할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "spot과 같은 좌표를 직접 적어도 grid에서 같은 대상을 찾을 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0275",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3cfc4eb190b8b50f033d7aabe5f87ded4d9fa16094cad0f509e72744bf0734c6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "튜플 속 숫자들은 꺼내서 개별 계산에 쓸 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "dice 전체를 합하는 것과 각 눈의 값을 골라 곱하는 것을 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0276",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "4cc55b60d23f428866a2747cef9189092934948a4b62d1513e78db3ca4ddc711",
+      "levels": [
+        {
+          "level": 1,
+          "text": "튜플을 sorted에 넣어도 결과는 리스트예요."
+        },
+        {
+          "level": 2,
+          "text": "출력할 때만 tuple로 감싼다고 ordered가 가리키는 대상도 달라질까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0277",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "4aea7fc495ba46c082f292c5fb8774a211f89dac35bc2bf273dbf2da0b7858d4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "for에서 항목을 풀면 한 쌍의 각 값에 이름을 붙일 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "인구 기준은 people에 적용해요. 기준을 넘은 도시에서 보여 줄 정보는 무엇인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0278",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "dd54353afe02e70cc9bd764d52cf2dc9a5c5abd685d75ad010683f68417e8442",
+      "levels": [
+        {
+          "level": 1,
+          "text": "튜플에 다른 튜플을 이어 붙이면 새 튜플이 돼요."
+        },
+        {
+          "level": 2,
+          "text": "green을 allowed에 넣을 때 한 항목짜리 묶음임을 나타내는 표시를 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0279",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3dfa7af07448597c25c8caa30585f6889d1f6f280c12667a793fa9209cf666e2",
+      "levels": [
+        {
+          "level": 1,
+          "text": "divmod는 몫과 나머지를 한 쌍으로 돌려줘요."
+        },
+        {
+          "level": 2,
+          "text": "answer 전체와 그중 인덱스 1로 골라낸 값은 범위가 어떻게 다른가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0280",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a99a1e018fac3dbf06327ce98ed32ca163524a8cd64259220efce2ef43accfe2",
+      "levels": [
+        {
+          "level": 1,
+          "text": "튜플에 슬라이스를 적용해도 결과가 튜플이라 이어 붙일 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "back의 -1은 여기서 위치 한 칸을 고르는 표시일까요, 읽는 방향일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0281",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "362f9f828c91db61b619708a22f1cd6cf00300ae0f35f4d2a508b309993ce620",
+      "levels": [
+        {
+          "level": 1,
+          "text": "중첩 자료에서는 대괄호 하나가 한 단계 안쪽으로 들어가요."
+        },
+        {
+          "level": 2,
+          "text": "catalog에서 고른 item 안에서 가격은 이름과 재고 여부 사이에 있어요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0282",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "19ba55bafac7b368ae0541d5ea5f143da48c746b698cfe8790c7fdf66c03e926",
+      "levels": [
+        {
+          "level": 1,
+          "text": "연달아 쓴 두 비교는 중간 값이 양쪽 조건을 모두 만족하는지 검사해요."
+        },
+        {
+          "level": 2,
+          "text": "limits의 양 끝값도 inside가 참이 되는 범위에 포함될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0283",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "065f25e53ce3dcfede90f004f59abfdab9707ca8ca5d4a2bfe090edbd225bf45",
+      "levels": [
+        {
+          "level": 1,
+          "text": "별도 기준이 없으면 튜플의 첫 항목부터 정렬 기준으로 써요."
+        },
+        {
+          "level": 2,
+          "text": "pairs는 이름과 점수 중 무엇을 앞에 담고 있나요? 점수가 낮다고 맨 앞은 아니에요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0459",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f3aa85362d37707c81490830ba484a7f02c8554e76e3ec6b28d0584e517b138e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "버전을 정수 튜플로 비교하면 각 자리가 숫자 크기로 비교돼요."
+        },
+        {
+          "level": 2,
+          "text": "current와 required의 첫 숫자가 같다면 다음 숫자는 글자순으로 비교할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0460",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5cab353ecf8eb459c377a1db16469c708c1a0302c61554b51c187c38ca01c5e7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "좌표 이동은 각 축의 현재 위치에 해당 축의 변화량을 더해요."
+        },
+        {
+          "level": 2,
+          "text": "step에서 변화량이 0인 축을 찾으세요. 두 번 움직여도 그 축은 달라지지 않아요."
+        }
+      ]
+    }
+  ]
+}

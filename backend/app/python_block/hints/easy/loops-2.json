@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0420",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c6f2f169f2fbd03b22e7063b617e7a784f10bddec053d4ca4f3c736d415cc694",
+      "levels": [
+        {
+          "level": 1,
+          "text": "표시할 양을 제한하는 것과 실제 누적량을 바꾸는 것은 달라요."
+        },
+        {
+          "level": 2,
+          "text": "water에 초과분이 남아 있어야 넘친 양도 알 수 있어요. min을 쓰는 곳을 살펴보세요."
+        }
+      ]
+    }
+  ]
+}

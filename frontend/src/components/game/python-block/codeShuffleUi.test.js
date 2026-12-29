@@ -36,6 +36,46 @@ after(async () => {
 })
 
 const html = (type, props) => renderToStaticMarkup(createElement(type, props))
+
+test('공식 가이드와 연습 힌트는 접힌 채 시작하고 미리 조회하지 않는다', async () => {
+  const { PlayView } = await load(`${DIR}/PlayScreen.jsx`)
+  const { codeShuffleApi } = await load(`${DIR}/codeShuffleApi.js`)
+  const original = codeShuffleApi.hint
+  let calls = 0
+  codeShuffleApi.hint = () => { calls++ }
+  try {
+    for (const ranked of [true, false, null]) {
+      const markup = html(PlayView, {
+        state: playState({ run: { ...RUN, is_ranked: ranked } }), controller: controllerOf(),
+      })
+      assert.equal(markup.includes('기본 풀이 가이드'), ranked === true)
+      assert.equal(markup.includes('1단계 힌트 보기'), ranked === false)
+      assert.equal(markup.includes('aria-expanded="false"'), ranked !== null)
+      assert.doesNotMatch(markup, /2단계 풀이 방향/)
+    }
+    assert.equal(calls, 0)
+  } finally {
+    codeShuffleApi.hint = original
+  }
+})
+
+test('힌트는 인증된 no-store GET으로 요청한 경기와 단계만 전송한다', async () => {
+  const { codeShuffleApi } = await load(`${DIR}/codeShuffleApi.js`)
+  const original = globalThis.fetch
+  globalThis.fetch = async (url, options) => {
+    assert.match(String(url), /\/api\/gamezone\/python-block\/runs\/9\/hints\?level=2$/)
+    assert.equal(options.method ?? 'GET', 'GET')
+    assert.equal(options.credentials, 'include')
+    assert.equal(options.cache, 'no-store')
+    assert.ok(options.signal)
+    return new Response('{}')
+  }
+  try {
+    await codeShuffleApi.hint(9, 2, new AbortController().signal)
+  } finally {
+    globalThis.fetch = original
+  }
+})
 const at = (url, type, props) =>
   renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [url] }, createElement(type, props)))
 const ready = (data) => ({ data, error: null, loading: false, reload() {} })
@@ -98,6 +138,30 @@ const RUN = {
 const startProps = (patch = {}) => ({
   config: ready(CONFIG), current: ready({ run: null, expired_run_id: null }), records: ready(RECORDS), rankings: ready(RANKINGS),
   difficulty: 'EASY', starting: false, message: '', go() {}, onSelect() {}, onStart() {}, ...patch,
+})
+
+test('튜토리얼은 현재 경기가 없다고 확인된 경우에만 시작할 수 있다', async () => {
+  const { StartView } = await load(`${DIR}/StartScreen.jsx`)
+  const moves = []
+  const button = (props) => findButton(StartView(startProps(props)), '튜토리얼 시작')
+  for (const patch of [
+    { starting: true }, { current: ready({ run: RUN }) }, { current: failed('조회 실패') },
+    { current: { ...ready({ run: null }), loading: true } }, { current: ready({}) },
+  ]) assert.equal(button(patch).props.disabled, true)
+  const entry = button({ go: (name) => moves.push(name) })
+  assert.equal(entry.props.disabled, false)
+  entry.props.onClick()
+  assert.deepEqual(moves, ['tutorial'])
+})
+
+test('튜토리얼은 진입 확인 전 블록을 숨기고 실습 중 경기 버튼을 제공하지 않는다', async () => {
+  const { default: TutorialScreen } = await load(`${DIR}/TutorialScreen.jsx`)
+  assert.equal(html(TutorialScreen, { active: false }), '')
+  const markup = html(TutorialScreen, { active: true })
+  assert.equal((markup.match(/data-block=/g) ?? []).length, 3)
+  assert.match(markup, /순서 확인/)
+  assert.match(markup, /aria-live="polite"/)
+  assert.doesNotMatch(markup, /정답 제출|포기하기|role="timer"|XP/)
 })
 
 test('게임존: Code Shuffle 카드는 하나뿐이고 다른 게임 카드는 그대로다', async () => {

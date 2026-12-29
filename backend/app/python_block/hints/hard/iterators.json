@@ -1,0 +1,277 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0091",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "32adc369cd41d06a8e7b65c38448b9aa4b330dad98284bb603c4d8256a5fd550",
+      "levels": [
+        {
+          "level": 1,
+          "text": "짝수에 2를 더하면 다음 짝수가 돼요."
+        },
+        {
+          "level": 2,
+          "text": "홀수 start를 짝수로 맞추는 나머지와 end를 포함하는 종료 조건을 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0808",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ccd8a9c321eeca27797063349280b4618e62bedfbf9ae205db955ee40baf2e33",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반복자는 다음 쌍이 없을 때 StopIteration을 일으켜요."
+        },
+        {
+          "level": 2,
+          "text": "low와 high가 같은 칸이면 가운데 원소만 남아요. 이때도 pair가 될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0809",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "35371189ec0eba3eb78800555304c5680cf68abf6a7c9804e18c0fa176e88b4e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 글자를 미리 읽어 두면 현재 글자가 묶음의 끝인지 알 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "ch와 ahead가 같을 때 result에 추가하면 중복이 남을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0810",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5c9e315b0d6bf463a5f90a41883628cd313189fa0054e4065198fea52df42188",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반복자를 다시 줄에 세워도 읽던 위치는 유지돼요."
+        },
+        {
+          "level": 2,
+          "text": "current에서 값이 나오지 않으면 queue에 다시 넣어야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0811",
+      "problem_version": 1,
+      "problem_hash": "ed36281a5834cb6b4781f505162eb27d19ba2a6f1b6b828b868f0f07a63ab3f2",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "반복자는 다음 값을 요청받을 때마다 한 조각을 돌려줘요. StopIteration은 더 내놓을 조각이 없다는 신호예요."
+        },
+        {
+          "level": 2,
+          "text": "리스트 끝을 넘어 잘라도 짧은 조각이 만들어질 수 있어요. 그 조각을 합계 비교에 넘겨도 되는지는 어디서 판단할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0812",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "12404b50a96213644d28f118d1217368e1dc05f8b55c0608467c17281a75e260",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이번에 돌려줄 날짜와 다음 호출에 쓸 날짜는 구분해야 해요."
+        },
+        {
+          "level": 2,
+          "text": "day가 LAST의 한계를 넘을 때도 today가 가리켜야 할 날짜를 생각하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0813",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "660db7194621513a00e4471123854d3f1d56fe767c7a094817517cc6fe7edb02",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이 객체는 순회를 새로 시작할 때마다 높이를 별도의 지역 변수에 담아요."
+        },
+        {
+          "level": 2,
+          "text": "now를 절반씩 줄일 때 ball의 원래 height도 바뀌는지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0814",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8eaa8e93680d8b695b9ca1d2da3e9280f2c6390dd9911d8e23c142c9f1fe31ea",
+      "levels": [
+        {
+          "level": 1,
+          "text": "비교 결과를 정수에 더하면 참일 때만 한 칸 나아가요."
+        },
+        {
+          "level": 2,
+          "text": "x와 y가 같을 때 i와 j 중 어떤 인덱스가 움직이는지 두 비교식을 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0815",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "545270c6114ea0db19dccf6e6523f80686d52d39881286f3159f28f0298776e7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "같은 문자가 끝난 지점은 다음 묶음의 시작이기도 해요."
+        },
+        {
+          "level": 2,
+          "text": "length 계산에 필요한 start는 갱신 전 값인지 생각하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0816",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d488c3dffd6c1d78e381f641e291642a61ededc7257d296b30c69aa1b099e190",
+      "levels": [
+        {
+          "level": 1,
+          "text": "여러 항목을 한꺼번에 읽어 두면 매번 불러올 필요가 없어요."
+        },
+        {
+          "level": 2,
+          "text": "buffer가 빈 것과 load로 채울 자료까지 없는 것을 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0817",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7646a5919b11de475a6b343da312e19e32cb2fb589850cc60b32b97a2bc195fc",
+      "levels": [
+        {
+          "level": 1,
+          "text": "무한 반복자도 다른 반복자가 종료 신호를 내면 끊어 읽을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "stop 조건을 만족한 제곱수가 반환되는지 stopped에만 남는지 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0818",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "409a94c6a52ca49c09436fd6d15e7a2580d03a5c62f7a85b7a8dd0d26c2a6fa1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "현재 쪽수를 기억하는 객체는 읽던 위치로 되돌아갈 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "page는 읽은 쪽수를 세지만 lines의 첫 위치는 0이에요. 둘의 차이를 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0819",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c83149234e749e6f1c9e6e9747d85df9eb9747c8e68cf85fc30c18ba940655e4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "오른쪽 위에서 왼쪽 아래로 이어진 대각선에서는 행과 열의 번호를 더한 값이 같아요."
+        },
+        {
+          "level": 2,
+          "text": "total이 정해졌다면 행 r에 대응하는 열이 표 안에 있는지 어떻게 판단할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0820",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "2939501f3d34c7ea4d07ca78aba92c1da0ba85e0656dd46e89e30f29acd6b849",
+      "levels": [
+        {
+          "level": 1,
+          "text": "튜플의 최댓값은 첫 항목부터 비교해 골라요."
+        },
+        {
+          "level": 2,
+          "text": "bump가 켜져 있을 때 이미 선택된 top도 점수가 오르면 될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0821",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "464e1f0d9e6d60a3b7b208f0192d16773301c8fe7398c368710e765ec6df7685",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반복자를 쌓으면 바깥 목록의 읽던 위치를 기억할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "안쪽 목록이 끝난 경우와 stack 자체가 빈 경우를 구분하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0822",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6ae6891f9552ab1301f2b6aa578464b31ddb388a4e3569878754a03f5f858553",
+      "levels": [
+        {
+          "level": 1,
+          "text": "나머지 연산은 일요일 다음을 다시 월요일로 연결해요."
+        },
+        {
+          "level": 2,
+          "text": "쉬는 날을 건너뛸 때 passed와 need 중 어느 쪽이 변해야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0995",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0f8e5e7cc114726a829241e88ffa108b0c582cd154f14c65d965f7d6bc8a85d9",
+      "levels": [
+        {
+          "level": 1,
+          "text": "next에 기본값을 주면 한쪽이 끝나도 비교를 이어 갈 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "두 값 중 하나만 None인 경우도 line에 포함해야 하는지 살펴보세요."
+        }
+      ]
+    }
+  ]
+}

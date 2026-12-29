@@ -30,12 +30,12 @@ import logging
 import secrets
 import threading
 import time
-from collections import deque
+from collections import OrderedDict, deque
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from app.core.db_connect import db_cursor
-from app.python_block import scoring
+from app.python_block import hint_bank, scoring
 from app.python_block.bank import ProblemBankError, get_bank
 from app.python_block.grader import (
     IssueError,
@@ -79,27 +79,42 @@ class RateLimiter:
 
     def __init__(self):
         self._hits: dict[tuple[str, int], deque] = {}
+        self._hint_hits: OrderedDict[int, deque] = OrderedDict()
         self._lock = threading.Lock()
 
     def check(self, bucket: str, member_id: int, limit: int, window: float) -> None:
-        now = time.monotonic()
         with self._lock:
-            hits = self._hits.setdefault((bucket, member_id), deque())
-            while hits and now - hits[0] > window:
+            now = time.monotonic()
+            if bucket == "hint":
+                # 마지막 허용 시각 순으로 만료 회원을 제거한다. 포화 시 기존 한도를 우회하지 않는다.
+                while self._hint_hits and now - next(iter(self._hint_hits.values()))[-1] >= window:
+                    self._hint_hits.popitem(last=False)
+                if member_id not in self._hint_hits and len(self._hint_hits) >= HINT_MEMBER_LIMIT:
+                    raise PythonBlockError(429, "RATE_LIMITED", "잠시 후 다시 시도해주세요.")
+                hits = self._hint_hits.setdefault(member_id, deque())
+            else:
+                hits = self._hits.setdefault((bucket, member_id), deque())
+            while hits and (now - hits[0] >= window if bucket == "hint" else now - hits[0] > window):
                 hits.popleft()
             if len(hits) >= limit:
                 raise PythonBlockError(429, "RATE_LIMITED", "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.")
             hits.append(now)
+            if bucket == "hint":
+                self._hint_hits.move_to_end(member_id)
+                return
             if len(self._hits) > 20000:
                 self._hits = {k: v for k, v in self._hits.items() if v and now - v[-1] <= 600}
 
     def reset(self) -> None:
         with self._lock:
             self._hits.clear()
+            self._hint_hits.clear()
 
 
 LIMITER = RateLimiter()
+HINT_MEMBER_LIMIT = 20000
 LIMITS = {
+    "hint": (20, 60.0),
     "start": (20, 600.0),
     "submit": (30, 60.0),
     "abandon": (20, 60.0),
@@ -333,6 +348,33 @@ def start_run(member_id: int, difficulty: str, retry_of: int | None = None) -> t
 
 
 # ----------------------------------------------------------------- reads
+def _hint_tx(cursor, member_id: int, run_id: int, level: int, bank: hint_bank.HintBank) -> dict:
+    run = repo.lock_run(cursor, run_id, member_id)
+    if run is None:
+        raise _error(NOT_FOUND)
+    if run["run_status"] != "RUNNING":
+        raise PythonBlockError(409, "RUN_FINISHED", "이미 끝난 경기입니다.")
+    if _expire_if_due(cursor, run, repo.db_now(cursor)):
+        raise PythonBlockError(409, "RUN_EXPIRED", "제한 시간이 지나 경기가 종료되었습니다.")
+    if run["is_ranked"] is not False:
+        raise PythonBlockError(403, "HINT_PRACTICE_ONLY", "연습 경기에서만 힌트를 볼 수 있어요.")
+    problem = _restore(run).problem
+    hint = bank.entries.get((problem.id, problem.version, problem.content_hash))
+    if _expire_if_due(cursor, run, repo.db_now(cursor)):
+        raise PythonBlockError(409, "RUN_EXPIRED", "제한 시간이 지나 경기가 종료되었습니다.")
+    if hint is None:
+        raise PythonBlockError(503, "HINT_UNAVAILABLE", "이 문제의 힌트를 사용할 수 없어요.")
+    return {"run_id": run_id, "level": level, "text": hint.texts[level - 1]}
+
+
+def get_hint(member_id: int, run_id: int, level: int) -> dict:
+    if type(level) is not int or level not in (1, 2):
+        raise PythonBlockError(422, "INVALID_HINT_LEVEL", "힌트 단계를 확인해주세요.")
+    _limit("hint", member_id)
+    _require_core()
+    return _transaction(_hint_tx, member_id, run_id, level, hint_bank.get_hints())
+
+
 def _read_tx(cursor, member_id: int, run_id: int) -> Snapshot:
     row = repo.get_run(cursor, run_id, member_id)
     if row is None:

@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0487",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "91fc550adfeecd1b7032be2c92ac393464253f4113e7f69bf3abea61bdf18e7a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "승패를 담은 사전은 키가 이기는 상대를 값으로 둬요."
+        },
+        {
+          "level": 2,
+          "text": "beats에서 내 손으로 찾은 값과 you가 같다면 누가 이길까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0488",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "bb997618ff1a47457b501c1e1cf369f768f4e3674105a635ce0a59fdc0e1c259",
+      "levels": [
+        {
+          "level": 1,
+          "text": "좌표 중 하나라도 0이면 사분면에 속하지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "축을 걸러낸 경우 x의 부호가 정해 주는 두 후보를 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0489",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3b8e48c1faf41c976ee20a48e733fead4cf1dde22a0e786af24f260c8b6869e0",
+      "levels": [
+        {
+          "level": 1,
+          "text": "독립된 if는 여러 조건을 동시에 적용할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "15만큼 이동한 경우 fare에 두 초과 요금이 모두 더해지나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0490",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "4b6853a5f351231ea63046e428e9492e1d0a8913012408a6fcae143e74e38712",
+      "levels": [
+        {
+          "level": 1,
+          "text": "or는 한 조건만 맞아도 참이에요."
+        },
+        {
+          "level": 2,
+          "text": "초록불이어도 walker가 참이면 어떤 행동이 우선일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0491",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "4ce2bf1742bd9afebed64d8a179b82ccbade0386b8ab1b861c700ac366661b4e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "continue는 현재 학생의 나머지 검사를 건너뛰어요."
+        },
+        {
+          "level": 2,
+          "text": "두 기준을 모두 놓친 학생에게 어떤 이유 하나만 나올지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0492",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "65d18b30671a040b86cab6ef9523d809574729adbd9de20e3c818f08d4b1f467",
+      "levels": [
+        {
+          "level": 1,
+          "text": "월별로 달라지는 마지막 날짜를 비교 기준으로 쓸 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "last를 이용한 날짜 검사는 어느 달에도 공통이어야 해요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0493",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e37350878d4b2191d3e6bd74384b335859f4e734227e7d6d5fc51f6ba9f284ff",
+      "levels": [
+        {
+          "level": 1,
+          "text": "할인액과 실제 지불액은 비교 방향이 반대예요."
+        },
+        {
+          "level": 2,
+          "text": "ratio와 fixed 중 더 적은 금액을 고르는 조건을 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0494",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ea770af6d0d6ac13ff1a120e129b02f322f96dfe24010ecf064b61ec3aa79434",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 변수의 동시 대입은 서로의 원래 값을 맞바꿀 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "a와 b의 비교에서 이미 작은 값이 왼쪽이면 교환이 일어날까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0495",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9f7156eb2e29c838fb73f1afcdcbc0085fae08837fe03dedc30ada50584e36f4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "들여쓰기 깊이가 다른 else는 서로 다른 조건과 짝을 이뤄요."
+        },
+        {
+          "level": 2,
+          "text": "로그인하지 않았을 때 subscribed까지 확인해야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0496",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e590d7c079b11f743ffffa83cde8220531b576539ca569fb726f8de4fc1cbf1f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열을 나눈 결과에 두 번째 항목이 없으면 그 위치를 읽을 수 없어요."
+        },
+        {
+          "level": 2,
+          "text": "off가 들어왔을 때 split 결과의 인덱스를 읽지 않게 하는 동작을 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0719",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "4e1555701b7c2c5334a46326ff95b5c0514471642b98a6eb1f2bfc428cdf367a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "세 길이가 서로 달라도 가장 긴 변이 너무 길면 삼각형을 만들 수 없어요."
+        },
+        {
+          "level": 2,
+          "text": "모양을 구분할 때 kinds가 세는 것은 변의 개수일까요, 길이의 종류일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0720",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7671d9eb491e5469deadae8115e05d2ec6f923a39452bfc1c0b1c684c024362e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "양의 정수에 9를 더해 10으로 나눈 몫은 십 단위 올림에 쓸 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "무료 시간이 지난 경우 계산한 fee에도 상한이 적용되나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0763",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "4ae6a805374bcf091332d88e1cfd5d053c77efbf8c89cd38e5bef87fe28bca44",
+      "levels": [
+        {
+          "level": 1,
+          "text": "영업 구간의 시작은 포함하고 마감 시각은 제외할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "hour가 같아도 month에 따라 end가 어떻게 달라지는지 비교하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0764",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d853b5d08ea191d0d1c286788b934dfcc41fcf438d2e3ba86dd5fdf74a637746",
+      "levels": [
+        {
+          "level": 1,
+          "text": "setdefault는 키가 없을 때만 기본값을 등록해요."
+        },
+        {
+          "level": 2,
+          "text": "어떤 분류에 속하든 해당 group에 이름을 한 번씩 담아야 해요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0765",
+      "problem_version": 1,
+      "problem_hash": "cacf85140a71f025b0d9ac49a8789b6c3cced0d7c5b51048833b68baa7f8dede",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "난방 여부는 다음 온도를 읽을 때도 남아 있어요. 같은 온도라도 이전 상태에 따라 할 일이 달라져요."
+        },
+        {
+          "level": 2,
+          "text": "두 기준 사이의 온도에서 어느 조건도 맞지 않으면 heating은 어떻게 될까요? 값을 바꾸는 줄이 매번 실행되지는 않는지 확인해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0766",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "2ef9e9b56fc62f877c3e0caf664dcaf306f9322d456c278730b2ac56b235c564",
+      "levels": [
+        {
+          "level": 1,
+          "text": "if와 elif에서 두 조건을 만족해도 한 갈래만 실행돼요."
+        },
+        {
+          "level": 2,
+          "text": "회원이면서 쿠폰도 있는 경우 price 조건이 할인 선택에 어떤 영향을 주나요?"
+        }
+      ]
+    }
+  ]
+}

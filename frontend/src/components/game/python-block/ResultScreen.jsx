@@ -80,6 +80,7 @@ export function ResultView({ result, starting, message, go, onRetry, onNext }) {
         {actions[primary]}
         {Object.entries(actions).filter(([key]) => key !== primary).map(([, button]) => button)}
       </div>
+      <p className={styles.muted}>연습에서는 문제별 힌트를 단계별로 볼 수 있어요.</p>
       {message && <p className={styles.errorText} role="alert">{message}</p>}
 
       <section className={`pq-card ${styles.solution}`} aria-label="정답과 해설">

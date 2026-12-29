@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0775",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ef18957f9b492c1ffbf305bc0fd46cf35167f1d6b5505b4981e1c6d3a0c0b2e2",
+      "levels": [
+        {
+          "level": 1,
+          "text": "next에 기본값을 주면 읽을 항목이 없을 때 대신 반환해요."
+        },
+        {
+          "level": 2,
+          "text": "key가 모자란 경우와 취미에 대응할 값이 모자란 경우를 구별하세요."
+        }
+      ]
+    }
+  ]
+}

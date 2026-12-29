@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0070",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "2d11e82f850522e6be5532fe66fec7db4ebe8de1a8355d863f055009333a1a72",
+      "levels": [
+        {
+          "level": 1,
+          "text": "global은 함수 안에서 전역 이름에 새 값을 쓸 때 사용해요."
+        },
+        {
+          "level": 2,
+          "text": "visit이 여러 번 불려도 visits가 이어서 증가하려면 어디의 값을 써야 하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0676",
+      "problem_version": 1,
+      "problem_hash": "942f9eb1e7144a99193194d8adadebf138c268936ce7dd566a5f8f6bd2930190",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수 안에서 따로 값을 넣은 이름은 그 함수 안에서만 쓰일 수 있어요. 철자가 같아도 바깥 변수와 별개예요."
+        },
+        {
+          "level": 2,
+          "text": "peek에는 level에 값을 넣는 줄이 없어요. 두 번 불릴 때마다 함수 밖의 값이 같은지, show가 바꾸는 값은 어느 쪽인지 따라가 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0677",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "41b1837399643520472ace4e778f094eafa9e9db122be96752a7233ed01b20c6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "nonlocal은 감싸는 함수의 지역 변수를 가리켜요."
+        },
+        {
+          "level": 2,
+          "text": "hit이 올리는 count는 처음에 100이었을까요, 0이었을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0678",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "41d1f3252c3c31eae13929ad076a75078b6332a007e39001303fdc9d7dc7682b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수 안에서 새로 만든 목록은 호출마다 따로 생겨요."
+        },
+        {
+          "level": 2,
+          "text": "collect가 돌려주는 bag에 바깥의 지갑이 들어갈까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0679",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8bcbe98bbc719799bce3cdfd8ee244181e281aa60328d44ba0f14aced3542bdf",
+      "levels": [
+        {
+          "level": 1,
+          "text": "목록을 직접 고치는 것과 이름에 새 목록을 연결하는 것은 달라요."
+        },
+        {
+          "level": 2,
+          "text": "replace_name에서 만든 names가 함수 밖에서도 같은 이름으로 보일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0680",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "65cf56a100ba280136d4079f1e995f1e7501712cc3fca69c76fc7578fd6a58bf",
+      "levels": [
+        {
+          "level": 1,
+          "text": "전역 기록을 여러 호출에서 공유하면 지금까지의 최고 점수를 비교할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "score가 작을 때도 best에 새 값을 대입해야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0681",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f51355ac312aeed4dc6a60b335b67ae58b04442909fd01db312fc5bdb6e6b898",
+      "levels": [
+        {
+          "level": 1,
+          "text": "파이썬 3에서 리스트 내포의 반복 변수는 바깥 변수와 분리돼요."
+        },
+        {
+          "level": 2,
+          "text": "마지막에 읽는 i는 검색에서 멈춘 위치일까요, 리스트 내포에서 마지막으로 읽은 값일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0682",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1c9bac9257386602d420eb1215406154381b3658d9b761bdfe2f705a496e2977",
+      "levels": [
+        {
+          "level": 1,
+          "text": "매개변수에 받은 수로 계산한 결과는 반환값으로 전달돼요."
+        },
+        {
+          "level": 2,
+          "text": "spend를 두 번 부를 때 두 번째 호출의 money가 첫 호출의 반환값인지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0683",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b2cf6f702f3868e7c8b5d127983c66cf8d1783ed2c426c8aa7fa5d00a6a2293c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수 매개변수와 전역 변수는 이름이 같아도 따로 값을 가질 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "twice에서 바꾼 x가 바깥에 반영되려면 result를 어디에 대입해야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0730",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "2d58745ead42a999f602cb70b71de3ed0768cd786401f87021835eb837ec28b7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "안쪽 함수는 호출될 때 바깥 함수의 현재 값을 읽을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "두 inner 호출 사이에 바뀌는 word는 어느 범위의 변수인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0731",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "bcd5bdcbab357159b9aa7e2253ca03c06263560442c788bba95ebbb0bb237def",
+      "levels": [
+        {
+          "level": 1,
+          "text": "여러 함수가 한 사전의 항목을 공유하며 수정할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "a를 한 번 호출할 때 내부에서 b의 기록은 몇 번 늘어날까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0732",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a06ae9a3884677f11e7d96a5d355421a2ec9289c5f95ab28e3d598b42831c569",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열 메서드는 원래 문자열을 고치지 않고 결과를 돌려줘요."
+        },
+        {
+          "level": 2,
+          "text": "clean의 반환값을 저장하지 않은 경우 repr에서 공백이 보일까요?"
+        }
+      ]
+    }
+  ]
+}

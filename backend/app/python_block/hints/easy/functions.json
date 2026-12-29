@@ -1,0 +1,437 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0055",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ba6ea9caa72a62f8a31e5c245bf2742c7e9f2ea07f4a555a0b3d58baf36d1c36",
+      "levels": [
+        {
+          "level": 1,
+          "text": "기본값은 해당 인수를 생략했을 때 사용돼요."
+        },
+        {
+          "level": 2,
+          "text": "두 사람이 받는 인사 중 word를 직접 지정한 경우를 구별해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0056",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "fed6c0267f4467f0cd684a802c170edb6ec70b738e7b0c254779a28f07311a3a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수가 돌려준 숫자도 곱셈에 사용할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "add_tax는 한 개의 세금 포함 가격을 구해요. 세 개분은 어디서 계산할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0421",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f5bcee9e4f2231667f22d032119cb074750305d03c0d67e7291117a69275ead7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수 정의만으로는 안에 있는 출력문이 실행되지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "line은 같은 모양을 반복해서 그릴 수 있어요. 공지에 필요한 구분선 수를 생각하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0422",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "075987b035ed83a4e74ea339aeca52ab6938230edd1d844b2232d2838d9402e8",
+      "levels": [
+        {
+          "level": 1,
+          "text": "평균을 구할 때는 두 수의 합 전체를 나눠야 해요."
+        },
+        {
+          "level": 2,
+          "text": "괄호가 묶는 계산과 average가 밖으로 보내는 값의 관계를 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0423",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ff03a5add9367fbc6cb8182b1857540eb6b5d3ee60048c1bdfdcba63e6e4b785",
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수는 비교 결과인 참이나 거짓도 반환할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "is_even에서 확인하는 것은 n 자체가 0인지, 나머지가 0인지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0424",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7e3a0da4f366eb83aae66bcddceee75033954d2f0e5da6e23298e8c17bf5b637",
+      "levels": [
+        {
+          "level": 1,
+          "text": "키워드 인수는 위치보다 적어 둔 이름이 중요해요."
+        },
+        {
+          "level": 2,
+          "text": "height가 먼저 적힌 호출에서도 가로로 표시되는 값은 width예요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0425",
+      "problem_version": 1,
+      "problem_hash": "b93d24299365112131d502952d63db09b953597bd5a3d23bd1be5e8371b342b7",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수를 정의하면 할 일이 저장돼요. 들여쓴 본문은 그 함수를 실제로 부를 때 실행돼요."
+        },
+        {
+          "level": 2,
+          "text": "step 안에서 double이라는 이름을 찾는 순간은 언제일까요? 함수를 만드는 순간과 계산을 요청하는 순간을 나눠 생각해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0426",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ed02ec6d14004bf8819621326806d45ce45a4e1f9e1ff6ff90c5974530211fa8",
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수로 전달한 리스트를 직접 수정하면 바깥에서도 보일 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "work와 tasks가 같은 목록을 가리키는 동안 append가 무엇을 바꾸나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0427",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "934f9f5e80d2937464c621daeb1e42261c7d26353001b7b47256623a43fe04c3",
+      "levels": [
+        {
+          "level": 1,
+          "text": "화면에 보여 주는 것과 함수가 돌려주는 것은 달라요."
+        },
+        {
+          "level": 2,
+          "text": "hello에 return이 없어요. answer에 인사말이 저장된다고 볼 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0428",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "50d6f1013b49c3bfaf3df03a27a091c48d72696a470c134d7ee3ef64659579b5",
+      "levels": [
+        {
+          "level": 1,
+          "text": "return이 실행되면 그 호출은 바로 끝나요."
+        },
+        {
+          "level": 2,
+          "text": "무료 대상이 일반 요금까지 받지 않도록 age 조건 안팎의 반환을 구분하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0429",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c443199cbe804b1ea26a99eb79478b08581a1edd6b89b2783351fdb26d53f435",
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수 안에서 대입한 지역 변수는 바깥 이름과 따로 쓰여요."
+        },
+        {
+          "level": 2,
+          "text": "change가 출력하는 n과 바깥에서 읽는 n을 서로 다른 칸에 적어 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0430",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "dee9b48293ad0c74cc3537965e42b764d2c7423248b21ad318d93f6328fd2f9c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "lambda로 만든 함수도 이름을 붙여 여러 번 호출할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "두 인수를 바꾸면 차의 부호가 뒤집혀요. abs를 거치면 어떤 영향이 남나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0431",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "565c1b2ba3ffa65cba4915d4a9b87a8345c8183963e0f57db325791c3bab231a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열 메서드를 이어 쓰면 앞의 결과가 다음 작업의 대상이에요."
+        },
+        {
+          "level": 2,
+          "text": "clean이 이름 하나를 다듬는 일과 names 전체에 적용하는 일을 나눠 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0432",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "80cbbe0a3012bc6776f5fa2294bcecbce9bfcb2c02d051d7776d7363a3df0529",
+      "levels": [
+        {
+          "level": 1,
+          "text": "매개변수 앞의 별표는 여러 위치 인수를 튜플로 모아요."
+        },
+        {
+          "level": 2,
+          "text": "join은 단어 사이에만 기호를 넣어요. words에 단어 하나만 있으면 어떨까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0433",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "272219febb197815246464d6f3bc01ef173a7bac6d231cb602c14c085b1df4f6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반복문 안에서 반환하면 누적이 도중에 멈출 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "total에 n까지 모두 더할 수 있는지 return과 for의 들여쓰기를 견줘 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0434",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "99bc6f1ee99e05f1afa07b39598c7b4981c88e685d6425dd2891dcd324eab7d4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "호출할 때 지정한 할인율은 기본 할인율 대신 쓰여요."
+        },
+        {
+          "level": 2,
+          "text": "같은 가격이라도 rate를 생략한 경우와 따로 준 경우의 지불 비율을 비교하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0435",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "dd8fb51dae746e107d022df7548e9abe6adef42efc49a1e0fb35a0e1ce12782f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "여러 값을 함께 반환하면 각 위치에 맞춰 나눠 받을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "공백도 글자 수에 포함돼요. split한 목록의 길이는 letters와 words 중 어디에 맞나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0436",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "26806d5e811fd0d155b0f4beede9ee59913c8c5d3c129d7d8ba482c12576ac4c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "괄호 없는 함수 이름은 실행 결과가 아니라 함수 자체를 가리켜요."
+        },
+        {
+          "level": 2,
+          "text": "alarm에 담긴 대상을 호출하면 문자열을 얻어요. 곱셈은 어느 값에 적용되나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0437",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ad739b4cf997573ab7e6d3086b2ae24d7eca19953655659581a184cb080b844f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수 본문의 첫 문장이 문자열 리터럴이면 설명문으로 쓰여요."
+        },
+        {
+          "level": 2,
+          "text": "cube의 설명을 읽는 표현과 숫자를 넣어 계산하는 호출을 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0438",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "36a3109732c0d2a64bb339746a57f8661fe0cd54afa3befda6a24c0b0c1f9e13",
+      "levels": [
+        {
+          "level": 1,
+          "text": "각 원소를 공통 기준으로 나누면 상대적인 크기가 드러나요."
+        },
+        {
+          "level": 2,
+          "text": "scale에서 top은 원소마다 달라질까요? 가장 큰 수를 기준으로 삼는 부분을 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0439",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "01b8e0cf0792333c25e78137ec5fa132bf40aa5a21ac453bcbbd56ce55fef184",
+      "levels": [
+        {
+          "level": 1,
+          "text": "sorted는 원본을 건드리지 않고 정렬된 새 리스트를 줘요."
+        },
+        {
+          "level": 2,
+          "text": "인덱스 -1이 data 자체에 붙었는지, 정렬된 쪽에 붙었는지 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0440",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "627b0b709884abc1e54f91c588d73e476a810c1194cb5dab7d4802b26a2daad9",
+      "levels": [
+        {
+          "level": 1,
+          "text": "split이 나눈 조각은 숫자처럼 보여도 문자열이에요."
+        },
+        {
+          "level": 2,
+          "text": "속도와 높이를 덧셈하려면 read_value가 name과 value 중 무엇을 정수로 돌려줘야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0441",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3704b0d18f7e2ba130f6811689e595f05abc0fe71cc93fc640f2dd6d225a5d66",
+      "levels": [
+        {
+          "level": 1,
+          "text": "내포식 안의 함수 호출은 반복되는 값마다 결과 하나를 만들어요."
+        },
+        {
+          "level": 2,
+          "text": "label이 만든 시간 표시들을 hours에 모으면 쉼표는 어디에 들어가야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0442",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "aec149c02ec948108762f05efbda29a48699ab6a5786a0891a00579b80bd4110",
+      "levels": [
+        {
+          "level": 1,
+          "text": "0으로 나누는 연산은 오류를 일으켜요."
+        },
+        {
+          "level": 2,
+          "text": "count가 0일 때 나눗셈에 닿지 않도록 예외적인 반환의 범위를 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0443",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "69dda6729c19dc189269fb8d68c7ba676466e05ed08ad0a46e2b295dbf426d9b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열과 정수를 곱하면 그 문자열이 반복돼요."
+        },
+        {
+          "level": 2,
+          "text": "세로선까지 늘어나지 않도록 count가 곱해지는 기호를 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0444",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6a2b3409fb24efbf906e9b47dab5f4fcd6cac164cf6f70527e14ee7e53c00583",
+      "levels": [
+        {
+          "level": 1,
+          "text": "사전의 값에 함수 자체를 저장할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "table에서 연산 기호로 찾은 대상에 두 수를 넘길 수 있는 이유를 생각해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0445",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b244259a3128b3f6f5195f590f3f12ec1fb4e8b4b77f06253cd135b0ad94daf1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반복 중에 갱신한 값은 다음 회차의 입력이 될 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "grow가 매번 초기값을 받는지, 직전의 value를 받는지 따라가 보세요."
+        }
+      ]
+    }
+  ]
+}

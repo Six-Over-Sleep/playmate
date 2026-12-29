@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0253",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a1ccf79549abd4d9ef39bc41c8a9f6d3426151b10e34ddac4d31d661840c19ce",
+      "levels": [
+        {
+          "level": 1,
+          "text": "copy로 만든 별도 목록의 길이는 원본과 달라질 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "후추를 추가하는 대상이 basic인지 custom인지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0254",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "cbca00b86467889e4c40dd16b36f238da777ce2bbd5dc0de20e2619353b2604b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "매번 목록 끝에 덧붙이면 마지막 칸도 계속 바뀌어요."
+        },
+        {
+          "level": 2,
+          "text": "powers의 -1번 값에 두 배를 적용할 때 새 항목도 다음 계산에 참여할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0255",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c579952430170f7f643b459028cac52240cb3dd4552ec38bbc25d0ff45fd3d47",
+      "levels": [
+        {
+          "level": 1,
+          "text": "enumerate는 인덱스와 원소를 함께 알려 줘요."
+        },
+        {
+          "level": 2,
+          "text": "4인지 검사할 대상은 n이에요. spots에 담을 것은 값과 위치 중 어느 쪽인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0256",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "443d4f9931e00438fab1c58b8f9bb838259e14c7cad397b7f64e81b3a1469dc7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "잘라낸 부분을 정렬해도 원본은 저절로 정렬되지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "front를 돌려놓는 구간이 data에서 처음 잘라낸 크기와 맞는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0257",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "fb7ba6dcb245d007c29266eb1f94f1336b2e6d1188f113229649a90031dbb525",
+      "levels": [
+        {
+          "level": 1,
+          "text": "스택은 현재 맨 위에 있는 것을 꺼내는 구조예요."
+        },
+        {
+          "level": 2,
+          "text": "인수 없는 pop이 실행되는 순간 plates의 끝에는 어떤 크기의 접시가 있어야 하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0258",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3342ee0eb15f4bcebbb5f100ba8e5acb4e196b9f5639cb389b553349573d07af",
+      "levels": [
+        {
+          "level": 1,
+          "text": "양 끝 원소가 같은지를 불리언으로 저장할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "ring이 연결됐는지 판단할 때 가운데 숫자들도 서로 같아야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0259",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f2fc718375ca4e3eaac3746061d912010edda173408953ff46f0c3c8d4335558",
+      "levels": [
+        {
+          "level": 1,
+          "text": "max는 한 묶음에서 가장 큰 원소를 골라요."
+        },
+        {
+          "level": 2,
+          "text": "pair가 각 자리에서 온 두 수라면 best에는 자리마다 몇 개씩 들어가나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0260",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "23db4e745b5bd59df54f5fc0883ef89852cf4d8b4dd41303b29c547d18d873db",
+      "levels": [
+        {
+          "level": 1,
+          "text": "누적 합계 목록에는 매 시점까지 쌓인 금액이 담겨요."
+        },
+        {
+          "level": 2,
+          "text": "이번 money도 반영된 total을 history에 기록하는지 확인해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0261",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6eec8fa28c2c6e5c06a73f530d527bb958371fe94fda68fe507b903b22d090ba",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 리스트에 문자열과 정수, 참과 거짓을 섞어 담을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "member의 1번 칸은 두 번째 항목이에요. 한 살을 더할 대상이 맞는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0262",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "66c0fb41c646b4bb8222261f431531721d0d5439bad1cf95d30753977b6669ee",
+      "levels": [
+        {
+          "level": 1,
+          "text": "부분 평균은 합을 구한 구간과 개수를 센 구간이 같아야 해요."
+        },
+        {
+          "level": 2,
+          "text": "temps의 4번 칸은 part에 들지 않아요. 평균의 분모도 그 범위에 맞나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0263",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "dcd9506d7c5f204568a666b89d25b5ae0684e19ad11bc3e01de9a6f21fe5ad3c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "맨 앞을 꺼내 끝에 붙이면 나머지 순서는 유지돼요."
+        },
+        {
+          "level": 2,
+          "text": "first는 당번을 마친 사람이에요. 새 당번을 읽을 위치와 구분하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0264",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "896ca6c7465bd9b5f14be03d2da7e3f56e3280b5ad837949094db893bf563a05",
+      "levels": [
+        {
+          "level": 1,
+          "text": "크기순으로 정리된 목록에서는 두 극값이 양쪽 끝에 있어요."
+        },
+        {
+          "level": 2,
+          "text": "middle의 끝 경계 -1은 가장 큰 점수도 평균에 포함한다는 뜻일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0265",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "359875b0a5849393e9ff9f95b1ec3a1fb9b69d75a84b7b7184cd5d5009992f1e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "단어별 길이를 구하려면 문장을 낱말 단위로 나눠야 해요."
+        },
+        {
+          "level": 2,
+          "text": "words 전체에 len을 쓴 값과 각 w에 len을 쓴 값의 차이를 생각해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0266",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "16d27dbbbdb0c6568c8033188bcfae70e9033a09b98d2ea7ed6764f50638dd03",
+      "levels": [
+        {
+          "level": 1,
+          "text": "리스트의 곱셈은 원소의 순서를 지키며 묶음을 반복해요."
+        },
+        {
+          "level": 2,
+          "text": "beat의 반복 횟수가 마침 표시에도 적용되나요? 곱셈의 범위를 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0267",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ce7a9d71e43cecb507b77299e0e2b505c31abe8746f5ff618ca466019316c1cb",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이미 내림차순이라면 내림차순으로 정렬한 사본과 내용이 같아요."
+        },
+        {
+          "level": 2,
+          "text": "expected와 numbers의 각 자리를 대조하는지, 같은 목록 자체인지 검사하는지 살펴보세요."
+        }
+      ]
+    }
+  ]
+}

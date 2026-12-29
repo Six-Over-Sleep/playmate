@@ -1,0 +1,645 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0041",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9118a0c8124e387d1695a166ecbd2d5d0e4df98324492fd037aee22d450b4f8c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "자료의 범위는 최댓값과 최솟값의 차이예요."
+        },
+        {
+          "level": 2,
+          "text": "두 극값 모두 temps에서 구해요. 차이가 음수가 되지 않게 뺄 방향을 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0042",
+      "problem_version": 1,
+      "problem_hash": "af46899c55fd4eaf589b9e23fde69d7b980405467e376d40c9b154b6e5f43eb7",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "리스트의 맨 앞에 새 사람이 들어와도 기존 사람끼리의 순서는 그대로예요. pop은 꺼낸 사람을 값으로 돌려줘요."
+        },
+        {
+          "level": 2,
+          "text": "last에는 꺼낸 사람 한 명이, line에는 남아 있는 줄이 담겨요. 각 출력이 무엇을 보여 줘야 하는지 따로 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0043",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "cf281ad2b4b58a91aa6a198782225663d587b046b7b22f404b08312ac545674b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "리스트 덧셈은 내용을 이어 붙이며 시각순을 보장하지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "오전과 오후를 모두 담은 schedule에 정렬이 적용되는지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0058",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "098d0d7de56d7464d16d552e664e2f95d5ea95895c23192726174b915971b9c0",
+      "levels": [
+        {
+          "level": 1,
+          "text": "인덱스 대입은 원본을 고치고 슬라이스는 별도 목록을 만들어요."
+        },
+        {
+          "level": 2,
+          "text": "rest에 과학이 포함되려면 잘라낼 때 classes가 어떤 상태여야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0217",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "25f1f30130900e4f4ca8a811c355dd312a6959740b8d23d44ba945666a633d4d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "remove는 값으로, del과 대괄호는 위치로 지워요."
+        },
+        {
+          "level": 2,
+          "text": "빵은 어느 위치에 있든 이름으로 찾을 수 있어요. 0번 칸의 물건은 무엇인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0218",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9f6e0a75064480911488ab39e2dc1e90b06fdb14fef1b5c58095a1ece574f085",
+      "levels": [
+        {
+          "level": 1,
+          "text": "reverse를 켠 정렬에서는 큰 값이 앞에 와요."
+        },
+        {
+          "level": 2,
+          "text": "scores의 앞 두 칸이 곧 최고 득점 두 개가 되는 시점을 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0219",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "758a67e56e8c35f065f7b354f240ba2f2f6abb59910fade83f7a7fe85a0ccb89",
+      "levels": [
+        {
+          "level": 1,
+          "text": "append는 한 항목을, extend는 여러 원소를 풀어 넣어요."
+        },
+        {
+          "level": 2,
+          "text": "만화와 사전이 shelf에서 따로 한 칸씩 차지할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0220",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "36940f62d9b178b6b71cc733f568d14e895f462f11586da938f091804af1a59d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "같은 수를 담은 리스트에 곱셈을 쓰면 칸을 반복해 만들 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "seats의 인덱스는 0부터예요. 예약 수를 합으로 알아낼 수 있는 이유도 떠올려 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0221",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "020d91f2e6ee6e9e232f87cd863882122d6dab0d56378be727fd6fa9ae5e037b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "슬라이스의 끝을 생략하면 시작점부터 목록의 맨 끝까지 담겨요."
+        },
+        {
+          "level": 2,
+          "text": "전체 records에서 가장 큰 값과 recent 안에서 가장 큰 값을 구하는 범위는 달라요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0222",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "fa1a332db03719384252c8f4abced216f7912047c3550d29b63eb7260ed22306",
+      "levels": [
+        {
+          "level": 1,
+          "text": "pop은 꺼낸 값을 반환하고 목록에서는 없애요."
+        },
+        {
+          "level": 2,
+          "text": "task에 값이 남아 있어도 todo가 비어 있을 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0223",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "2c3300c791680bba85bd210b8291e5b3151b937ba2dffa1cf1cf26d2a8affc8b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열 비교는 자릿수보다 맨 앞 문자부터 살펴요."
+        },
+        {
+          "level": 2,
+          "text": "texts와 numbers에 적용한 max의 기준을 비교하세요. 두 자리 수가 단서예요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0224",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ccef7337e5e4923b7536cf7f7ed8c13d5f85baf94acce50be00432a35f43d455",
+      "levels": [
+        {
+          "level": 1,
+          "text": "zip으로 묶은 쌍 하나가 목록의 한 항목이 돼요."
+        },
+        {
+          "level": 2,
+          "text": "pairs의 길이를 셀 때 이름과 좌석을 따로 세는지 생각해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0225",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8bb5e6bdc03a98a451a40302921d9b9edf1ce8787aea15c949323aa4113da2f6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "is는 두 이름이 같은 객체를 가리키는지 검사해요."
+        },
+        {
+          "level": 2,
+          "text": "group에 사람을 보탰는데 team에도 보인다면 두 목록을 따로 만든 걸까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0226",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e5685307e89aaa06e3567126bb61976c06de63270b4be24e381ebb5c0af47231",
+      "levels": [
+        {
+          "level": 1,
+          "text": "가장 큰 판매량과 그 판매량이 기록된 위치는 서로 다른 정보예요."
+        },
+        {
+          "level": 2,
+          "text": "sales의 0번 칸은 1월이에요. best의 위치를 달력에 맞춰 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0227",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "db30bd262ddf9edd50648bf86ffa4d568bed4bd3202664a725dddc746429f956",
+      "levels": [
+        {
+          "level": 1,
+          "text": "중첩 리스트에서 꺼낸 행도 원본의 일부를 가리킬 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "row의 첫 칸이 board의 몇 번째 행에 속하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0228",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3e3e8bfba0c800433e17b2f52577dc27ba2f8fb67ba4e313112a9a655bf3d30f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정렬 기준 함수는 비교에만 쓰이고 원소 자체를 바꾸지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "abs가 기준이면 음수도 부호를 간직해요. ordered와 원래 numbers를 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0229",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "dbdaa81f6e9e66a1e5e6c770352dc3678f818149524b0ff299974249be804c4b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "수를 세는 변수는 조건을 만족할 때마다 하나씩 늘려요."
+        },
+        {
+          "level": 2,
+          "text": "age를 더하면 나이 합이 돼요. adults가 인원수를 나타내는지 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0230",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b3fac849da83a6388b5c6b4447781b4260d43abbae99968f6788e2247c26d9b0",
+      "levels": [
+        {
+          "level": 1,
+          "text": "빈 목록에 매번 계산한 값을 보태면 새 목록이 쌓여요."
+        },
+        {
+          "level": 2,
+          "text": "doubled에 넣고 싶은 것은 n 자체일까요, 두 배로 만든 수일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0231",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8e8f1108929f5b5215174675729b686c1b6f795f83c0a711a78be8dcdd0f3059",
+      "levels": [
+        {
+          "level": 1,
+          "text": "리스트의 동등 비교는 각 자리의 값까지 확인해요."
+        },
+        {
+          "level": 2,
+          "text": "같은 비교식이 두 번 나와요. second의 원소 배치가 달라지는 지점에 주목하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0232",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "12d3dff93c6f0238a479a2c06b101387bd845832e3965ddc6d9a98091d578263",
+      "levels": [
+        {
+          "level": 1,
+          "text": "insert는 지정한 위치에 끼워 넣고 기존 항목을 뒤로 밀어요."
+        },
+        {
+          "level": 2,
+          "text": "사당이 시청과 강남 사이에 있을 때 route에 역이 몇 개 이어질까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0233",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "afedf19ddcbef5df6c8a954bba393b2edb2d9130e616b07492387a7ea9b625d4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "슬라이스의 세 번째 수는 이동할 간격이에요."
+        },
+        {
+          "level": 2,
+          "text": "row의 인덱스를 0부터 두 칸씩 짚어 보세요. 짝수인 원소를 고르는 것과 같을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0234",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "48e1e9f5e0d490fea9afe685ec90e812f9787564d63f87af9e0976227465e150",
+      "levels": [
+        {
+          "level": 1,
+          "text": "clear는 리스트를 유지하면서 원소만 모두 지워요."
+        },
+        {
+          "level": 2,
+          "text": "log의 예전 길이를 잴 때와 새 기록만 남길 때를 구별해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0235",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8bb683cc655b9e114984f6b310e103aa202a234f816344b52abba57b1c0f8cce",
+      "levels": [
+        {
+          "level": 1,
+          "text": "all은 모든 조건이 참일 때, any는 하나라도 참일 때 참을 돌려줘요."
+        },
+        {
+          "level": 2,
+          "text": "safe는 모든 온도가 낮아야 하고 warm은 따뜻한 값이 하나만 있어도 돼요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0236",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "11f9bdcbbcb9db81140288cbb77c068595b93b674a75c7e2e757f9735814cde2",
+      "levels": [
+        {
+          "level": 1,
+          "text": "다중 대입은 오른쪽 값들을 평가한 뒤 각 대상에 넣어요."
+        },
+        {
+          "level": 2,
+          "text": "cards에서 0과 -1은 양 끝을 뜻해요. 가운데 카드도 옮겨야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0237",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "432db6cfb7a6b31b75c1cf086eb0290d91dae10613f336f9112583013d230023",
+      "levels": [
+        {
+          "level": 1,
+          "text": "맨 앞 원소를 꺼내면 다음 사람이 새로 0번이 돼요."
+        },
+        {
+          "level": 2,
+          "text": "called는 호출할 때마다 달라져요. 남은 queue는 몇 번 보여 줘야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0238",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "381e7a6b4d5dc4b605e86c5a0eb28fdf0311687b6029af43e4860305b2fb5691",
+      "levels": [
+        {
+          "level": 1,
+          "text": "range의 끝 경계 자체는 포함되지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "marks에서 10씩 늘어나는 구간과 규칙 밖의 특별한 점수를 구분하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0239",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "2c70b2445a696f2d7814c67b7717aff35809ae5090e3fede03ca0ddeb6be47c8",
+      "levels": [
+        {
+          "level": 1,
+          "text": "내포식에 if를 붙이면 원하는 값만 모을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "mean과 정확히 같은 점수가 high에 들어가는지 비교 조건을 읽어 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0240",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7db71ee34f74a3dae7070591aef22b93ef45d916c352cf05ceeaef4fde3006c6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "sort에 len을 기준으로 주면 글자 수가 짧은 쪽부터 놓여요."
+        },
+        {
+          "level": 2,
+          "text": "fruits 양 끝에 있는 이름을 읽을 때 가나다순과 길이순을 혼동하지 마세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0241",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "200520327343c89f79200caccd18605260ca80932f5456036f46c140c5851fac",
+      "levels": [
+        {
+          "level": 1,
+          "text": "슬라이스 대입은 일부 구간을 새 원소들로 교체해요."
+        },
+        {
+          "level": 2,
+          "text": "days에서 인덱스 3은 대상에서 빠져요. 빠진 개수와 들어온 개수를 견줘 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0242",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e6ba5662d289bfaa8db5ed0bcf08c8e09838cf4a48fe03d4bfe8f1156c95f761",
+      "levels": [
+        {
+          "level": 1,
+          "text": "없는 항목만 추가하면 같은 메뉴의 중복을 막을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "menu에 냉면이 이미 있다고 상상해 보세요. 실행되지 않아야 할 동작은 무엇인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0243",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1a0bf68953c493076c8bf5f0fa6776b0001d3f73169be1e8dbd5d900857b1e5d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "remove는 지정한 값과 같은 원소 한 개를 빼요."
+        },
+        {
+          "level": 2,
+          "text": "lowest가 points에 그대로 남아 있으면 합계에 어떤 차이가 날까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0244",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "2a0627b5b20c4dd8c15b702a0e0c91421ac5c84b70f6cecae1770c20f31f7b4e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "reversed는 원본 리스트를 고치지 않고 거꾸로 읽게 해 줘요."
+        },
+        {
+          "level": 2,
+          "text": "역순으로 본 첫 page와 history의 0번째 페이지는 같은 곳인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0245",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "969b3718d33971a4281218f2555362d03b10e17b9a36e61b768ee9082ae5951b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "count는 특정 값과 일치하는 항목 수를 알려 줘요."
+        },
+        {
+          "level": 2,
+          "text": "yes와 no는 각각 votes에서 구할 수 있어요. 비교에 쓰는 두 숫자의 의미를 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0246",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "03f4785fffe3a4751aecd202f8dc144142fde688f88e6e2c772fcfb385260c01",
+      "levels": [
+        {
+          "level": 1,
+          "text": "중첩 목록을 한 번 순회하면 각 회차의 대상은 안쪽 목록이에요."
+        },
+        {
+          "level": 2,
+          "text": "group 전체의 합은 수 하나예요. sums의 길이는 숫자 수일까요, 묶음 수일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0247",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7c6c8978a65716d37807c1178e6412310b9fa45da490d6a1a0d3d3fc61f30944",
+      "levels": [
+        {
+          "level": 1,
+          "text": "zip은 두 목록을 나란히 걸으며 짝을 만들어요."
+        },
+        {
+          "level": 2,
+          "text": "오전과 오후 판매량에서 a와 b는 같은 위치의 값이에요. 시간대별 총합과 어떻게 다를까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0248",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9981fec60fd8b24753382632499078dff0ac27d01ac780553ec05358e3d9ee5a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "join이 연결하는 재료는 모두 문자열이어야 해요."
+        },
+        {
+          "level": 2,
+          "text": "번호의 크기순은 numbers에서, 붙이는 모양은 code에서 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0249",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "36567e2736a208a23498cdda09b86869557eee5180161a1773f8bd2f31a0f5b1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "같은 경계를 끝과 시작에 쓰면 중복 없이 둘로 나뉘어요."
+        },
+        {
+          "level": 2,
+          "text": "players의 인덱스 3인 선수가 starters와 bench 중 어디에 들어갈까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0250",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0639d7d61ecdcf1dc0ce2dc34ce1899ad0d781734f4209594867a0c59424637b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "연속한 두 값의 변화량은 새 값에서 이전 값을 빼요."
+        },
+        {
+          "level": 2,
+          "text": "weights 가운데 기록은 두 계산에 모두 쓰여요. 각각 어느 쪽에서 빼나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0251",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a66fba0d3a0c3500d29eeb3a878371aa0b0c5c672f5ccdb3e3bc40e7a6e4a3c1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "홀수 개 자료의 중앙값은 크기순으로 놓은 가운데 값이에요."
+        },
+        {
+          "level": 2,
+          "text": "middle은 실제 자료일까요, ordered에서 자료를 꺼낼 위치일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0252",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7d4c555a923efe756dfbe51e55aea527d5ebfa90450b2979a785c6e066cbb6bb",
+      "levels": [
+        {
+          "level": 1,
+          "text": "filter에 None을 주면 거짓으로 평가되는 원소가 걸러져요."
+        },
+        {
+          "level": 2,
+          "text": "raw의 빈 문자열은 clean에 남을까요? 두 길이 차이의 뜻을 생각해 보세요."
+        }
+      ]
+    }
+  ]
+}

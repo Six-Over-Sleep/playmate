@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0758",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "fea072a92b81cba2e868db0b88577a52920f61a8c3040b84626d8f0177e34e25",
+      "levels": [
+        {
+          "level": 1,
+          "text": "지출을 음수로 기록하면 가장 큰 지출은 가장 작은 금액이에요."
+        },
+        {
+          "level": 2,
+          "text": "largest를 고를 때 서식이 적용된 left와 원래 money 중 어떤 값으로 비교하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0759",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d05e4c2d7dac3f45041f1fa0823a89cd35473c519feacfc7ca9e450011d0f3a6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "같은 진행률을 정수 칸 수와 백분율로 각각 표현할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "filled와 빈칸을 합하면 bar가 항상 몇 칸이어야 하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0760",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "97c1c25fe3680fcdf89bb7fcbdf4afbee46fdd0d44c8173e6c7044f82de98a8d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이진수 문자열은 앞을 0으로 채워 자릿수를 맞출 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "parity를 구할 때 joined 전체와 현재 bits 중 어디서 1을 세나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0761",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a6db63ed2772da67a86b92b5247ea4369edbdb5f4d2aed77db0d6203ca2d5b44",
+      "levels": [
+        {
+          "level": 1,
+          "text": "숫자의 표시 길이는 문자로 바꿔 구할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "width에서 점들이 차지할 자리를 계산할 때 무엇을 빼야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0762",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f98cc07737fef6f89de22f544085a0fe665db5e8b394fc1966a68c63b6004141",
+      "levels": [
+        {
+          "level": 1,
+          "text": "요일 번호는 일곱 번 이동하면 처음으로 돌아와요."
+        },
+        {
+          "level": 2,
+          "text": "spot에 쓰는 나머지 연산이 names의 범위를 어떻게 지켜 주나요?"
+        }
+      ]
+    }
+  ]
+}

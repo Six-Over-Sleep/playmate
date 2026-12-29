@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0776",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "807edaacd88bdd5b2b9e2368e6c378e8fcbfeb16569fac6d612275daf944f7ce",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이진 탐색은 가운데 값과 목표를 비교해 후보를 줄여요."
+        },
+        {
+          "level": 2,
+          "text": "middle이 37보다 작을 때 어느 경계를 올려야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0777",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d16483cb559308690f23d4c1969b35679bde103b293a1ac73d4e3809333f4164",
+      "levels": [
+        {
+          "level": 1,
+          "text": "금액을 동전 한 개의 값으로 나눈 몫은 쓸 수 있는 동전 수이고 나머지는 아직 바꿔야 할 금액이에요."
+        },
+        {
+          "level": 2,
+          "text": "count가 0이면 이번 동전의 출력은 건너뛰어야 해요."
+        }
+      ]
+    }
+  ]
+}

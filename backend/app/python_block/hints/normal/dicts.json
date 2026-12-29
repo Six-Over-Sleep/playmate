@@ -1,0 +1,629 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0063",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "42d9a68ef85cf9218d445b065ad770af8efb786755b68836bac98899d795d294",
+      "levels": [
+        {
+          "level": 1,
+          "text": "or의 왼쪽이 참이면 오른쪽 비교는 생략돼요."
+        },
+        {
+          "level": 2,
+          "text": "best에 아직 없는 과목의 점수를 안전하게 기록하는 조건을 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0064",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3ccba94d69eac857f930445ce0f31fb66213010c97f0b9b4c7c71fb89b54daf3",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이름을 취미별로 모을 때는 취미가 새 키가 돼요."
+        },
+        {
+          "level": 2,
+          "text": "축구를 좋아하는 두 번째 사람도 기존 목록에 추가되는 깊이인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0080",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6bd8a3f98cff9bf69426888e077d48434c43dc49643c2d8691fd5bc1bb4beea5",
+      "levels": [
+        {
+          "level": 1,
+          "text": "중첩 사전에서 바깥 값은 다시 사전일 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "subtotal에 더할 가격들은 items의 키일까요, 값일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0550",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5d9b0e551aa601b891b4c4471f770b915031d8bee357fd8034648f5aa8319e54",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반마다 별도의 빈 목록을 한 번씩만 만들어야 해요."
+        },
+        {
+          "level": 2,
+          "text": "같은 room이 또 나와도 이름을 넣는 동작은 실행되는지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0551",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a451030a5779978bd8ec9d89ae37b016dfd7b8ff70141b7ff04eaeb86eaf482d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "사전에 없는 키를 대괄호로 읽으면 오류가 나요."
+        },
+        {
+          "level": 2,
+          "text": "김의 가격을 찾지 못하면 cost 계산을 어떻게 건너뛸까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0552",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "abde6a2827ddfcb7168c2abfaba64e87aaf1b18f713e6d1129561e12afe57c31",
+      "levels": [
+        {
+          "level": 1,
+          "text": "copy로 사본을 만들면 금액을 바꿔도 이 문제의 원본은 보존돼요."
+        },
+        {
+          "level": 2,
+          "text": "문화처럼 새로 생긴 항목의 before는 얼마로 잡아야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0553",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "cab3fd30bdce8a1b1009bfa8e341a48578ab765ed74cc061fc8b4ca430348656",
+      "levels": [
+        {
+          "level": 1,
+          "text": "주문량에서 재고를 뺀 결과가 양수일 때만 그만큼 물건이 모자라요."
+        },
+        {
+          "level": 2,
+          "text": "short가 양수인 갈래에서도 stock을 차감하는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0554",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b156b59595150ab0c53afeb06a119e8ffb4da4fe34cae4b7b101c30634a3b3f4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "음수 인덱스는 문자열 끝을 기준으로 세요."
+        },
+        {
+          "level": 2,
+          "text": "phone 전체 대신 tail만으로 끝자리를 비교할 수 있나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0555",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "131aadad47a4c838c922fbdb6bd675598773f8d79f7c64d92cd9ea8542089ce9",
+      "levels": [
+        {
+          "level": 1,
+          "text": "setdefault는 저장된 목록 자체를 돌려줘요."
+        },
+        {
+          "level": 2,
+          "text": "같은 word가 다시 등장하면 어느 spots에 i가 쌓일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0556",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "4503dd90375364ff64de99dca55d5a80d7e7823fda6c2818f830d24e43e5749a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "최대 판매량과 그 판매량을 기록한 날은 구별해야 해요."
+        },
+        {
+          "level": 2,
+          "text": "best의 길이가 둘 이상이라는 것은 무슨 의미일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0557",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "4c638ff86ae6173b8588304a6fddde0c0d5c33a90bcbba0a75cee25329c576d3",
+      "levels": [
+        {
+          "level": 1,
+          "text": "사전에서 찾은 값을 다시 키로 쓰면 관계를 따라갈 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "person이 누구일 때 더는 parent에서 다음 사람을 찾을 수 없나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0558",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "66ab3c31a2b81e2a27fb9a19a331e66fef7e505678ace2413c4bea320ae1f1c2",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정수 나눗셈의 몫을 이용해 일의 자리를 버릴 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "다른 점수라도 band가 같다면 counts의 어느 항목을 늘릴까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0559",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d1e6d04e2b44645b6f56776ccc1543b3a9197972d4541f4e2767ac1e1dfe85b5",
+      "levels": [
+        {
+          "level": 1,
+          "text": "None을 특별한 표시로 정해 기존 설정을 보존할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "크기와 색 가운데 settings에 새 값을 쓰는 쪽을 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0560",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0d0c2e55506ed24c40cf9be1a092a702eb81c77ccaad52fb638ca2684dd60deb",
+      "levels": [
+        {
+          "level": 1,
+          "text": "재료마다 같은 비율을 적용해도 단위는 다를 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "smaller에서 꺼낸 name이 무엇이면 g 대신 개를 붙이나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0561",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "66f1dd13b2779069fb8145a850e5c201abb772701aa9a7626ced3a8da0c36d06",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 쌍의 친구 관계는 두 사람의 목록에 각각 기록돼요."
+        },
+        {
+          "level": 2,
+          "text": "me와 other를 서로 바꾸는 반복에서 누구의 목록을 갱신하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0562",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "16967997766def295dcfc36e5d94cf946271994d251b53696be5c1aacae40357",
+      "levels": [
+        {
+          "level": 1,
+          "text": "치환한 문자가 서로 다르면 대응표를 거꾸로 만들 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "back에 없는 느낌표는 get의 기본값 덕분에 어떻게 될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0563",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "efce2e363953bcc71d1ca35d8965bdd2df04b941aa416b4fccd26ce424540e39",
+      "levels": [
+        {
+          "level": 1,
+          "text": "count는 문자열에서 지정한 기호가 나온 횟수를 세요."
+        },
+        {
+          "level": 2,
+          "text": "absent가 한 번인 학생도 warned에 들어가는지 따져 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0564",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "700be8d951876db03098d2cee842e8edbbba863e7827bb1f46b7820e3a4b6157",
+      "levels": [
+        {
+          "level": 1,
+          "text": "튜플을 키로 쓰면 상태와 행동을 동시에 검사할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "이미 열린 문을 또 밀 때 rules에 해당 조합이 있나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0565",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e034575a5287d0ecb7d3d9e2bf5e78f041589d5f3fee797a2b29937c9ff6a7c5",
+      "levels": [
+        {
+          "level": 1,
+          "text": "최솟값과 그 값의 출처를 함께 기억할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "price가 low를 갱신할 때 best에 음료와 크기가 모두 담기나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0566",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b340e7b3d3108cdff80538c527ff80b81c8dac9f1b0d31851f10805042505b43",
+      "levels": [
+        {
+          "level": 1,
+          "text": "학생별 자료를 과목별로 다시 묶으면 평균을 구하기 쉬워요."
+        },
+        {
+          "level": 2,
+          "text": "by_subject의 한 목록에는 서로 다른 학생의 어떤 점수가 모이나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0567",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ab25674ea77a697188993128d48b9d9e4d51f61f781c7f52764e486b7a1abe5e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "누적 금액이 처음 기준에 도달한 순간은 구매 전후의 금액을 비교하면 알 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "구매 전 금액인 before가 이미 100 이상이라면 이번에도 우수 회원 안내가 나올까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0568",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "47f717d2fe607596f811a13d9802d75176117ca7a14af32e88725a31a0bacad8",
+      "levels": [
+        {
+          "level": 1,
+          "text": "첫 글자를 기준으로 묶은 그룹 안에서 별도로 정렬할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "index의 키 순서와 words의 길이 순서를 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0569",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f2f594d54144805669315933a34242db4c4ac7c1e91e7fb08dfc4411798d5578",
+      "levels": [
+        {
+          "level": 1,
+          "text": "계산한 값을 저장해 두면 같은 입력을 다시 계산하지 않아도 돼요."
+        },
+        {
+          "level": 2,
+          "text": "n을 다시 만났을 때도 그 제곱값이 results에 담기려면 목록에 추가하는 줄의 들여쓰기가 어떠해야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0570",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d7ed7cbfe11e6af01604d13cec7f9fa2e6e68433e46302d1383cfae25907ce8c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "딕셔너리는 키와 대응하는 값이 같으면 순서가 달라도 같아요."
+        },
+        {
+          "level": 2,
+          "text": "두 상자에 같은 과일이 있어도 first와 second가 달라질 이유를 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0571",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "44d4dc6ad0c5a152240bcd852c8b7518882bb5d1ac25581c51c8a2c1cabdefc6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "노선별 정류장을 정류장별 노선으로 바꿔 볼 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "stops의 한 이름에 buses가 몇 개 모이면 환승할 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0572",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7d4d7c9d9ce572b818577308dd897096c3f820c7aed40d4a3f0b623388025ec0",
+      "levels": [
+        {
+          "level": 1,
+          "text": "기본값 없이 get으로 없는 이름을 찾으면 None이 나와요."
+        },
+        {
+          "level": 2,
+          "text": "불참 응답과 답하지 않은 상태 중 waiting에 넣을 쪽은 무엇인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0573",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d21032e3df09f1d8a517a3fd13c6f273705a97264bd43dc38b02720a99f883e0",
+      "levels": [
+        {
+          "level": 1,
+          "text": "공통 단위로 환산하면 다른 통화끼리도 비교할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "won을 나눌 때 source와 target 중 어느 환율이 필요한가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0574",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3db632718ab7ff9b5478d0faa23dd0b7f4e766331332e1804826cb06fb21775f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "순위 숫자가 작아지면 순위는 오른 거예요."
+        },
+        {
+          "level": 2,
+          "text": "last에 없는 팀은 change 계산을 건너뛰는지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0575",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "19744490ffc323fe17f7b4898999f44ed7d87f78d53d92965b2b3e3e92660edd",
+      "levels": [
+        {
+          "level": 1,
+          "text": "필요량과 재고 중 작은 쪽이 실제로 가져갈 수량이에요."
+        },
+        {
+          "level": 2,
+          "text": "take만큼 줄어야 하는 두 수를 각 창고와 전체 요청에서 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0576",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "06edd993a79a21dd1d27c518f79b0bd99eede6839e3889b12c3a8bda348e0aaf",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 수의 합을 정해 두면 한 수에서 짝을 계산할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "pair가 seen에 있다면 상대의 위치를 어디서 찾을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0577",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "defc19f7b3e080464472898a996e7c120b5bc4fb25efdae675796049672a3f73",
+      "levels": [
+        {
+          "level": 1,
+          "text": "빈 좌석과 취소 요청은 같은 None이라도 의미가 달라요."
+        },
+        {
+          "level": 2,
+          "text": "name이 None이면 처음 판단한 result를 어떻게 바꿔야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0578",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3664e04f70c270f4222e937331576f56b66155b7a3713ee30aa8f4d21fac7a4e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "질문마다 답변별 횟수를 따로 보관할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "counts가 result 안에서 현재 question의 사전을 가리키는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0579",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5009a4b7ae3270ed4b1978907ae7ee7d36e61134f4c571390606dd245a6aa0b1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "수량이 0인 항목과 키가 삭제된 항목은 달라요."
+        },
+        {
+          "level": 2,
+          "text": "접시를 다시 반품하려 할 때 bought에 키가 남을지 추적하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0580",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d1392affa3c676cdace36c2e331e89e4e68c2274938356644d148b30bf241dc7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "isinstance로 값이 사전인지 검사할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "화면과 소리 중 어느 쪽에만 inner를 붙여야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0581",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "4e707a91d8b85aea7dae3355db30ee4e2ddd0afad65ba200125e3bb903960a54",
+      "levels": [
+        {
+          "level": 1,
+          "text": "키 누락과 빈 문자열은 다른 상태예요."
+        },
+        {
+          "level": 2,
+          "text": "숫자 0인 나이가 빈 주소와 같은 처리를 받지 않도록 조건을 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0582",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "595b73ae1ec6632d941c52670c989fbb01e5e495c06c558846d2a8f7c4e22fb8",
+      "levels": [
+        {
+          "level": 1,
+          "text": "세 달을 한 묶음으로 나눌 때는 시작 번호가 중요해요."
+        },
+        {
+          "level": 2,
+          "text": "sales에 없는 달은 분기 합계에 넣으려 하지 않는지 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0583",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1f7bcde18f3d15ee78e6cd8d3abbd85926ec536a219cf8dd995858bbe6fe43b3",
+      "levels": [
+        {
+          "level": 1,
+          "text": "사전에 등록된 단어만 치환해도 문장에는 모든 단어가 필요해요."
+        },
+        {
+          "level": 2,
+          "text": "changed를 늘리는 범위와 words에 담는 범위를 비교하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0584",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "611a658f2395938ee69295bdc20119a1334c532c34f1b6a017b349f9cb304b4d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "setdefault는 이미 기록된 승수를 덮어쓰지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "한 번도 이기지 못한 loser도 wins에 남기는 동작을 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0585",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1f112303096dc0b04d3ce2b8a21d9b4a0de23eb6de015850915193b6ac1d98d0",
+      "levels": [
+        {
+          "level": 1,
+          "text": "처음 관측한 온도는 그날의 최저이자 최고예요."
+        },
+        {
+          "level": 2,
+          "text": "두 번째 temp를 만났을 때 low와 high 중 어느 쪽이 달라질까요?"
+        }
+      ]
+    }
+  ]
+}

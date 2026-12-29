@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0774",
+      "problem_version": 1,
+      "problem_hash": "913509128341e2ec5a32cc7cb836bd89edff95089ba896ade96d168047f5d679",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "바깥 함수가 끝난 뒤에도 안쪽 함수가 바깥의 인사말을 기억해요. 이런 함수를 클로저라고 해요."
+        },
+        {
+          "level": 2,
+          "text": "이름을 받으면 문장을 돌려주는 곳과, 나중에 이름을 받을 함수 자체를 돌려주는 곳을 찾아보세요. 두 반환문의 들여쓰기가 왜 다를까요?"
+        }
+      ]
+    }
+  ]
+}

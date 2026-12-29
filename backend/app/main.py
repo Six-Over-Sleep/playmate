@@ -157,6 +157,7 @@ async def lifespan(application: FastAPI):
             APP_ENV,
             os.getenv("PLAYMATE_BATTLE_ENABLED"),
             os.getenv("PLAYMATE_BATTLE_BETA_MEMBERS"),
+            os.getenv("PLAYMATE_BATTLE_ACCESS_MODE", "beta"),
         ):
             client = None
 

@@ -32,6 +32,7 @@ def is_battle_enabled(
     app_env: str,
     enabled: str | None,
     beta_members: str | None = None,
+    access_mode: str = "beta",
 ) -> bool:
     if enabled != "1":
         return False
@@ -39,24 +40,39 @@ def is_battle_enabled(
     if app_env in DEVELOPMENT_ENVIRONMENTS:
         return True
 
-    return app_env == "production" and bool(
-        parse_beta_members(beta_members)
-    )
+    if app_env != "production":
+        return False
+
+    if access_mode == "public":
+        return True
+
+    if access_mode == "beta":
+        return bool(parse_beta_members(beta_members))
+
+    return False
 
 
 def is_battle_member_allowed(member_id: int) -> bool:
+    if type(member_id) is not int or not 1 <= member_id <= 2**63 - 1:
+        return False
+
     app_env = os.getenv("APP_ENV", "production").lower()
 
     if app_env in DEVELOPMENT_ENVIRONMENTS:
         return True
 
     members = os.getenv("PLAYMATE_BATTLE_BETA_MEMBERS")
+    mode = os.getenv("PLAYMATE_BATTLE_ACCESS_MODE", "beta")
 
-    return (
-        is_battle_enabled(
-            app_env,
-            os.getenv("PLAYMATE_BATTLE_ENABLED"),
-            members,
-        )
-        and member_id in parse_beta_members(members)
-    )
+    if not is_battle_enabled(
+        app_env,
+        os.getenv("PLAYMATE_BATTLE_ENABLED"),
+        members,
+        mode,
+    ):
+        return False
+
+    if mode == "public":
+        return True
+
+    return member_id in parse_beta_members(members)

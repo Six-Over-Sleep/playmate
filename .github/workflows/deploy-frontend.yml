@@ -59,6 +59,7 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         env:
+          VITE_SOLO_RECORDS_ENABLED: ${{ vars.VITE_SOLO_RECORDS_ENABLED || '0' }}
           VITE_CODING_BATTLE_LIVE: ${{ vars.VITE_CODING_BATTLE_LIVE || '0' }}
           VITE_CODING_BATTLE_RUNNER_ORIGIN: ${{ vars.VITE_CODING_BATTLE_RUNNER_ORIGIN || '' }}
         shell: bash

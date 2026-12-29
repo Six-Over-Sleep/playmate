@@ -59,54 +59,160 @@ def cookie_attributes(response):
     "app_env,secure",
     [
         ("production", True),
-        (None, True),  # 미설정은 운영으로 본다
-        ("staging", True),  # 알 수 없는 값도 운영으로 본다
+        (None, True),
+        ("staging", True),
         ("development", False),
         ("test", False),
     ],
 )
-def test_session_cookie_flags_by_environment(monkeypatch, app_env, secure):
+def test_session_cookie_flags_by_environment(
+    monkeypatch, app_env, secure
+):
     main = load_main(monkeypatch, app_env)
-    client = TestClient(main.app, base_url="https://testserver")
+    _add_session_probe(main.app)
 
-    response = client.get("/auth/discord/login", follow_redirects=False)
+    with TestClient(
+        main.app, base_url="https://testserver"
+    ) as client:
+        response = client.get("/__session_start")
 
-    assert response.status_code == 302
-    name_value, attributes = cookie_attributes(response)
-    assert name_value.startswith("playmate_session=")
-    assert ("secure" in attributes) is secure
-    assert "httponly" in attributes
-    assert "samesite=lax" in attributes
+        assert response.status_code == 200
+        name_value, attributes = cookie_attributes(response)
+
+        assert name_value.startswith("playmate_session=")
+        assert ("secure" in attributes) is secure
+        assert "httponly" in attributes
+        assert "samesite=lax" in attributes
 
 
 def _add_session_probe(app):
+    @app.get("/__session_start")
+    def start_session(request: Request):
+        request.session["security_probe"] = True
+        return {"ok": True}
+
     @app.get("/__session_probe")
     def probe(request: Request):
-        return {"has_state": "oauth_state" in request.session}
+        return {
+            "has_session": "security_probe" in request.session
+        }
 
 
 def test_development_session_works_over_local_http(monkeypatch):
-    """로컬 HTTP 개발 환경에서는 로그인 시작 시 만든 세션이 다음 요청에 그대로 전달된다."""
     main = load_main(monkeypatch, "development")
     _add_session_probe(main.app)
-    client = TestClient(main.app, base_url="http://localhost")
 
-    client.get("/auth/discord/login", follow_redirects=False)
+    with TestClient(
+        main.app, base_url="http://localhost"
+    ) as client:
+        client.get("/__session_start")
 
-    assert client.get("/__session_probe").json() == {"has_state": True}
+        assert client.get("/__session_probe").json() == {
+            "has_session": True
+        }
 
 
-def test_production_session_cookie_is_sent_only_over_https(monkeypatch):
+def test_production_session_cookie_is_sent_only_over_https(
+    monkeypatch
+):
     main = load_main(monkeypatch, "production")
     _add_session_probe(main.app)
 
-    plain = TestClient(main.app, base_url="http://testserver")
-    plain.get("/auth/discord/login", follow_redirects=False)
-    assert plain.get("/__session_probe").json() == {"has_state": False}
+    with TestClient(
+        main.app, base_url="http://testserver"
+    ) as plain:
+        plain.get("/__session_start")
 
-    secure = TestClient(main.app, base_url="https://testserver")
-    secure.get("/auth/discord/login", follow_redirects=False)
-    assert secure.get("/__session_probe").json() == {"has_state": True}
+        assert plain.get("/__session_probe").json() == {
+            "has_session": False
+        }
+
+    with TestClient(
+        main.app, base_url="https://testserver"
+    ) as secure:
+        secure.get("/__session_start")
+
+        assert secure.get("/__session_probe").json() == {
+            "has_session": True
+        }
+
+
+@pytest.mark.parametrize(
+    "app_env,secure",
+    [
+        ("production", True),
+        (None, True),
+        ("staging", True),
+        ("development", False),
+        ("test", False),
+    ],
+)
+def test_oauth_cookie_flags_by_environment(
+    monkeypatch, app_env, secure
+):
+    main = load_main(monkeypatch, app_env)
+
+    with TestClient(
+        main.app, base_url="https://testserver"
+    ) as client:
+        response = client.get(
+            "/auth/discord/login",
+            follow_redirects=False,
+        )
+
+        assert response.status_code == 302
+        name_value, attributes = cookie_attributes(response)
+
+        assert name_value.startswith("playmate_oauth_state=")
+        assert ("secure" in attributes) is secure
+        assert "httponly" in attributes
+        assert "samesite=lax" in attributes
+        assert "path=/auth/discord" in attributes
+        assert "max-age=600" in attributes
+        assert response.headers["cache-control"] == "no-store"
+
+        # OAuth cookie must remain host-only.
+        assert not any(
+            item.startswith("domain=") for item in attributes
+        )
+
+
+@pytest.mark.parametrize(
+    "app_env,base_url,expected_reason",
+    [
+        ("development", "http://localhost", "missing_code"),
+        ("production", "http://testserver", "missing_cookie"),
+        ("production", "https://testserver", "missing_code"),
+    ],
+)
+def test_oauth_cookie_transport_security(
+    monkeypatch, caplog, app_env, base_url, expected_reason
+):
+    from urllib.parse import parse_qs, urlparse
+
+    main = load_main(monkeypatch, app_env)
+
+    with TestClient(main.app, base_url=base_url) as client:
+        login = client.get(
+            "/auth/discord/login",
+            follow_redirects=False,
+        )
+
+        state = parse_qs(
+            urlparse(login.headers["location"]).query
+        )["state"][0]
+
+        caplog.clear()
+
+        callback = client.get(
+            "/auth/discord/callback",
+            params={"state": state},
+            follow_redirects=False,
+        )
+
+        assert callback.status_code == 400
+        assert expected_reason in caplog.text
+        assert callback.headers["cache-control"] == "no-store"
 
 
 # ---------------------------------------------------------

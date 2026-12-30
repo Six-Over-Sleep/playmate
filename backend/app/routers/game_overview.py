@@ -24,6 +24,24 @@ async def overview(period: Period = 'all', scope: Scope = 'all', member_id: int 
     return await run_in_threadpool(service.rankings, member_id, period=period, scope=scope)
 
 
+@router.get('/rankings/overall')
+async def overall(
+    period: Period = 'week',
+    scope: Scope = 'all',
+    limit: int = Query(20, ge=1, le=50),
+    offset: int = Query(0, ge=0, le=100000),
+    member_id: int = Depends(get_current_member_id),
+):
+    return await run_in_threadpool(
+        service.overall_rankings,
+        member_id,
+        period,
+        scope,
+        limit,
+        offset,
+    )
+
+
 @router.get('/rankings/{game}')
 async def ranking(game: Game, difficulty: Difficulty | None = None, period: Period = 'all', scope: Scope = 'all',
                   limit: int = Query(20, ge=1, le=50), offset: int = Query(0, ge=0, le=100000),

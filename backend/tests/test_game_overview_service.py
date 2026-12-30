@@ -51,6 +51,16 @@ def test_scope_period_kst():
     assert svc.cutoff('week',now).isoformat()=='2026-12-28T00:00:00+09:00'
     assert svc.cutoff('month',now).isoformat()=='2026-12-01T00:00:00+09:00'
     assert svc.cutoff('all',now) is None
+    assert svc.cutoff('day',now).isoformat() == '2026-12-28T00:00:00+09:00'
+
+
+@pytest.mark.parametrize('hour, minute, expected', [
+    (14, 59, '2026-12-31T00:00:00+09:00'),
+    (15, 0, '2027-01-01T00:00:00+09:00'),
+])
+def test_daily_cutoff_kst_midnight(hour, minute, expected):
+    now = datetime(2026, 12, 31, hour, minute, tzinfo=timezone.utc)
+    assert svc.cutoff('day', now).isoformat() == expected
 
 
 def test_linux_and_maze_metrics_and_coding_draw_rate():

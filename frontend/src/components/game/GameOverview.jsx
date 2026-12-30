@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { apiRequest } from '../../services/apiClient'
 import { getApiUrl } from '../../config/api'
 import { createLiveFeed, createRefreshGate } from './gameOverviewLive'
-import { GAMES, findGame, difficultyLabel, number, rate, duration, rankValue, resultLabels, outcomeLabel, pageInfo, rankingPath, recordsPath } from './gameOverviewModel'
+import { GAMES, findGame, difficultyLabel, number, rate, duration, rankValue, resultLabels, outcomeLabel, pageInfo, rankingPath, recordsPath, overallRankingPath, RANKING_PERIODS } from './gameOverviewModel'
 import './gameOverview.css'
 
 // Created lazily in the browser, and released when the last dashboard hook unmounts.
@@ -116,15 +116,142 @@ function RankingOverview({ period, scope, onOpen }) {
   })}</div>}</>
 }
 
+function OverallRanking({ period, scope }) {
+  const [expanded, setExpanded] = useState(false)
+  const [offset, setOffset] = useState(0)
+  const limit = expanded ? 20 : 5
+
+  const state = useOverviewData(
+    overallRankingPath({ period, scope, limit, offset })
+  )
+
+  const data = state.data
+  const periodLabel = RANKING_PERIODS.find(
+    ([id]) => id === period
+  )?.[1]
+
+  function toggleExpanded() {
+    setOffset(0)
+    setExpanded(value => !value)
+  }
+
+  return (
+    <article className="pq-card go-overall">
+      <header className="go-overall-header">
+        <div className="go-overall-heading">
+          <span className="go-trophy" aria-hidden="true">
+            🏆
+          </span>
+          <div>
+            <h2>{periodLabel} 종합 랭킹</h2>
+            <small>게임 6종 획득 XP 기준</small>
+          </div>
+        </div>
+        <span className="go-tag">
+          {expanded ? '전체 순위' : 'TOP 5'}
+        </span>
+      </header>
+
+      <DataState state={state} />
+
+      {data && <>
+        <div className="go-overall-summary">
+          참여 {number(data.total_participants)}명
+        </div>
+
+        {data.items.length ? (
+          <ol className="go-overall-list">
+            {data.items.map((item, index) => (
+              <li
+                key={`${offset}:${index}`}
+                className={
+                  `go-overall-row${item.is_me ? ' go-me' : ''}`
+                }
+              >
+                <span
+                  className={
+                    `go-overall-position go-place-${item.rank}`
+                  }
+                >
+                  {number(item.rank)}
+                </span>
+                <span className="go-overall-nickname">
+                  {item.nickname}
+                  {item.is_me ? ' (나)' : ''}
+                </span>
+                <strong>{number(item.xp)} XP</strong>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="go-empty">
+            해당 기간의 게임 XP 기록이 없습니다.
+          </p>
+        )}
+
+        <div className="go-my-rank go-overall-me">
+          <span>나의 순위</span>
+          <strong>
+            {data.me ? `${number(data.me.rank)}위` : '순위 없음'}
+          </strong>
+          <span>
+            {data.me
+              ? `${number(data.me.xp)} XP`
+              : '집계 대상 기록이 없습니다.'}
+          </span>
+        </div>
+
+        {expanded && (
+          <Pagination
+            total={data.total_participants}
+            offset={offset}
+            limit={data.limit}
+            onChange={setOffset}
+          />
+        )}
+
+        <button
+          type="button"
+          className="go-overall-more"
+          aria-expanded={expanded}
+          onClick={toggleExpanded}
+        >
+          {expanded ? 'TOP 5만 보기' : '전체 순위 보기'}
+          <span aria-hidden="true">{expanded ? ' −' : ' ›'}</span>
+        </button>
+      </>}
+    </article>
+  )
+}
+
 export function GameRankings() {
   const [selected, select] = useGameSelection()
-  const [period, setPeriod] = useState('all')
+  const [period, setPeriod] = useState('week')
   const [scope, setScope] = useState('all')
   return <section className="pq-panel go-panel" aria-label="게임 랭킹">
     <header className="pq-heading"><h1>게임 랭킹</h1><p>6개 게임의 상위 기록을 확인하고 새로운 기록에 도전해 보세요.</p></header>
     {selected && <div><button type="button" onClick={() => select('')}>← 전체 게임 랭킹</button></div>}
-    <div className="go-filters"><Select label="소속" value={scope} onChange={setScope} options={[["all","전체"],["institution","내 교육기관"],["cohort","내 기수"]]} /><Select label="기간" value={period} onChange={setPeriod} options={[["all","전체 기간"],["month","이번 달"],["week","이번 주"]]} /></div>
-    {selected ? <RankingDetail key={`${selected}:${period}:${scope}`} game={findGame(selected)} period={period} scope={scope} /> : <><p className="go-muted">타자·미로·리눅스·IT 퀴즈는 중급 기준이며, 타자·미로는 잠정 랭킹입니다. 카드를 눌러 전체 순위를 확인하세요.</p><RankingOverview period={period} scope={scope} onOpen={select} /></>}
+    <div className="go-filters"><Select label="소속" value={scope} onChange={setScope} options={[["all","전체"],["institution","내 교육기관"],["cohort","내 기수"]]} /><div className="go-period-tabs" role="group" aria-label="랭킹 집계 기간">
+      {RANKING_PERIODS.map(([id, label]) => (
+        <button
+          type="button"
+          key={id}
+          aria-pressed={period === id}
+          className={period === id ? 'go-period-active' : ''}
+          onClick={() => setPeriod(id)}
+        >
+          {label}
+        </button>
+      ))}
+    </div></div>
+    {selected ? <RankingDetail key={`${selected}:${period}:${scope}`} game={findGame(selected)} period={period} scope={scope} /> : <>
+      <OverallRanking
+        key={`${period}:${scope}`}
+        period={period}
+        scope={scope}
+      />
+      <h2>게임별 랭킹</h2>
+      <p className="go-muted">타자·미로·리눅스·IT 퀴즈는 중급 기준이며, 타자·미로는 잠정 랭킹입니다. 카드를 눌러 전체 순위를 확인하세요.</p><RankingOverview period={period} scope={scope} onOpen={select} /></>}
   </section>
 }
 

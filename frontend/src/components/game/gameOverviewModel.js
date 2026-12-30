@@ -45,6 +45,29 @@ export function rankingPath(game, { period = 'all', scope = 'all', difficulty, o
   params.set('offset', String(offset))
   return `/gamezone/rankings/${game}?${params}`
 }
+export const RANKING_PERIODS = [
+  ['day', '일간'],
+  ['week', '주간'],
+  ['month', '월간'],
+  ['all', '전체'],
+]
+
+export function overallRankingPath({
+  period = 'week',
+  scope = 'all',
+  limit = 5,
+  offset = 0,
+} = {}) {
+  const params = new URLSearchParams({
+    period,
+    scope,
+    limit: String(limit),
+    offset: String(offset),
+  })
+
+  return `/gamezone/rankings/overall?${params}`
+}
+
 export function recordsPath(game, offset = 0) {
   const params = new URLSearchParams({ limit: '20', offset: String(offset) })
   if (game) {

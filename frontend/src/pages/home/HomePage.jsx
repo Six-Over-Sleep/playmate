@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import HomeGrowth from './HomeGrowth'
 import RestaurantHome from '../../components/restaurant/RestaurantHome'
 import { fetchInsight } from '../../services/careerInsightsApi'
 import { boardApi } from '../../services/boardApi'
@@ -158,6 +159,8 @@ export default function HomePage({ onNavigate }) {
         <span className="home-quick-icon"><QuickNavIcon name={item.id} /></span><strong>{item.label}</strong><span className="home-quick-arrow">→</span>
       </button>)}
     </nav></div>
+
+    <HomeGrowth />
 
     <div className="home-community-layout">
       <section className="home-community-panel">

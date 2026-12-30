@@ -154,3 +154,155 @@ def test_all_six_rankings_stats_and_owner_filtered_history(cur):
     assert all('member_id' not in item and 'rules_snapshot' not in item for item in page['items'])
     cur.execute(repo.RECORDS,svc.params(owner[0],'typing',personal=True,limit=2,offset=50))
     assert cur.fetchone()=={'total':3,'items':[]}
+
+
+
+@pytest.fixture
+def overall_cur():
+    url = require_local_test_db_url()
+    conn = psycopg2.connect(url)
+
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+            skip_unless_tables(
+                cursor,
+                'members',
+                'member_xp_history',
+                'member_enrollments',
+                'cohorts',
+                'institutions',
+                'programs',
+            )
+
+            cursor.execute("SELECT current_database() AS name")
+            assert 'test' in cursor.fetchone()['name'].lower()
+
+            yield cursor
+    finally:
+        conn.rollback()
+        conn.close()
+
+
+def test_overall_xp_rankings(overall_cur):
+    cur = overall_cur
+    from datetime import date
+
+    owner = member(cur)
+    rival = member(cur, owner[1])
+    outsider = member(cur, owner[1])
+    inactive = member(cur, owner[1])
+    zero_xp = member(cur, owner[1])
+
+    cur.execute(
+        "DELETE FROM public.member_enrollments WHERE member_id=%s",
+        (outsider[0],),
+    )
+    cur.execute(
+        "UPDATE public.members SET member_status='WITHDRAWN' "
+        "WHERE member_id=%s",
+        (inactive[0],),
+    )
+
+    today = date(2099, 1, 15)
+    yesterday = today - timedelta(days=1)
+
+    def award(mid, source, xp, activity_date):
+        cur.execute(
+            '''
+            INSERT INTO public.member_xp_history
+                (member_id, activity_type, source_type,
+                 event_key, xp_change, activity_date)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            ''',
+            (
+                mid,
+                'TEST_GAME_RANKING',
+                source,
+                'test:' + uuid4().hex,
+                xp,
+                activity_date,
+            ),
+        )
+
+    sources = [v[3] for v in svc.GAMES.values()]
+
+    # All six game sources must contribute.
+    for source in sources:
+        award(owner[0], source, 10, today)
+
+    award(rival[0], 'CODING_BATTLE', 60, today)
+    award(outsider[0], 'TYPING', 100, today)
+    award(inactive[0], 'MAZE', 1000, today)
+
+    # Non-game XP must not contribute.
+    award(owner[0], 'POST', 5000, today)
+    award(owner[0], 'QUIZ', 5000, today)
+
+    # Previous and future dates.
+    award(owner[0], 'MAZE', 30, yesterday)
+    award(owner[0], 'TYPING', 999, today + timedelta(days=1))
+
+    # Net-zero XP must not rank.
+    award(zero_xp[0], 'TYPING', 10, today)
+    award(zero_xp[0], 'TYPING', -10, today)
+
+    def query(scope='all', since=today, limit=50, offset=0):
+        params = {
+            'member_id': owner[0],
+            'sources': sources,
+            'since_date': since,
+            'as_of': today,
+            'scope': scope,
+            'limit': limit,
+            'offset': offset,
+        }
+
+        cur.execute(repo.OVERALL_RANKINGS, params)
+        rows = cur.fetchall()
+
+        return rows, svc.pack_overall_rankings(
+            rows, owner[0], 'day', scope, limit, offset
+        )
+
+    rows, result = query()
+    by_member = {
+        r['member_id']: r
+        for r in rows
+        if r['member_id'] is not None
+    }
+
+    assert result['me']['xp'] == 60
+
+    assert by_member[owner[0]]['rank'] == by_member[rival[0]]['rank']
+    assert by_member[outsider[0]]['rank'] < by_member[owner[0]]['rank']
+
+    assert inactive[0] not in by_member
+    assert zero_xp[0] not in by_member
+
+    # Scope filters.
+    for scope in ('cohort', 'institution'):
+        scoped, result = query(scope=scope)
+        ids = {r['member_id'] for r in scoped}
+
+        assert owner[0] in ids
+        assert rival[0] in ids
+        assert outsider[0] not in ids
+        assert result['me']['xp'] == 60
+
+    # Date boundaries.
+    _, result = query(since=yesterday)
+    assert result['me']['xp'] == 90
+
+    _, result = query(since=None)
+    assert result['me']['xp'] == 90
+
+    # Pagination preserves personal rank.
+    _, result = query(limit=1)
+    assert len(result['items']) == 1
+    assert result['me']['xp'] == 60
+
+    # Empty page preserves total participants and personal rank.
+    _, result = query(limit=5, offset=100000)
+    assert result['items'] == []
+    assert result['total_participants'] >= 3
+    assert result['me']['xp'] == 60

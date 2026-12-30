@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
+import { useSearchParams } from 'react-router-dom'
+import { getStudyCategory } from './growthNavigation'
 import { quizApi } from './quizApi'
 import { getMyLevel } from '../../services/mypageApi'
 import { notifyMyLevelUpdated } from '../../utils/levelEvents'
@@ -7,6 +9,9 @@ import BookmarkButton from './BookmarkButton'
 import './quiz.css'
 
 export default function QuizStudy({ bookmarks, onActivityChange } = {}) {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedCategory = getStudyCategory(searchParams.toString())
+
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [reload, setReload] = useState(0)
@@ -84,6 +89,22 @@ export default function QuizStudy({ bookmarks, onActivityChange } = {}) {
   const count = Object.keys(answers).length
   const category = categories.find(c => c.category_code === session?.category_code)
   const rule = categories[0]
+
+  const selectedCategory = categories.find(
+    item => item.category_code === requestedCategory
+  )
+
+  const visibleCategories = selectedCategory
+    ? [selectedCategory]
+    : categories
+
+  function showAllCategories() {
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous)
+      next.delete('category')
+      return next
+    }, { replace: true })
+  }
   return (
     <section className={`pq-panel${session ? " pq-session-active" : ""}`} aria-label="학습실">
       <header className="pq-heading">
@@ -93,7 +114,15 @@ export default function QuizStudy({ bookmarks, onActivityChange } = {}) {
       {error && <div className="pq-error" role="alert">{error}{!session && <button type="button" onClick={() => setReload(n => n + 1)}>다시 조회</button>}</div>}
       {!session && (loading ? <p role="status">학습 카테고리를 불러오는 중...</p> : <>
         {!error && categories.length === 0 && <p>학습 가능한 카테고리가 없습니다.</p>}
-        <div className="pq-grid">{categories.map(c => <article key={c.category_code} className="pq-card pq-category">
+        {selectedCategory && (
+          <div className="pq-between">
+            <strong>{selectedCategory.category_name}</strong>
+            <button type="button" onClick={showAllCategories}>
+              전체 카테고리 보기
+            </button>
+          </div>
+        )}
+        <div className="pq-grid">{visibleCategories.map(c => <article key={c.category_code} className="pq-card pq-category">
           <h2>{c.category_name}</h2>
           {c.description && <p>{c.description}</p>}
           <div className="pq-between"><span>오늘 획득 XP</span><strong>{c.today_xp} / {c.daily_limit} XP</strong></div>

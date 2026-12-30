@@ -1,3 +1,27 @@
+export const STUDY_CATEGORIES = [
+  { id: 'python', title: 'Python 3.12', icon: '🐍' },
+  { id: 'frontend', title: 'Frontend', icon: '🖥️' },
+  { id: 'sqlite3', title: 'SQLite3', icon: '🗃️' },
+  { id: 'linux', title: 'Linux', icon: '🐧' },
+  { id: 'ai', title: 'AI', icon: '🤖' },
+  { id: 'cs_devops', title: 'CS & DevOps', icon: '⚙️' },
+]
+
+export function getStudyCategory(search = '') {
+  const value = new URLSearchParams(search).get('category')
+  return STUDY_CATEGORIES.some(item => item.id === value)
+    ? value
+    : null
+}
+
+export function getStudyCategoryUrl(category) {
+  if (!STUDY_CATEGORIES.some(item => item.id === category)) {
+    return '/growth'
+  }
+
+  return `/growth?category=${encodeURIComponent(category)}`
+}
+
 export const STUDY_TABS = [
   ['study', '학습실'],
   ['wrong', '오답노트'],

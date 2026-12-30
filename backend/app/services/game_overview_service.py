@@ -10,7 +10,7 @@ from app.it_battle.ranking import VERSION as IT_VERSION
 from app.python_block.scoring import SCORE_POLICY_VERSION
 
 Game = Literal['typing', 'maze', 'linux', 'it-quiz', 'python-block', 'coding-battle']
-Period = Literal['all', 'month', 'week']
+Period = Literal['all', 'month', 'week', 'day']
 Scope = Literal['all', 'institution', 'cohort']
 Difficulty = Literal['EASY', 'NORMAL', 'HARD', 'ALL']
 # UI key, database slug, label, ranking metric, XP ledger source.
@@ -31,7 +31,11 @@ def cutoff(period: Period, now: datetime | None = None):
     if period == 'all':
         return None
     today = (now or datetime.now(KST)).astimezone(KST).replace(hour=0, minute=0, second=0, microsecond=0)
-    return today.replace(day=1) if period == 'month' else today - timedelta(days=today.weekday())
+    if period == 'day':
+        return today
+    if period == 'month':
+        return today.replace(day=1)
+    return today - timedelta(days=today.weekday())
 
 
 def db_difficulty(game: Game, difficulty: Difficulty | None):
@@ -114,6 +118,79 @@ def rankings(member_id: int, game: Game | None = None, difficulty: Difficulty | 
         groups = pack_rankings(cur.fetchall(), member_id, game, difficulty, limit, offset)
         return {'period': period, 'scope': scope, 'limit': limit, 'offset': offset,
                 **({'ranking':groups[0]} if game else {'games':groups})}
+    return _read(run)
+
+
+def pack_overall_rankings(
+    rows, member_id, period, scope, limit, offset
+):
+    result = {
+        "period": period,
+        "scope": scope,
+        "metric": "xp",
+        "limit": limit,
+        "offset": offset,
+        "total_participants": 0,
+        "items": [],
+        "me": None,
+    }
+
+    for row in rows:
+        result["total_participants"] = int(
+            row["total_participants"]
+        )
+
+        if row["member_id"] is None:
+            continue
+
+        item = {
+            "rank": int(row["rank"]),
+            "nickname": row["nickname"],
+            "xp": int(row["xp"]),
+            "is_me": row["member_id"] == member_id,
+        }
+
+        if item["is_me"]:
+            result["me"] = item
+
+        if offset < row["position"] <= offset + limit:
+            result["items"].append(item)
+
+    return result
+
+
+def overall_rankings(
+    member_id: int,
+    period: Period = "week",
+    scope: Scope = "all",
+    limit: int = 20,
+    offset: int = 0,
+):
+    now = datetime.now(KST)
+    start = cutoff(period, now)
+
+    query_params = {
+        "member_id": member_id,
+        "sources": [v[3] for v in GAMES.values()],
+        "since_date": start.date() if start else None,
+        "as_of": now.date(),
+        "scope": scope,
+        "limit": limit,
+        "offset": offset,
+    }
+
+    def run(cur):
+        cur.execute(repo.OVERALL_RANKINGS, query_params)
+
+        return pack_overall_rankings(
+            cur.fetchall(),
+            member_id,
+            period,
+            scope,
+            limit,
+            offset,
+        )
+
     return _read(run)
 
 

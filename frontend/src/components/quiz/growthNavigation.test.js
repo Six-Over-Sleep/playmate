@@ -3,6 +3,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
+  STUDY_CATEGORIES,
+  getStudyCategory,
+  getStudyCategoryUrl,
   STUDY_TABS,
   GAME_TABS,
   getGrowthView,
@@ -82,4 +85,30 @@ test('6개 게임의 개별 URL 연결 검증', () => {
       gameId,
     })
   }
+})
+
+test('study category shortcut URLs', () => {
+  assert.equal(STUDY_CATEGORIES.length, 6)
+
+  assert.equal(
+    new Set(STUDY_CATEGORIES.map(item => item.id)).size,
+    6
+  )
+
+  for (const category of STUDY_CATEGORIES) {
+    const url = new URL(
+      getStudyCategoryUrl(category.id),
+      'https://example.test'
+    )
+
+    assert.equal(url.pathname, '/growth')
+    assert.equal(getStudyCategory(url.search), category.id)
+  }
+})
+
+test('invalid study category returns safe defaults', () => {
+  assert.equal(getStudyCategory('?category=invalid'), null)
+  assert.equal(getStudyCategory(''), null)
+  assert.equal(getStudyCategoryUrl('invalid'), '/growth')
+  assert.equal(getStudyCategoryUrl('../admin'), '/growth')
 })

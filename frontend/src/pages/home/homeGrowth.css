@@ -252,3 +252,116 @@
     font-size: 11px;
   }
 }
+
+
+/* Issue #335: compact home cards */
+
+.hg-layout .hg-panel {
+  padding: 12px 20px;
+  gap: 6px;
+  min-height: 0;
+  border-radius: 18px;
+}
+
+.hg-layout .hg-heading {
+  min-height: 24px;
+  margin: 0;
+  gap: 8px;
+}
+
+.hg-layout .hg-heading h2 {
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.hg-header-links {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hg-header-links a {
+  font-size: 11px;
+}
+
+.hg-layout .hg-subheading {
+  font-size: 11px;
+  min-height: 16px;
+}
+
+.hg-subheading small {
+  color: #5279b3;
+  font-size: 11px;
+}
+
+.hg-layout .hg-rank-list li {
+  box-sizing: border-box;
+  min-height: 26px;
+  padding: 2px 4px;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.hg-layout .hg-rank {
+  width: 21px;
+  height: 21px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.hg-layout .hg-nickname,
+.hg-layout .hg-rank-list strong {
+  font-size: 12px;
+}
+
+.hg-layout .hg-study-grid {
+  flex: 1;
+  gap: 7px;
+  margin-top: 4px;
+}
+
+.hg-layout .hg-study-card {
+  box-sizing: border-box;
+  min-height: 64px;
+  padding: 7px 4px;
+  gap: 4px;
+  border-radius: 10px;
+}
+
+.hg-layout .hg-study-card > span {
+  font-size: 21px;
+}
+
+.hg-layout .hg-study-card > strong {
+  font-size: 11px;
+}
+
+.hg-layout .hg-message {
+  min-height: 125px;
+  gap: 5px;
+}
+
+.hg-layout .hg-empty-icon {
+  font-size: 25px;
+}
+
+@media (max-width: 760px) {
+  .hg-layout .hg-panel {
+    padding: 12px 14px;
+  }
+
+  .hg-header-links {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 380px) {
+  .hg-layout .hg-heading h2 {
+    font-size: 15px;
+  }
+
+  .hg-header-links a {
+    font-size: 10px;
+  }
+}

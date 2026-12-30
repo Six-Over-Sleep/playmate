@@ -154,6 +154,91 @@ SELECT source_type,COALESCE(SUM(xp_change),0)::bigint AS xp
 FROM public.member_xp_history WHERE member_id=%(owner)s AND source_type=ANY(%(sources)s::text[])
 GROUP BY source_type
 """
+OVERALL_RANKINGS = """
+WITH affiliations AS (
+    SELECT DISTINCT ON (e.member_id)
+           e.member_id, e.cohort_id, c.institution_id
+    FROM public.member_enrollments e
+    JOIN public.cohorts c USING (cohort_id)
+    WHERE e.enrollment_status IN ('ACTIVE', 'COMPLETED')
+      AND %(scope)s <> 'all'
+    ORDER BY e.member_id,
+             (e.enrollment_status = 'ACTIVE') DESC,
+             e.cohort_id DESC
+), viewer AS (
+    SELECT cohort_id, institution_id
+    FROM affiliations
+    WHERE member_id = %(member_id)s
+), totals AS (
+    SELECT h.member_id,
+           SUM(h.xp_change)::bigint AS xp
+    FROM public.member_xp_history h
+    JOIN public.members m
+      ON m.member_id = h.member_id
+    LEFT JOIN affiliations a
+      ON a.member_id = h.member_id
+    WHERE m.member_status = 'ACTIVE'
+      AND h.source_type = ANY(%(sources)s::text[])
+      AND (
+          %(since_date)s::date IS NULL
+          OR h.activity_date >= %(since_date)s::date
+      )
+      AND h.activity_date <= %(as_of)s::date
+      AND (
+          %(scope)s = 'all'
+          OR (
+              %(scope)s = 'cohort'
+              AND a.cohort_id = (
+                  SELECT cohort_id FROM viewer
+              )
+          )
+          OR (
+              %(scope)s = 'institution'
+              AND a.institution_id = (
+                  SELECT institution_id FROM viewer
+              )
+          )
+      )
+    GROUP BY h.member_id
+    HAVING SUM(h.xp_change) > 0
+), ranked AS (
+    SELECT t.member_id,
+           COALESCE(
+               NULLIF(TRIM(m.nickname), ''),
+               'Member'
+           ) AS nickname,
+           t.xp,
+           RANK() OVER (
+               ORDER BY t.xp DESC
+           ) AS rank,
+           ROW_NUMBER() OVER (
+               ORDER BY t.xp DESC, t.member_id ASC
+           ) AS position
+    FROM totals t
+    JOIN public.members m USING (member_id)
+), counts AS (
+    SELECT COUNT(*) AS total_participants
+    FROM ranked
+), selected AS (
+    SELECT *
+    FROM ranked
+    WHERE (
+        position > %(offset)s
+        AND position <= %(offset)s + %(limit)s
+    )
+    OR member_id = %(member_id)s
+)
+SELECT c.total_participants,
+       s.member_id,
+       s.nickname,
+       s.xp,
+       s.rank,
+       s.position
+FROM counts c
+LEFT JOIN selected s ON TRUE
+ORDER BY s.position
+"""
+
 RECORDS = ENTRIES + """
 , page AS (
     SELECT slug,match_id::text AS match_id,difficulty,outcome,practice,duration_ms,score,cpm,finished_at

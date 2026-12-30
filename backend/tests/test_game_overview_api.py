@@ -15,6 +15,13 @@ def test_overview_and_detail_routes(client,monkeypatch):
     call.assert_called_once_with(1,period='all',scope='all')
     assert client.get(BASE+'/rankings/maze?difficulty=EASY&limit=20&offset=5').status_code==200
     assert call.call_args.args==(1,'maze','EASY','all','all',20,5)
+    assert client.get(BASE+'/rankings/overview?period=day').status_code == 200
+    call.assert_called_with(1, period='day', scope='all')
+
+    assert client.get(BASE+'/rankings/maze?period=day').status_code == 200
+    assert call.call_args.args[3] == 'day'
+
+    assert client.get(BASE+'/rankings/overview?period=invalid').status_code == 422
     assert client.get(BASE+'/rankings/unknown').status_code==422
     assert client.get(BASE+'/rankings/maze?limit=51').status_code==422
 

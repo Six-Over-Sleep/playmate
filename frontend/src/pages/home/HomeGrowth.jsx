@@ -29,7 +29,7 @@ function WeeklyRanking() {
       error: '',
     })
 
-    apiRequest(overallRankingPath(), {
+    apiRequest(overallRankingPath({ limit: 3 }), {
       signal: controller.signal,
       cache: 'no-store',
     })
@@ -62,12 +62,19 @@ function WeeklyRanking() {
           <span aria-hidden="true">🏆</span>
           게임 종합 랭킹
         </h2>
-        <Link to="/growth/game/rankings">더보기 ›</Link>
+        <div className="hg-header-links">
+          <Link to="/growth/game">게임하기</Link>
+          <Link to="/growth/game/rankings">더보기 ›</Link>
+        </div>
       </div>
 
       <div className="hg-subheading">
-        <span>이번 주 TOP 5</span>
-        <small>게임 XP 기준</small>
+        <span>이번 주 TOP 3</span>
+        <small>
+          {state.data?.me
+            ? `내 순위 ${number(state.data.me.rank)}위 · ${number(state.data.me.xp)} XP`
+            : '게임 XP 기준'}
+        </small>
       </div>
 
       {state.loading && (
@@ -91,7 +98,7 @@ function WeeklyRanking() {
       {!state.loading && !state.error && (
         items.length > 0 ? (
           <ol className="hg-rank-list">
-            {items.slice(0, 5).map((item, index) => (
+            {items.slice(0, 3).map((item, index) => (
               <li
                 key={index}
                 className={item.is_me ? 'hg-my-row' : ''}
@@ -118,20 +125,7 @@ function WeeklyRanking() {
         )
       )}
 
-      {state.data?.me && (
-        <div className="hg-my-rank">
-          <span>나의 순위</span>
-          <strong>{number(state.data.me.rank)}위</strong>
-          <span>{number(state.data.me.xp)} XP</span>
-        </div>
-      )}
 
-      <div className="hg-actions">
-        <Link to="/growth/game/rankings">전체 랭킹 보기</Link>
-        <Link to="/growth/game" className="hg-primary">
-          게임하기 ›
-        </Link>
-      </div>
     </section>
   )
 }
@@ -144,11 +138,10 @@ function StudyShortcuts() {
           <span aria-hidden="true">📚</span>
           학습실
         </h2>
-        <Link to="/growth">더보기 ›</Link>
-      </div>
-
-      <div className="hg-subheading">
-        <span>오늘도 한 단계 성장해 보세요.</span>
+        <div className="hg-header-links">
+          <Link to="/growth?tab=stats">학습 통계</Link>
+          <Link to="/growth">더보기 ›</Link>
+        </div>
       </div>
 
       <div className="hg-study-grid">
@@ -164,16 +157,7 @@ function StudyShortcuts() {
         ))}
       </div>
 
-      <div className="hg-study-note">
-        원하는 분야를 선택하고 학습을 시작해 보세요.
-      </div>
 
-      <div className="hg-actions">
-        <Link to="/growth?tab=stats">나의 학습 통계</Link>
-        <Link to="/growth" className="hg-primary">
-          학습실 바로가기 ›
-        </Link>
-      </div>
     </section>
   )
 }

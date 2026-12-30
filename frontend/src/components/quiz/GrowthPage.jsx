@@ -220,7 +220,7 @@ export default function GrowthPage() {
   }
 
   function changeSection(nextSection) {
-    if (section === nextSection) return
+    if (section === nextSection && nextSection === 'study') return
 
     changeView(
       nextSection,

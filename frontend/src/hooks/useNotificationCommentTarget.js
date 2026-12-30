@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { commentTargetId, resolveCommentTarget } from '../utils/notificationCommentTarget.js'
 
@@ -8,6 +8,16 @@ export function useNotificationCommentTarget(boardId, postId, comments) {
   const sectionRef = useRef(null)
   const targetId = commentTargetId(pathname, hash, boardId, postId)
   const targetState = resolveCommentTarget(targetId, comments)
+
+  useLayoutEffect(() => {
+    if (targetId !== null) return
+
+    window.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: 'instant',
+    })
+  }, [key, pathname, hash, targetId])
 
   useEffect(() => {
     if (targetState === 'none') return undefined

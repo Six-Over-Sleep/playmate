@@ -502,3 +502,133 @@
   font-weight: 900;
   color: var(--maze-blue);
 }
+
+
+/* PlayMate maze color theme */
+
+.root {
+  --maze-blue: #5072b6;
+  --maze-deep: #7894c4;
+  --maze-tile: #edf3fc;
+  --maze-line: var(--pm-border, #dbe9fa);
+  --maze-code: #172338;
+}
+
+/* Header */
+.header {
+  background: #e9f0fc;
+  color: #263b61;
+  box-shadow: inset 0 0 0 1px #dbe6f6;
+}
+
+.header p {
+  color: var(--pm-muted, #71849c);
+}
+
+.xpBox {
+  background: var(--maze-blue);
+  color: #fff;
+}
+
+.xpBox span {
+  color: #fff0ad;
+}
+
+/* Difficulty cards */
+.root .levelCard {
+  background: var(--pm-surface, #fff);
+  color: var(--pm-ink, #172231);
+  box-shadow: inset 0 0 0 1px var(--maze-line);
+}
+
+.root .levelCard:hover:not(:disabled) {
+  background: #f0f5fd;
+  box-shadow: inset 0 0 0 1px var(--maze-blue);
+}
+
+.levelCard h2 small,
+.hud h2 small {
+  color: var(--maze-blue);
+}
+
+.levelCard dt {
+  color: var(--pm-muted, #71849c);
+  opacity: 1;
+}
+
+.badge {
+  background: #e5f4ec;
+  color: #277b62;
+}
+
+.badgeOff {
+  background: #edf1f7;
+  color: #687b96;
+}
+
+/* Mini maze */
+.mini i {
+  background: #dce7f8;
+}
+
+.mini .miniWall {
+  background: #7894c4;
+}
+
+.mini .miniStart {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #a4bbdf;
+}
+
+.mini .miniExit {
+  background: #f5d46b;
+}
+
+/* Gameplay */
+.housing {
+  background: #e9f0fc;
+  box-shadow: 0 10px 0 #c4d4ec;
+}
+
+.hud {
+  color: #263b61;
+}
+
+.board {
+  background: #c4d4ec;
+}
+
+.wall {
+  background: #7894c4;
+  box-shadow: inset 0 -3px 0 #637fac;
+}
+
+.heartOff path {
+  fill: #c4d1e4;
+}
+
+.root .runButton,
+.root .primaryButton,
+.root .dialog .primaryButton {
+  background: var(--maze-blue);
+  color: #fff;
+}
+
+.root .runButton:hover:not(:disabled),
+.root .primaryButton:hover:not(:disabled) {
+  background: #4565a5;
+}
+
+.root button:focus-visible,
+.root input:focus-visible {
+  outline-color: var(--maze-blue);
+}
+
+.stepBar .stepDone {
+  background: var(--maze-blue);
+}
+
+.hint {
+  background: #edf3fc;
+  color: #263b61;
+}

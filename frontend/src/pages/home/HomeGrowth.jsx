@@ -29,7 +29,7 @@ function WeeklyRanking() {
       error: '',
     })
 
-    apiRequest(overallRankingPath({ limit: 3 }), {
+    apiRequest(overallRankingPath({ limit: 5 }), {
       signal: controller.signal,
       cache: 'no-store',
     })
@@ -69,7 +69,7 @@ function WeeklyRanking() {
       </div>
 
       <div className="hg-subheading">
-        <span>이번 주 TOP 3</span>
+        <span>이번 주 TOP 5</span>
         <small>
           {state.data?.me
             ? `내 순위 ${number(state.data.me.rank)}위 · ${number(state.data.me.xp)} XP`
@@ -98,7 +98,7 @@ function WeeklyRanking() {
       {!state.loading && !state.error && (
         items.length > 0 ? (
           <ol className="hg-rank-list">
-            {items.slice(0, 3).map((item, index) => (
+            {items.slice(0, 5).map((item, index) => (
               <li
                 key={index}
                 className={item.is_me ? 'hg-my-row' : ''}

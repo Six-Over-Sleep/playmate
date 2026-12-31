@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import alien from '../../assets/home-insight-alien.png'
+import pli from '../../assets/pli-event.png'
 import { apiRequest } from '../../services/apiClient'
 import { getApiUrl } from '../../config/api'
 import { sharedLiveFeed, createRefreshGate } from '../game/gameOverviewLive'
 import './pliSpot.css'
 
-export default function PliSpot({ spot, placement, inactiveMascot = false }) {
+export default function PliSpot({ spot, placement }) {
   const [status, setStatus] = useState(null)
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
@@ -82,11 +82,8 @@ export default function PliSpot({ spot, placement, inactiveMascot = false }) {
     }
   }
 
-  if (!status || status.claimed) return null
-  if (!status.enabled) return inactiveMascot
-    ? <img className="home-insight-alien" src={alien} alt="" aria-hidden="true" />
-    : null
+  if (!status?.enabled || status.claimed) return null
   return <button type="button" className={'pli-spot pli-spot--' + placement} aria-label="숨은 플리 발견" disabled={busy} onClick={claim}>
-    <img src={alien} alt="" draggable={false} />
+    <img src={pli} alt="" draggable={false} />
   </button>
 }

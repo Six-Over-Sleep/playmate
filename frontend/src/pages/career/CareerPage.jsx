@@ -1,3 +1,4 @@
+import PliSpot from '../../components/event/PliSpot'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import CareerReviewForm from '../../components/career/CareerReviewForm'
@@ -1718,6 +1719,7 @@ export default function CareerPage() {
                         </>
                     )}
                 </section>
+                {activeId === 'reviews' && !isCareerEditor && <PliSpot spot="career-reviews" placement="career" />}
             </div>
         </main>
     )

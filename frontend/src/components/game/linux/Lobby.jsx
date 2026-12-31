@@ -1,3 +1,4 @@
+import PliSpot from '../../event/PliSpot'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import Icon from './icons'
@@ -130,7 +131,7 @@ export default function Lobby({ catalog, progress, onStart, onResume, resumeLabe
 
   return (
     <div className="lq-lobby">
-      <section className="lq-hero">
+      <section className="lq-hero pli-relative-anchor">
         <div className="lq-hero-copy">
           <p className="lq-online"><span className="lq-pulse" aria-hidden="true" />SYSTEM ONLINE</p>
           <h1 className="lq-logo">LINUX<span>QUEST</span></h1>
@@ -146,6 +147,7 @@ export default function Lobby({ catalog, progress, onStart, onResume, resumeLabe
           <p className="lq-hero-safe">모든 명령은 학습용 가상 리눅스 엔진에서만 처리되며, 실제 서버 셸에서는 실행되지 않습니다.</p>
         </div>
         <HeroTerminal />
+        <PliSpot spot="linux-lobby" placement="linux" />
       </section>
 
       {(officialNote || notice) && <p className="lq-banner" role="status">{notice || officialNote}</p>}

@@ -1,3 +1,4 @@
+import PliSpot from '../../components/event/PliSpot'
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import MeetupCard from '../../components/meetup/MeetupCard'
@@ -50,7 +51,7 @@ export default function MeetupPage({ meetups = [], loading = false, onMeetup, on
         <div className="pm-meetup-section-head"><h2>{CATEGORY_HEADINGS[category] ?? '모임 둘러보기'}</h2><span>총 {visibleMeetups.length.toLocaleString('ko-KR')}개 모임</span></div>
         {loading ? <div className="meetup-empty">모임을 불러오는 중이에요.</div>
           : visibleMeetups.length === 0 ? <div className="meetup-empty">{search ? '검색 결과가 없습니다.' : '이 카테고리에 등록된 모임이 아직 없어요.'}</div>
-            : <section className={`meetup-grid${category === 'all' && !search.trim() ? ' meetup-grid--featured' : ''}`} aria-label="모임 목록">{visibleMeetups.map((meetup) => <MeetupCard key={meetup.recruit_id ?? meetup.id} meetup={meetup} onClick={() => onMeetup?.(meetup)} />)}</section>}
+            : <section className={`meetup-grid pli-grid-anchor${category === 'all' && !search.trim() ? ' meetup-grid--featured' : ''}`} aria-label="모임 목록">{visibleMeetups.map((meetup) => <MeetupCard key={meetup.recruit_id ?? meetup.id} meetup={meetup} onClick={() => onMeetup?.(meetup)} />)}{category === 'all' && !search.trim() && <PliSpot spot="meetup-list" placement="meetup" />}</section>}
       </div>
     </div>
   </main>

@@ -1,18 +1,17 @@
+import PliSpot from '../event/PliSpot'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { apiRequest } from '../../services/apiClient'
 import { getApiUrl } from '../../config/api'
-import { createLiveFeed, createRefreshGate } from './gameOverviewLive'
+import { sharedLiveFeed, createRefreshGate } from './gameOverviewLive'
 import { GAMES, findGame, difficultyLabel, number, rate, duration, rankValue, resultLabels, outcomeLabel, pageInfo, rankingPath, recordsPath, overallRankingPath, RANKING_PERIODS } from './gameOverviewModel'
 import './gameOverview.css'
 
 // Created lazily in the browser, and released when the last dashboard hook unmounts.
-let feed
 function overviewFeed() {
-  if (!feed) feed = createLiveFeed({ document, window,
+  return sharedLiveFeed({ document, window,
     open: () => new EventSource(getApiUrl('/gamezone/events'), { withCredentials: true }),
   })
-  return feed
 }
 
 function useOverviewData(path) {
@@ -99,7 +98,7 @@ function RankingDetail({ game, period, scope }) {
     <p className="go-muted">{game.metric}{game.id === 'typing' || game.id === 'maze' ? ' · 잠정 랭킹 (자동 입력 등 조작 가능성 검증 전)' : ''}</p>
     <DataState state={state} />
     {group && <>
-      <div className="pq-card go-my-rank"><span>나의 순위</span><strong>{group.me ? `${number(group.me.rank)}위` : '순위 없음'}</strong><span>{group.me ? rankValue(game.id, group.me) : '집계 대상 기록이 없습니다.'}</span></div>
+      <div className="pq-card go-my-rank pli-relative-anchor"><span>나의 순위</span><strong>{group.me ? `${number(group.me.rank)}위` : '순위 없음'}</strong><span>{group.me ? rankValue(game.id, group.me) : '집계 대상 기록이 없습니다.'}</span>{game.id === 'python-block' && <PliSpot spot="shuffle-ranking" placement="ranking" />}</div>
       <article className="pq-card"><div className="pq-between"><h2>전체 순위</h2><small>참여 {number(group.total_participants)}명</small></div>
         {group.items.length ? <div className="pq-table-scroll"><table className="pq-stats-table go-table"><thead><tr><th scope="col">순위</th><th scope="col">닉네임</th><th scope="col">기록</th>{game.id === 'coding-battle' && <th scope="col">승률</th>}{game.id === 'linux' && <th scope="col">시간</th>}</tr></thead><tbody>{group.items.map((item,i) => <tr key={i} className={item.is_me ? 'go-me' : undefined}><td>{number(item.rank)}</td><th scope="row">{item.nickname}{item.is_me ? ' (나)' : ''}</th><td>{rankValue(game.id,item)}</td>{game.id === 'coding-battle' && <td>{rate(item.win_rate)}</td>}{game.id === 'linux' && <td>{duration(item.duration_ms)}</td>}</tr>)}</tbody></table></div> : <p className="go-empty">해당 조건의 순위가 없습니다.</p>}
         <Pagination total={group.total_participants} offset={offset} limit={state.data.limit} onChange={setOffset} />
@@ -284,7 +283,7 @@ export function GameHistory() {
     <DataState state={state} />
     {data && <><div className="go-summary">{[['총 플레이',`${number(data.summary.total)}회`],['승리·성공',`${number(data.summary.wins)}회`],['전체 성공률',rate(data.summary.win_rate)],['게임 XP',`${number(data.summary.xp)} XP`]].map(([label,value]) => <div className="pq-card" key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
       <p className="go-muted">저장·확정된 경기 기준입니다. 연습 기록을 포함하며 취소된 경기는 제외됩니다. 과거에 저장되지 않은 경기는 복원되지 않으며, XP는 전체 지급 원장 기준입니다.</p>
-      <h2>게임별 전적</h2><div className="go-grid">{GAMES.map(game => {const stat = data.games.find(item => item.game === game.id); return stat && <StatCard key={game.id} game={game} stat={stat} onOpen={() => select(game.id)} />})}</div>
+      <h2>게임별 전적</h2><div className="go-grid pli-grid-anchor"><PliSpot spot="game-records" placement="records" />{GAMES.map(game => {const stat = data.games.find(item => item.game === game.id); return stat && <StatCard key={game.id} game={game} stat={stat} onOpen={() => select(game.id)} />})}</div>
       <div className="pq-between"><h2>{selected ? findGame(selected).title : '전체 게임'} 플레이 내역</h2><Select label="게임 선택" value={selected} onChange={select} options={[["","전체 게임"], ...GAMES.map(game => [game.id,game.title])]} /></div>
       <RecordList key={selected} game={selected} />
     </>}

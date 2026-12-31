@@ -101,3 +101,10 @@ export function createRefreshGate(run, { now = Date.now, setTimer = setTimeout, 
   }
   return { refresh, stop() { active = false; queued = false; if (timer !== null) clearTimer(timer) } }
 }
+
+// Share the authenticated SSE connection across the dashboard and opening event.
+let sharedFeed
+export function sharedLiveFeed(options) {
+  if (!sharedFeed) sharedFeed = createLiveFeed(options)
+  return sharedFeed
+}

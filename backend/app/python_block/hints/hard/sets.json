@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0970",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a65f78667886e064d708c98c5b56ca135c18ae325a14e1b5537f819af99b45a2",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 사람의 색이 정해지면 나머지 후보 집합에서 그 색만 제외해 선택지를 좁힐 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "options에서 후보가 가장 적은 사람도 여러 색이 가능하다면 확정을 계속할 수 있을까요?"
+        }
+      ]
+    }
+  ]
+}

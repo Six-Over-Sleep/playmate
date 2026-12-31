@@ -20,17 +20,17 @@ Do not print or commit the production Origin secret.
 ## Routing
 
 Viewer:
-wss://<PLAYMATE_HOST>/ws/coding-battle
+wss://<PLAYMATE_HOST>/api/ws/coding-battle
 
 Upstream:
-http://127.0.0.1:8000/ws/coding-battle
+http://127.0.0.1:8000/api/ws/coding-battle
 
 The existing FastAPI authentication and Origin checks
 remain mandatory.
 
 ## CloudFront
 
-Add an exact /ws/coding-battle cache behavior.
+Reuse the existing /api/* cache behavior.
 
 - Target: existing backend origin
 - Viewer protocol: redirect HTTP to HTTPS
@@ -47,7 +47,7 @@ before enabling the production feature.
 
 ## Rollback
 
-Remove the added WebSocket include and behavior.
+Remove the added WebSocket location only. Preserve the existing /api/* behavior.
 
 Validate Nginx configuration before any reload.
 

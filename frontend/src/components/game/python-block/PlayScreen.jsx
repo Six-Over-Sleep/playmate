@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { requestId } from '../linux/ids'
 import BlockList from './BlockList'
+import HintPanel from './HintPanel'
+import { hintMode } from './hints'
 import { codeShuffleApi, fetchMemberId } from './codeShuffleApi'
 import { formatClock, timeGauge } from './countdown'
 import { createDraftStorage } from './draftStorage'
@@ -68,6 +70,8 @@ export default function PlayScreen({ go, onSession, notice, runId }) {
 
   return (
     <PlayView
+      onSession={onSession}
+      routeRunId={runId}
       state={state}
       controller={controller}
       confirming={confirming}
@@ -77,23 +81,30 @@ export default function PlayScreen({ go, onSession, notice, runId }) {
   )
 }
 
-export function PlayView({ state, controller, confirming, setConfirming, notice }) {
+export function PlayView({ state, controller, confirming, setConfirming, notice, onSession, routeRunId }) {
   const { run, order, busy, pending, expired, needsCheck, feedback } = state
   const { problem } = run
+  const mode = hintMode(run)
   // 편집은 되는데 제출만 막힌 경우는 방금 오답이었던 순서 그대로일 때뿐이다
   const repeated = controller.canEdit() && !needsCheck && !controller.canSubmit()
+  const sendingLabel = feedback ? '제출 결과 확인 중...' : '제출하는 중...'
 
   return (
     <section className={styles.play} aria-labelledby="code-shuffle-problem">
       <div className={styles.status}>
         <span className={styles.badges}>
-          <span className={styles.badge}>{run.difficulty}</span>
+          <span className={styles.badge} data-difficulty={run.difficulty}>{run.difficulty}</span>
           <span className={run.is_ranked ? styles.badgeRanked : styles.badge}>{modeLabel(run.is_ranked)}</span>
         </span>
         <Clock controller={controller} expired={expired} limit={run.time_limit_ms} />
         <span className={styles.meter}>
           <span>남은 제출</span>
           <strong>{run.remaining_attempts}<small> / {run.max_attempts}</small></strong>
+          <span className={styles.chances} aria-hidden="true">
+            {Array.from({ length: run.max_attempts }, (_, index) => (
+              <span key={index} data-available={index < run.remaining_attempts} />
+            ))}
+          </span>
         </span>
       </div>
 
@@ -103,13 +114,30 @@ export function PlayView({ state, controller, confirming, setConfirming, notice 
         {notice && <p className={styles.muted} role="status">{notice}</p>}
       </div>
 
+      {mode && !expired && (routeRunId == null || routeRunId === run.run_id) && (
+        <HintPanel
+          key={`${run.run_id}-${mode}`}
+          runId={run.run_id}
+          guide={mode === 'guide'}
+          compactClock={<Clock controller={controller} compact />}
+          blocked={Boolean(busy || pending || needsCheck)}
+          controller={controller}
+          onSession={onSession}
+        />
+      )}
       <BlockList blocks={problem.blocks} order={order} disabled={!controller.canEdit()} onMove={controller.move} />
 
       {/* 블록이 많아도 제출 버튼과 처리 결과가 화면 아래에 남도록 함께 고정한다 */}
       <div className={styles.dock}>
         <div className={styles.feedback} aria-live="polite">
-          {feedback && <p data-tone={feedback.tone}>{feedback.text}</p>}
-          {expired && !needsCheck && <p data-tone="info">시간이 끝났어요. 결과를 확인하고 있어요.</p>}
+          {expired && !needsCheck
+            ? <p data-tone="info">시간이 끝났어요. 결과를 확인하고 있어요.</p>
+            : feedback && (
+              <p data-tone={feedback.tone}>
+                {feedback.tone === 'wrong' && <strong>오답 · </strong>}
+                {feedback.text}
+              </p>
+            )}
         </div>
         <div className={styles.playActions}>
           <button type="button" disabled={Boolean(busy)} onClick={() => setConfirming(true)}>포기하기</button>
@@ -120,7 +148,7 @@ export function PlayView({ state, controller, confirming, setConfirming, notice 
           )}
           {pending ? (
             <button type="button" className="pq-primary" disabled={Boolean(busy)} onClick={controller.resend}>
-              {busy === 'submit' ? '제출하는 중...' : '같은 제출 다시 보내기'}
+              {busy === 'submit' ? sendingLabel : '같은 제출 다시 보내기'}
             </button>
           ) : (
             <button type="button" className="pq-primary" disabled={!controller.canSubmit()} onClick={controller.submit}>
@@ -166,14 +194,29 @@ export function AbandonConfirm({ ranked, busy, onCancel, onConfirm }) {
 }
 
 /** 화면 표시만 갱신하고 서버는 호출하지 않는다. */
-function Clock({ controller, expired, limit }) {
+function Clock({ controller, expired, limit, compact = false }) {
   const [left, setLeft] = useState(() => controller.remaining())
 
   useEffect(() => {
     if (expired) return undefined
-    const interval = setInterval(() => setLeft(controller.remaining()), 200)
-    return () => clearInterval(interval)
-  }, [controller, expired])
+    const shortScreen = compact ? window.matchMedia('(max-height: 520px)') : null
+    let interval
+    function sync() {
+      clearInterval(interval)
+      if (shortScreen && !shortScreen.matches) return
+      const tick = () => setLeft(controller.remaining())
+      tick()
+      interval = setInterval(tick, 200)
+    }
+    sync()
+    shortScreen?.addEventListener('change', sync)
+    return () => {
+      clearInterval(interval)
+      shortScreen?.removeEventListener('change', sync)
+    }
+  }, [controller, expired, compact])
+
+  if (compact) return <span aria-hidden="true" className={styles.hintClock}>남은 시간 {formatClock(left)}</span>
 
   const shown = expired ? 0 : left
   const urgent = shown <= 10_000
@@ -186,7 +229,7 @@ function Clock({ controller, expired, limit }) {
   return (
     <>
       <span className={styles.meter} data-urgent={urgent || undefined}>
-        <span>남은 시간</span>
+        <span>{expired ? '시간 종료' : urgent ? '마감 임박' : '남은 시간'}</span>
         <strong role="timer" aria-label="남은 시간">{formatClock(shown)}</strong>
         <span className={styles.srOnly} aria-live="polite">{warning}</span>
       </span>

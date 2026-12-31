@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0462",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3b2830ad48d6d0d5c05c1d25f655f21b69342a1a4d03bdbacf2d44669f7ca7db",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 값을 동시에 대입하면 임시 변수 없이 자리를 바꿀 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "a가 작거나 같다면 교환이 필요할까요? 비교와 출력의 역할을 구별하세요."
+        }
+      ]
+    }
+  ]
+}

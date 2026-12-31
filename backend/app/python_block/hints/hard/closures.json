@@ -1,0 +1,309 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0088",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9d7735fc3460403c3b656c5c579dbf5756058d1cfa921a2702ad4a92fd3ea163",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반환된 함수는 바깥 호출의 지수를 기억해요."
+        },
+        {
+          "level": 2,
+          "text": "compute가 calls의 값을 바꾸려면 어느 범위의 변수를 가리켜야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0899",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6be22e837ecaa42876b0897930d5f5887b6b40e995383926cd51eaf66d2ee472",
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수를 감쌀 때마다 별도 저장 공간을 만들 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "start를 재사용할 때와 once를 새로 부를 때 saved를 공유할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0900",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c9e1a92b95f7e37c9a653237608609994b5509307dac7d48fe7e60be4104e65f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "안쪽 함수에서 바깥 요금표를 계속 참조할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "ordered가 큰 한도부터라면 amount에 맞는 요금을 찾자마자 반환해도 될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0901",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7331b975f82c3cdc69554bc2853db4c06d8d29473bd9fedb64eca49551ab8552",
+      "levels": [
+        {
+          "level": 1,
+          "text": "집합은 이미 처리한 등급인지 검사하기에 좋아요."
+        },
+        {
+          "level": 2,
+          "text": "total이 높아도 reached에 있는 name은 다시 알려야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0902",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9883fb8b5311f40fad45fe2c071be6325c98edc461c7df534b1517294a7685ed",
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수의 기본 인수는 정의하는 순간 정해져요."
+        },
+        {
+          "level": 2,
+          "text": "late와 right에서 반복 변수 i를 읽는 시점의 차이를 비교하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0903",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "bbc1837f2cd1863d079f31990f976a388b2549d76a3c9444b2cd49586e86396d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 호출에서 만든 두 함수는 바깥 변수를 함께 쓸 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "undo가 꺼내야 하는 것은 새 값일까요, 바뀌기 전 value일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0904",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3ea3e64d4ebd4010e76b7963cb99e239dc09e34544af299b043947aa6a456e47",
+      "levels": [
+        {
+          "level": 1,
+          "text": "별표 인수로 받은 튜플을 펼치면 여러 인수로 넘길 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "box의 세 자리를 채우는 first와 rest 중 calls가 기록하는 쪽은 어디일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0905",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "33690156d6d474002debff51dcd16f65bf53d2ed5d178434ebe66cce3b384195",
+      "levels": [
+        {
+          "level": 1,
+          "text": "클로저에 남긴 실패 횟수는 호출이 끝나도 유지돼요."
+        },
+        {
+          "level": 2,
+          "text": "잠긴 상태에서 올바른 password를 넣으면 wrong을 초기화할 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0906",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "dda599200c4d9890f382c85b00e61e26c36364592eedcae85e38a0c96eec0dcf",
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수 합성은 한 함수의 결과를 다른 함수의 입력으로 써요."
+        },
+        {
+          "level": 2,
+          "text": "middle은 좌표 한 쌍이에요. 두 인수로 건네는 기호를 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0907",
+      "problem_version": 1,
+      "problem_hash": "23d777598e36a93bad816a0ebb123e99aa9159d0f60ac18ddc3848d5e65eb84a",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "nonlocal은 바깥 함수가 만든 변수를 안쪽 함수에서 바꿀 수 있게 해요. make_cipher를 다시 부르면 새 함수는 자기만의 자리를 기억해요."
+        },
+        {
+          "level": 2,
+          "text": "쉼표와 공백도 결과에 남아야 하지만 열쇠의 자리를 쓰지는 않아요. 글자를 붙이는 일과 자리를 옮기는 일의 들여쓰기를 비교해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0908",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ff587b1e738b4cc0ae628dbad990a96d45dbdb8df6d4683ed1c79663858d916c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "저장해 둔 결과를 바로 돌려주면 원래 계산을 건너뛸 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "saved가 꽉 찼더라도 같은 n을 조회할 때 기존 항목을 지울 필요가 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0909",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "979d1a50ee02eebbc6cc5a087a8952d75e4d3f839cd58d43f7b097f887302659",
+      "levels": [
+        {
+          "level": 1,
+          "text": "규칙의 이름과 검사 함수를 한 쌍으로 저장할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "test를 호출한 결과가 거짓일 때 failed에 함수 자체와 name 중 무엇을 모을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0910",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a4dd155224882d720531b8826516f6f56539f2b7433365b24c7f6a48c04d50bc",
+      "levels": [
+        {
+          "level": 1,
+          "text": "목록 복사본을 넘기면 원래 목록을 비워도 복사본은 남아요."
+        },
+        {
+          "level": 2,
+          "text": "빈 waiting으로 flush를 연속 호출할 때도 handle이 동작해야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0911",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1e7b51b358fb321b4dc4930944680d064f8ef348fec4fe6c062e51e5856348e4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "가변 길이 목록을 순환할 때는 남은 원소 수가 기준이에요."
+        },
+        {
+          "level": 2,
+          "text": "left가 비었다면 spot 계산에서 나누는 수가 어떻게 될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0912",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "519652c2a56794916391d79ebeeac24c5b89e16104f5f1effa689492023e628f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "숫자와 변수 모두 값을 돌려주는 함수로 표현할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "같은 values를 넘겨도 number와 var가 값을 얻는 곳은 어떻게 다를까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0913",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d7040b29c3c35f7a8983c5618f429b24799997838aee5ebe3788e4aece075710",
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수에도 속성을 붙여 기억 중인 상태를 조회할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "거절된 요청이 last까지 바꾸면 다음 허용 간격이 어떻게 변할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0914",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e8c80882b56b990ed2a9ebe189b53f23733502c7c4fdfe6e0136932b0b53e16f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반납 목록과 새 번호의 출발점을 따로 관리할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "returned에서 번호를 골랐을 때도 after를 증가시켜야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0915",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "4a6184f62ca8a5af4b830c74112fd849dc1216a92fcbd14e79f41166507d8148",
+      "levels": [
+        {
+          "level": 1,
+          "text": "이전 상태를 기억하면 변화가 일어난 순간만 알릴 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "온도가 계속 limit을 넘는 동안 now와 hot은 같은지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0997",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0fe6ab9db83166b9571aad2ff7a9f08a39fde0e90960df7162ad5cc2970bd32a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "단어마다 독립된 복습 간격을 기억하는 함수를 만들 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "오답일 때 gap만 초기화하는지 누적한 day도 되돌리는지 살펴보세요."
+        }
+      ]
+    }
+  ]
+}

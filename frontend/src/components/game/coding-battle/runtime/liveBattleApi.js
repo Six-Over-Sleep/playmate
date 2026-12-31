@@ -140,7 +140,7 @@ export function getBattleSocketUrl() {
   )
 
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
-  url.pathname = '/ws/coding-battle'
+  url.pathname = '/api/ws/coding-battle'
   url.search = ''
   url.hash = ''
 

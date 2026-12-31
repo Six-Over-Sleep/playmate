@@ -29,6 +29,9 @@ const LABELS = {
   LINUX_QUEST_EASY: 'LINUX QUEST EASY 스테이지 최초 클리어',
   LINUX_QUEST_NORMAL: 'LINUX QUEST NORMAL 스테이지 최초 클리어',
   LINUX_QUEST_HARD: 'LINUX QUEST HARD 스테이지 최초 클리어',
+  TYPING_EASY: '파이썬 타자 하 난이도 예제 최초 완료',
+  TYPING_NORMAL: '파이썬 타자 중 난이도 예제 최초 완료',
+  TYPING_HARD: '파이썬 타자 상 난이도 예제 최초 완료',
 }
 
 // 연속 출석 보너스 기준일은 xp_award_policies의 STREAK_<일수> 행으로 늘어날 수 있다.

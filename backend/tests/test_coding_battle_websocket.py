@@ -20,7 +20,7 @@ ORIGIN = {
     "Origin": "http://localhost:5173",
 }
 
-WS_PATH = "/ws/coding-battle"
+WS_PATH = "/api/ws/coding-battle"
 
 
 @pytest.fixture
@@ -933,3 +933,28 @@ def test_disconnect_during_send_releases_slot(
     )
 
     assert application.state.battle_ws_slots._value == 12
+
+
+def test_production_beta_websocket_denied(environment, monkeypatch):
+    client, *_ = environment
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("PLAYMATE_BATTLE_ENABLED", "1")
+    monkeypatch.setenv("PLAYMATE_BATTLE_BETA_MEMBERS", "10,20")
+
+    with pytest.raises(WebSocketDisconnect) as error:
+        with client.websocket_connect(WS_PATH, headers=ORIGIN):
+            pass
+
+    assert error.value.code == 1008
+
+
+def test_production_beta_websocket_allowed(environment, monkeypatch):
+    client, *_ = environment
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("PLAYMATE_BATTLE_ENABLED", "1")
+    monkeypatch.setenv("PLAYMATE_BATTLE_BETA_MEMBERS", "1,2")
+
+    with client.websocket_connect(WS_PATH, headers=ORIGIN) as ws:
+        assert ws.receive_json()["type"] == "queue.snapshot"

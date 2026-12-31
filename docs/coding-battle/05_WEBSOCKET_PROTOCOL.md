@@ -2,7 +2,7 @@
 
 ## 1. 연결 및 인증
 
-제안 경로: `wss://<api-host>/ws/coding-battle`. HTTPS/WSS, 기존 로그인 세션, 정확한 Origin 허용 목록을 사용한다. HTTP 인증 로직의 서명·session_version·사용자 ACTIVE 검증을 WS 연결에서도 동일하게 적용한다. 연결 후에도 권한 철회 및 세션 만료를 정책에 따라 반영한다. 임의의 member_id나 match_id 구독은 금지한다.
+제안 경로: `wss://<api-host>/api/ws/coding-battle`. HTTPS/WSS, 기존 로그인 세션, 정확한 Origin 허용 목록을 사용한다. HTTP 인증 로직의 서명·session_version·사용자 ACTIVE 검증을 WS 연결에서도 동일하게 적용한다. 연결 후에도 권한 철회 및 세션 만료를 정책에 따라 반영한다. 임의의 member_id나 match_id 구독은 금지한다.
 
 REST 상태 변경 및 WS 이벤트 수신으로 역할을 나눈다. Redis는 프로세스 간 전달에 사용하되 재생을 보장하는 저장소로 간주하지 않는다.
 

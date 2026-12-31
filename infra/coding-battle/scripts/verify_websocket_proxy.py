@@ -10,7 +10,7 @@ from http.server import (
 )
 
 
-PATH = "/ws/coding-battle"
+PATH = "/api/ws/coding-battle"
 
 TEST_ORIGIN = "https://playmate.example.invalid"
 TEST_COOKIE = "session=local-test-session"

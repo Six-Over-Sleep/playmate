@@ -263,11 +263,18 @@ def db_cursor(*, commit: bool = False, read_only: bool = False):
     lease = _acquire_connection()
     connection = lease.connection
     discard = False
+    overview_dirty = False
     try:
         if read_only:
             connection.autocommit = True
         with connection.cursor(cursor_factory=RealDictCursor) as cursor:
-            yield cursor
+            if commit:
+                from app.core.game_overview_live import capture
+                with capture(cursor) as change:
+                    yield cursor
+                overview_dirty = change.changed
+            else:
+                yield cursor
         if commit:
             try:
                 connection.commit()
@@ -312,3 +319,7 @@ def db_cursor(*, commit: bool = False, read_only: bool = False):
                     "PostgreSQL read mode reset failed (%s)", type(exc).__name__
                 )
         lease.release(discard=discard)
+    # Never publish an uncommitted result; release the scarce DB slot first.
+    if overview_dirty:
+        from app.core.game_overview_live import publish_change
+        publish_change()

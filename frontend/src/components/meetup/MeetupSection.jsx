@@ -6,6 +6,7 @@ import MeetupPage from '../../pages/meetup/MeetupPage'
 import MeetupDetailPage from '../../pages/meetup/MeetupDetailPage'
 import MeetupEditorPage from '../../pages/meetup/MeetupEditorPage'
 import useMeetups from '../../hooks/meetup/useMeetups'
+import './MeetupSection.css'
 
 export default function MeetupSection({
   currentMemberId = null,
@@ -90,12 +91,15 @@ export default function MeetupSection({
 
   return (
     <>
-      <MeetupNotice message={error || actionMessage} error={Boolean(error)} onClose={dismissNotice} />
+      <MeetupNotice message={view === 'error' ? null : error || actionMessage} error={Boolean(error)} onClose={dismissNotice} />
       {!detailLoading && view === 'error' && (
         <main className="meetup-page meetup-detail-error">
-          <h1>모임을 열 수 없어요.</h1>
-          <p>{error || '모임 주소를 확인하고 다시 이용해주세요.'}</p>
-          <button type="button" onClick={handleGoBack}>모임 목록으로 돌아가기</button>
+          <section className="meetup-detail-error-card" aria-labelledby="meetup-detail-error-title">
+            <span className="meetup-detail-error-icon" aria-hidden="true">!</span>
+            <h1 id="meetup-detail-error-title">모임을 열 수 없어요</h1>
+            <p role="alert">{error || '모임 주소를 확인하고 다시 이용해주세요.'}</p>
+            <button type="button" onClick={handleGoBack}>모임 목록으로 돌아가기</button>
+          </section>
         </main>
       )}
       {confirmDelete && <MeetupConfirm busy={busy} onCancel={() => setConfirmDelete(false)} onConfirm={async () => { await deleteMeetup(); setConfirmDelete(false) }} />}

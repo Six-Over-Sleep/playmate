@@ -1,0 +1,517 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0066",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "cb246d8cdb9d48eab6d7f1304ffd7ec286a35db840040905a4b0b482c8592a84",
+      "levels": [
+        {
+          "level": 1,
+          "text": "리스트 내포의 조건은 원소를 변환할지 결정해요."
+        },
+        {
+          "level": 2,
+          "text": "to_f에 넘길 c의 부호는 어느 온도 단위에서 확인하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0067",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "bd6cd38c58a10fc447937e01fb006a81e2cf1132ace7069cce6b8027033847f8",
+      "levels": [
+        {
+          "level": 1,
+          "text": "딕셔너리의 items를 쓰면 이름과 그에 대응하는 값을 한 쌍으로 꺼낼 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "long_names를 만들 때 v는 과일의 어떤 정보일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0082",
+      "problem_version": 1,
+      "problem_hash": "c4a46a9b856b5f3dbf99310c89ab2e75262d6cc39e24f639b1372204d10426b5",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 줄로 목록을 만드는 식에 반복이 두 개 있으면 바깥쪽 항목 하나마다 안쪽 항목을 모두 살펴봐요."
+        },
+        {
+          "level": 2,
+          "text": "전체 선택지를 만드는 식과 품절 항목을 거르는 식을 구별해 보세요. 품절 이름이 실제로 필요한 식은 어느 쪽인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0601",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c984cbc7d2836181a0b20956d091705ef43bd48b1b3ce49d11b3d0993dc6be6a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "튜플 전체를 남겨 두면 여러 기준으로 거듭 걸러낼 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "결석 여부를 확인할 대상은 passed에 담긴 학생들이에요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0602",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0c2998b93277070f72cde99fcad41460773d82b9cac26a96f83f04d5ac93db6b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "중첩 리스트에서 바깥 반복 한 번이 한 행에 해당해요."
+        },
+        {
+          "level": 2,
+          "text": "한 행의 합을 total에 더하는 줄은 몇 번 실행돼야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0603",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f41e282ea8da92bb03d8ba272cdd87497fb329e929713051a3a9ee1469f0e8d1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "zip은 같은 위치의 항목을 묶어요."
+        },
+        {
+          "level": 2,
+          "text": "화씨 값과 날씨 이름이 모두 같은 celsius에서 나오는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0604",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3e0162c3b97f720aefd3c2cb28b2872531005bf5a905d1be01db43e421506f8c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "집합은 같은 첫 글자를 한 번만 담아요."
+        },
+        {
+          "level": 2,
+          "text": "index의 각 ch에 어떤 단어를 묶을지 첫 글자로 판단하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0605",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5d064cba65391cb613826851821b2921ee4d1fa5a610248d0bc9ca3178cd93ea",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 목록 안의 연속된 for는 중첩된 값을 한 줄로 펼칠 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "negatives와 cleaned 중 어느 쪽이 원래 행 구분을 유지하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0606",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8c344330a34cc5f605b6841b92ae06b62bfe96df4d0e5dfbcd3bb5cb37e1a012",
+      "levels": [
+        {
+          "level": 1,
+          "text": "재고 수가 0이면 조건식에서 거짓이에요."
+        },
+        {
+          "level": 2,
+          "text": "sale에 없는 상품도 찾으려면 어떤 딕셔너리를 순회해야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0607",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0ccf2ae5a12eef6c1ea2a67c8eae664f704c8e9b5397e6ec3e3df19ad9342d86",
+      "levels": [
+        {
+          "level": 1,
+          "text": "같은 이름에 결과를 다시 담으면 남은 수만 다음 검사를 받아요."
+        },
+        {
+          "level": 2,
+          "text": "십의 자리와 일의 자리의 합을 구할 때 numbers에는 이미 어떤 짝수들이 남아 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0608",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f407631f0705c6e905c0e1535ecd11bf030ecc495cf56e812a70f16d1deeeac6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "구분자 두 종류로 행과 칸을 구별할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "sums에서 찾은 위치에 1을 더하는 이유를 줄 번호와 연결하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0609",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "4a42f889ebafb795da2edad942724430926c302032b0be7db144336935810764",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 칸 밀린 목록과 원본을 짝지으면 이웃한 값을 비교할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "gaps에서 차가 0인 날을 상승이나 하락으로 세는지 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0610",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3a392510f70a3abb1767a2b843d58b1d56950ae1c291d443de513f517dcbf560",
+      "levels": [
+        {
+          "level": 1,
+          "text": "서로 다른 두 목록을 중첩 순회하면 가능한 조합이 생겨요."
+        },
+        {
+          "level": 2,
+          "text": "음식과 음료를 한 문자열로 합치면 disliked에 든 짝과 같은 형식으로 비교할 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0611",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "2c5dd9827d156fa9635a7e2c06a7b28d503ee20e7be04a72f6433e0eff5b226c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 글자가 여러 자리에 들어가면 위치를 키로 삼을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "placed를 정렬하면 글자와 자리 번호 중 무엇이 정렬되나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0612",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e9b5331dccf86f933777b22fc87eff29114a4607027b532af2bcd1cff5151d64",
+      "levels": [
+        {
+          "level": 1,
+          "text": "공백만 든 문자열은 비어 있지 않아 참으로 취급돼요."
+        },
+        {
+          "level": 2,
+          "text": "filled의 조건이 공백 메모도 거르려면 trimmed가 어떤 처리를 해야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0613",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1e4ab8bcf6653cbb0cf1bf86c15547b00db96984e58d62313ae522a1db584630",
+      "levels": [
+        {
+          "level": 1,
+          "text": "range는 끝 시각을 포함하지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "한 회의가 끝난 시각에 다른 회의가 시작하지 않는다면 그 시각은 busy와 빈 시간 중 어디에 속할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0614",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "95c3d662e1f57c3231ca32cd7a467cbbc4ee03e4f26a7f7a07fa084738ece6bb",
+      "levels": [
+        {
+          "level": 1,
+          "text": "서식의 채움 너비와 글자 수로 표시할 길이는 다를 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "width는 short에서 구해요. 행 끝 숫자에는 어떤 이름의 길이가 필요할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0615",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "971326e22d1230d1c0e2a6fcf7221dcf388c16de198ce74790e24bd79062b3fd",
+      "levels": [
+        {
+          "level": 1,
+          "text": "두 눈의 합이 같아도 만드는 조합은 여러 가지예요."
+        },
+        {
+          "level": 2,
+          "text": "top은 가장 큰 합일까요, counts에서 빈도가 가장 높은 합일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0616",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "391f97ac7fce17bb89b80d120c3801d4c9155fbfd1781b4922a018426dabb00b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "빈 상품 목록을 순회하면 상품별 항목은 생성되지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "empty에 담을 주문자의 이름을 lines에서 찾을 수 없는 이유가 뭘까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0617",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "faf444e9188b98aaed1b40b3abeb5829b457bfbdc1451dd52a8818d197467e67",
+      "levels": [
+        {
+          "level": 1,
+          "text": "딕셔너리의 값이 같으면 같은 그룹으로 묶을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "group에 단어가 하나뿐이어도 실행돼야 하는 줄은 무엇인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0618",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0508b29227f1f76b12f0ff910f3871df740adf13cad5ef1e00a89c143d87bd77",
+      "levels": [
+        {
+          "level": 1,
+          "text": "최댓값 하나가 여러 좌표에 나타날 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "spots에서 r과 c를 각각 어느 반복에서 얻는지 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0619",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3d56f9df70b5283270bc95ec3ab1b561691fd3e918bbf096286aac534605ded5",
+      "levels": [
+        {
+          "level": 1,
+          "text": "슬라이스로 표시 부분을 떼면 작업명만 남아요."
+        },
+        {
+          "level": 2,
+          "text": "left에서 done과 비교할 두 이름의 형식이 같아야 해요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0620",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5848fd1fb6494adf714adf84f8dfeb9408d387274029c5179e8beffc90000c54",
+      "levels": [
+        {
+          "level": 1,
+          "text": "중복 제거와 등장 횟수 세기는 목적이 달라요."
+        },
+        {
+          "level": 2,
+          "text": "common의 단어가 각 문장에서 몇 번 나오는지는 어디서 세나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0621",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "8a9df88569dd7f27e625dd50b4944441e4c3b5c6f2339c40cb857293ded7ea16",
+      "levels": [
+        {
+          "level": 1,
+          "text": "일정한 간격의 수열에 빈자리가 있으면 이웃한 차가 커져요."
+        },
+        {
+          "level": 2,
+          "text": "여기서 step을 정할 때 가장 작은 차를 고르는 이유를 생각해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0622",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e4f7c8c55ec7f513cea5a2a7a338b97751cfaa48c9befcfe3ce83d9557e1bad1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "16진수 두 자리는 한 색 성분의 크기를 나타내요."
+        },
+        {
+          "level": 2,
+          "text": "첫 기호를 건너뛴 세 쌍이 rgb로 묶이는지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0623",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3a855f8a88bb5750a121cbee70ba4d5c87740b676ac3c20ded0ffec1dc648b59",
+      "levels": [
+        {
+          "level": 1,
+          "text": "get의 기본값으로 미납자도 계산에 포함할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "remain에서 어떤 금액을 제외하면 owe가 될까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0624",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "296b971d68d4a06f2940e8a9ffc088d6036e42a6a7ac883ae9093075afa1eb00",
+      "levels": [
+        {
+          "level": 1,
+          "text": "zip으로 같은 순위의 이전 값과 새 값을 비교해요."
+        },
+        {
+          "level": 2,
+          "text": "changed에는 과일 이름과 위치 중 무엇이 필요할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0625",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3a39df4bb3e4b866c3d8d73b27899eddba5aa87064f32294adb5fc594618b6f2",
+      "levels": [
+        {
+          "level": 1,
+          "text": "숫자 문자가 없으면 이어 붙인 문자열은 비어요."
+        },
+        {
+          "level": 2,
+          "text": "결시 기록을 정수로 바꾸지 않도록 scores의 조건을 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0626",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5b70698bd56b4d0732ebf7f22c8bd9a8f2856068f334ecd49fd8c31ef1bc2a71",
+      "levels": [
+        {
+          "level": 1,
+          "text": "참인 조건은 합을 구할 때 1로 세어져요."
+        },
+        {
+          "level": 2,
+          "text": "near의 두 거리 조건이 대각선 지뢰도 세는지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0627",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1c65e77bf2991f1c0354c254e7b6e60b8f97643fe082c7ffeffa6c6198bb937a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "any는 조건을 만족하는 문자가 하나만 있어도 참이에요."
+        },
+        {
+          "level": 2,
+          "text": "pool에서 반복 문자를 한 종류로 세는 검사는 무엇일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0628",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "09629bd82dc3657227eb41c8a4248a463364e684780455e70ace06b04cb308f4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "좌표의 최댓값으로 두 축의 상한을 함께 검사할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "visible은 원래 점과 이동한 점 중 어디에 경계 조건을 적용하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0629",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "bbb93bf81b114d893a516c3841d0c234909d506d2ad35f93150b5aa626ee1071",
+      "levels": [
+        {
+          "level": 1,
+          "text": "빠진 요일을 채우면 날짜와 기록의 위치가 맞아요."
+        },
+        {
+          "level": 2,
+          "text": "running에서 당일까지 포함하려면 슬라이스의 끝은 왜 i보다 커야 할까요?"
+        }
+      ]
+    }
+  ]
+}

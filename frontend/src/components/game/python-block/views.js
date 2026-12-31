@@ -15,6 +15,7 @@ const pick = (value, allowed) => (allowed.includes(value) ? value : 'ALL')
 export function parseView(search = '') {
   const query = new URLSearchParams(search)
   const view = query.get('view')
+  if (view === 'tutorial') return { view }
 
   const run = query.get('run') ?? ''
   const runId = RUN_ID.test(run) ? Number(run) : null

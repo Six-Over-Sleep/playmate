@@ -31,6 +31,7 @@ import {
 } from '../runtime/liveSubmissionUi'
 
 import { RUNNER_ORIGIN } from '../runtime/runnerOrigin.js'
+import { BATTLE_MODE } from '../runtime/battleConfig.js'
 const CHANNEL = 'playmate-python-v1'
 
 const STATUS_LABELS = {
@@ -122,6 +123,12 @@ export default function PythonRunConsole({
   const [liveAccepted, setLiveAccepted] = useState(false)
 
   const live = liveMatchId !== null
+
+  const runtimeEnabled = Boolean(RUNNER_ORIGIN) && (
+    live
+      ? BATTLE_MODE === 'live'
+      : import.meta.env.DEV
+  )
 
   const [judging, setJudging] = useState(false)
   const [demoPassed, setDemoPassed] = useState(false)
@@ -357,7 +364,7 @@ export default function PythonRunConsole({
   // 개발용 공식 정답 제출
   async function handleLiveSubmit() {
     if (
-      !import.meta.env.DEV ||
+      !runtimeEnabled ||
       judgeAbortRef.current ||
       pendingRef.current
     ) {
@@ -673,6 +680,7 @@ export default function PythonRunConsole({
 
   function handleRun() {
     if (
+      !runtimeEnabled ||
       judgeAbortRef.current ||
       !ready ||
       busy ||
@@ -747,7 +755,7 @@ export default function PythonRunConsole({
       <iframe
         ref={iframeRef}
         src={
-          import.meta.env.DEV
+          runtimeEnabled
             ? `${RUNNER_ORIGIN}/bridge.html`
             : undefined
         }
@@ -954,7 +962,7 @@ export default function PythonRunConsole({
             disabled={
               !ready ||
               expired ||
-              !import.meta.env.DEV
+              !runtimeEnabled
             }
             onClick={handleRun}
           >
@@ -967,7 +975,7 @@ export default function PythonRunConsole({
           className={styles.submitButton}
           disabled={
             live
-              ? !import.meta.env.DEV || !ready || !canSubmitLive({
+              ? !runtimeEnabled || !ready || !canSubmitLive({
                   player: playerProgress,
                   ready,
                   busy,

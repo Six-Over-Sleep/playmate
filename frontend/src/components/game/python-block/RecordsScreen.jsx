@@ -58,11 +58,11 @@ export function RecordsView({ records, filters, pages, go, onChange }) {
         onChange={(value) => onChange({ difficulty: value })}
       />
       {error && <ErrorBox message={error.message} onRetry={reload} />}
-      {loading && !data && <Loading />}
+      {loading && <Loading>기록을 불러오는 중...</Loading>}
       {data && (
         <>
           <Summary summary={data.summary} />
-          <section className="pq-card" aria-label="최근 경기" aria-busy={loading}>
+          <section className={`pq-card ${styles.history}`} aria-label="최근 경기" aria-busy={loading}>
             <div className="pq-between">
               <h2>최근 경기</h2>
               <Filter
@@ -90,13 +90,19 @@ export function RecordsView({ records, filters, pages, go, onChange }) {
 }
 
 function Summary({ summary }) {
+  const { ranked } = summary
   return (
-    <section className="pq-card" aria-label="통계">
-      <div className="pq-between">
-        <h2>통계</h2>
-        <span>누적 공식 점수 <strong>{count(summary.ranked.total_score)}점</strong></span>
-      </div>
-      <div className={styles.tableScroll}>
+    <section className={`pq-card ${styles.performance}`} aria-label="통계">
+      <h2>공식 도전 성과</h2>
+      <dl className={styles.metrics}>
+        <div><dt>누적 공식 점수</dt><dd>{formatScore(ranked.total_score)}</dd></div>
+        <div><dt>성공</dt><dd>{count(ranked.cleared_count)}번</dd></div>
+        <div><dt>클리어율</dt><dd>{ranked.finished_count ? formatRate(ranked.clear_rate) : '—'}</dd></div>
+        <div><dt>최고 점수</dt><dd>{formatScore(ranked.best_score)}</dd></div>
+        <div><dt>최단 클리어</dt><dd>{formatDuration(ranked.fastest_clear_ms)}</dd></div>
+      </dl>
+      <details className={styles.breakdown}>
+        <summary>전체·공식·연습 상세 통계</summary>
         <table className={styles.table}>
           <thead>
             <tr><th scope="col">항목</th><th scope="col">전체</th><th scope="col">공식</th><th scope="col">연습</th></tr>
@@ -112,7 +118,7 @@ function Summary({ summary }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </details>
     </section>
   )
 }
@@ -140,7 +146,7 @@ function RunList({ runs, go, filtered }) {
               <span>제출 {run.attempts_used}번</span>
               <span>{formatDuration(run.duration_ms)}</span>
               <span>{run.xp_awarded} XP</span>
-              <span>{formatDate(run.finished_at)}</span>
+              <time dateTime={run.finished_at}>{formatDate(run.finished_at)}</time>
             </span>
           </button>
         </li>

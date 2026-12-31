@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0013",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3b3cbd53c1384245d31fc9e3d3cafc9b4b275704c25da7d67e9681bc3b54c74e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자를 키로 쓰면 같은 글자의 횟수가 한곳에 모여요."
+        },
+        {
+          "level": 2,
+          "text": "처음 보는 ch의 이전 횟수를 get이 어떻게 처리하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0014",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "4cdde604c3a59615dbb71f1e67a897db20faa29ca334fd0a96e607132db415d0",
+      "levels": [
+        {
+          "level": 1,
+          "text": "목록을 거르면 남은 단어의 상대 순서는 유지돼요."
+        },
+        {
+          "level": 2,
+          "text": "lengths가 짧은 단어까지 세지 않도록 입력 목록을 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0017",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6f2a53d209f6b4f0a5144a1ecbd6ee4ab5119667eac5464e7fad480121077ccc",
+      "levels": [
+        {
+          "level": 1,
+          "text": "교집합에는 양쪽에 모두 있는 값만 들어가요."
+        },
+        {
+          "level": 2,
+          "text": "only_left에서 뺄 대상은 어느 집합인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0018",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "21493630b0426a6c8cc31434307063db2a98d94821d6111de3a1e290835b3970",
+      "levels": [
+        {
+          "level": 1,
+          "text": "같은 객체의 메서드를 여러 번 호출하면 속성의 변화가 누적돼요."
+        },
+        {
+          "level": 2,
+          "text": "value를 0으로 만드는 역할과 하나씩 더하는 역할을 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0020",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "be6ec21c9386449f555b9e4b2bc528a43830b4a808f79cf14b8b694f09250ff0",
+      "levels": [
+        {
+          "level": 1,
+          "text": "양끝 공백과 대소문자는 문자열 정렬에 영향을 줘요."
+        },
+        {
+          "level": 2,
+          "text": "쉼표로 나눈 각 parts 항목의 공백이 cleaned에도 남는지 확인하세요."
+        }
+      ]
+    }
+  ]
+}

@@ -32,14 +32,14 @@ export function RankingsView({ rankings, difficulty, go, onChange }) {
           value={difficulty}
           onChange={onChange}
         />
-        <button type="button" disabled={loading} onClick={reload}>새로고침</button>
+        <button type="button" className={styles.refresh} disabled={loading} onClick={reload}>새로고침</button>
       </div>
       {error && <ErrorBox message={error.message} onRetry={reload} />}
-      {loading && !data && <Loading />}
+      {loading && <Loading>랭킹을 불러오는 중...</Loading>}
       {data && (
         <>
           <MyRank me={data.me} total={data.total_participants} />
-          <section className="pq-card" aria-label="상위 50명" aria-busy={loading}>
+          <section className={`pq-card ${styles.leaderboard}`} aria-label="상위 50명" aria-busy={loading}>
             <h2>상위 50명</h2>
             {data.items.length === 0 ? (
               <p className={styles.empty}>아직 랭킹에 오른 회원이 없어요. 첫 번째 주인공이 되어보세요.</p>
@@ -60,10 +60,12 @@ export function RankingsView({ rankings, difficulty, go, onChange }) {
                       // 닉네임·순위는 겹칠 수 있고 목록은 통째로 교체되므로 서버가 준 순번을 key로 쓴다
                       <tr key={index} data-me={item.is_me || undefined}>
                         <td>{item.rank}</td>
-                        <th scope="row">{item.nickname}{item.is_me && <span className={styles.badgeRanked}>나</span>}</th>
-                        <td>{formatScore(item.total_score)}</td>
-                        <td>{item.cleared_count}번</td>
-                        <td>{formatScore(item.best_score)}</td>
+                        <th scope="row" data-top={item.rank <= 3 || undefined}>
+                          {item.nickname}{item.is_me && <span className={styles.badgeRanked}>나</span>}
+                        </th>
+                        <td><span aria-hidden="true">누적 점수</span>{formatScore(item.total_score)}</td>
+                        <td><span aria-hidden="true">성공</span>{item.cleared_count}번</td>
+                        <td><span aria-hidden="true">최고 점수</span>{formatScore(item.best_score)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -79,11 +81,15 @@ export function RankingsView({ rankings, difficulty, go, onChange }) {
 
 function MyRank({ me, total }) {
   return (
-    <section className={styles.notice} aria-label="내 순위">
+    <section className={styles.myRank} aria-label="내 순위">
       {me ? (
         <>
-          <strong>내 순위 {me.rank}위 <small>/ {total.toLocaleString('ko-KR')}명</small></strong>
-          <span>누적 {formatScore(me.total_score)} · 성공 {me.cleared_count}번 · 최고 {formatScore(me.best_score)}</span>
+          <div>내 순위 <strong>{me.rank}위</strong> <small>/ {total.toLocaleString('ko-KR')}명</small></div>
+          <dl className={styles.metrics}>
+            <div><dt>누적 점수</dt><dd>{formatScore(me.total_score)}</dd></div>
+            <div><dt>성공</dt><dd>{me.cleared_count.toLocaleString('ko-KR')}번</dd></div>
+            <div><dt>최고 점수</dt><dd>{formatScore(me.best_score)}</dd></div>
+          </dl>
         </>
       ) : (
         <>

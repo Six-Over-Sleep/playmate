@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0090",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "dd81aab267b91a36230fa54d87264ad4ddbb935c2b52222d18b556e53e3a73fc",
+      "levels": [
+        {
+          "level": 1,
+          "text": "with 종료 메서드가 참을 반환하면 발생한 예외가 밖으로 전달되지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "kind가 나눗셈 오류일 때만 할 일과 항상 남길 닫기 표시를 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0932",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "98177141a41ba8ef977ffbcc078d21f42ca6e762f7c7e26c0dde9d3b5a9b99d4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "사전을 복사해 두면 임시 변경을 되돌릴 기준이 생겨요."
+        },
+        {
+          "level": 2,
+          "text": "글꼴도 복원하려면 old가 나타낼 시점은 객체 생성 때일까요, with 진입 때일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0933",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6900c44ec800e5fe466eee6948379691d2347bb11a35e6a53f73e86d46d94053",
+      "levels": [
+        {
+          "level": 1,
+          "text": "거래 직전의 잔액을 저장하면 예외 발생 시 복구할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "kind가 None인 정상 거래에서도 money를 saved의 잔액으로 되돌려야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0934",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "a0c8a0a584e0ecf7bc3c72135d3a390b94872589493b998b8a0ae78480665752",
+      "levels": [
+        {
+          "level": 1,
+          "text": "contextmanager의 yield는 with 본문에 값을 건네는 지점이에요."
+        },
+        {
+          "level": 2,
+          "text": "안쪽 구역에서 KeyError가 나도 닫는 표시가 남도록 try와 finally가 어디서 짝을 이루는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0935",
+      "problem_version": 1,
+      "problem_hash": "0f36854e1584e81c59254bd7f979548abb5e7690c9d9ec2bd957002d6ecf1602",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "with 구역을 나갈 때는 그 구역에 들어갈 때 바꾼 상태를 정리할 수 있어요. 구역이 겹치면 안쪽부터 빠져나와요."
+        },
+        {
+          "level": 2,
+          "text": "들어갈 때 자기 자신을 돌려주므로 inner와 log는 같은 기록기를 가리켜요. 안쪽 구역을 나온 직후 바깥 깊이까지 사라져야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0936",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f49c7e12c183e1d931ecee6468f6fcddc6259a400f8f7067824433faacc7fc3d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "issubclass는 지정된 예외의 하위 유형도 알아봐요."
+        },
+        {
+          "level": 2,
+          "text": "quiet의 kinds에 해당하지 않는 오류가 밖으로 가려면 참을 반환하는 범위가 어디까지일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0937",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "75cc566a4ed9c7c590f5af263861778fd42f1f5d6cbbd403a3dc272fae44e71f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "중첩된 with에서는 바깥쪽 대여가 아직 끝나지 않았어요."
+        },
+        {
+          "level": 2,
+          "text": "공이 없을 때도 use가 값을 건네야 해요. 반환할 물건이 있는지 어디서 검사할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0938",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6fc29a3ebe7d11dd02a1aeb67be3629f0405980eec2d2888e625a91da95a2d40",
+      "levels": [
+        {
+          "level": 1,
+          "text": "목록 끝에서 꺼내면 늦게 등록한 작업부터 처리돼요."
+        },
+        {
+          "level": 2,
+          "text": "defer는 정리 작업을 예약해요. jobs를 실제로 비울 메서드를 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0939",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "99a2d81f9cf07295e12eec1e9af1358c2ca85d94bc1b3041f1e6df94f6a6322a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "중첩 구역의 현재 설정은 스택 맨 위에서 읽을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "안쪽 width가 끝나면 widths의 어느 항목을 빼야 바깥 폭이 드러날까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0940",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "17ad40f6e7c438047407a30b7e39be140a1b6c67e22d63cc60f44413637996c0",
+      "levels": [
+        {
+          "level": 1,
+          "text": "같은 주인이 잠금을 거듭 얻으면 해제할 횟수도 늘어요."
+        },
+        {
+          "level": 2,
+          "text": "allowed가 거짓이어도 본문은 실행돼요. count를 바꾸는 범위와 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0941",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3217ea87da0cf76cd98d32259e271777483104b8eb7a1ee9e5d04f4d4a766687",
+      "levels": [
+        {
+          "level": 1,
+          "text": "누적 걸음 수의 차이를 구하면 구역 안의 이동량을 알 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "겹친 구역에서도 steps는 하나예요. start를 각 Span에 따로 두는 이유를 생각하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0942",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d410e307182b1e8f5b025faedd8c171425e7fefc2d09863ca668739cdbe9b59e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "여러 구역을 함께 열 때 진입에 성공한 구역만 종료 처리를 받아요."
+        },
+        {
+          "level": 2,
+          "text": "뒷문의 broken이 참이면 back에 이름을 건넬 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0943",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "91638df4f6335eacd7c954c4a1d1cfff759a2879b9fbc49fa75c48126027fbad",
+      "levels": [
+        {
+          "level": 1,
+          "text": "목록 슬라이스로 만든 복사본은 원래 목록과 별개예요."
+        },
+        {
+          "level": 2,
+          "text": "edit에서 삭제가 실패해도 cart를 보존하려면 어떤 경로에서만 copy를 반영해야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0944",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "bf4eb9368e79531675537519ea302274fd73c3003413d5f1584c113c03319af8",
+      "levels": [
+        {
+          "level": 1,
+          "text": "with가 예외를 처리해도 중단된 반복문으로 돌아가지는 않아요."
+        },
+        {
+          "level": 2,
+          "text": "지출이 한도를 넘었을 때 used에 그 비용까지 포함되어야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0945",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e4da801318c32850e2a97f3b4daee02feacb5cbeeccaead31aa6606cc6cb78f4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "예외를 다시 일으키면 바깥 구역에서도 같은 오류를 받을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "path는 구역을 나갈 때 짧아져요. where가 비었는지 확인하는 이유를 생각하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0998",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "25062e6949bdd82ebd4e926711e5c32faadf91f4b7cb3ada43031162ba7cf39f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "finally는 작업 중 예외가 생겨도 복원 코드를 실행해요."
+        },
+        {
+          "level": 2,
+          "text": "전화 구역의 before가 가리키는 것은 공부일까요, 그 안에서 하던 일일까요?"
+        }
+      ]
+    }
+  ]
+}

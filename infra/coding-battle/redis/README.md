@@ -2,11 +2,11 @@
 
 ## Configuration
 
-- Redis 7.4
+- Redis 7.0.15
 - Dedicated Redis instance
-- Loopback only: 127.0.0.1:6380
+- Loopback only: 127.0.0.1:6379
 - Database: 0
-- Maximum dataset memory: 128 MiB
+- Maximum dataset memory: 64 MiB
 - Maximum clients: 64
 - Eviction policy: noeviction
 - Persistence: disabled
@@ -37,7 +37,7 @@ Never commit real credentials or ACL password hashes.
 ## Backend configuration
 
 PLAYMATE_BATTLE_ENABLED=0
-PLAYMATE_BATTLE_REDIS_URL=redis://battle:<PASSWORD>@127.0.0.1:6380/0
+PLAYMATE_BATTLE_REDIS_URL=redis://battle:<PASSWORD>@127.0.0.1:6379/0
 
 The feature remains disabled until deployment approval.
 

@@ -1,0 +1,357 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0071",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1def0e0ff1bdd554d3eac560738a0d348daa9aed443153e3d78aab6cb2472a75",
+      "levels": [
+        {
+          "level": 1,
+          "text": "0으로 나누면 계산 결과 대신 예외가 발생해요."
+        },
+        {
+          "level": 2,
+          "text": "safe_divide가 실패 안내를 출력하는 일과 값을 반환하는 일을 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0072",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d330b3858a1dc0b58a2e81faa2d4c16d6e7cfbe61f28840a2c8a59544a7cc106",
+      "levels": [
+        {
+          "level": 1,
+          "text": "잘못된 문자열과 지원하지 않는 자료형은 예외가 달라요."
+        },
+        {
+          "level": 2,
+          "text": "int에 None을 건넨 경우를 어느 except가 맡을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0684",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "3a558304d9ac51124603331663972668a7eabc73c18157bbb7e954da998ed7c4",
+      "levels": [
+        {
+          "level": 1,
+          "text": "목록 범위를 벗어난 위치는 IndexError를 일으켜요."
+        },
+        {
+          "level": 2,
+          "text": "spot이 유효할 때만 value가 합계에 들어가도록 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0685",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e9a801a4c0735270880c50f0302025682335413d9aebae794cad119b74c5a43a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정수 변환에 성공해도 양수라는 보장은 없어요."
+        },
+        {
+          "level": 2,
+          "text": "음수일 때와 첫 양수를 만났을 때 반복을 계속할지 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0686",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7e0719ca269f9bff7c59d8edb834dc84e14f94d64c46c08b998fa619bfa96d8c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "finally는 예외 발생 여부와 관계없이 실행돼요."
+        },
+        {
+          "level": 2,
+          "text": "text를 정수로 바꾸지 못해도 닫기 안내가 나와야 해요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0687",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7c8d01631920a0bb380e9bbb4dca49ae1e5693b476b7a7d1936f6f5089782a2d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "raise로 잘못된 입력에 직접 예외를 일으킬 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "나이 범위를 벗어난 경우 성인 판정까지 도달할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0688",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "933a0e4401a41958e0a28e607a19e03254e0740c99e0e167a0b3a6542f140f69",
+      "levels": [
+        {
+          "level": 1,
+          "text": "try의 else는 예외 없이 처리가 끝나야 실행돼요."
+        },
+        {
+          "level": 2,
+          "text": "이름 조회와 숫자 변환이 모두 성공한 경우만 saved에 담으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0689",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "587fd76f8d3cac4a2ced404d9b08972cdbcaf32901d886261098970e9fffd69a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "여러 예외를 튜플로 묶으면 한 곳에서 처리할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "변환 실패와 0으로 나눈 경우 모두 failed를 늘려야 해요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0690",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9c06e29a421345f2a590431dab222c70db5fc0464fc548d258cb6ea8d8ed53fb",
+      "levels": [
+        {
+          "level": 1,
+          "text": "나눈 조각 수가 변수 개수와 달라도 ValueError가 발생해요."
+        },
+        {
+          "level": 2,
+          "text": "등호가 없는 줄에서 parse가 실패하면 result에 넣을 값이 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0691",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "1631e540d90c13e0d89d0ffb947196e952f95021293166575042cb420219fa4d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "함수에서 예외가 발생하면 호출한 쪽에서 잡을 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "connect에서 오류가 난 경우에도 반복을 빠져나가는 지점까지 도달하나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0692",
+      "problem_version": 1,
+      "problem_hash": "6a873f5c25964babbb6697fdff463000825da5bbcc37610feb27741d530e61c1",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "딕셔너리에 없는 키의 잔액을 읽으려 하면 KeyError가 나요. 예외를 잡아도 다른 잔액이 저절로 복구되지는 않아요."
+        },
+        {
+          "level": 2,
+          "text": "없는 수신자에게 보낼 때 보내는 쪽의 증감만 모아 보세요. 실패한 회차의 잔액을 표시할 때 두 변화가 서로 상쇄되나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0693",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "818765dea84aeea945bc70cd6ba03f7f63de4cb8db3dbb2cf2042a90328ab804",
+      "levels": [
+        {
+          "level": 1,
+          "text": "사전의 키가 없는 경우와 수량이 잘못된 경우를 구분해요."
+        },
+        {
+          "level": 2,
+          "text": "수량이 0이면서 가격도 없다면 어느 검사에서 멈출까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0694",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e8fdd84d0d14c4f28adb8a778d95f8e4ca432702e34766e86c9420cd28449a82",
+      "levels": [
+        {
+          "level": 1,
+          "text": "반복 안의 return은 함수 전체를 종료해요."
+        },
+        {
+          "level": 2,
+          "text": "어떤 method도 성공하지 못한 때만 원래 text를 돌려줘야 해요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0695",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "715af0036b0d1e714de17e19fe51132535667006d333788e7bd13569425af103",
+      "levels": [
+        {
+          "level": 1,
+          "text": "빈 목록은 길이가 0이어서 평균 계산 중 예외가 나요."
+        },
+        {
+          "level": 2,
+          "text": "음악의 result를 얻으려면 안내를 출력하는 일 외에 어떤 반환 처리가 필요한가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0696",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ee77181702c6dd0f19180115fa02f16bae95c99e0730438e311176070e43a822",
+      "levels": [
+        {
+          "level": 1,
+          "text": "except에서 인수 없이 raise를 쓰면 잡은 예외를 다시 전달해요."
+        },
+        {
+          "level": 2,
+          "text": "read에서 누락된 key를 기록해도 호출한 쪽에서 안내할 수 있는 이유를 찾으세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0733",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f58e6456e88d0915c13852ba23fa510ea320724a5940ff3d6de6b08eac540f16",
+      "levels": [
+        {
+          "level": 1,
+          "text": "remove는 목록에 대상이 없으면 예외를 일으켜요."
+        },
+        {
+          "level": 2,
+          "text": "people에서 삭제한 경우에만 남은 사람을 보여 줄 갈래는 어디인가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0734",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "fff4fc1f3941b4479e3ca886da02d24a5f124f25551e6cb0eab0ef9fe69f6840",
+      "levels": [
+        {
+          "level": 1,
+          "text": "숫자로 보이는 문자열도 정수와 곱하면 수치 계산 대신 문자열 반복이 일어나요."
+        },
+        {
+          "level": 2,
+          "text": "문자 4를 수로 계산하려면 어떤 자료형 검사와 변환이 필요한가요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0735",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "dbf9b07440248afbcd71d4088c7bbd7cba7b91ce80bcaed7582ea4f1fd7da38b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "정수 변환 중 오류가 나면 그 값은 추가되지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "errors에 담을 위치 번호를 enumerate에서 몇부터 세나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0736",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e614f07d45663fc189e53f48b1253c9cf218944eaf75290fb91f6fbd9bba47de",
+      "levels": [
+        {
+          "level": 1,
+          "text": "대입문의 오른쪽에서 예외가 나면 기존 변수 값은 유지돼요."
+        },
+        {
+          "level": 2,
+          "text": "잔액보다 큰 amount를 요청하면 balance가 줄어드는지 추적하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0737",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "570f23cfa48be7330645203c2e146ff9d37c71b1bc40edfa35a579d48e436e6a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "assert의 조건이 거짓이면 검사가 활성화된 환경에서 AssertionError가 발생해요."
+        },
+        {
+          "level": 2,
+          "text": "빈 values가 나눗셈까지 도달하는지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0738",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "882e22e5ed8052b965dd090c87257daacb3a175b26ae66f2be4c0d7cb841ff34",
+      "levels": [
+        {
+          "level": 1,
+          "text": "계산이 실패해도 시도 횟수는 셀 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "handled를 늘리는 동작이 두 예외 모두에서 빠지지 않도록 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0739",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "12916e9a0e58f532e871969b9000f4149b6e184811bedc42420b28158911ea53",
+      "levels": [
+        {
+          "level": 1,
+          "text": "중첩된 사전은 한 단계씩 값을 찾아 내려가요."
+        },
+        {
+          "level": 2,
+          "text": "value가 이미 문자열일 때 글자 키로 계속 조회하면 어떤 예외가 날까요?"
+        }
+      ]
+    }
+  ]
+}

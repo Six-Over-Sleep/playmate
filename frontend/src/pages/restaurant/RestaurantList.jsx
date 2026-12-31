@@ -1,3 +1,4 @@
+import PliSpot from '../../components/event/PliSpot'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
@@ -114,7 +115,7 @@ export default function RestaurantList() {
               <RestaurantScrapButton restaurant={restaurant} fetchedAt={list.fetchedAt} />
             </li>)}
           </ul> : <RestaurantStatus>{query || category ? '조건에 맞는 가게가 없어요.' : '등록된 가게가 아직 없어요.'}</RestaurantStatus>}
-          <RestaurantPagination page={page} total={total} pageSize={PAGE_SIZE} onChange={(next) => changeFilters({ page: next })} label="맛집 목록 페이지" />
+          <div className="pli-relative-anchor"><RestaurantPagination page={page} total={total} pageSize={PAGE_SIZE} onChange={(next) => changeFilters({ page: next })} label="맛집 목록 페이지" /><PliSpot spot="restaurant-list" placement="restaurant" /></div>
         </>}
       </aside>
     </div>

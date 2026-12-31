@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0749",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "b34f86f1b90f0c893dd8079fccd8d53799c882a7e22d000cfa7303598ab0ae30",
+      "levels": [
+        {
+          "level": 1,
+          "text": "중첩된 쌍은 괄호 구조에 맞춰 여러 좌표로 풀 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "best에서 길이를 우선해 비교하려면 번호와 길이 중 어느 값을 쌍의 첫 자리에 두어야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0750",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "565c85f69eb9e523ca04d40aae7da3a5ccc58888af272f5bca9dfc32a19fd6e0",
+      "levels": [
+        {
+          "level": 1,
+          "text": "튜플의 한 칸은 직접 바꿀 수 없어요."
+        },
+        {
+          "level": 2,
+          "text": "fixed를 새로 만들 때 원래 record에서 몇 항목을 유지할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0751",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "da1cdc11e5db1adf975179b807c270f84784d7bcabd06fddf5eef15318730e2e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "연도와 월을 튜플로 비교하면 연도가 우선이에요."
+        },
+        {
+          "level": 2,
+          "text": "recent에 날짜를 앞세워 담으면 정렬할 때 어떤 효과가 있나요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0752",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "12465767ae0ec2a37ba4c17c6d66d849ecea0e2a0c6994747e079da3b45299e7",
+      "levels": [
+        {
+          "level": 1,
+          "text": "행과 열을 하나의 튜플 키로 묶으면 좌석 하나를 나타낼 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "seats에 등록되지 않은 좌석도 조회할 수 있게 get에 무엇을 건네나요?"
+        }
+      ]
+    }
+  ]
+}

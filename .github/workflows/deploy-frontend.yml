@@ -32,7 +32,7 @@ jobs:
     steps:
       # 1. GitHub 소스 체크아웃
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # 2. Node.js 환경 설정
       - name: Setup Node.js
@@ -49,7 +49,7 @@ jobs:
 
       # 4. Configure AWS OIDC credentials
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6.3.2
+        uses: aws-actions/configure-aws-credentials@v6.3.3
         with:
           role-to-assume: ${{ vars.AWS_FRONTEND_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
@@ -58,6 +58,10 @@ jobs:
       # 5. Load Kakao API key and build frontend
       - name: Build frontend
         working-directory: frontend
+        env:
+          VITE_SOLO_RECORDS_ENABLED: ${{ vars.VITE_SOLO_RECORDS_ENABLED || '0' }}
+          VITE_CODING_BATTLE_LIVE: ${{ vars.VITE_CODING_BATTLE_LIVE || '0' }}
+          VITE_CODING_BATTLE_RUNNER_ORIGIN: ${{ vars.VITE_CODING_BATTLE_RUNNER_ORIGIN || '' }}
         shell: bash
         run: |
           set -euo pipefail

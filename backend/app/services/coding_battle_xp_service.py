@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -200,6 +201,20 @@ def award(
 ) -> XpResult:
     """Award XP inside the caller's transaction."""
 
+    # Production XP requires explicit opt-in.
+    app_env = os.getenv("APP_ENV", "production").lower()
+
+    xp_enabled = (
+        app_env in {"development", "test"}
+        or (
+            app_env == "production"
+            and os.getenv("PLAYMATE_BATTLE_XP_ENABLED") == "1"
+        )
+    )
+
+    if not xp_enabled:
+        return XpResult("DISABLED", 0)
+
     cursor.execute(f"SAVEPOINT {SAVEPOINT}")
 
     try:
@@ -243,5 +258,38 @@ def with_activity_labels(rows):
 
             if label is not None:
                 row["activity_label"] = label
+
+    return rows
+
+
+def add_skill_xp(cursor, member_id: int, rows: list[dict]) -> list[dict]:
+    """Include earned Coding Battle XP in Python skill progress."""
+    targets = [
+        row for row in rows
+        if row["category_code"].upper() == "PYTHON"
+    ]
+
+    if not targets:
+        return rows
+
+    cursor.execute(
+        """
+        SELECT COALESCE(SUM(xp_change), 0) AS xp
+        FROM public.member_xp_history
+        WHERE member_id = %s
+          AND source_type = %s
+          AND activity_type = ANY(%s)
+        """,
+        (
+            member_id,
+            SOURCE_TYPE,
+            list(DIFFICULTIES.values()),
+        ),
+    )
+
+    earned = int(cursor.fetchone()["xp"])
+
+    for row in targets:
+        row["total_xp"] += earned
 
     return rows

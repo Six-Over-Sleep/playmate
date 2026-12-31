@@ -30,6 +30,7 @@ from app.services.quiz_xp_service import category_xp_progress
 from app.core.maze_bank import with_activity_labels
 from app.services.coding_battle_xp_service import (
     with_activity_labels as with_battle_activity_labels,
+    add_skill_xp as add_battle_skill_xp,
 )
 from app.services.maze_xp_service import add_skill_xp as add_maze_skill_xp
 from backend.app.schemas.mypage import MySkillTopicResponse
@@ -355,6 +356,7 @@ def get_my_skills(member_id: int = Depends(get_current_member_id)):
     with db_cursor(read_only=True) as cursor:
         # 학습실 퀴즈 XP + 미로찾기 XP(Python 총 XP에만, #292)
         rows = add_maze_skill_xp(cursor, member_id, category_xp_progress(cursor, member_id))
+        rows = add_battle_skill_xp(cursor, member_id, rows)
         thresholds = read_level_thresholds(cursor, "SKILL")
     return [dict(row, skill_code=row["category_code"].upper(),
                  skill_name=row["category_name"],

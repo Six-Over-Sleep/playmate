@@ -42,6 +42,18 @@ export function ResultView({ result, starting, message, go, onRetry, onNext }) {
   const { run, attempts, reveal } = result
   const status = STATUS[run.run_status]
   const blocks = new Map(run.problem.blocks.map((block) => [block.id, block]))
+  const cleared = run.run_status === 'CLEARED'
+  const primary = cleared ? 'next' : run.run_status === 'ABANDONED' ? 'home' : 'retry'
+  const actions = {
+    next: <button key="next" type="button" className={primary === 'next' ? 'pq-primary' : undefined} disabled={starting} onClick={onNext}>
+      {starting ? '시작하는 중...' : '다음 문제'}
+    </button>,
+    retry: <button key="retry" type="button" className={primary === 'retry' ? 'pq-primary' : undefined} disabled={starting} onClick={onRetry}>같은 문제 다시 도전 (연습)</button>,
+    records: <button key="records" type="button" onClick={() => go('records')}>내 기록 확인</button>,
+    home: <button key="home" type="button" className={primary === 'home' ? 'pq-primary' : undefined} onClick={() => go('start')}>게임 메인</button>,
+  }
+  const score = <div className={styles.finalScore}><dt>최종 점수</dt><dd>{formatScore(run.score)}</dd></div>
+  const xp = <div data-awarded={run.xp_awarded > 0 || undefined}><dt>받은 XP</dt><dd>{run.xp_awarded} XP</dd></div>
 
   return (
     <>
@@ -53,29 +65,28 @@ export function ResultView({ result, starting, message, go, onRetry, onNext }) {
         </span>
         <h1 id="code-shuffle-result">{status.title}</h1>
         <p>{status.text}</p>
-        <dl className={styles.stats}>
-          <div><dt>최종 점수</dt><dd>{formatScore(run.score)}</dd></div>
+        <dl className={styles.resultStats}>
+          {cleared && score}
+          {cleared && xp}
           <div><dt>사용한 제출</dt><dd>{run.attempts_used} / {run.max_attempts}번</dd></div>
           <div><dt>소요 시간</dt><dd>{formatDuration(runDuration(run))}</dd></div>
-          <div><dt>받은 XP</dt><dd>{run.xp_awarded} XP</dd></div>
+          {!cleared && score}
+          {!cleared && xp}
         </dl>
         <p className={styles.muted}>{xpMessage(run)}</p>
       </section>
 
       <div className={styles.resultActions}>
-        <button type="button" className="pq-primary" disabled={starting} onClick={onNext}>
-          {starting ? '시작하는 중...' : '다음 문제'}
-        </button>
-        <button type="button" disabled={starting} onClick={onRetry}>같은 문제 다시 도전 (연습)</button>
-        <button type="button" onClick={() => go('records')}>내 기록 확인</button>
-        <button type="button" onClick={() => go('start')}>게임 메인</button>
+        {actions[primary]}
+        {Object.entries(actions).filter(([key]) => key !== primary).map(([, button]) => button)}
       </div>
+      <p className={styles.muted}>연습에서는 문제별 힌트를 단계별로 볼 수 있어요.</p>
       {message && <p className={styles.errorText} role="alert">{message}</p>}
 
-      <section className="pq-card" aria-label="정답과 해설">
+      <section className={`pq-card ${styles.solution}`} aria-label="정답과 해설">
         <h2>{run.problem.title}</h2>
         <p>{run.problem.description}</p>
-        <h3>정답 코드</h3>
+        <h3>정답 코드 <small>Python</small></h3>
         <Code label="정답 코드" python>{reveal.solution}</Code>
         <h3>예상 출력</h3>
         <Code label="예상 출력">{reveal.expected_output}</Code>
@@ -83,24 +94,28 @@ export function ResultView({ result, starting, message, go, onRetry, onNext }) {
         <p className={styles.text}>{reveal.explanation}</p>
       </section>
 
-      <section className="pq-card" aria-label="제출 기록">
+      <section className={`pq-card ${styles.review}`} aria-label="제출 기록">
         <h2>제출 기록</h2>
-        {attempts.length === 0 && <p className={styles.muted}>제출한 기록이 없어요.</p>}
-        {attempts.map((attempt) => (
-          <details key={attempt.attempt_no} className={styles.details}>
-            <summary>
-              {attempt.attempt_no}번째 제출 <strong data-correct={attempt.correct}>{attempt.correct ? '정답' : '오답'}</strong>
-            </summary>
-            <Blocks order={attempt.order} blocks={blocks} />
+        {reveal.accepted_answer_count > 1 && (
+          <p className={styles.muted}>정답으로 인정되는 순서는 모두 {reveal.accepted_answer_count}가지예요. 그중 하나를 보여드려요.</p>
+        )}
+        <div className={styles.comparison}>
+          <div className={styles.submissions}>
+            {attempts.length === 0 && <p className={styles.muted}>제출한 기록이 없어요.</p>}
+            {attempts.map((attempt) => (
+              <details key={attempt.attempt_no} name="shuffle-attempt" className={styles.details}>
+                <summary>
+                  {attempt.attempt_no}번째 제출 <strong data-correct={attempt.correct}>{attempt.correct ? '정답' : '오답'}</strong>
+                </summary>
+                <Blocks order={attempt.order} blocks={blocks} />
+              </details>
+            ))}
+          </div>
+          <details className={styles.details}>
+            <summary>정답 블록 순서 · 예시</summary>
+            <Blocks order={reveal.answer_order} blocks={blocks} />
           </details>
-        ))}
-        <details className={styles.details}>
-          <summary>정답 블록 순서</summary>
-          {reveal.accepted_answer_count > 1 && (
-            <p className={styles.muted}>정답으로 인정되는 순서는 모두 {reveal.accepted_answer_count}가지예요. 그중 하나를 보여드려요.</p>
-          )}
-          <Blocks order={reveal.answer_order} blocks={blocks} />
-        </details>
+        </div>
       </section>
     </>
   )
@@ -109,8 +124,12 @@ export function ResultView({ result, starting, message, go, onRetry, onNext }) {
 function Blocks({ order, blocks }) {
   return (
     <ol className={styles.answer}>
-      {order.map((id) => (
-        <li key={id}><pre><PythonCode code={blocks.has(id) ? indentedCode(blocks.get(id)) : ''} /></pre></li>
+      {order.map((id, index) => (
+        <li key={id}>
+          <pre aria-label={`${index + 1}번째 블록`}>
+            <PythonCode code={blocks.has(id) ? indentedCode(blocks.get(id)) : ''} />
+          </pre>
+        </li>
       ))}
     </ol>
   )

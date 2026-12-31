@@ -240,6 +240,9 @@ def finalize(cursor, run_id: int, member_id: int, *, status: str, score: int, du
         """,
         (score, duration_ms, run_id, member_id),
     )
+    if status in ("CLEARED", "FINISHED", "EXPIRED"):
+        from app.core.game_overview_live import mark_changed
+        mark_changed(cursor)
 
 
 def stage_records(cursor, member_id: int) -> list[dict]:

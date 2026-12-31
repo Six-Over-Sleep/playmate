@@ -21,13 +21,13 @@ import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from redis.exceptions import RedisError
 from fastapi import Depends, FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
-
 
 # =========================================================
 # 1. 프로젝트 경로 설정
@@ -120,9 +120,14 @@ from app.services.coding_battle_rate_limit import enforce_battle_rate_limit  # n
 from backend.app.routers.linux_quest import router as linux_quest_router  # noqa: E402
 # 게임존 미로찾기 라우터 (파이썬 미로 탈출, 문제은행 shared/mazeBank.json)
 from backend.app.routers.maze import router as maze_router  # noqa: E402
+from app.routers.typing import router as typing_router  # noqa: E402
+from app.routers.solo_records import router as solo_records_router  # noqa: E402
+from app.routers.game_overview import router as game_overview_router  # noqa: E402
+from app.routers.pli_event import router as pli_event_router  # noqa: E402
 
 # 게임존 Code Shuffle(python-block) 라우터 (블록 순서 판정, 코드 실행 없음)
 from app.routers.python_block import router as python_block_router  # noqa: E402
+from app.routers.it_battle import router as it_battle_router  # noqa: E402
 
 
 # =========================================================
@@ -150,20 +155,43 @@ async def lifespan(application: FastAPI):
     try:
         application.state.schema_check = await run_in_threadpool(startup_check)
 
-        # 개발 환경에서 명시적으로 활성화한 경우만 연결한다.
+        # 운영 베타는 명시적으로 지정된 회원만 허용한다.
         if is_battle_enabled(
             APP_ENV,
             os.getenv("PLAYMATE_BATTLE_ENABLED"),
+            os.getenv("PLAYMATE_BATTLE_BETA_MEMBERS"),
+            os.getenv("PLAYMATE_BATTLE_ACCESS_MODE", "beta"),
         ):
-            application.state.battle_redis = create_battle_redis()
+            client = None
 
-            cleanup_task = asyncio.create_task(
-                run_cleanup_loop(
-                    application.state.battle_redis,
-                    cleanup_stop,
-                ),
-                name="coding-battle-cleanup",
-            )
+            try:
+                client = create_battle_redis()
+
+                if not await client.ping():
+                    raise RuntimeError("Redis ping failed")
+
+                application.state.battle_redis = client
+
+            except (RedisError, RuntimeError, ValueError) as exc:
+                logger.warning(
+                    "Coding battle startup blocked: %s",
+                    type(exc).__name__,
+                )
+
+                if client is not None:
+                    try:
+                        await client.aclose()
+                    except RedisError:
+                        logger.warning("Battle Redis close failed")
+
+            if application.state.battle_redis is not None:
+                cleanup_task = asyncio.create_task(
+                    run_cleanup_loop(
+                        application.state.battle_redis,
+                        cleanup_stop,
+                    ),
+                    name="coding-battle-cleanup",
+                )
 
         yield
     finally:
@@ -297,9 +325,16 @@ app.include_router(linux_quest_router)
 # 최종 주소: /api/gamezone/python-block/...
 app.include_router(python_block_router)
 
+#게임존 IT Battle
+app.include_router(it_battle_router)
+
 # 게임존 미로찾기 API
 # 최종 주소: /api/gamezone/maze/...
 app.include_router(maze_router)
+app.include_router(typing_router)
+app.include_router(solo_records_router)
+app.include_router(game_overview_router)
+app.include_router(pli_event_router)
 
 # 마이페이지 API
 # 최종 주소: /api/mypage/...

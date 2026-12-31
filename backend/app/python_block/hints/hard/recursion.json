@@ -1,0 +1,485 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0084",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ffcd7baba1d64507b120bcdbccec67b72bc3ba2bcb0de54d7e5fb4913a1f079f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "중첩 목록의 숫자 합은 낱개 숫자와 안쪽 목록에서 구한 부분합을 합쳐 계산해요."
+        },
+        {
+          "level": 2,
+          "text": "item이 정수일 때와 목록일 때 total에 직접 더할 수 있는 쪽은 어디일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0085",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "ddbd26217880aede78bd235f38f4105f9b281f88a8f8c6a40f8e84edc625e96c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "가장 큰 원판을 옮기려면 작은 원판들의 임시 목적지가 필요해요."
+        },
+        {
+          "level": 2,
+          "text": "원판이 하나 적은 호출에서 helper와 goal의 역할이 어떻게 바뀌는지 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0823",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "81f824f7b081d99b6b1fdf256e5e40e8f54fbd641251ec20820c48589d804c37",
+      "levels": [
+        {
+          "level": 1,
+          "text": "하위 폴더의 크기는 그 안에 든 항목의 크기를 합한 값이에요."
+        },
+        {
+          "level": 2,
+          "text": "depth는 표시의 깊이예요. 실제 용량을 나타내는 inner와 구별하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0824",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "152b75dd396fa4831b21085fd92127acde1c7bb00a6165331c6a1ddf89f8dc0f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "부분집합은 각 원소를 고르는 경우와 건너뛰는 경우로 나뉘어요."
+        },
+        {
+          "level": 2,
+          "text": "chosen을 함께 쓰는 호출들이 서로 영향을 주지 않으려면 pop은 어떤 변경을 되돌려야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0825",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "575c0857ba5381961760a67b0747c53e515776fafba4d338ce100887c82bb756",
+      "levels": [
+        {
+          "level": 1,
+          "text": "순열에서 한 자리를 확정하면 다음 선택지는 하나 줄어요."
+        },
+        {
+          "level": 2,
+          "text": "rest에서 i번째 글자를 골랐다면 left의 두 조각에 그 글자가 남는지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0826",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "283d45f56b1ee30d8e8369b39e971ac4ca651b65ca82590d62352465fd4d7288",
+      "levels": [
+        {
+          "level": 1,
+          "text": "연결된 땅을 셀 때 같은 칸을 다시 세지 않아야 해요."
+        },
+        {
+          "level": 2,
+          "text": "near에는 되돌아갈 방향도 있어요. seen이 없을 때 생길 일을 생각하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0827",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e3ad0fdd23099d010fabb6163a96c17e690aba493bdd083f497b365049c65707",
+      "levels": [
+        {
+          "level": 1,
+          "text": "동전 하나를 골랐을 때 나머지 금액의 최소 개수를 이용할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "options는 방금 고른 동전까지 포함한 값일까요? memo에 저장할 수를 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0828",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "dc28c2e1bb196b0072ce16b0c92bc8a6311f3eed85551479cb538f66800d6f5f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "양쪽 절반의 최댓값을 비교하면 전체 최댓값을 알 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "원소가 하나뿐인 경우에도 matches를 늘려야 하는지 생각하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0829",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "beed59abf75b41f739d7a0b38d55bc3ad26454a43d5091cd52ee11b911c59774",
+      "levels": [
+        {
+          "level": 1,
+          "text": "병합 정렬은 정렬된 작은 목록의 앞 원소끼리 비교해요."
+        },
+        {
+          "level": 2,
+          "text": "smaller는 숫자가 아닌 목록이에요. pop이 어느 쪽의 길이를 줄일까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0830",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5d4e83cf6641d4da7a1d6713e331704a38864c602810ef0e8f90ce298d99ba78",
+      "levels": [
+        {
+          "level": 1,
+          "text": "기준값과 같은 원소를 어느 한쪽에 포함해야 중복이 사라지지 않아요."
+        },
+        {
+          "level": 2,
+          "text": "pivot과 같은 값이 rest에도 있다면 small과 large 중 어디로 갈까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0831",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "235291994c930f002c3e9dc064b4be23291d5d0a7ec78b9ea1e4820468c5930e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "안쪽 괄호를 별도 호출로 읽으면 바깥 깊이를 유지할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "닫는 괄호를 만났을 때 돌려줄 spot이 어느 글자를 가리켜야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0832",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7db5ca98375f2a4c41e68b8b6a59734efc73cc71ab5f6c3eeb0c60272196ea77",
+      "levels": [
+        {
+          "level": 1,
+          "text": "첫 이동 방향이 다르면 나중에 같은 칸에서 만나도 서로 다른 경로예요."
+        },
+        {
+          "level": 2,
+          "text": "막힌 칸과 목적지에서 paths가 반환할 방법 수가 왜 다를까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0833",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "60fbd959719d3b330b8acd9ffdeeb160bfbb5578014dd3530eaccadb63976763",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 직원의 부하 수에는 직속 직원과 그 아래 사람이 모두 포함돼요."
+        },
+        {
+          "level": 2,
+          "text": "chart에 없는 person도 상사의 total에는 한 명으로 세는지 확인하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0834",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "5002c174993930d4c1868ca659a16bb144ed2ab97227d0e6708b00b1e21c4228",
+      "levels": [
+        {
+          "level": 1,
+          "text": "더하는 수가 커지지 않게 제한하면 순서만 바뀐 중복을 피할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "방금 고른 n이 다음 호출의 top으로 쓰이는 이유를 생각하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0835",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d18272345ccfbd2d9eb6d1d5a4a546e6076ab0ec35ae8db3656277860dbd1a5f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "퀸 두 개의 행 차이와 열 차이의 크기가 같으면 대각선에서 만나요."
+        },
+        {
+          "level": 2,
+          "text": "cols에 든 기존 열 중 하나라도 충돌하면 safe가 어떤 값이어야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0836",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "0337cc59dbe0aa8c342d64c771ff6f3053c3d5eff08a82aa2676fb3f746bb3b9",
+      "levels": [
+        {
+          "level": 1,
+          "text": "괄호 속 식을 하나의 수처럼 취급하면 같은 계산 함수를 다시 쓸 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "number가 여는 괄호를 만나면 first를 정수로 바꾸는 대신 어떤 값이 필요할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0837",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "24a348b76460ee6a30501e276abda4dfaa67adfdad36aea042e7e9d1b488c42f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "물건을 넣거나 뺀 두 경우에서 얻을 수 있는 가치를 비교해요."
+        },
+        {
+          "level": 2,
+          "text": "room을 줄이는 선택에서만 worth를 더하는 이유를 떠올리세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0838",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "e5ac7469ebc55cf4035ca90bcae1e75119e8164237216759fbdd2d84758f389e",
+      "levels": [
+        {
+          "level": 1,
+          "text": "공통 순서는 글자가 떨어져 있어도 상대적인 순서만 맞으면 돼요."
+        },
+        {
+          "level": 2,
+          "text": "두 첫 글자가 다르면 어느 쪽을 건너뛸지 first와 second의 길이로 판단하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0839",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "c0ff4bd3ca243bf73e437b0190c4f9ea0bf7251f423a9e01899eaf30d01e2325",
+      "levels": [
+        {
+          "level": 1,
+          "text": "색을 바꾸는 일 자체가 방문 표시가 될 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "이웃에서 돌아왔을 때 new인 칸은 old를 검사하는 조건을 통과할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0840",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "f72b4642958a9d8a0e418fece866fb6404dfd730af5d04af0fb29a970c95382a",
+      "levels": [
+        {
+          "level": 1,
+          "text": "현재 경로에서 같은 지점을 다시 만나면 그 사이가 순환이에요."
+        },
+        {
+          "level": 2,
+          "text": "path 전체가 아닌 반복된 name의 위치부터 잘라내는 이유를 생각하세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0841",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "7c4441f7e227f27df77edd612e0b60485e827df0080fca8b2858ee637407bdf1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "문자열을 한 글자씩 늘리면 끝 글자만 보고도 연속 여부를 검사할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "text가 이미 1로 끝날 때 두 grow 호출 중 어느 쪽을 제한해야 할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0842",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "94247e9b9294a93f7f193b813f9e54176a809bcacbb52265e411b283e331bd9f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "중첩 사전을 통째로 덮으면 안쪽의 다른 키도 사라져요."
+        },
+        {
+          "level": 2,
+          "text": "old와 value가 모두 사전일 때 글 색을 보존하려면 어떻게 합칠까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0843",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "d8c3f9300c33b5cc2d8c4e92eb46d26de00879680523a171b10c9dcb6bd92997",
+      "levels": [
+        {
+          "level": 1,
+          "text": "빈 목록도 성공을 나타낼 수 있어 None과 구별해야 해요."
+        },
+        {
+          "level": 2,
+          "text": "rest가 정확히 소진된 경우 used를 참과 거짓만으로 검사하면 무엇을 놓칠까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0844",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "213db4dd4f6ca40f45caccea9aabe549ec842d2ffc3d0457bacb0704152fb76c",
+      "levels": [
+        {
+          "level": 1,
+          "text": "재귀에서 실패를 돌려받으면 다른 후보를 시험할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "spot에 넣은 수가 달라져도 원래 row를 보존하는 슬라이스를 찾아보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0845",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "6a81ddfeba80b2466f1cc315253cf32f7c893f5f807fad5b938aa19fc2e641e6",
+      "levels": [
+        {
+          "level": 1,
+          "text": "여러 자식 중 가장 긴 경로에 현재 지점을 붙여 가지 길이를 늘려요."
+        },
+        {
+          "level": 2,
+          "text": "branches가 비어 있으면 best가 비어도 반환 경로에 어떤 이름이 남을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0846",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "108c94520bd4c0db8a0cf31ce45bbf6528fbfc421fdb8ee45f1abe2e1fd54c3d",
+      "levels": [
+        {
+          "level": 1,
+          "text": "재귀로 섞기를 반복하려면 비교 기준은 그대로 유지해야 해요."
+        },
+        {
+          "level": 2,
+          "text": "mixed를 다시 섞을 때도 start를 함께 바꾸면 원래 순서를 알아볼 수 있을까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0973",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "2cb661ee165af8a4ea9ac860d53a0c758ced7bb7c17ed7a52c50478d44e7663f",
+      "levels": [
+        {
+          "level": 1,
+          "text": "겹치는 작은 문제의 답은 사전에 저장해 재사용할 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "끝자리에 앉으면 이웃 자리는 비워야 해요. seated가 다루는 의자는 몇 개 줄까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0974",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "9e8cc6918c69e9ee678a94d21227df490257ebc5ca99e39307e42a9224416fed",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 버튼의 각 글자마다 나머지 버튼의 모든 조합을 붙일 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "남은 digits가 없을 때도 tail을 한 번 선택하려면 어떤 목록이 필요할까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0975",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "44371db60dadf706f2a0e65b087d42437ca4d5f25a32cb02aafd147e2fd4c6dd",
+      "levels": [
+        {
+          "level": 1,
+          "text": "나란히 놓인 탑의 높이는 가장 높은 쪽이 결정해요."
+        },
+        {
+          "level": 2,
+          "text": "box가 튜플일 때 sides의 각 항목은 숫자가 되려면 어떤 계산을 거칠까요?"
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0976",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "352adef304700eaab7676c388de7b2b8bbd255f6c370ae99552febf2003f08aa",
+      "levels": [
+        {
+          "level": 1,
+          "text": "한 동전을 포함하는 경우와 전혀 쓰지 않는 경우로 나눌 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "같은 동전을 반복 사용하려면 used 쪽에서 coins의 첫 종류를 제외해도 될까요?"
+        }
+      ]
+    }
+  ]
+}

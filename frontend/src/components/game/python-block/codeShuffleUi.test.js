@@ -36,6 +36,46 @@ after(async () => {
 })
 
 const html = (type, props) => renderToStaticMarkup(createElement(type, props))
+
+test('공식 가이드와 연습 힌트는 접힌 채 시작하고 미리 조회하지 않는다', async () => {
+  const { PlayView } = await load(`${DIR}/PlayScreen.jsx`)
+  const { codeShuffleApi } = await load(`${DIR}/codeShuffleApi.js`)
+  const original = codeShuffleApi.hint
+  let calls = 0
+  codeShuffleApi.hint = () => { calls++ }
+  try {
+    for (const ranked of [true, false, null]) {
+      const markup = html(PlayView, {
+        state: playState({ run: { ...RUN, is_ranked: ranked } }), controller: controllerOf(),
+      })
+      assert.equal(markup.includes('기본 풀이 가이드'), ranked === true)
+      assert.equal(markup.includes('1단계 힌트 보기'), ranked === false)
+      assert.equal(markup.includes('aria-expanded="false"'), ranked !== null)
+      assert.doesNotMatch(markup, /2단계 풀이 방향/)
+    }
+    assert.equal(calls, 0)
+  } finally {
+    codeShuffleApi.hint = original
+  }
+})
+
+test('힌트는 인증된 no-store GET으로 요청한 경기와 단계만 전송한다', async () => {
+  const { codeShuffleApi } = await load(`${DIR}/codeShuffleApi.js`)
+  const original = globalThis.fetch
+  globalThis.fetch = async (url, options) => {
+    assert.match(String(url), /\/api\/gamezone\/python-block\/runs\/9\/hints\?level=2$/)
+    assert.equal(options.method ?? 'GET', 'GET')
+    assert.equal(options.credentials, 'include')
+    assert.equal(options.cache, 'no-store')
+    assert.ok(options.signal)
+    return new Response('{}')
+  }
+  try {
+    await codeShuffleApi.hint(9, 2, new AbortController().signal)
+  } finally {
+    globalThis.fetch = original
+  }
+})
 const at = (url, type, props) =>
   renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [url] }, createElement(type, props)))
 const ready = (data) => ({ data, error: null, loading: false, reload() {} })
@@ -100,6 +140,30 @@ const startProps = (patch = {}) => ({
   difficulty: 'EASY', starting: false, message: '', go() {}, onSelect() {}, onStart() {}, ...patch,
 })
 
+test('튜토리얼은 현재 경기가 없다고 확인된 경우에만 시작할 수 있다', async () => {
+  const { StartView } = await load(`${DIR}/StartScreen.jsx`)
+  const moves = []
+  const button = (props) => findButton(StartView(startProps(props)), '튜토리얼 시작')
+  for (const patch of [
+    { starting: true }, { current: ready({ run: RUN }) }, { current: failed('조회 실패') },
+    { current: { ...ready({ run: null }), loading: true } }, { current: ready({}) },
+  ]) assert.equal(button(patch).props.disabled, true)
+  const entry = button({ go: (name) => moves.push(name) })
+  assert.equal(entry.props.disabled, false)
+  entry.props.onClick()
+  assert.deepEqual(moves, ['tutorial'])
+})
+
+test('튜토리얼은 진입 확인 전 블록을 숨기고 실습 중 경기 버튼을 제공하지 않는다', async () => {
+  const { default: TutorialScreen } = await load(`${DIR}/TutorialScreen.jsx`)
+  assert.equal(html(TutorialScreen, { active: false }), '')
+  const markup = html(TutorialScreen, { active: true })
+  assert.equal((markup.match(/data-block=/g) ?? []).length, 3)
+  assert.match(markup, /순서 확인/)
+  assert.match(markup, /aria-live="polite"/)
+  assert.doesNotMatch(markup, /정답 제출|포기하기|role="timer"|XP/)
+})
+
 test('게임존: Code Shuffle 카드는 하나뿐이고 다른 게임 카드는 그대로다', async () => {
   const { default: GamePage } = await load('/src/components/game/GamePage.jsx')
   const markup = at('/growth/game', GamePage, {})
@@ -107,14 +171,21 @@ test('게임존: Code Shuffle 카드는 하나뿐이고 다른 게임 카드는 
   assert.equal(markup.match(/Code Shuffle/g).length, 1)
   assert.match(markup, /Python 코드 블록을 올바른 순서로 배열하는 게임/)
   for (const title of ['파이썬 타자 게임', '미로찾기', '리눅스 게임', 'IT 상식 퀴즈', '실시간 코딩 배틀']) assert.ok(markup.includes(title), title)
-  assert.match(at('/growth/game/rankings', GamePage, { tab: 'rankings' }), /서비스 준비 중/)
+  const rankings = at('/growth/game/rankings', GamePage, { tab: 'rankings' })
+  assert.match(rankings, /<h1>게임 랭킹<\/h1>/)
+  assert.match(rankings, /기록을 불러오는 중/)
+
+  const history = at('/growth/game/history', GamePage, { tab: 'history' })
+  assert.match(history, /<h1>나의 게임 기록<\/h1>/)
+  assert.match(history, /기록을 불러오는 중/)
 })
 
-test('게임존: python-block은 화면이 연결되고 미개발 게임은 기존 안내를 유지한다', async () => {
+test('게임존: 연결된 게임은 로딩하고 미등록 게임은 기존 안내를 유지한다', async () => {
   const { default: GamePlayPage } = await load('/src/components/game/GamePlayPage.jsx')
   assert.doesNotMatch(at('/growth/game/python-block', GamePlayPage, { gameId: 'python-block' }), /게임 개발 중/)
   assert.doesNotMatch(at('/growth/game/maze', GamePlayPage, { gameId: 'maze' }), /게임 개발 중/)
-  assert.match(at('/growth/game/it-quiz', GamePlayPage, { gameId: 'it-quiz' }), /게임 개발 중/)
+  assert.doesNotMatch(at('/growth/game/it-quiz', GamePlayPage, { gameId: 'it-quiz' }), /게임 개발 중/)
+  assert.match(at('/growth/game/not-developed', GamePlayPage, { gameId: 'not-developed' }), /게임 개발 중/)
 })
 
 test('주소의 view에 맞는 화면을 연다', async () => {
@@ -227,6 +298,34 @@ test('플레이 화면: 진행 바는 남은 시간 비율과 단계를 보여�
   assert.ok(markup.lastIndexOf('data-block=') < markup.search(/class="[^"]*dock/), '제출 영역은 마지막 블록 뒤에 자리를 차지한다')
 })
 
+test('플레이 화면: 남은 제출 표시는 서버의 기회 수와 일치하고 마감 상태를 글자로 구분한다', async () => {
+  const { PlayView } = await load(`${DIR}/PlayScreen.jsx`)
+  const view = (left, remaining) => html(PlayView, {
+    state: playState({ run: { ...RUN, remaining_attempts: remaining }, expired: left === 0 }),
+    controller: controllerOf({ remaining: () => left }),
+  })
+  for (const remaining of [3, 2, 1, 0]) {
+    const markup = view(11_000, remaining)
+    assert.equal((markup.match(/data-available="true"/g) ?? []).length, remaining)
+    assert.equal(markup.match(/data-available=/g).length, RUN.max_attempts)
+    assert.doesNotMatch(markup, /마감 임박/)
+  }
+  assert.match(view(10_000, 1), /마감 임박.*0:10/)
+  assert.match(view(0, 1), /시간 종료.*0:00/)
+})
+
+test('플레이 화면: 미확정 제출 복구 동안 이동 버튼과 추가 제출을 잠그고 요청 ID는 표시하지 않는다', async () => {
+  const { PlayView } = await load(`${DIR}/PlayScreen.jsx`)
+  const markup = html(PlayView, {
+    state: playState({ pending: { requestId: 'private-request', order: [] }, busy: 'submit',
+      feedback: { tone: 'info', text: '앞서 보낸 제출의 결과를 확인하고 있어요.' } }),
+    controller: controllerOf({ canEdit: () => false, canSubmit: () => false }),
+  })
+  assert.match(markup, /앞서 보낸 제출.*disabled=""[^>]*>제출 결과 확인 중/)
+  assert.doesNotMatch(markup, /private-request|>정답 제출</)
+  for (const button of markup.match(/<button[^>]+data-control=[^>]+>/g)) assert.match(button, /disabled=""/)
+})
+
 test('플레이 화면: 제출 중·응답 유실·시간 종료·연습 표시', async () => {
   const { PlayView } = await load(`${DIR}/PlayScreen.jsx`)
   const view = (state, controller = {}) => html(PlayView, {
@@ -284,6 +383,46 @@ test('결과 화면: 상태별 제목, 점수, XP, 정답, 해설, 제출 기록
   assert.match(view({ run_status: 'ABANDONED' }), /경기를 포기했어요/)
 })
 
+test('결과 화면: 종료 상태별 첫 행동과 제출 없는 경기의 정답 예시를 유지한다', async () => {
+  const { ResultView } = await load(`${DIR}/ResultScreen.jsx`)
+  for (const [run_status, label] of [
+    ['CLEARED', '다음 문제'], ['FAILED', '같은 문제 다시 도전 (연습)'],
+    ['EXPIRED', '같은 문제 다시 도전 (연습)'], ['ABANDONED', '게임 메인'],
+  ]) {
+    const result = { ...RESULT, run: { ...RESULT.run, run_status } }
+    if (run_status === 'EXPIRED' || run_status === 'ABANDONED') result.attempts = []
+    const markup = html(ResultView, { result })
+    assert.equal(markup.match(/<button[^>]*>([^<]+)/)?.[1], label)
+    assert.equal(markup.match(/class="pq-primary"/g)?.length, 1)
+    assert.match(markup, /정답 블록 순서/)
+    if (!result.attempts.length) assert.match(markup, /제출한 기록이 없어요/)
+  }
+})
+
+test('결과 화면: 부분 지급만 실제 지급량을 강조하고 미지급 사유를 구분한다', async () => {
+  const { ResultView } = await load(`${DIR}/ResultScreen.jsx`)
+  for (const [xp_status, xp_awarded, reason] of [
+    ['DAILY_LIMIT', 7, /한도에 도달해 7 XP/], ['DAILY_LIMIT', 0, /한도에 도달했어요/],
+    ['INELIGIBLE', 0, /연습 경기는/], ['ALREADY', 0, /이미 받았어요/], ['UNAVAILABLE', 0, /지급할 수 없어요/],
+  ]) {
+    const run = { ...RESULT.run, xp_status, xp_awarded, is_ranked: xp_status !== 'INELIGIBLE' }
+    const markup = html(ResultView, { result: { ...RESULT, run } })
+    assert.match(markup, reason)
+    assert.equal(markup.includes('data-awarded='), xp_awarded > 0)
+    assert.ok(markup.includes(`<dd>${xp_awarded} XP</dd>`))
+  }
+})
+
+test('결과 화면: 대표 예시와 순서가 달라도 서버 정답 판정을 표시하고 복습은 접어 둔다', async () => {
+  const { ResultView } = await load(`${DIR}/ResultScreen.jsx`)
+  const attempts = [{ ...RESULT.attempts[0], correct: true }]
+  const markup = html(ResultView, { result: { ...RESULT, attempts } })
+  assert.doesNotMatch(markup, /<pre\b[^>]*tabindex=/i)
+  assert.match(markup, /1번째 제출 <strong data-correct="true">정답/)
+  assert.doesNotMatch(markup, /<details[^>]* open|>오답</)
+  assert.match(markup, /모두 2가지/)
+})
+
 test('결과 화면: 재도전은 연습으로 표시하고 시작하는 동안 다시 누를 수 없다', async () => {
   const { ResultView } = await load(`${DIR}/ResultScreen.jsx`)
   const calls = []
@@ -302,6 +441,26 @@ test('결과 화면: 재도전은 연습으로 표시하고 시작하는 동안 
 const item = (run_id) => ({
   run_id, problem_id: 'p', difficulty: 'EASY', is_ranked: run_id % 2 === 0, run_status: 'FAILED', attempts_used: 3, score: 0,
   duration_ms: 30_000, xp_status: 'INELIGIBLE', xp_awarded: 0, finished_at: '2026-12-20T03:00:00Z', score_policy_version: 1,
+})
+
+test('시작 요약: 기록과 랭킹의 실패를 구분하고 정상 응답은 유지한다', async () => {
+  const { StartView } = await load(`${DIR}/StartScreen.jsx`)
+  const render = (patch) => text(html(StartView, startProps(patch)))
+  const noRecords = render({ records: failed('x'), rankings: ready({ me: { rank: 51 } }) })
+  assert.match(noRecords, /51위.*조회 실패.*기록 다시 시도/)
+  assert.doesNotMatch(noRecords, /0점|0번|랭킹 다시 시도/)
+  const noRank = render({ rankings: failed('x') })
+  assert.match(noRank, /내 순위 조회 실패.*0점.*0번.*랭킹 다시 시도/)
+  assert.doesNotMatch(noRank, /미참여|기록 다시 시도/)
+})
+
+test('시작 요약: 미참여·로딩·자료 없음과 큰 누적 점수를 구분한다', async () => {
+  const { StartView } = await load(`${DIR}/StartScreen.jsx`)
+  const render = (patch) => text(html(StartView, startProps(patch)))
+  assert.match(render({ records: { loading: true } }), /미참여.*누적 공식 점수 조회 중/)
+  assert.match(render({ records: ready(null) }), /누적 공식 점수 자료 없음/)
+  const records = ready({ summary: { ranked: { total_score: 123456789012, cleared_count: 9876 } } })
+  assert.match(render({ records, rankings: { loading: true } }), /내 순위 조회 중.*123,456,789,012점.*9,876번/)
 })
 
 test('기록 화면: 빈 기록은 허위 0점·0초 없이 보여준다', async () => {
@@ -340,6 +499,40 @@ test('랭킹 화면: 서버 순위(공동 순위 포함)를 그대로 쓰고 50�
   assert.ok(markup.includes('&lt;i&gt;다'))
   assert.match(view({}), /미참여/)
   assert.match(view({}), /아직 랭킹에 오른 회원이 없어요/)
+})
+
+test('기록: 연습 목록에서도 공식 요약을 유지하고 상세 통계와 모든 종료 상태를 제공한다', async () => {
+  const { RecordsView } = await load(`${DIR}/RecordsScreen.jsx`)
+  const ranked = { ...STATS, finished_count: 5, cleared_count: 4, clear_rate: 80, total_score: 511, best_score: 143, fastest_clear_ms: 12500 }
+  const items = ['CLEARED', 'FAILED', 'EXPIRED', 'ABANDONED'].map((run_status, i) => ({ ...item(i + 1), is_ranked: false, run_status }))
+  const data = { summary: { ...RECORDS.summary, ranked }, runs: { total: 4, items } }
+  const markup = html(RecordsView, { records: ready(data), filters: { difficulty: 'ALL', mode: 'PRACTICE', page: 1 }, pages: 1 })
+  assert.match(text(markup), /누적 공식 점수 511점 성공 4번 클리어율 80% 최고 점수 143점 최단 클리어 12.5초/)
+  assert.equal(markup.match(/scope="row"/g).length, 10)
+  for (const label of ['성공', '실패', '시간 초과', '포기']) assert.ok(text(markup).includes(`${label} EASY 연습`))
+})
+
+test('랭킹: 공동 1위가 세 명을 넘어도 같은 강조를 적용하고 서버의 본인 행을 표시한다', async () => {
+  const { RankingsView } = await load(`${DIR}/RankingsScreen.jsx`)
+  const items = [1, 1, 1, 1, 5].map((rank, i) => ({ rank, nickname: '같은 이름', total_score: 900 - rank, cleared_count: 8, best_score: 145, is_me: i === 3 }))
+  const rankings = ready({ ...RANKINGS, items, total_participants: 120, me: items[3] })
+  const markup = html(RankingsView, { rankings, difficulty: 'HARD' })
+  assert.equal(markup.match(/data-top="true"/g).length, 4)
+  assert.equal(markup.match(/data-me="true"/g).length, 1)
+  assert.match(markup, />나<\/span>/)
+  assert.match(text(markup), /내 순위 1위 \/ 120명 누적 점수 899점/)
+})
+
+test('기록과 랭킹: 오류와 로딩을 빈 데이터 또는 미참여로 대체하지 않는다', async () => {
+  const { RecordsView } = await load(`${DIR}/RecordsScreen.jsx`)
+  const { RankingsView } = await load(`${DIR}/RankingsScreen.jsx`)
+  for (const request of [failed('조회 오류'), { loading: true }]) {
+    for (const view of [RecordsView, RankingsView]) {
+      const markup = html(view, { records: request, rankings: request, filters: { difficulty: 'ALL', mode: 'ALL', page: 1 }, difficulty: 'ALL' })
+      assert.match(markup, request.loading ? /불러오는 중/ : /조회 오류.*다시 시도/)
+      assert.doesNotMatch(markup, /미참여|0점|아직 끝낸 경기/)
+    }
+  }
 })
 
 test('API 모듈: 9개 API의 경로·메서드·본문이 백엔드 계약과 같다', async () => {

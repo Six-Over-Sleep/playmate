@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "hints": [
+    {
+      "problem_id": "pb-0771",
+      "problem_version": 1,
+      "problem_hash": "f76a55c9029484e4972e6d43fca54a3a15ad2d067c136ca17e66504f8ca0faf4",
+      "hint_version": 1,
+      "levels": [
+        {
+          "level": 1,
+          "text": "yield는 값을 하나 건네고 실행을 잠시 멈춰요. 같은 제너레이터에 다음 값을 요청하면 멈춘 자리에서 이어져요."
+        },
+        {
+          "level": 2,
+          "text": "next로 값을 꺼낸 뒤 반복문이 같은 대상을 써요. 다시 움직일 때 숫자를 줄이는 줄과 반복 밖의 알림이 각각 언제 실행될지 생각해 보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0772",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "2cca110b3aa98a98edb19494a7923d25624c97f92a43de6977a35d49a46c3fb1",
+      "levels": [
+        {
+          "level": 1,
+          "text": "yield는 현재 위치를 기억한 채 값을 하나씩 건네요."
+        },
+        {
+          "level": 2,
+          "text": "빈 line도 count를 늘리는지, 두 번의 next가 어디까지 읽는지 살펴보세요."
+        }
+      ]
+    },
+    {
+      "problem_id": "pb-0773",
+      "problem_version": 1,
+      "hint_version": 1,
+      "problem_hash": "793173ee9565f80d089b9d33baf1b50966e9bbec123a06e0f6255846bcf47c5b",
+      "levels": [
+        {
+          "level": 1,
+          "text": "제너레이터는 소비하는 쪽이 멈추면 남은 계산을 미룰 수 있어요."
+        },
+        {
+          "level": 2,
+          "text": "새 value까지 더한 total이 경계를 넘으면 어디서 반복이 끝날까요?"
+        }
+      ]
+    }
+  ]
+}

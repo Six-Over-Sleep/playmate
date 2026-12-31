@@ -56,7 +56,8 @@ function TopFive({ title, items, withMascot = false }) {
 function StackRanking({ items }) {
   const top = asList(items).slice(0, 5)
   return <section className="home-top-five home-top-five--mascot home-top-five--skills" aria-label="기술 스택 상위 순위">
-    <PliSpot spot="home-insight" placement="home" inactiveMascot />
+    <img className="home-insight-alien" src={insightAlien} alt="" aria-hidden="true" />
+    <PliSpot spot="home-insight" placement="home" />
     <h3>기술 스택 <span className="home-top-five-label">TOP 5</span></h3>
     {top.length ? <ol className="home-stack-list">
       {top.map((item, index) => <li key={`${item.name}-${index}`} className={index === 0 ? 'home-stack-first' : ''}>

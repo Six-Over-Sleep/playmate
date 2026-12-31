@@ -11,7 +11,11 @@ button.pli-spot img { display: block; width: 24px; height: 24px; object-fit: con
 button.pli-spot:hover, button.pli-spot:active, .pq-panel button.pli-spot:hover, .lq-root button.pli-spot:hover { background: transparent; box-shadow: none; }
 button.pli-spot:focus-visible { outline: 2px solid #5799d4; outline-offset: 1px; }
 button.pli-spot:disabled { cursor: progress; opacity: .7; }
-button.pli-spot--home { top: -40px; right: 20px; }
+/* Keep the permanent home mascot at its original position. */
+button.pli-spot--home { top: -40px; right: 70px; }
+@media (max-width: 880px) {
+  button.pli-spot--home { right: 54px; }
+}
 button.pli-spot--meetup { grid-column: 3 / 4; grid-row: 1 / 2; right: 0; bottom: 0; }
 button.pli-spot--career { position: fixed; right: 20px; bottom: 24px; }
 button.pli-spot--wrong { top: -9px; right: 2px; }
@@ -34,7 +38,7 @@ button.pli-spot--profile { right: -28px; bottom: -8px; }
   button.pli-spot--profile { right: -6px; bottom: -12px; }
 }
 @media (max-width: 580px) {
-  button.pli-spot--home { top: -35px; right: 14px; }
+  button.pli-spot--home { top: -35px; right: 58px; }
   button.pli-spot--meetup, button.pli-spot--records { grid-column: 1 / 2; right: 0; }
   button.pli-spot--career { right: 8px; bottom: 12px; }
   button.pli-spot--restaurant { right: -2px; bottom: 0; }

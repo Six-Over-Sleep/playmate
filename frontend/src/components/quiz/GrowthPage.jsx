@@ -1,3 +1,4 @@
+import PliSpot from '../event/PliSpot'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
@@ -96,7 +97,7 @@ function WrongNotes({start,busy}) {
     <DataState state={state} retry={()=>setReload(n=>n+1)}/>{d && <>
       <Summary items={[["전체 오답",`${d.total}문항`],["복습 필요",`${d.pending}문항`],["복습 완료",`${d.mastered}문항`]]}/>
       <div className="pq-between"><h2>카테고리별 오답</h2><button className="pq-primary" disabled={busy||!d.pending} onClick={()=>start('wrong',null)}>전체 오답 복습하기</button></div>
-      <div className="pq-grid">{d.items.map(c=><article className="pq-card pq-category" key={c.category_code}><h2>{c.category_name}</h2><div className="pq-between"><span>복습 필요</span><strong>{c.pending}문항</strong></div><small>전체 {c.total} · 완료 {c.mastered}</small><progress max={Math.max(1,c.total)} value={c.mastered} aria-label={`${c.category_name} 복습 완료`}/><button type="button" className="pq-primary" disabled={busy||!c.pending} onClick={()=>start('wrong',c.category_code)}>다시 풀기 ({Math.min(20,c.pending)}문항)</button></article>)}</div>
+      <div className="pq-grid pli-grid-anchor"><PliSpot spot="study-wrong" placement="wrong" />{d.items.map(c=><article className="pq-card pq-category" key={c.category_code}><h2>{c.category_name}</h2><div className="pq-between"><span>복습 필요</span><strong>{c.pending}문항</strong></div><small>전체 {c.total} · 완료 {c.mastered}</small><progress max={Math.max(1,c.total)} value={c.mastered} aria-label={`${c.category_name} 복습 완료`}/><button type="button" className="pq-primary" disabled={busy||!c.pending} onClick={()=>start('wrong',c.category_code)}>다시 풀기 ({Math.min(20,c.pending)}문항)</button></article>)}</div>
       {!d.pending&&<p className="pq-card">복습할 오답이 없습니다. 학습실에서 틀린 문제는 자동으로 모입니다.</p>}
     </>}
   </section>
@@ -125,7 +126,7 @@ function LearningStats({openWrong}) {
   const d=state.data
   const worst=d?.categories.filter(c=>c.answered>0).sort((a,b)=>a.accuracy-b.accuracy)[0]
   const peak=Math.max(1,...(d?.daily||[]).map(r=>r.answered))
-  return <section className="pq-panel" aria-label="학습 통계"><header className="pq-heading"><div className="pq-between"><h1>나의 학습 통계</h1><select className="pq-select" aria-label="조회 기간" value={days} onChange={e=>setDays(Number(e.target.value))}><option value={0}>전체 기간</option><option value={7}>최근 7일</option><option value={30}>최근 30일</option></select></div><p>제출 완료한 일반 학습 기준 · 복습 기록은 통계와 XP에서 제외합니다.</p></header>
+  return <section className="pq-panel" aria-label="학습 통계"><header className="pq-heading"><div className="pq-between"><h1 className="pli-title-anchor">나의 학습 통계<PliSpot spot="study-stats" placement="stats" /></h1><select className="pq-select" aria-label="조회 기간" value={days} onChange={e=>setDays(Number(e.target.value))}><option value={0}>전체 기간</option><option value={7}>최근 7일</option><option value={30}>최근 30일</option></select></div><p>제출 완료한 일반 학습 기준 · 복습 기록은 통계와 XP에서 제외합니다.</p></header>
     <DataState state={state} retry={()=>setReload(n=>n+1)}/>{d&&<><div className="pq-stat-four">{[['푼 문제',`${d.summary.answered}문항`],['맞힌 문제',`${d.summary.correct}문항`],['정답률',rate(d.summary.accuracy)],['학습 XP',`${d.summary.xp} XP`]].map(([k,v])=><article className="pq-card pq-stat" key={k}><small>{k}</small><strong>{v}</strong></article>)}</div>
       <article className="pq-card"><h2>카테고리별 학습 현황</h2><div className="pq-table-scroll"><table className="pq-stats-table"><thead><tr>{['카테고리','풀이','정답','오답','정답률','획득 XP'].map(x=><th key={x} scope="col">{x}</th>)}</tr></thead><tbody>{d.categories.map(c=><tr key={c.category_code}><th scope="row">{c.category_name}</th><td>{c.answered}</td><td>{c.correct}</td><td>{c.incorrect}</td><td>{rate(c.accuracy)}</td><td>{c.xp}</td></tr>)}</tbody></table></div></article>
       <article className="pq-card"><h2>카테고리별 정답률</h2>{d.categories.map(c=><div className="pq-stat-row" key={c.category_code}><div className="pq-between"><strong>{c.category_name}</strong><span>{rate(c.accuracy)}</span></div><progress max={100} value={c.accuracy??0} aria-label={`${c.category_name} 정답률 ${rate(c.accuracy)}`}/></div>)}</article>

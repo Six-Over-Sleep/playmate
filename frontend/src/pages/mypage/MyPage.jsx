@@ -44,7 +44,7 @@ export default function MyPage({ onOpenMeetup, onOpenPost, avatarUrl, onWithdraw
         <aside className="pm-mypage-aside" aria-label="내 프로필과 마이페이지 메뉴">
           <div className="pm-mypage-aside-card">
             <section className="mypage-profile-shell pm-mypage-profile" aria-label="내 프로필">
-              <ProfileCard avatarUrl={avatarUrl} onWithdraw={onWithdraw} showWithdraw={false} />
+              <ProfileCard avatarUrl={avatarUrl} onWithdraw={onWithdraw} showWithdraw={false} showPli={selectedMenu === 'spec'} />
             </section>
             <section className="mypage-level-preview-shell pm-mypage-level-card" aria-label="현재 종합 레벨">
               <MyPageLevelPreview />

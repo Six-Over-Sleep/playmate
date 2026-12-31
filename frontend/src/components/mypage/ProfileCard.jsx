@@ -1,3 +1,4 @@
+import PliSpot from '../event/PliSpot'
 
 import { useEffect, useState } from 'react'
 import {
@@ -12,7 +13,7 @@ const COURSE_NAMES = {
   'data-ml': '데이터 분석 & AI 머신러닝 캠프',
 }
 
-export default function ProfileCard({ avatarUrl, onWithdraw, showWithdraw = true }) {
+export default function ProfileCard({ avatarUrl, onWithdraw, showWithdraw = true, showPli = false }) {
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -79,7 +80,7 @@ export default function ProfileCard({ avatarUrl, onWithdraw, showWithdraw = true
       <h2>내 프로필</h2>
 
       <div className="mypage-profile-info">
-        <div className="mypage-profile-image">
+        <div className="mypage-profile-image pli-relative-anchor">
           {imageUrl ? (
             <img
               src={imageUrl}
@@ -91,6 +92,7 @@ export default function ProfileCard({ avatarUrl, onWithdraw, showWithdraw = true
               {profile.nickname?.charAt(0) || 'U'}
             </div>
           )}
+          {showPli && <PliSpot spot="mypage-spec" placement="profile" />}
         </div>
 
         <div className="mypage-profile-details">

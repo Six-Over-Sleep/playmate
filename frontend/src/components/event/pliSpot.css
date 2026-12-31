@@ -1,4 +1,4 @@
-﻿/* Small artwork with a larger keyboard-accessible hit area. */
+/* Small artwork with a larger keyboard-accessible hit area. */
 .pli-relative-anchor, .pli-grid-anchor { position: relative; }
 button.pli-spot, .pq-panel button.pli-spot, .lq-root button.pli-spot {
   position: absolute; z-index: 4; box-sizing: border-box;
@@ -43,4 +43,3 @@ button.pli-spot--profile { right: -28px; bottom: -8px; }
   button.pli-spot--career { right: 8px; bottom: 12px; }
   button.pli-spot--restaurant { right: -2px; bottom: 0; }
 }
-

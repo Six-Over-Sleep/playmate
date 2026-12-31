@@ -1,4 +1,4 @@
-/* Small artwork with a larger keyboard-accessible hit area. */
+﻿/* Small artwork with a larger keyboard-accessible hit area. */
 .pli-relative-anchor, .pli-grid-anchor { position: relative; }
 button.pli-spot, .pq-panel button.pli-spot, .lq-root button.pli-spot {
   position: absolute; z-index: 4; box-sizing: border-box;
@@ -7,7 +7,7 @@ button.pli-spot, .pq-panel button.pli-spot, .lq-root button.pli-spot {
   border: 0; border-radius: 6px; background: transparent;
   color: inherit; box-shadow: none; cursor: pointer; line-height: 1;
 }
-button.pli-spot img { display: block; width: 24px; height: 24px; object-fit: contain; pointer-events: none; }
+button.pli-spot img { display: block; width: 32px; height: 32px; object-fit: contain; pointer-events: none; }
 button.pli-spot:hover, button.pli-spot:active, .pq-panel button.pli-spot:hover, .lq-root button.pli-spot:hover { background: transparent; box-shadow: none; }
 button.pli-spot:focus-visible { outline: 2px solid #5799d4; outline-offset: 1px; }
 button.pli-spot:disabled { cursor: progress; opacity: .7; }
@@ -32,7 +32,7 @@ button.pli-spot--profile { right: -28px; bottom: -8px; }
 }
 @media (max-width: 850px) {
   button.pli-spot, .pq-panel button.pli-spot, .lq-root button.pli-spot { width: 44px; height: 44px; }
-  button.pli-spot img { width: 22px; height: 22px; }
+  button.pli-spot img { width: 28px; height: 28px; }
   button.pli-spot--ranking { right: 0; }
   .go-my-rank.pli-relative-anchor:has(.pli-spot) { padding-right: 50px; }
   button.pli-spot--profile { right: -6px; bottom: -12px; }
@@ -43,3 +43,4 @@ button.pli-spot--profile { right: -28px; bottom: -8px; }
   button.pli-spot--career { right: 8px; bottom: 12px; }
   button.pli-spot--restaurant { right: -2px; bottom: 0; }
 }
+
